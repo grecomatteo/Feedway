@@ -80,7 +80,13 @@ export function useCalendar(scope: {
    * calendar's reads wait while it is shown.
    */
   const grid = computed(() => scope.workspaceId.value !== null && query.value.view === 'grid')
-  const date = computed<LocalDate>(() => query.value.date ?? today.value)
+  const quickToday = computed(
+    () => query.value.filters.quick === 'today' || query.value.filters.quick === 'this_week',
+  )
+  // «Oggi» and «Questa settimana» are about today's days: a day in the address does not move them
+  const date = computed<LocalDate>(() =>
+    quickToday.value ? today.value : (query.value.date ?? today.value),
+  )
   const period = computed(() => periodOf(view.value, date.value))
   /**
    * The filters that apply in this context: the clients only in «Tutti i clienti»; profiles,

@@ -137,10 +137,10 @@ const stateClass = computed(() =>
         >
       </NuxtLink>
       <!-- beside the chip, not over it: two targets never overlap (WCAG 2.5.8), 24 px; no room taken
-           until the pointer or the focus is on the chip -->
+           until the pointer or the focus is on the chip, kept while its menu is open -->
       <div
         v-if="actions.length > 0"
-        class="w-0 shrink-0 overflow-hidden group-hover/chip:ms-0.5 group-hover/chip:w-6 focus-within:ms-0.5 focus-within:w-6"
+        class="w-0 shrink-0 overflow-hidden group-hover/chip:ms-0.5 group-hover/chip:w-6 group-focus-within/chip:ms-0.5 group-focus-within/chip:w-6 has-[[data-state=open]]:ms-0.5 has-[[data-state=open]]:w-6"
         data-card-actions
       >
         <UDropdownMenu :items="actions" :content="{ align: 'end' }">

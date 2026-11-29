@@ -398,6 +398,12 @@ test('«Da preparare», «Oggi» and «Questa settimana», and the filters of on
   await expect(page).not.toHaveURL(/da=/)
   await expect(page.locator('[data-calendar-period]')).toHaveText('16–22 novembre 2026')
   await expect(cards).toHaveCount(3)
+  // its days are today's: no arrows to leave them, and a day in the address does not move them
+  await expect(page.locator('[data-calendar-next]')).toHaveCount(0)
+  await page.goto(`/${org}/calendario?vista=settimana&rapido=oggi&da=2027-03-01`)
+  await ready(page)
+  await expect(page.locator('[data-calendar-period]')).toHaveText('16–22 novembre 2026')
+  await expect(cards).toHaveCount(3)
   await expect(
     page.locator('[data-calendar-week] [data-day="2026-11-20"] [data-post]'),
   ).toHaveCount(0)

@@ -196,6 +196,20 @@ const groups = computed(() => {
         >{{ $t('trash.selectDone') }}</UButton
       >
     </div>
+    <!-- with a quick filter there is no «Bozze» section: «Seleziona» for the drafts of the days -->
+    <div
+      v-if="drafts === null && !draftsFailed && !trash && !selecting && choosable.length > 0"
+      class="-mb-4 flex justify-end"
+    >
+      <UButton
+        color="neutral"
+        variant="link"
+        class="px-0 underline underline-offset-3"
+        data-list-select
+        @click="selecting = true"
+        >{{ $t('trash.select') }}</UButton
+      >
+    </div>
     <!-- the drafts without a date: on top, they are the work still to place (Scelta 2); in
          «Eliminati» the deleted posts, alone (Scelta 12) -->
     <section

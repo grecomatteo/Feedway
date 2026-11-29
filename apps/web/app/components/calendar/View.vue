@@ -140,15 +140,21 @@ const quickOptions = computed(() => [
 ])
 const trashView = cal.trashView
 const quick = computed<Quick>({
-  get: () => (trashView.value ? 'trashed' : (filters.value.quick ?? 'all')),
+  get: () => {
+    if (trashView.value) return 'trashed'
+    const q = filters.value.quick
+    // «Da preparare» left in an address with the plan off: no option of its own to show
+    return q === null || (q === 'to_prepare' && !plans.value) ? 'all' : q
+  },
   set: (q) => {
     if (q === 'trashed') void cal.setTrash(true)
     else if (trashView.value) void cal.setTrash(false).then(() => q !== 'all' && cal.setQuick(q))
     else void cal.setQuick(q === 'all' ? null : q)
   },
 })
-/** «Oggi» or «Questa settimana» in the list: their days are all there is, no arrows or pages */
-const quickList = computed(() => view.value === 'list' && cal.quickDays.value !== null)
+/** «Oggi» or «Questa settimana»: their days are all there is, no arrows (nor pages in the list) */
+const quickDays = computed(() => cal.quickDays.value !== null)
+const quickList = computed(() => view.value === 'list' && quickDays.value)
 
 // ---- the options of «Filtri»
 const clientOptions = computed<FilterOption[]>(() =>
@@ -169,6 +175,8 @@ const pickedProfiles = useWorkspaceProfiles(pickedClientId)
 watch(
   pickedClientId,
   (id) => {
+    // the last client's profiles are not offered under this one while its own are read
+    pickedProfiles.data.value = undefined
     if (id) void pickedProfiles.execute()
   },
   { immediate: true },
@@ -655,7 +663,7 @@ const listedTitle = computed(() => {
       <div class="flex flex-wrap items-center gap-2" data-calendar-bar>
         <template v-if="!trashView">
           <UButton
-            v-if="!quickList"
+            v-if="!quickDays"
             color="neutral"
             variant="outline"
             icon="i-lucide-chevron-left"
@@ -664,7 +672,7 @@ const listedTitle = computed(() => {
             @click="cal.step(-1)"
           />
           <UButton
-            v-if="!quickList"
+            v-if="!quickDays"
             color="neutral"
             variant="outline"
             icon="i-lucide-chevron-right"
