@@ -94,45 +94,67 @@ const stateClass = computed(() =>
 </script>
 
 <template>
-  <NuxtLink
-    v-if="size === 'chip'"
-    :to="card.to"
-    :aria-label="name"
-    :title="card.title"
-    class="flex h-[22px] min-w-0 items-center gap-1.5 overflow-hidden rounded-[5px] px-1.5 text-caption leading-[22px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--app-focus)"
-    :class="[
-      look === 'alert' ? ALERT_CHIP[alertTone] : CHIP[look],
-      edge,
-      draggable ? 'cursor-grab active:cursor-grabbing' : '',
-      lifted ? 'opacity-40' : '',
-    ]"
-    :draggable="draggable ? 'true' : 'false'"
-    :data-movable="draggable || undefined"
-    :data-post="card.kind === 'post' ? card.id : undefined"
-    :data-plan="card.kind === 'plan' ? card.id : undefined"
-    :data-tone="card.tone"
-    :data-draft="look === 'draft' || undefined"
-    :data-look="look"
-    @dragstart="lift"
-    @dragend="moving?.settle()"
-  >
-    <PostTypeIcon :type="card.type" class="text-[15px]" :class="iconClass" />
-    <b
-      v-if="card.time"
-      class="tabular-nums"
-      :class="look === 'done' ? 'font-medium text-(--app-text-muted)' : 'font-semibold'"
-      aria-hidden="true"
-      >{{ card.time }}</b
-    >
-    <span class="min-w-0 truncate" aria-hidden="true">{{ chipText }}</span>
-    <!-- «Bozza» only where the chip has room: a narrow day (the library open) keeps the text -->
-    <span
-      v-if="look === 'draft'"
-      class="ms-auto hidden shrink-0 text-(--app-text-muted) @[9rem]:inline"
-      aria-hidden="true"
-      >{{ $t('posts.state.draft') }}</span
-    >
-  </NuxtLink>
+  <!-- a chip of the month: its «⋯» at the end on hover and focus, and the same menu on a right
+       click (plan 09 Scelta 12, prova 0.15.0): «Sposta…», «Duplica», «Elimina» -->
+  <UContextMenu v-if="size === 'chip'" :items="actions" :disabled="actions.length === 0">
+    <div class="group/chip flex min-w-0 items-center">
+      <NuxtLink
+        :to="card.to"
+        :aria-label="name"
+        :title="card.title"
+        class="flex h-[22px] min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-[5px] px-1.5 text-caption leading-[22px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--app-focus)"
+        :class="[
+          look === 'alert' ? ALERT_CHIP[alertTone] : CHIP[look],
+          edge,
+          draggable ? 'cursor-grab active:cursor-grabbing' : '',
+          lifted ? 'opacity-40' : '',
+        ]"
+        :draggable="draggable ? 'true' : 'false'"
+        :data-movable="draggable || undefined"
+        :data-post="card.kind === 'post' ? card.id : undefined"
+        :data-plan="card.kind === 'plan' ? card.id : undefined"
+        :data-tone="card.tone"
+        :data-draft="look === 'draft' || undefined"
+        :data-look="look"
+        @dragstart="lift"
+        @dragend="moving?.settle()"
+      >
+        <PostTypeIcon :type="card.type" class="text-[15px]" :class="iconClass" />
+        <b
+          v-if="card.time"
+          class="tabular-nums"
+          :class="look === 'done' ? 'font-medium text-(--app-text-muted)' : 'font-semibold'"
+          aria-hidden="true"
+          >{{ card.time }}</b
+        >
+        <span class="min-w-0 truncate" aria-hidden="true">{{ chipText }}</span>
+        <!-- «Bozza» only where the chip has room: a narrow day (the library open) keeps the text -->
+        <span
+          v-if="look === 'draft'"
+          class="ms-auto hidden shrink-0 text-(--app-text-muted) @[9rem]:inline"
+          aria-hidden="true"
+          >{{ $t('posts.state.draft') }}</span
+        >
+      </NuxtLink>
+      <!-- beside the chip, not over it: two targets never overlap (WCAG 2.5.8), 24 px; no room taken
+           until the pointer or the focus is on the chip -->
+      <div
+        v-if="actions.length > 0"
+        class="w-0 shrink-0 overflow-hidden group-hover/chip:ms-0.5 group-hover/chip:w-6 focus-within:ms-0.5 focus-within:w-6"
+        data-card-actions
+      >
+        <UDropdownMenu :items="actions" :content="{ align: 'end' }">
+          <button
+            type="button"
+            class="-my-px grid size-6 place-items-center rounded-[5px] text-(--app-text-muted) hover:bg-(--app-nav-hover) hover:text-(--app-text) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) data-[state=open]:bg-(--app-nav-hover)"
+            :aria-label="$t('lists.actionsFor', { name: card.title })"
+          >
+            <UIcon name="i-lucide-ellipsis" class="size-3.5" aria-hidden="true" />
+          </button>
+        </UDropdownMenu>
+      </div>
+    </div>
+  </UContextMenu>
 
   <div v-else class="group/tile relative flex min-w-0 flex-col">
     <NuxtLink

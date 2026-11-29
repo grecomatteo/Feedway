@@ -3498,6 +3498,7 @@
     "failed": "Il calendario non si è caricato.",
     "truncated": "Ci sono più di 2.000 post in questo periodo: ne vedi una parte. Restringi con i filtri.",
     "noMatch": "Nessun post con questi filtri in questo periodo.",
+    "noPlanMatch": "Nessun contenuto del piano da preparare in questo periodo.",
     "empty": {
       "month": "Nessun post in questo mese.",
       "week": "Nessun post in questa settimana.",
@@ -3525,7 +3526,10 @@
       "all": "Tutti",
       "to_publish": "Da pubblicare",
       "published": "Pubblicati",
-      "with_problem": "Con problema"
+      "with_problem": "Con problema",
+      "to_prepare": "Da preparare",
+      "today": "Oggi",
+      "this_week": "Questa settimana"
     },
     "filters": {
       "title": "Filtri",
@@ -3538,7 +3542,9 @@
       "authors": "Autore",
       "labels": "Etichette",
       "clear": "Togli i filtri",
-      "done": "Fatto"
+      "done": "Fatto",
+      "oneClient": "Scegli un solo cliente per filtrare anche per profilo, autore ed etichetta.",
+      "noLabels": "Nessuna etichetta in questo cliente. Si creano nelle Impostazioni dei contenuti."
     },
     "status": {
       "draft": "Bozza",

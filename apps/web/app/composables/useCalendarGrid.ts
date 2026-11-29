@@ -1,6 +1,6 @@
 import type { FetchError } from 'ofetch'
 import type { CalendarPost, GridPublished } from '@app/contracts'
-import { keepGridPictures, type GivenPictures } from '~/utils/calendar-grid'
+import { keepGridPictures, swapInGrid, type GivenPictures } from '~/utils/calendar-grid'
 import { ruleMessage } from '~/utils/rule-message'
 
 export interface GridResponse {
@@ -171,8 +171,9 @@ export function useCalendarGrid(scope: {
   const swapping = ref(false)
   /**
    * The two posts swap their times on the grid's account; false when the server said no (the
-   * reason in `problem`). The grid is read again before another swap may start, so the next one
-   * carries the versions this one left. `on`: the account of the swap being undone.
+   * reason in `problem`). The grid takes the versions and moments of the answer before another
+   * swap may start, without reading Meta again; it is read again only when the answer does not
+   * match it, or the swap failed. `on`: the account of the swap being undone.
    */
   async function swap(
     a: { id: string; version: number },
@@ -183,12 +184,20 @@ export function useCalendarGrid(scope: {
     if (swapping.value || !on || on !== scope.accountId.value) return false
     swapping.value = true
     problem.value = null
+    // drawn from the answer when it matches what is shown; else read again (a call to Meta)
+    let drawn = false
     try {
       const res = await call<SwapResponse>('POST', `${base()}/swap`, {
         accountId: on,
         a: { postId: a.id, version: a.version },
         b: { postId: b.id, version: b.version },
       })
+      const shown = data.value
+      const next = shown?.account.id === on ? swapInGrid(shown.scheduled, res.posts) : null
+      if (shown && next) {
+        data.value = { ...shown, scheduled: next }
+        drawn = true
+      }
       const version = (id: string) => res.posts.find((p) => p.id === id)?.version ?? 0
       void tell(
         undoable ? t('calendar.grid.swapped') : t('calendar.grid.undone'),
@@ -209,7 +218,7 @@ export function useCalendarGrid(scope: {
       return false
     } finally {
       // the order and the versions as the server has them now, before the next swap
-      await load(true)
+      if (!drawn) await load(true)
       swapping.value = false
     }
   }

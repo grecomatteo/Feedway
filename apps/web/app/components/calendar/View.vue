@@ -87,7 +87,23 @@ const libraryOffered = computed(
 const libraryOpen = ref(false)
 
 // ---- the bar
-const label = computed(() => periodLabel(view.value, date.value))
+const label = computed(() => {
+  // «Oggi» and «Questa settimana» in the list say their own days, not the 42 of a page
+  const q = cal.quickDays.value
+  if (view.value === 'list' && q?.from && q.to)
+    return q.from === q.to ? capitalDay(q.from) : periodLabel('week', q.from)
+  return periodLabel(view.value, date.value)
+})
+const LONG_DAY = new Intl.DateTimeFormat('it-IT', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+const capitalDay = (d: LocalDate) => {
+  const long = LONG_DAY.format(new Date(`${d}T00:00:00Z`))
+  return long.charAt(0).toUpperCase() + long.slice(1)
+}
 const isToday = computed(() => period.value.days.includes(today.value))
 // «Griglia» of Instagram, the fourth view inside a client (plan 09 Scelta 10)
 const views = computed(() => [
@@ -101,30 +117,38 @@ const chosenView = computed({
   set: (v: PeriodView | 'grid') => void cal.setView(v),
 })
 
-// the quick filters of the posts (plan 09 Task 2); «Da preparare» is the plan's (Task 7);
-// «Eliminati» only in the list, where it shows the deleted posts instead of the days (Scelta 12)
-type Quick = 'all' | Extract<QuickFilter, 'to_publish' | 'published' | 'with_problem'> | 'trashed'
+// the quick filters (spec §11.4, plan 09 Task 2): the posts' states, «Da preparare» of the plan
+// (§11.12, with the module on), «Oggi» and «Questa settimana»; «Eliminati» only in the list,
+// where it shows the deleted posts instead of the days (Scelta 12)
+type Quick = 'all' | QuickFilter | 'trashed'
+const QUICK_ORDER = [
+  'to_publish',
+  'published',
+  'with_problem',
+  'to_prepare',
+  'today',
+  'this_week',
+] as const satisfies readonly QuickFilter[]
+const plans = computed(() => org.organization.value?.modules.plan === true)
 const quickOptions = computed(() => [
   { value: 'all' as const, label: t('calendar.quick.all') },
-  { value: 'to_publish' as const, label: t('calendar.quick.to_publish') },
-  { value: 'published' as const, label: t('calendar.quick.published') },
-  { value: 'with_problem' as const, label: t('calendar.quick.with_problem') },
+  ...QUICK_ORDER.filter((q) => q !== 'to_prepare' || plans.value).map((q) => ({
+    value: q,
+    label: t(`calendar.quick.${q}`),
+  })),
   ...(view.value === 'list' ? [{ value: 'trashed' as const, label: t('trash.filter') }] : []),
 ])
 const trashView = cal.trashView
 const quick = computed<Quick>({
-  get: () => {
-    if (trashView.value) return 'trashed'
-    const q = filters.value.quick
-    return q === 'to_publish' || q === 'published' || q === 'with_problem' ? q : 'all'
-  },
+  get: () => (trashView.value ? 'trashed' : (filters.value.quick ?? 'all')),
   set: (q) => {
     if (q === 'trashed') void cal.setTrash(true)
-    else if (trashView.value)
-      void cal.setTrash(false).then(() => q !== 'all' && cal.setFilters({ quick: q }))
-    else void cal.setFilters({ quick: q === 'all' ? null : q })
+    else if (trashView.value) void cal.setTrash(false).then(() => q !== 'all' && cal.setQuick(q))
+    else void cal.setQuick(q === 'all' ? null : q)
   },
 })
+/** «Oggi» or «Questa settimana» in the list: their days are all there is, no arrows or pages */
+const quickList = computed(() => view.value === 'list' && cal.quickDays.value !== null)
 
 // ---- the options of «Filtri»
 const clientOptions = computed<FilterOption[]>(() =>
@@ -135,9 +159,26 @@ const clientOptions = computed<FilterOption[]>(() =>
         .map((w) => ({ id: w.id, label: w.name })),
 )
 const PLATFORM_ICON = { instagram: 'i-lucide-instagram', facebook: 'i-lucide-facebook' } as const
+/**
+ * Profiles, authors and labels are a client's (§11.4): the context's, or in «Tutti i clienti»
+ * the only client chosen in «Filtri» (one read of its profiles, people and labels).
+ */
+const filterClientId = cal.filterClientId
+const pickedClientId = computed(() => (props.workspace ? null : filterClientId.value))
+const pickedProfiles = useWorkspaceProfiles(pickedClientId)
+watch(
+  pickedClientId,
+  (id) => {
+    if (id) void pickedProfiles.execute()
+  },
+  { immediate: true },
+)
+const filterProfiles = computed(() =>
+  props.workspace ? props.profiles : (pickedProfiles.data.value?.items ?? []),
+)
 const accountOptions = computed<FilterOption[]>(() => {
-  if (!props.workspace || props.profileAccountIds) return []
-  return props.profiles.flatMap((p) =>
+  if (!filterClientId.value || props.profileAccountIds) return []
+  return filterProfiles.value.flatMap((p) =>
     instagramFirst([p])
       .flatMap((x) => x.accounts)
       .map((a) => ({
@@ -150,7 +191,7 @@ const accountOptions = computed<FilterOption[]>(() => {
 // the people of the client, for «Autore»
 const authors = ref<FilterOption[]>([])
 watch(
-  () => props.workspace?.id ?? null,
+  filterClientId,
   async (id, _, onCleanup) => {
     authors.value = []
     if (!id) return
@@ -168,15 +209,17 @@ watch(
   },
   { immediate: true },
 )
-const { labels } = useContentSettings(computed(() => props.workspace?.id ?? null))
-// the labels are the client's: none in «Tutti i clienti», where the last client's would linger
+const { labels } = useContentSettings(filterClientId)
+// the labels are the client's: none without one, where the last client's would linger
 const labelOptions = computed(() =>
-  (props.workspace ? (labels.value ?? []) : []).map((l) => ({
+  (filterClientId.value ? (labels.value ?? []) : []).map((l) => ({
     id: l.id,
     label: l.name,
     color: l.color,
   })),
 )
+/** «Filtri» in «Tutti i clienti» without one client: why profiles, authors and labels are not there */
+const filtersHint = computed(() => (filterClientId.value ? null : t('calendar.filters.oneClient')))
 const labelsById = computed(() => new Map((labels.value ?? []).map((l) => [l.id, l])))
 
 // ---- the cards
@@ -445,7 +488,8 @@ const bulkTo = computed(() =>
 // or while it is narrowed, so it can be put back
 const hasPlan = computed(
   () =>
-    (data.value?.entries ?? []).some((e) => e.source === 'plan') || filters.value.show !== 'both',
+    filters.value.quick !== 'to_prepare' &&
+    ((data.value?.entries ?? []).some((e) => e.source === 'plan') || filters.value.show !== 'both'),
 )
 const showOptions = computed(() => [
   { value: 'both' as const, label: t('calendar.show.both') },
@@ -470,7 +514,7 @@ const matches = (c: CalendarCardInfo) => {
 }
 const listDays = computed(() =>
   [...byDay.value]
-    .filter(([d]) => d >= period.value.from && d <= cal.readTo.value)
+    .filter(([d]) => d >= (data.value?.from ?? period.value.from) && d <= cal.readTo.value)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([d, cards]) => ({ date: d, cards: cards.filter(matches) }))
     .filter((d) => d.cards.length > 0),
@@ -611,6 +655,7 @@ const listedTitle = computed(() => {
       <div class="flex flex-wrap items-center gap-2" data-calendar-bar>
         <template v-if="!trashView">
           <UButton
+            v-if="!quickList"
             color="neutral"
             variant="outline"
             icon="i-lucide-chevron-left"
@@ -619,6 +664,7 @@ const listedTitle = computed(() => {
             @click="cal.step(-1)"
           />
           <UButton
+            v-if="!quickList"
             color="neutral"
             variant="outline"
             icon="i-lucide-chevron-right"
@@ -676,6 +722,8 @@ const listedTitle = computed(() => {
             :accounts="accountOptions"
             :authors="authors"
             :labels="labelOptions"
+            :hint="filtersHint"
+            :labels-offered="filterClientId !== null"
             :count="cal.activeFilters.value + (quick === 'all' ? 0 : 1)"
             @change="cal.setFilters"
             @clear="cal.clearFilters"
@@ -712,6 +760,8 @@ const listedTitle = computed(() => {
           :accounts="accountOptions"
           :authors="authors"
           :labels="labelOptions"
+          :hint="filtersHint"
+          :labels-offered="filterClientId !== null"
           :count="cal.activeFilters.value"
           @change="cal.setFilters"
           @clear="cal.clearFilters"
@@ -756,7 +806,13 @@ const listedTitle = computed(() => {
         role="status"
         data-calendar-empty
       >
-        {{ narrowed ? $t('calendar.noMatch') : $t(`calendar.empty.${view}`) }}
+        {{
+          filters.quick === 'to_prepare'
+            ? $t('calendar.noPlanMatch')
+            : narrowed
+              ? $t('calendar.noMatch')
+              : $t(`calendar.empty.${view}`)
+        }}
       </p>
 
       <p
@@ -843,6 +899,7 @@ const listedTitle = computed(() => {
         :more-status="status === 'pending' ? 'pending' : cal.moreStatus.value"
         :narrowed="narrowed || search.trim() !== ''"
         :trash="trashView"
+        :endless="!quickList"
         @more="cal.loadMore()"
         @remove-empty="confirmRemove = true"
         @retry-drafts="cal.reloadDrafts()"

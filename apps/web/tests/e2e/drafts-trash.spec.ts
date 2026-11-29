@@ -76,7 +76,7 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   await drafts.locator('[data-list-select]').click()
   for (const text of ['La torta di mele', 'Le brioche', 'I grissini'])
     await row(text).locator('[data-row-select]').click()
-  await expect(drafts.locator('[data-list-selection]')).toContainText('3 scelte')
+  await expect(page.locator('[data-list-selection]')).toContainText('3 scelte')
   // the notice of «Annulla» is gone, so nothing covers the rows
   await expect(toast).toHaveCount(0, { timeout: 8000 })
   // from the top: scrolled, the sticky bar of the phone lies over the views (axe's target size)
@@ -85,10 +85,10 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   })
   expect((await axe(page)).violations).toEqual([])
   await shot(page, '03-selezione')
-  await drafts.locator('[data-selection-trash]').click()
+  await page.locator('[data-selection-trash]').click()
   await expect(toast).toContainText('3 bozze eliminate')
   await expect(drafts.locator('[data-post]')).toHaveCount(2)
-  await expect(drafts.locator('[data-list-selection]')).toHaveCount(0)
+  await expect(page.locator('[data-list-selection]')).toHaveCount(0)
 
   // «Eliminati»: the three, with the day they go for good
   if (isMobile) await page.goto(`/${org}/spazi/${client.slug}/calendario?vista=elenco&eliminati=1`)

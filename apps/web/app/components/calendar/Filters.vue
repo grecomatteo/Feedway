@@ -19,6 +19,10 @@ const props = defineProps<{
   accounts: FilterOption[]
   authors: FilterOption[]
   labels: (FilterOption & { color: LabelColorName })[]
+  /** «Etichette» is shown even without labels, with a line on where they are made */
+  labelsOffered?: boolean
+  /** a line under the groups: why some are missing («Tutti i clienti» without one client) */
+  hint?: string | null
   count: number
 }>()
 const emit = defineEmits<{ change: [change: Partial<CalendarFilters>]; clear: [] }>()
@@ -61,7 +65,7 @@ const groups = computed(() =>
     },
     { key: 'authorIds' as const, title: t('calendar.filters.authors'), options: props.authors },
     { key: 'labelIds' as const, title: t('calendar.filters.labels'), options: props.labels },
-  ].filter((g) => g.options.length > 0),
+  ].filter((g) => g.options.length > 0 || (g.key === 'labelIds' && props.labelsOffered)),
 )
 const has = (key: ListKey, id: string) => (props.filters[key] as readonly string[]).includes(id)
 function toggle(key: ListKey, id: string, on: boolean) {
@@ -126,8 +130,18 @@ const colorOf = (key: ListKey, id: string) =>
               <ContentLabelDot v-if="colorOf(g.key, o.id)" :color="colorOf(g.key, o.id)!" />
               <span class="min-w-0 truncate">{{ o.label }}</span>
             </label>
+            <p
+              v-if="g.options.length === 0"
+              class="text-detail text-(--app-text-muted)"
+              data-filter-none
+            >
+              {{ $t('calendar.filters.noLabels') }}
+            </p>
           </div>
         </fieldset>
+        <p v-if="hint" class="text-detail text-(--app-text-muted)" data-filters-hint>
+          {{ hint }}
+        </p>
       </div>
     </template>
     <template #footer>

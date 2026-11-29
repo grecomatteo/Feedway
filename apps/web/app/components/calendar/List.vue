@@ -8,23 +8,28 @@ import { listGroupOf, type CalendarCardInfo, type ListGroup } from '~/utils/cale
  * «Questa settimana», «Più avanti» (and «Ieri», «Questa settimana», «Prima» behind), each day by
  * the time of its posts (D-79). Pages of 42 days, «Mostra altri» for the next.
  */
-const props = defineProps<{
-  days: { date: LocalDate; cards: CalendarCardInfo[] }[]
-  today: LocalDate
-  /** null: the section is not shown (a quick filter is on) */
-  drafts: CalendarCardInfo[] | null
-  draftsFailed: boolean
-  draftsTruncated: boolean
-  /** the empty drafts the person may delete */
-  removable: number
-  showClient: boolean
-  loading: boolean
-  moreStatus: 'idle' | 'pending' | 'error'
-  /** a search or filters are on: the empty lines say so */
-  narrowed: boolean
-  /** «Eliminati» (plan 09 Scelta 12): `drafts` are the deleted posts, and no day is shown */
-  trash?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    days: { date: LocalDate; cards: CalendarCardInfo[] }[]
+    today: LocalDate
+    /** null: the section is not shown (a quick filter is on) */
+    drafts: CalendarCardInfo[] | null
+    draftsFailed: boolean
+    draftsTruncated: boolean
+    /** the empty drafts the person may delete */
+    removable: number
+    showClient: boolean
+    loading: boolean
+    moreStatus: 'idle' | 'pending' | 'error'
+    /** a search or filters are on: the empty lines say so */
+    narrowed: boolean
+    /** «Eliminati» (plan 09 Scelta 12): `drafts` are the deleted posts, and no day is shown */
+    trash?: boolean
+    /** «Mostra altri» is offered; not with «Oggi» or «Questa settimana», whose days are all read */
+    endless?: boolean
+  }>(),
+  { trash: false, endless: true },
+)
 const emit = defineEmits<{
   more: []
   removeEmpty: []
@@ -37,12 +42,17 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 // ---- choosing more rows (plan 09 Scelta 12): «Seleziona», the boxes, «Elimina (n)»; on a
-// phone a long press on a row starts it with that row
+// phone a long press on a row starts it with that row. Outside «Eliminati» the drafts with a day
+// are chosen too, in their days: most drafts have one (Duplica, In blocco, the plan's)
 const selecting = ref(false)
 const chosen = ref(new Set<string>())
 /** a row this person may act on: «Elimina» in «Bozze», «Ripristina» in «Eliminati» */
 const canChoose = (c: CalendarCardInfo) => (props.trash ? c.handleable : c.trashable) === true
-const choosable = computed(() => (props.drafts ?? []).filter(canChoose))
+const choosable = computed(() =>
+  [...(props.drafts ?? []), ...(props.trash ? [] : props.days.flatMap((d) => d.cards))].filter(
+    canChoose,
+  ),
+)
 const picked = computed(() => choosable.value.filter((c) => chosen.value.has(c.id)))
 function toggle(c: CalendarCardInfo) {
   if (!canChoose(c)) return
@@ -125,6 +135,67 @@ const groups = computed(() => {
 
 <template>
   <div class="flex flex-col gap-section" data-calendar-list>
+    <!-- the choice: on top of the list and in sight while the days scroll under it -->
+    <div
+      v-if="selecting"
+      class="sticky top-15 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-(--app-border) bg-(--app-surface-sunken) px-3 py-2 shadow-1 md:top-3"
+      role="toolbar"
+      :aria-label="$t('trash.selected', { n: picked.length }, picked.length)"
+      data-list-selection
+    >
+      <UCheckbox
+        :model-value="allPicked ? true : picked.length > 0 ? 'indeterminate' : false"
+        :label="$t('trash.selectAll')"
+        :ui="{ root: 'min-h-11 items-center' }"
+        data-select-all
+        @update:model-value="pickAll()"
+      />
+      <span class="text-detail text-(--app-text-muted) tabular-nums" aria-live="polite">{{
+        $t('trash.selected', { n: picked.length }, picked.length)
+      }}</span>
+      <span class="flex-1" />
+      <template v-if="trash">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-undo-2"
+          class="min-h-control"
+          :aria-disabled="picked.length === 0 || undefined"
+          data-selection-restore
+          @click="act('restore')"
+          >{{ $t('trash.restoreSelected', { n: picked.length }) }}</UButton
+        >
+        <UButton
+          color="error"
+          variant="outline"
+          icon="i-lucide-trash-2"
+          class="min-h-control"
+          :aria-disabled="picked.length === 0 || undefined"
+          data-selection-purge
+          @click="act('purge')"
+          >{{ $t('trash.purgeSelected', { n: picked.length }) }}</UButton
+        >
+      </template>
+      <UButton
+        v-else
+        color="error"
+        variant="outline"
+        icon="i-lucide-trash-2"
+        class="min-h-control"
+        :aria-disabled="picked.length === 0 || undefined"
+        data-selection-trash
+        @click="act('trash')"
+        >{{ $t('trash.trashSelected', { n: picked.length }) }}</UButton
+      >
+      <UButton
+        color="neutral"
+        variant="ghost"
+        class="min-h-control"
+        data-selection-done
+        @click="stop()"
+        >{{ $t('trash.selectDone') }}</UButton
+      >
+    </div>
     <!-- the drafts without a date: on top, they are the work still to place (Scelta 2); in
          «Eliminati» the deleted posts, alone (Scelta 12) -->
     <section
@@ -167,67 +238,6 @@ const groups = computed(() => {
       <p v-if="trash" class="-mt-1 mb-2 text-detail text-(--app-text-muted)" data-trash-note>
         {{ $t('trash.keepNote') }}
       </p>
-      <!-- the choice: how many, «Tutte», the actions and «Fine» -->
-      <div
-        v-if="selecting"
-        class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-(--app-border) bg-(--app-surface-sunken) px-3 py-2"
-        role="toolbar"
-        :aria-label="$t('trash.selected', { n: picked.length }, picked.length)"
-        data-list-selection
-      >
-        <UCheckbox
-          :model-value="allPicked ? true : picked.length > 0 ? 'indeterminate' : false"
-          :label="$t('trash.selectAll')"
-          :ui="{ root: 'min-h-11 items-center' }"
-          data-select-all
-          @update:model-value="pickAll()"
-        />
-        <span class="text-detail text-(--app-text-muted) tabular-nums" aria-live="polite">{{
-          $t('trash.selected', { n: picked.length }, picked.length)
-        }}</span>
-        <span class="flex-1" />
-        <template v-if="trash">
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-undo-2"
-            class="min-h-control"
-            :aria-disabled="picked.length === 0 || undefined"
-            data-selection-restore
-            @click="act('restore')"
-            >{{ $t('trash.restoreSelected', { n: picked.length }) }}</UButton
-          >
-          <UButton
-            color="error"
-            variant="outline"
-            icon="i-lucide-trash-2"
-            class="min-h-control"
-            :aria-disabled="picked.length === 0 || undefined"
-            data-selection-purge
-            @click="act('purge')"
-            >{{ $t('trash.purgeSelected', { n: picked.length }) }}</UButton
-          >
-        </template>
-        <UButton
-          v-else
-          color="error"
-          variant="outline"
-          icon="i-lucide-trash-2"
-          class="min-h-control"
-          :aria-disabled="picked.length === 0 || undefined"
-          data-selection-trash
-          @click="act('trash')"
-          >{{ $t('trash.trashSelected', { n: picked.length }) }}</UButton
-        >
-        <UButton
-          color="neutral"
-          variant="ghost"
-          class="min-h-control"
-          data-selection-done
-          @click="stop()"
-          >{{ $t('trash.selectDone') }}</UButton
-        >
-      </div>
       <LoadFailed
         v-if="draftsFailed"
         :text="trash ? $t('trash.loadFailed') : $t('calendar.list.draftsFailed')"
@@ -311,14 +321,23 @@ const groups = computed(() => {
             </h4>
             <ul class="divide-y divide-(--app-border)">
               <li v-for="c in d.cards" :key="c.id">
-                <CalendarRow :card="c" :show-client="showClient" />
+                <CalendarRow
+                  :card="c"
+                  :show-client="showClient"
+                  :selecting="selecting"
+                  :selected="chosen.has(c.id)"
+                  :selectable="canChoose(c)"
+                  :holdable="canChoose(c)"
+                  @toggle="toggle(c)"
+                  @hold="hold(c)"
+                />
               </li>
             </ul>
           </div>
         </div>
       </section>
 
-      <div v-if="!loading" class="flex flex-col items-center gap-2">
+      <div v-if="!loading && endless" class="flex flex-col items-center gap-2">
         <UButton
           color="neutral"
           variant="outline"
