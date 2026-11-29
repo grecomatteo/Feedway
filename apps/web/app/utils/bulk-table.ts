@@ -224,3 +224,11 @@ export function requestRow(row: BulkTableRow, accountIds: readonly string[]) {
     when: row.when,
   }
 }
+
+/**
+ * The rows with no text at all, neither common nor for a platform: they go out as they are on
+ * Instagram and Facebook, so the summary only says how many (prova 0.15.0).
+ */
+export const withoutText = (rows: readonly BulkTableRow[]) =>
+  rows.filter((r) => [r.caption, r.captionInstagram, r.captionFacebook].every((c) => !c?.trim()))
+    .length

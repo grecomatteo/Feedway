@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useBulkTable } from '~/composables/useBulkTable'
+import { withoutText } from '~/utils/bulk-table'
 
 /**
  * The page «In blocco» (§11.6): a row at the top like the editor's (back, the client, the title,
@@ -139,6 +140,7 @@ function schedule() {
   }
   void tb.schedule()
 }
+const untexted = computed(() => withoutText(tb.rows.value))
 const names = computed(() =>
   tb.rows.value.map((r) =>
     r.files.length > 1 ? t('bulk.row.files', { n: r.files.length }) : (r.files[0]?.name ?? ''),
@@ -217,6 +219,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
         v-if="tb.result.value"
         :result="tb.result.value"
         :names="names"
+        :untexted="untexted"
         :client-path="clientPath"
         :undoing="tb.undoing.value"
         :undo-problem="tb.undoProblem.value"
@@ -227,7 +230,8 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
         {{ $t('bulk.progress.lost', { message: tb.followProblem.value }) }}
       </p>
 
-      <template v-else>
+      <!-- the table, until «Programma»: the summary takes its place, «Riprendi la tabella» brings it back -->
+      <template v-if="!tb.result.value">
         <p
           v-if="blocker && blockerPressed"
           class="text-(--app-text-muted) lg:hidden"

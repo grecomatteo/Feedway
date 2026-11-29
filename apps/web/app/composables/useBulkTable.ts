@@ -25,7 +25,7 @@ import { fileKey, type SheetRow } from '~/utils/sheet-import'
 /**
  * «In blocco» (spec §11.6, plan 09 Task 10, P5): the files of the computer become the rows of a
  * table that lives here until «Programma»; then the server keeps them and makes the posts one
- * by one, and the page follows the import until its summary, with «Annulla» for 10 seconds.
+ * by one, and the page follows the import until its summary, with «Annulla» for 30 seconds.
  */
 export function useBulkTable(opts: {
   client: Ref<WorkspaceView>
@@ -260,7 +260,7 @@ export function useBulkTable(opts: {
 
   /**
    * The import, read again until it is done: often at first, more slowly while it waits in the
-   * queue, about every second once it runs, so «Annulla» comes with most of its 10 seconds.
+   * queue, about every second once it runs, so «Annulla» comes with most of its 30 seconds.
    */
   function follow(wait = 800) {
     clearTimeout(timer)

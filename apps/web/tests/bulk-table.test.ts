@@ -11,6 +11,7 @@ import {
   splitRow,
   targetOf,
   withFiles,
+  withoutText,
   type BulkFile,
   type BulkTableRow,
 } from '../app/utils/bulk-table.ts'
@@ -209,5 +210,17 @@ describe('the body of «Programma»', () => {
       destinations: [{ accountId: 'ig' }],
       when: { localDate: '2027-01-04', localTime: '12:00' },
     })
+  })
+})
+
+describe('rows without text', () => {
+  test('counted for the summary: no common text and none for a platform', () => {
+    const [a, b, c, d] = table(4).map((r) => ({ ...r }))
+    if (!a || !b || !c || !d) throw new Error('four rows')
+    b.caption = 'Il pane è tornato'
+    c.caption = '   '
+    d.captionInstagram = 'Solo per Instagram'
+    expect(withoutText([a, b, c, d])).toBe(2)
+    expect(withoutText([])).toBe(0)
   })
 })

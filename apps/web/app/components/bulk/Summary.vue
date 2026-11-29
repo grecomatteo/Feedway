@@ -17,6 +17,8 @@ const props = defineProps<{
   undoProblem: string | null
   /** in a dialog («Duplica»): no link to the calendar, the dialog closes */
   compact?: boolean
+  /** the rows sent without any text: said in the line, they go out as they are */
+  untexted?: number
 }>()
 const emit = defineEmits<{ undo: []; again: [] }>()
 const { t } = useI18n()
@@ -66,6 +68,8 @@ const line = computed(() => {
   parts.push(
     toFix > 0 ? t('bulk.summary.lineToFix', { n: toFix }) : t('bulk.summary.lineNothingToFix'),
   )
+  const untexted = props.untexted ?? 0
+  if (untexted > 0) parts.push(t('bulk.summary.lineNoText', { n: untexted }, untexted))
   return parts.join(', ')
 })
 const postLink = (postId: string) =>

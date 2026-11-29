@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { headers, newWorkspace, send } from './support/meta.ts'
-import { addPerson, newPerson, ownAddress, signIn, signInWithTotp } from './support/people.ts'
+import { assignAccount, connectedAgency, headers, newWorkspace, send } from './support/meta.ts'
+import {
+  addPerson,
+  adminQuery,
+  newPerson,
+  ownAddress,
+  signIn,
+  signInWithTotp,
+} from './support/people.ts'
 
 // «Piano editoriale» (plan 09 Task 7, spec §11.12): from «Tutti i clienti» the page asks for the
 // client; a month is planned in a row with Enter; a content moves by dragging (with «Annulla»)
@@ -185,6 +192,56 @@ test('a month planned in a row, moved, prepared and given back', async ({ page, 
   await expect(cardsOf(page, isMobile)).toHaveCount(2)
   await page.locator('[data-toast]').getByRole('button', { name: 'Annulla' }).click()
   await expect(cardsOf(page, isMobile)).toHaveCount(3)
+})
+
+test('«Prepara» ticks the accounts of a client with one profile, as «Nuovo post» does', async ({
+  page,
+  isMobile,
+}) => {
+  const owner = await newPerson('Olga Prepara', 'owner')
+  await signInWithTotp(page.request, owner)
+  const org = owner.organizationSlug
+  await connectedAgency(page.request, org)
+  const client = await newWorkspace(page.request, org, 'Forno Luce')
+  const accounts = await adminQuery<{ id: string }>(
+    "select id from social_accounts where organization_id = $1 and name = 'Forno Luce'",
+    [org],
+  )
+  expect(accounts.length).toBeGreaterThan(0)
+  for (const a of accounts) await assignAccount(page.request, org, client.id, a.id)
+  await adminQuery("update social_accounts set health = 'ok' where organization_id = $1", [org])
+  const next = nextMonth()
+  const plan = (title: string) =>
+    send(page.request, 'POST', `/api/v1/orgs/${org}/plan`, {
+      workspaceId: client.id,
+      localDate: next.day(10),
+      type: 'photo',
+      title,
+    })
+  const destinationsOf = async (postId: string) => {
+    const res = await page.request.get(
+      `/api/v1/orgs/${org}/workspaces/${client.id}/posts/${postId}`,
+    )
+    return ((await res.json()) as { destinations: unknown[] }).destinations.length
+  }
+  const postIdOf = () => page.url().split('/post/')[1]?.split(/[?#]/)[0] ?? ''
+
+  // from the plan's page
+  await plan('Pane caldo')
+  await page.goto(`/${org}/piano?spazio=${client.slug}&mese=${next.month}`)
+  await cardsOf(page, isMobile).filter({ hasText: 'Pane caldo' }).click()
+  await page.getByRole('menuitem', { name: 'Prepara questo contenuto' }).click()
+  await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/post/[0-9a-f-]{36}`))
+  const first = postIdOf()
+  await expect.poll(() => destinationsOf(first), { timeout: 10_000 }).toBe(accounts.length)
+  await expect(page.getByText('Nessun account scelto')).toHaveCount(0)
+
+  // as a link, `post/nuovo?piano=`
+  const link = (await plan('Focaccia')) as { id: string }
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo?piano=${link.id}`)
+  await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/post/[0-9a-f-]{36}$`))
+  const second = postIdOf()
+  await expect.poll(() => destinationsOf(second), { timeout: 10_000 }).toBe(accounts.length)
 })
 
 test('a Viewer reads the plan, note included, and changes nothing', async ({

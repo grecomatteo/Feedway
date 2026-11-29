@@ -5,7 +5,7 @@ import { addDays } from '~/utils/day-time'
 /**
  * «Duplica» (spec §11.6, Scelta 9): a post of the client copied on up to 31 days, at the time of
  * each; the copies are drafts, or scheduled with «Duplica e programma» when they pass the checks
- * (from Publisher). The outcome is the summary of «In blocco», with «Annulla» for 10 seconds.
+ * (from Publisher). The outcome is the summary of «In blocco», with «Annulla» for 30 seconds.
  */
 const props = defineProps<{
   client: WorkspaceView
