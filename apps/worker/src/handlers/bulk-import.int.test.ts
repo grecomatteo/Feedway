@@ -25,7 +25,7 @@ import {
 
 // `bulk.import` (spec §11.6, plan 09 Task 10, P5): one row per transaction, its outcome written
 // with its post; a run killed halfway goes on from the first row without an outcome; «Annulla»
-// for 10 seconds removes only the posts nobody touched since.
+// for 30 seconds removes only the posts nobody touched since.
 
 let tdb: TestDatabase
 let mock: MetaMock

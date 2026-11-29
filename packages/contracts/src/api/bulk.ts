@@ -140,7 +140,7 @@ export const undoBulkImportRoute = defineContract({
   method: 'POST',
   path: '/api/v1/orgs/{org}/workspaces/{id}/bulk-imports/{importId}/undo',
   summary:
-    'Annulla una programmazione in blocco entro 10 secondi: toglie i post che nessuno ha toccato',
+    'Annulla una programmazione in blocco entro 30 secondi: toglie i post che nessuno ha toccato',
   request: { params: ImportParams },
   response: BulkImportResponse,
   auth: 'session',
