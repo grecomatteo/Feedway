@@ -3,10 +3,12 @@ import {
   addDays,
   localDateOf,
   parseCalendarQuery,
+  quickFilter,
   toCalendarQuery,
   type CalendarFilters,
   type CalendarQuery,
   type LocalDate,
+  type QuickFilter,
 } from '@app/domain'
 import { LIST_PAGE, periodOf, shiftDate, type PeriodView } from '~/utils/calendar'
 
@@ -78,19 +80,31 @@ export function useCalendar(scope: {
    * calendar's reads wait while it is shown.
    */
   const grid = computed(() => scope.workspaceId.value !== null && query.value.view === 'grid')
-  const date = computed<LocalDate>(() => query.value.date ?? today.value)
+  const quickToday = computed(
+    () => query.value.filters.quick === 'today' || query.value.filters.quick === 'this_week',
+  )
+  // «Oggi» and «Questa settimana» are about today's days: a day in the address does not move them
+  const date = computed<LocalDate>(() =>
+    quickToday.value ? today.value : (query.value.date ?? today.value),
+  )
   const period = computed(() => periodOf(view.value, date.value))
   /**
    * The filters that apply in this context: the clients only in «Tutti i clienti»; profiles,
-   * authors and labels only inside a client, where their choices are offered. A filter left in
-   * the address by the other context (the selector keeps it) is neither read nor counted.
+   * authors and labels only for one client, the context's or the only one chosen in «Tutti i
+   * clienti», where their choices are offered. A filter left in the address by the other context
+   * (the selector keeps it), or by a client no longer chosen, is neither read nor counted.
    */
   const filters = computed<CalendarFilters>(() => {
     const f = query.value.filters
-    return scope.workspaceId.value
-      ? { ...f, workspaceIds: [] }
-      : { ...f, accountIds: [], authorIds: [], labelIds: [] }
+    if (scope.workspaceId.value) return { ...f, workspaceIds: [] }
+    return f.workspaceIds.length === 1 ? f : { ...f, accountIds: [], authorIds: [], labelIds: [] }
   })
+  /** the one client the filters are about: the context's, or the only one chosen */
+  const filterClientId = computed(
+    () =>
+      scope.workspaceId.value ??
+      (filters.value.workspaceIds.length === 1 ? (filters.value.workspaceIds[0] ?? null) : null),
+  )
 
   /**
    * «Eliminati» (plan 09 Scelta 12): a filter of the list, `?eliminati=1` in the address, which
@@ -125,6 +139,23 @@ export function useCalendar(scope: {
   const toToday = () => go({ date: null })
   const setFilters = (change: Partial<CalendarFilters>) =>
     go({ filters: { ...filters.value, ...change } }, true)
+  /**
+   * A quick filter: «Oggi» and «Questa settimana» are about today's days, so they also bring the
+   * period back to today (a month ahead would show nothing).
+   */
+  const setQuick = (quick: QuickFilter | null) =>
+    go(
+      {
+        filters: { ...filters.value, quick },
+        ...(quick === 'today' || quick === 'this_week' ? { date: null } : {}),
+      },
+      true,
+    )
+  /** «Oggi» and «Questa settimana»: their days are the whole of what is read, no more pages */
+  const quickDays = computed(() => {
+    const q = filters.value.quick
+    return q === 'today' || q === 'this_week' ? quickFilter(q, now.value, timeZone.value) : null
+  })
   const clearFilters = () =>
     go(
       {
@@ -167,12 +198,16 @@ export function useCalendar(scope: {
   })
   const apiQuery = computed(() => {
     const f = filters.value
+    // «Oggi» and «Questa settimana» are the days of the browser's today in the agency's zone, the
+    // same «oggi» as the rest of the page (D-58): read as those days, the whole week with its
+    // Monday in the list too. The other quick filters go to the server with the period
+    const days = quickDays.value
     const q: Record<string, string> = {
       ...filterQuery.value,
-      from: period.value.from,
-      to: period.value.to,
+      from: days?.from ?? period.value.from,
+      to: days?.to ?? period.value.to,
     }
-    if (f.quick && f.quick !== 'today' && f.quick !== 'this_week') q['quick'] = f.quick
+    if (f.quick && !days) q['quick'] = f.quick
     if (f.show !== 'both') q['show'] = f.show
     return q
   })
@@ -385,6 +420,7 @@ export function useCalendar(scope: {
     date,
     period,
     filters,
+    filterClientId,
     activeFilters,
     data,
     posts,
@@ -407,6 +443,8 @@ export function useCalendar(scope: {
     step,
     toToday,
     setFilters,
+    setQuick,
+    quickDays,
     clearFilters,
   }
 }

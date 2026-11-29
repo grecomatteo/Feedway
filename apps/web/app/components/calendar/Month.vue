@@ -139,7 +139,7 @@ const cells = computed(() =>
         <NuxtLink
           v-if="c.add"
           :to="c.add"
-          class="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-[5px] text-(--app-text-muted) opacity-0 group-hover/day:opacity-100 hover:bg-(--app-nav-hover) hover:text-(--app-text) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--app-focus) pointer-coarse:opacity-100 max-md:hidden"
+          class="absolute top-1 right-1.5 grid size-6 place-items-center rounded-[5px] text-(--app-text-muted) opacity-0 group-hover/day:opacity-100 hover:bg-(--app-nav-hover) hover:text-(--app-text) focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-(--app-focus) pointer-coarse:opacity-100 max-md:hidden"
           :aria-label="$t('calendar.add', { day: c.long })"
           data-day-add
         >

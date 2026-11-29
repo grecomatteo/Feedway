@@ -77,3 +77,42 @@ export function keepGridPictures<T extends { id: string; picture: string | null 
     }) ?? null
   return { at: kept.at, items: out }
 }
+
+/** A scheduled post of the grid, as far as a swap changes it. */
+interface Swappable {
+  id: string
+  scheduledAt: string | null
+  localDate: string | null
+  localTime: string | null
+  version: number
+}
+
+/**
+ * The grid's scheduled posts after a swap, drawn from the server's answer without reading the
+ * grid again (a read is a call to Meta, prova 0.15.0 domanda 2): each of the two takes the other's
+ * moment, with its day and time in the agency's zone, and the version the server gave; latest
+ * first, as the grid lists them. Null when the answer does not match what is shown (a post not
+ * there, a moment that was neither's): then the grid is read again.
+ */
+export function swapInGrid<T extends Swappable>(
+  scheduled: readonly T[],
+  swapped: readonly { id: string; version: number; scheduledAt: string }[],
+): T[] | null {
+  const [one, two] = swapped
+  if (swapped.length !== 2 || !one || !two) return null
+  const a = scheduled.find((p) => p.id === one.id)
+  const b = scheduled.find((p) => p.id === two.id)
+  if (!a || !b || one.scheduledAt !== b.scheduledAt || two.scheduledAt !== a.scheduledAt)
+    return null
+  const took = (p: T, from: T, version: number): T => ({
+    ...p,
+    scheduledAt: from.scheduledAt,
+    localDate: from.localDate,
+    localTime: from.localTime,
+    version,
+  })
+  const out = scheduled.map((p) =>
+    p.id === a.id ? took(a, b, one.version) : p.id === b.id ? took(b, a, two.version) : p,
+  )
+  return out.sort((x, y) => (y.scheduledAt ?? '').localeCompare(x.scheduledAt ?? ''))
+}

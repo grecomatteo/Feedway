@@ -352,3 +352,181 @@ test('a client of the selector, and a Viewer without pictures', async ({ page, b
   await expect(vera.locator('[data-calendar-library-toggle]')).toHaveCount(0)
   await other.close()
 })
+
+test('«Da preparare», «Oggi» and «Questa settimana», and the filters of one client', async ({
+  page,
+  isMobile,
+}) => {
+  const { org, forno } = await agency(page, 'Rita Rapidi')
+  await page.goto(`/${org}/calendario?vista=settimana`)
+  await ready(page)
+  const cards = page.locator('[data-calendar-week] [data-post]')
+  const planned = page.locator('[data-calendar-week] [data-plan]')
+  await expect(cards).toHaveCount(6)
+  const open = page.locator('[data-filters-open]:visible')
+  const dialog = page.getByRole('dialog', { name: 'Filtri' })
+  /** a quick filter: beside «Filtri» on a computer, in its sheet on a phone */
+  async function quick(name: string) {
+    if (isMobile) {
+      await open.click()
+      await settled(dialog)
+      await dialog.getByRole('radio', { name }).click()
+      await dialog.getByRole('button', { name: 'Fatto' }).click()
+      // gone, not fading out: axe reads a closing sheet as too faint
+      await expect(dialog).toHaveCount(0)
+    } else
+      await page
+        .getByRole('group', { name: 'Filtri rapidi' })
+        .getByRole('button', { name, exact: true })
+        .click()
+  }
+
+  // «Da preparare»: the plan's contents still to prepare, no post (§11.12)
+  await quick('Da preparare')
+  await expect(page).toHaveURL(/rapido=da-preparare/)
+  await expect(cards).toHaveCount(0)
+  await expect(planned).toHaveCount(1)
+  await expect(planned).toContainText('Le castagne della sera')
+  expect((await axe(page)).violations).toEqual([])
+
+  // «Oggi» from another week: back to today's, with only today's posts and contents
+  await quick('Tutti')
+  await page.locator('[data-calendar-next]').click()
+  await expect(page).toHaveURL(/da=2026-11-26/)
+  await quick('Oggi')
+  await expect(page).toHaveURL(/rapido=oggi/)
+  await expect(page).not.toHaveURL(/da=/)
+  await expect(page.locator('[data-calendar-period]')).toHaveText('16–22 novembre 2026')
+  await expect(cards).toHaveCount(3)
+  // its days are today's: no arrows to leave them, and a day in the address does not move them
+  await expect(page.locator('[data-calendar-next]')).toHaveCount(0)
+  await page.goto(`/${org}/calendario?vista=settimana&rapido=oggi&da=2027-03-01`)
+  await ready(page)
+  await expect(page.locator('[data-calendar-period]')).toHaveText('16–22 novembre 2026')
+  await expect(cards).toHaveCount(3)
+  await expect(
+    page.locator('[data-calendar-week] [data-day="2026-11-20"] [data-post]'),
+  ).toHaveCount(0)
+
+  // «Questa settimana» in the list: the whole week, Monday included, and no more pages
+  await page.goto(`/${org}/calendario?vista=elenco&rapido=settimana`)
+  await ready(page)
+  const list = page.locator('[data-calendar-list]')
+  await expect(page.locator('[data-calendar-period]')).toHaveText('16–22 novembre 2026')
+  await expect(list).toContainText('Il menu non uscito')
+  await expect(list).toContainText('Il pranzo del sabato')
+  await expect(list).not.toContainText('Una bozza con il giorno')
+  await expect(list.locator('[data-list-more]')).toHaveCount(0)
+  await expect(page.locator('[data-calendar-prev]')).toHaveCount(0)
+  expect((await axe(page)).violations).toEqual([])
+
+  // «Filtri» in «Tutti i clienti»: profiles, authors and labels once one client is chosen
+  await open.click()
+  await settled(dialog)
+  await expect(dialog.locator('[data-filters-hint]')).toHaveText(
+    'Scegli un solo cliente per filtrare anche per profilo, autore ed etichetta.',
+  )
+  await expect(dialog.locator('[data-filter="labelIds"]')).toHaveCount(0)
+  await dialog.getByRole('checkbox', { name: 'Forno Prova' }).click()
+  await expect(page).toHaveURL(new RegExp(`cliente=${forno.id}`))
+  await expect(dialog.locator('[data-filters-hint]')).toHaveCount(0)
+  await expect(dialog.locator('[data-filter="labelIds"] [data-filter-none]')).toHaveText(
+    'Nessuna etichetta in questo cliente. Si creano nelle Impostazioni dei contenuti.',
+  )
+  await settled(dialog)
+  expect((await axe(page)).violations).toEqual([])
+})
+
+test('the «⋯» of a card of the month, and its right click: «Sposta…», «Duplica», «Elimina»', async ({
+  page,
+  isMobile,
+}) => {
+  // on a phone the month is dots: its day is listed under it, with the rows' «⋯»
+  test.skip(isMobile, 'the chips of the month are a computer’s')
+  const { org } = await agency(page, 'Marco Menu')
+  await page.goto(`/${org}/calendario`)
+  await ready(page)
+  const chip = day(page, '2026-11-24').locator('li').filter({ hasText: 'Forno Prova' })
+  await expect(chip.locator('[data-draft]')).toHaveCount(1)
+
+  // the right click opens the same menu as «⋯»
+  await chip.locator('[data-post]').click({ button: 'right' })
+  for (const name of ['Sposta…', 'Duplica', 'Elimina'])
+    await expect(page.getByRole('menuitem', { name })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // «⋯» on hover: «Elimina» with no question, «Annulla» in the notice
+  await chip.hover()
+  const more = chip.getByRole('button', { name: 'Azioni per Una bozza con il giorno' })
+  await expect(more).toBeVisible()
+  expect((await axe(page)).violations).toEqual([])
+  await more.click()
+  await page.getByRole('menuitem', { name: 'Elimina' }).click()
+  const toast = page.locator('[data-toast]')
+  await expect(toast).toContainText('Bozza eliminata')
+  await expect(day(page, '2026-11-24').locator('[data-post]')).toHaveCount(0)
+  await toast.locator('[data-toast-action]').click()
+  await expect(day(page, '2026-11-24').locator('[data-post]')).toHaveCount(1)
+
+  // a post scheduled has «Sposta…» and «Duplica», not «Elimina»
+  const scheduled = day(page, '2026-11-20').locator('li').filter({ hasText: 'Forno Prova' })
+  await scheduled.hover()
+  await scheduled.getByRole('button', { name: 'Azioni per Le brioche del venerdì' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Sposta…' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Duplica' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Elimina' })).toHaveCount(0)
+})
+
+test('«Seleziona» in the list chooses the drafts with a day too, a long press on a phone', async ({
+  page,
+  isMobile,
+}) => {
+  const { org, forno } = await agency(page, 'Sofia Seleziona')
+  for (const text of ['La bozza di dicembre', 'La bozza di Natale']) {
+    const created = await send(page, `/api/v1/orgs/${org}/workspaces/${forno.id}/posts`, {
+      type: 'photo',
+      caption: { common: text },
+    })
+    await adminQuery('update posts set scheduled_at = $2 where id = $1', [
+      created.id,
+      romeInstant(text.endsWith('Natale') ? '2026-12-24T10:00' : '2026-12-02T10:00'),
+    ])
+  }
+  await page.goto(`/${org}/calendario?vista=elenco`)
+  await ready(page)
+  const list = page.locator('[data-calendar-list]')
+  const row = (text: string) => list.locator('[data-list-group] li').filter({ hasText: text })
+  // no draft without a day: the drafts are all in their days
+  await expect(list.locator('[data-drafts-none]')).toBeVisible()
+
+  if (isMobile) {
+    // half a second still on a row starts the choice with it
+    const link = row('Una bozza con il giorno').locator('a')
+    const box = await link.boundingBox()
+    const at = { clientX: (box?.x ?? 0) + 40, clientY: (box?.y ?? 0) + 20 }
+    await link.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, ...at })
+    await expect(page.locator('[data-list-selection]')).toBeVisible()
+    await link.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true, ...at })
+  } else {
+    await list.locator('[data-list-select]').click()
+    await row('Una bozza con il giorno').locator('[data-row-select]').click()
+  }
+  const selection = page.locator('[data-list-selection]')
+  await expect(selection).toContainText('1 scelta')
+  for (const text of ['La bozza di dicembre', 'La bozza di Natale'])
+    await row(text).locator('[data-row-select]').click()
+  await expect(selection).toContainText('3 scelte')
+  // a scheduled post is not chosen
+  await expect(row('Le brioche del venerdì').locator('[data-row-select]')).toHaveCount(0)
+  // the bar stays in sight while the days scroll
+  await row('La bozza di Natale').scrollIntoViewIfNeeded()
+  await expect(selection).toBeInViewport()
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+  })
+  expect((await axe(page)).violations).toEqual([])
+  await page.locator('[data-selection-trash]').click()
+  await expect(page.locator('[data-toast]')).toContainText('3 bozze eliminate')
+  await expect(list).not.toContainText('La bozza di Natale')
+  await expect(selection).toHaveCount(0)
+})
