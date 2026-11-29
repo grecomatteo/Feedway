@@ -10,7 +10,7 @@ import {
   type PostsDeps,
   type UnitOfWork,
 } from '@app/application'
-import { addDays, instantToZoned } from '@app/domain'
+import { BULK_UNDO_WINDOW_MS, addDays, instantToZoned } from '@app/domain'
 import type { Runtime } from '@app/infrastructure'
 import { seed, startTestDatabase, type TestDatabase } from '@app/infrastructure/testing'
 import { startMetaMock, type MetaMock } from '@app/meta-mock'
@@ -25,7 +25,7 @@ import {
 
 // `bulk.import` (spec §11.6, plan 09 Task 10, P5): one row per transaction, its outcome written
 // with its post; a run killed halfway goes on from the first row without an outcome; «Annulla»
-// for 10 seconds removes only the posts nobody touched since.
+// for 30 seconds removes only the posts nobody touched since.
 
 let tdb: TestDatabase
 let mock: MetaMock
@@ -226,7 +226,7 @@ test('a row whose label was deleted meanwhile fails with its code, the others go
   expect(await postsOf(w.workspaceId)).toHaveLength(1)
 }, 120_000)
 
-test('«Annulla» removes the posts nobody touched, keeps a draft changed since, and closes after 10 seconds', async () => {
+test('«Annulla» removes the posts nobody touched, keeps a draft changed since, and closes after 30 seconds', async () => {
   const w = await publishingWorld(tdb, runtime)
   const clock = testClock()
   const deps: PostsDeps = { ...postsDeps(runtime), clock }
@@ -280,7 +280,7 @@ test('«Annulla» removes the posts nobody touched, keeps a draft changed since,
     rows: [row(w, 5, [])],
   })
   await runBulkImport(deps, { ...data, bulkImportId: late.id })
-  clock.set(new Date(clock.now().getTime() + 10_000))
+  clock.set(new Date(clock.now().getTime() + BULK_UNDO_WINDOW_MS))
   await expect(
     undoBulkImport(deps, w.actor, { workspaceId: w.workspaceId, importId: late.id }, ip),
   ).rejects.toMatchObject({ code: 'CONFLICT', details: { reason: 'bulk_undo_closed' } })

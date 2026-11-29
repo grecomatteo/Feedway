@@ -7,7 +7,7 @@ import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/peo
 
 // «In blocco» (spec §11.6, plan 09 Task 10, P5): five files become five rows, two of them a
 // carousel, the account for all, the days from the client's usual times; «Programma» makes the
-// posts and the summary says each outcome, with «Annulla» for 10 seconds.
+// posts and the summary says each outcome, with «Annulla» for 30 seconds.
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -117,6 +117,12 @@ test('five files: a carousel of two, the account for all, the usual times, «Pro
   const summary = page.locator('[data-bulk-summary][data-status="done"]')
   await expect(summary).toBeVisible({ timeout: 15_000 })
   await expect(page.locator('[data-bulk-line]')).toContainText('programmati')
+  // three of the four rows went without a text: said, they go out as they are
+  await expect(page.locator('[data-bulk-line]')).toContainText('3 senza testo')
+  await expect(page.locator('[data-bulk-undo]')).toBeVisible()
+  // the summary takes the table's place
+  await expect(rows).toHaveCount(0)
+  await shot(page, 'riepilogo')
   await expect(page.locator('[data-bulk-outcome="todo"]')).toHaveCount(0)
   expect(
     await adminQuery('select id from posts where workspace_id = $1', [client.id]),
@@ -146,10 +152,20 @@ test('a sheet from the template: its rows in the table with their files, account
   await expect(dialog).toBeVisible()
   // the separator of a cell with more accounts or files is said, not taken for a plural
   await expect(dialog).toContainText('si separano con |.')
-  // the template, as the browser saves it
+  // the template, as the browser saves it: in Excel's format and as CSV (Matteo, 29/11)
+  const [workbook] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.locator('[data-sheet-template="xlsx"]').click(),
+  ])
+  expect(workbook.suggestedFilename()).toBe('modello-in-blocco.xlsx')
+  expect(
+    readFileSync(await workbook.path())
+      .subarray(0, 2)
+      .toString(),
+  ).toBe('PK')
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    dialog.locator('[data-sheet-template]').click(),
+    dialog.locator('[data-sheet-template="csv"]').click(),
   ])
   expect(download.suggestedFilename()).toBe('modello-in-blocco.csv')
   const template = readFileSync(await download.path(), 'utf8')

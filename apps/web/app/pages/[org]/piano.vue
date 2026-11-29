@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TimeSlotDto } from '@app/contracts'
 import type { DropdownMenuItem } from '@nuxt/ui'
+import { markPrepared } from '~/composables/usePostEditor'
 import { monthOf } from '~/utils/day-time'
 import {
   canEditPlan,
@@ -318,10 +319,12 @@ async function prepare(item: PlanItem) {
   if (!ws) return
   actionProblem.value = null
   try {
-    const { postId } = await call<{ postId: string }>(
+    const { postId, created } = await call<{ postId: string; created: boolean }>(
       'POST',
       org.api(`/plan/${encodeURIComponent(item.id)}/prepare`),
     )
+    // a new draft: the editor ticks its accounts as on a new post
+    if (created) markPrepared(postId)
     await navigateTo(postLink(postId))
   } catch (e) {
     failed(e)

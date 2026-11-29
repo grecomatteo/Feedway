@@ -12,6 +12,7 @@ import {
   type SheetRow,
   type SheetRowProblem,
 } from '~/utils/sheet-import'
+import { templateXlsx } from '~/utils/sheet-template'
 
 /**
  * «Da un foglio» (spec §11.6 point 2, plan 09 Task 11): a CSV or an .xlsx prepared elsewhere,
@@ -79,12 +80,20 @@ const waiting = computed(() => (result.value?.rows.length ?? 0) - ready.value.le
 const problemText = (p: SheetRowProblem) =>
   t(`bulk.sheet.problem.${p.code}`, 'value' in p ? { value: p.value } : {})
 
-function template() {
+function template(format: 'xlsx' | 'csv') {
+  if (format === 'xlsx')
+    saveBlob(
+      new Blob([templateXlsx()], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+      t('bulk.sheet.templateNameXlsx'),
+    )
   // a BOM, so Excel in Italian opens it with the accents right
-  saveBlob(
-    new Blob([`﻿${SHEET_TEMPLATE}\r\n`], { type: 'text/csv;charset=utf-8' }),
-    t('bulk.sheet.templateName'),
-  )
+  else
+    saveBlob(
+      new Blob([`﻿${SHEET_TEMPLATE}\r\n`], { type: 'text/csv;charset=utf-8' }),
+      t('bulk.sheet.templateName'),
+    )
 }
 function add() {
   if (ready.value.length === 0) return
@@ -140,10 +149,19 @@ function add() {
               color="neutral"
               variant="ghost"
               icon="i-lucide-download"
-              data-sheet-template
-              @click="template"
+              data-sheet-template="xlsx"
+              @click="template('xlsx')"
             >
-              {{ $t('bulk.sheet.template') }}
+              {{ $t('bulk.sheet.templateXlsx') }}
+            </UButton>
+            <UButton
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-download"
+              data-sheet-template="csv"
+              @click="template('csv')"
+            >
+              {{ $t('bulk.sheet.templateCsv') }}
             </UButton>
           </div>
           <p class="text-detail text-(--app-text-muted)">{{ $t('bulk.sheet.columns') }}</p>

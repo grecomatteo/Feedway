@@ -796,10 +796,14 @@ export function usePostEditor(opts: {
       // the client's time stays
     }
   }
+  // a draft «Prepara» of the plan has just made, without accounts: they start ticked as on a new
+  // post (prova 0.15.0), once, after it is read, and saved; opened again, it stays as it is
+  const prepared = ref(opts.postId !== null && takePrepared(opts.postId))
   watch(
-    opts.profiles,
-    (list) => {
-      if (opts.postId || destinations.value.length > 0 || list.length === 0) return
+    [opts.profiles, loadState],
+    ([list, state]) => {
+      if (destinations.value.length > 0 || list.length === 0) return
+      if (opts.postId && !(prepared.value && state === 'ready' && editable.value)) return
       const profile =
         list.find((p) => p.key === opts.profileKey) ?? (list.length === 1 ? list[0] : undefined)
       if (!profile) return
@@ -807,6 +811,11 @@ export function usePostEditor(opts: {
       destinations.value = reconnecting(opts.client.value, profile.key)
         ? []
         : profile.accounts.filter(selectable).map((a) => a.id)
+      if (opts.postId) {
+        prepared.value = false
+        if (destinations.value.length > 0) touched()
+        return
+      }
       // a ticked profile is not a content: the draft is not born for it
       askChecks()
     },
@@ -1132,6 +1141,20 @@ function bodyOfPost(p: PostResponse): DraftBody {
     labelIds: p.labelIds,
     instagramCollaborators: p.instagramCollaborators,
   }
+}
+
+/**
+ * The draft «Prepara questo contenuto» has just made (spec §11.12): said by the page that asked
+ * for it, read once by the editor that opens it, so its accounts start ticked.
+ */
+export function markPrepared(postId: string) {
+  useState<string | null>('post-prepared', () => null).value = postId
+}
+function takePrepared(postId: string): boolean {
+  const state = useState<string | null>('post-prepared', () => null)
+  if (state.value !== postId) return false
+  state.value = null
+  return true
 }
 
 /** An account the post can go to: connected and working (§11.2 point 5). */

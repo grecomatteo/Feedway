@@ -74,12 +74,18 @@ test('the editor invites up to 3 names, shows them in the preview, and keeps the
   await shot(page, 'editor-collaborazione-vuoto', isMobile)
   await expect(row).toContainText('La richiesta arriva solo su Instagram')
 
-  // written as people write them: with the «@», in capitals, two at once
-  const checked = page.waitForResponse((r) => r.url().endsWith('/post-checks'))
-  await field(page).fill('@Forno.Luce mulino')
+  // written as people write them: with the «@», in capitals; after Enter the cursor stays in
+  // the field, so a second name typed right away is not lost (prova 0.15.0)
+  await field(page).fill('@Forno.Luce')
   await field(page).press('Enter')
+  await expect(chips(page)).toHaveText(['@forno.luce'])
+  await expect(field(page)).toBeFocused()
+  const checked = page.waitForResponse((r) => r.url().endsWith('/post-checks'))
+  await page.keyboard.type('mulino')
+  await page.keyboard.press('Enter')
   await checked
   await expect(chips(page)).toHaveText(['@forno.luce', '@mulino'])
+  await expect(field(page)).toBeFocused()
   await expect(row.locator('[data-row-detail]')).toHaveText('2 di 3')
   if (!isMobile)
     await expect(
@@ -109,6 +115,22 @@ test('the editor invites up to 3 names, shows them in the preview, and keeps the
   await expect(field(page)).toHaveCount(0)
   await expect(row).toContainText('Le storie non hanno collaboratori')
   await expect(chips(page)).toHaveCount(2)
+})
+
+test('on a new post, the cursor stays in the field after Enter', async ({ page }) => {
+  const { org, ws } = await client(page)
+  await page.goto(`/${org}/spazi/${ws.slug}/post/nuovo`)
+  await expect(field(page)).toBeVisible()
+  await field(page).fill('forno.luce')
+  await field(page).press('Enter')
+  await expect(chips(page)).toHaveText(['@forno.luce'])
+  // the first name makes the draft and the address becomes the post's
+  await expect(page).toHaveURL(/\/post\/[0-9a-f-]{36}$/)
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.type('mulino')
+  await page.keyboard.press('Enter')
+  await expect(chips(page)).toHaveText(['@forno.luce', '@mulino'])
+  await expect(field(page)).toBeFocused()
 })
 
 /** A photo out on Instagram with two invitations, as the worker leaves it after confirming. */

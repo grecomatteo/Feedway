@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PostResponse } from '@app/contracts'
+import { markPrepared } from '~/composables/usePostEditor'
 import { editorKeyOf } from '~/utils/post-editor'
 import { parseNewPostQuery } from '~/utils/new-post-address'
 
@@ -38,10 +39,13 @@ async function prepareFromPlan() {
   preparing.value = true
   prepareProblem.value = null
   try {
-    const { postId, workspaceId } = await call<{ postId: string; workspaceId: string }>(
-      'POST',
-      org.api(`/plan/${encodeURIComponent(planId)}/prepare`),
-    )
+    const { postId, workspaceId, created } = await call<{
+      postId: string
+      workspaceId: string
+      created: boolean
+    }>('POST', org.api(`/plan/${encodeURIComponent(planId)}/prepare`))
+    // a new draft: the editor ticks its accounts as on a new post
+    if (created) markPrepared(postId)
     let slug = String(route.params['slug'])
     if (client.value?.id !== workspaceId) {
       const { items } = await call<{ items: { id: string; slug: string }[] }>(
