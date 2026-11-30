@@ -121,6 +121,9 @@ export default defineNuxtConfig({
     // a Web Worker started by a page with COEP needs the same policy on its script, or Chrome
     // refuses to run it (the sha-256 of the upload, plan 04 Task 13)
     '/_nuxt/**': { headers: { 'cross-origin-embedder-policy': 'credentialless' } },
+    // the print of a client and of the plan (plan 10 Task 7) is written by the module of the
+    // client's link and sets its own policy: only its styles and its one script, by their hash
+    '/stampa/**': { security: { headers: { contentSecurityPolicy: false } } },
     // the pieces of an upload (plan 04 Task 9): up to 20 MiB each, read as a stream by their
     // route, which checks each piece's exact size; the margin only covers a declared length
     '/api/v1/orgs/*/workspaces/*/uploads/*/parts/*': {

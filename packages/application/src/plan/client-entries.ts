@@ -47,3 +47,22 @@ export async function clientPlanEntries(
     ]
   })
 }
+
+/**
+ * Every content of the client in the days `[from, to]`, prepared or not, for the print of the
+ * plan (spec §11.12, plan 10 Scelta 10): the plan as the agency shows it to the client, with
+ * type, title, day and time, never the note nor whether it is late. Same scope as above.
+ */
+export async function planPrintEntries(
+  tx: Tx,
+  input: { organizationId: string; workspaceId: string; from: string; to: string },
+): Promise<ClientPlanEntry[]> {
+  const items = await tx.plan.listInRange(input.organizationId, [input.workspaceId], input)
+  return items.map((item) => ({
+    id: item.id,
+    type: item.type,
+    title: item.title,
+    localDate: item.localDate,
+    localTime: item.localTime,
+  }))
+}

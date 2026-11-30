@@ -27,7 +27,7 @@ const { call, failure } = useApi()
 const { t } = useI18n()
 
 const open = ref(false)
-type Mode = 'list' | 'form' | 'created'
+type Mode = 'list' | 'form' | 'created' | 'print'
 const mode = ref<Mode>('list')
 
 // ---- the list
@@ -159,6 +159,24 @@ async function save() {
   }
 }
 
+// ---- «Stampa o salva PDF» (plan 10 Task 7, P5): the client's view with the options of a link
+// (not the text: the paper has time and type only),
+// opened in a new tab where the browser prints it; the server checks the rights again
+const printing = ref({ previews: true, published: true, plan: true })
+function startPrint() {
+  printing.value = { previews: true, published: true, plan: hasPlan.value }
+  mode.value = 'print'
+}
+const printUrl = computed(() => {
+  const on = (value: boolean) => (value ? '1' : '0')
+  const query = new URLSearchParams({
+    anteprime: on(printing.value.previews),
+    pubblicati: on(printing.value.published),
+    preparazione: on(printing.value.plan && hasPlan.value),
+  })
+  return `/stampa/${encodeURIComponent(org.slug.value)}/${encodeURIComponent(props.client.slug)}?${query}`
+})
+
 // ---- right after the creation: the address, once
 const created = ref<(ShareLinkDto & { url: string }) | null>(null)
 
@@ -210,11 +228,13 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
 const title = computed(() =>
   mode.value === 'created'
     ? t('share.created.title')
-    : mode.value === 'form'
-      ? editing.value
-        ? t('share.form.editTitle')
-        : t('share.form.newTitle')
-      : t('share.title'),
+    : mode.value === 'print'
+      ? t('share.print.title')
+      : mode.value === 'form'
+        ? editing.value
+          ? t('share.form.editTitle')
+          : t('share.form.newTitle')
+        : t('share.title'),
 )
 
 // a panel at the side; on a phone a sheet from the bottom (plan 10 Task 6)
@@ -429,6 +449,35 @@ const ui = computed(() => ({
           </p>
         </form>
 
+        <!-- the print: what goes on paper -->
+        <div v-else-if="mode === 'print'" class="grid gap-5" data-share-print-form>
+          <p class="max-w-[60ch] text-(--app-text-muted)">
+            {{ $t('share.print.intro', { client: client.name }) }}
+          </p>
+          <fieldset class="grid min-w-0 gap-1">
+            <legend class="mb-1.5 font-medium">{{ $t('share.print.shows') }}</legend>
+            <USwitch
+              v-model="printing.previews"
+              :label="$t('share.form.previews')"
+              :ui="SWITCH_UI"
+            />
+            <USwitch
+              v-model="printing.published"
+              :label="$t('share.form.published')"
+              :ui="SWITCH_UI"
+            />
+            <USwitch
+              v-if="hasPlan"
+              v-model="printing.plan"
+              :label="$t('share.form.plan')"
+              :ui="SWITCH_UI"
+            />
+          </fieldset>
+          <p class="max-w-[60ch] text-detail text-(--app-text-muted)">
+            {{ $t('share.print.help') }}
+          </p>
+        </div>
+
         <!-- right after the creation -->
         <div v-else-if="created" class="grid gap-4" data-share-created>
           <p class="max-w-[60ch]">{{ $t('share.created.once') }}</p>
@@ -453,6 +502,16 @@ const ui = computed(() => ({
 
     <template #footer>
       <template v-if="mode === 'list'">
+        <UButton
+          v-if="!archived"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-printer"
+          class="max-md:flex-1 max-md:justify-center"
+          data-share-print
+          @click="startPrint"
+          >{{ $t('share.print.button') }}</UButton
+        >
         <UButton
           v-if="offer.create && links !== null"
           icon="i-lucide-plus"
@@ -484,6 +543,24 @@ const ui = computed(() => ({
           class="max-md:flex-1 max-md:justify-center"
           :loading="saving"
           >{{ editing ? $t('share.form.save') : $t('share.form.create') }}</UButton
+        >
+      </template>
+      <template v-else-if="mode === 'print'">
+        <UButton
+          color="neutral"
+          variant="outline"
+          class="max-md:flex-1 max-md:justify-center"
+          @click="mode = 'list'"
+          >{{ $t('security.cancel') }}</UButton
+        >
+        <UButton
+          :to="printUrl"
+          target="_blank"
+          external
+          icon="i-lucide-printer"
+          class="max-md:flex-1 max-md:justify-center"
+          data-share-print-open
+          >{{ $t('share.print.open') }}</UButton
         >
       </template>
       <UButton v-else class="max-md:flex-1 max-md:justify-center" @click="mode = 'list'">{{

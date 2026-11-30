@@ -66,6 +66,11 @@ const monthName = computed(() => {
   )
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${String(y)}`
 })
+const printUrl = computed(() =>
+  client.value
+    ? `/stampa/${encodeURIComponent(org.slug.value)}/${encodeURIComponent(client.value.slug)}/piano?da=${month.value}`
+    : '',
+)
 const monthLink = (to: string) => ({
   query: { ...route.query, mese: to, giorno: undefined },
 })
@@ -492,6 +497,19 @@ const ready = computed(
         <span v-if="loaded" class="text-(--app-text-muted) max-md:w-full" data-plan-counts>
           {{ countLine }}
         </span>
+        <!-- the month shown and the next ones, in a new tab with the browser's print (plan 10 Task 7) -->
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-printer"
+          :to="printUrl"
+          target="_blank"
+          external
+          class="ms-auto"
+          data-plan-print
+        >
+          {{ $t('plan.print') }}
+        </UButton>
       </div>
 
       <p v-if="!canEdit" class="mb-3 text-(--app-text-muted)" data-plan-read-only>

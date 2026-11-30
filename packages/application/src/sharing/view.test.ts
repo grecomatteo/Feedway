@@ -23,6 +23,7 @@ const post = (over: Partial<ClientPostRecord> = {}): ClientPostRecord =>
       { mediaId: 'm1', kind: 'video', thumbnail: true, preview: true },
       { mediaId: 'm2', kind: 'image', thumbnail: false, preview: false },
     ],
+    cover: null,
     permalinks: [{ platform: 'instagram', url: 'https://www.instagram.com/reel/abc/' }],
     // what a wider record would carry: none of it may come out
     note: 'Nota interna',
@@ -37,6 +38,7 @@ describe('a post in the client’s view', () => {
     const shown = toClientViewPost(post(), DEFAULT_SHARE_LINK_OPTIONS, now)
     expect(Object.keys(shown ?? {}).sort()).toEqual([
       'caption',
+      'cover',
       'files',
       'id',
       'links',
@@ -69,6 +71,18 @@ describe('a post in the client’s view', () => {
       state: 'going_out',
       links: [],
     })
+  })
+
+  test('a reel shows the photo chosen as its cover, only with the previews and a thumbnail', () => {
+    const cover = { mediaId: 'c1', kind: 'image' as const, thumbnail: true, preview: false }
+    expect(toClientViewPost(post({ cover }), DEFAULT_SHARE_LINK_OPTIONS, now)?.cover).toBe('c1')
+    const noPreviews = { ...DEFAULT_SHARE_LINK_OPTIONS, previews: false }
+    expect(toClientViewPost(post({ cover }), noPreviews, now)?.cover).toBeNull()
+    const notReady = { ...cover, thumbnail: false }
+    expect(
+      toClientViewPost(post({ cover: notReady }), DEFAULT_SHARE_LINK_OPTIONS, now)?.cover,
+    ).toBeNull()
+    expect(toClientViewPost(post(), DEFAULT_SHARE_LINK_OPTIONS, now)?.cover).toBeNull()
   })
 
   test('a draft, a paused or a cancelled post is not shown', () => {

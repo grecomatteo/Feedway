@@ -421,9 +421,17 @@ export async function getClientLogoKey(
   tx: Tx,
   scope: { organizationId: string; workspaceId: string },
 ): Promise<string | null> {
+  return (await getClientLogoAccount(tx, scope))?.avatarKey ?? null
+}
+
+/** Same, with the profile it comes from: the print from the panel asks for its picture (P5). */
+export async function getClientLogoAccount(
+  tx: Tx,
+  scope: { organizationId: string; workspaceId: string },
+): Promise<{ accountId: string; avatarKey: string } | null> {
   const accounts = (
     await tx.accounts.list(scope.organizationId, { workspaceIds: [scope.workspaceId] })
   ).filter((a) => a.active)
   const first = accounts.find((a) => a.platform === 'instagram') ?? accounts[0]
-  return first?.avatarKey ?? null
+  return first?.avatarKey ? { accountId: first.id, avatarKey: first.avatarKey } : null
 }
