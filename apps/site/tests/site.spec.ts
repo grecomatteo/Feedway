@@ -1,5 +1,13 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+/** The home page once the tabs work: before that every panel is visible, as without JavaScript. */
+async function gotoHome(page: Page) {
+  await page.goto('/')
+  await expect(page.getByRole('tabpanel')).toHaveCount(1)
+}
 
 const PAGES = [
   '/',
@@ -10,23 +18,27 @@ const PAGES = [
   '/richiedi-una-demo/inviata/',
 ]
 
-for (const path of PAGES) {
-  test(`${path} has no accessibility violations and no horizontal scroll`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto(path)
-    await expect(page.locator('h1')).toHaveCount(1)
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    expect(
-      results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`),
-    ).toEqual([])
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
-  })
-}
+// The site follows the device's theme (spec §14.5): every page is checked in both.
+for (const colorScheme of ['light', 'dark'] as const)
+  for (const path of [...PAGES, '/pagina-che-non-esiste/']) {
+    test(`${path} in ${colorScheme} has no accessibility violations and no horizontal scroll`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme })
+      await page.goto(path)
+      await expect(page.locator('h1')).toHaveCount(1)
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      expect(
+        results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`),
+      ).toEqual([])
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    })
+  }
 
 test('the home page has no accessibility violations with the animations running', async ({
   page,
@@ -79,10 +91,9 @@ test('the privacy notice says how to request deletion and which Meta data Feedwa
   await expect(
     page.getByRole('heading', { name: 'Come chiedere la cancellazione dei dati' }),
   ).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Cancellazione dei dati' }).first()).toHaveAttribute(
-    'href',
-    '/cancellazione-dati',
-  )
+  await expect(
+    page.getByRole('link', { name: 'Cancellazione dei dati', exact: true }).first(),
+  ).toHaveAttribute('href', '/cancellazione-dati')
   await expect(page.getByText('codice di accesso', { exact: false }).first()).toBeVisible()
   await page.goto('/cancellazione-dati/')
   await expect(page.getByRole('heading', { name: '2. Chiedi la cancellazione' })).toBeVisible()
@@ -133,7 +144,7 @@ test('the publication outcomes show four confirmed and one with a problem', asyn
 })
 
 test('planned features carry the «In arrivo» mark, shipped ones do not', async ({ page }) => {
-  await page.goto('/')
+  await gotoHome(page)
   await expect(page.getByRole('tabpanel')).toContainText('In arrivo')
   await page.getByRole('tab', { name: 'Pubblica e verifica' }).click()
   await expect(page.getByRole('tabpanel')).toContainText('Feed, caroselli, reel e storie')
@@ -149,7 +160,7 @@ test('planned features carry the «In arrivo» mark, shipped ones do not', async
 test('the plan and the calendar have shipped, the calendar on Google or Apple has not', async ({
   page,
 }) => {
-  await page.goto('/')
+  await gotoHome(page)
   await page.getByRole('tab', { name: 'Pianifica' }).click()
   await expect(page.getByRole('heading', { name: /scritto come su un’agenda/ })).not.toContainText(
     'In arrivo',
@@ -163,7 +174,7 @@ test('the plan and the calendar have shipped, the calendar on Google or Apple ha
 })
 
 test('the product tabs move with the arrow keys', async ({ page }) => {
-  await page.goto('/')
+  await gotoHome(page)
   await page.getByRole('tab', { name: 'Pianifica' }).click()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Produci' })).toBeFocused()
@@ -194,4 +205,79 @@ test.describe('without JavaScript', () => {
     await page.goto('/richiedi-una-demo/non-inviata/')
     await expect(page.getByRole('alert')).toContainText('Riprova tra qualche minuto')
   })
+})
+
+test('the dark theme follows the device, with the panel colours', async ({ page }) => {
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/privacy/')
+  expect(await background()).toBe('rgb(251, 250, 248)')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  expect(await background()).toBe('rgb(23, 22, 21)')
+})
+
+test('a missing page answers 404 in Italian with a way back', async ({ page }) => {
+  const res = await page.goto('/pagina-che-non-esiste/')
+  expect(res?.status()).toBe(404)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Questa pagina non c’è')
+  await expect(page.getByRole('link', { name: 'Torna alla pagina iniziale' })).toHaveAttribute(
+    'href',
+    '/',
+  )
+})
+
+test('search engines get the canonical address, the structured data and a PNG preview', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/privacy/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it-IT')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    /^https:\/\/[^/]+\/privacy\/$/,
+  )
+  await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveCount(1)
+
+  await page.goto('/')
+  const data = JSON.parse(
+    (await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}',
+  ) as { '@graph': { '@type': string }[] }
+  expect(data['@graph'].map((node) => node['@type'])).toEqual([
+    'Organization',
+    'SoftwareApplication',
+  ])
+
+  const image = await page.locator('meta[property="og:image"]').getAttribute('content')
+  expect(image).toMatch(/\/brand\/og-feedway\.png$/)
+  const png = await (await request.get(new URL(image ?? '').pathname)).body()
+  // the PNG header: width and height are the two big-endian numbers after «IHDR»
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630])
+})
+
+test('a legal page lists its sections', async ({ page }) => {
+  await page.goto('/termini/')
+  // on the phone the list is folded above the text
+  const fold = page.locator('.legal-toc-fold summary')
+  if (await fold.isVisible()) await fold.click()
+  const contents = page.getByRole('navigation', { name: 'In questa pagina' })
+  await expect(contents.getByRole('link', { name: 'Legge e foro' })).toHaveAttribute(
+    'href',
+    '#legge',
+  )
+})
+
+test('the CSP allows exactly the inline scripts of the generated pages', () => {
+  const out = new URL('../.output/public/', import.meta.url)
+  const headers = readFileSync(new URL('_headers', out), 'utf8')
+  for (const file of ['index.html', 'privacy/index.html', '404.html']) {
+    const html = readFileSync(new URL(file, out), 'utf8')
+    for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
+      if (/application\/(ld\+)?json/.test(m[1] ?? '')) continue
+      const hash = createHash('sha256')
+        .update(m[2] ?? '')
+        .digest('base64')
+      expect(headers, file).toContain(`'sha256-${hash}'`)
+    }
+  }
+  expect(headers).toContain("frame-ancestors 'none'")
 })

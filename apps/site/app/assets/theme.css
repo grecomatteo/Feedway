@@ -1,0 +1,82 @@
+/* Generated from packages/ui by apps/site/shared/theme.test.ts (SITE_THEME_WRITE=1). Do not edit. */
+
+:root {
+  color-scheme: light dark;
+  --app-bg: #FBFAF8;
+  --app-surface: #FFFFFF;
+  --app-surface-sunken: #F4F2EE;
+  --app-nav-bg: #F6F4F0;
+  --app-nav-hover: #EFECE6;
+  --app-text: #242321;
+  --app-text-muted: #625E58;
+  --app-border: #E7E3DC;
+  --app-border-strong: #D5D0C7;
+  --app-field-border: #8A857D;
+  --app-brand: #FF762E;
+  --app-on-brand: #242321;
+  --app-brand-hover: #FF8A4C;
+  --app-brand-soft: #FFEFE5;
+  --app-focus: #242321;
+  --app-success: #17693F;
+  --app-success-soft: #E3F3EA;
+  --app-warning: #8A5200;
+  --app-warning-soft: #FFF4DC;
+  --app-warning-dot: #D98A00;
+  --app-danger: #B5174B;
+  --app-danger-soft: #FCE8EC;
+  --app-info: #1F5AA6;
+  --app-info-soft: #E7EFFA;
+  --app-neutral-dot: #A39E95;
+  --app-toast: #242321;
+  --app-on-toast: #FFFFFF;
+  --app-toast-icon: #6FD39C;
+  --app-img-outline: rgb(0 0 0 / 0.1);
+  --app-status-draft: #7A756D;
+  --app-status-scheduled: #1F5AA6;
+  --app-status-publishing: #2F57C2;
+  --app-status-verifying: #1B7A9E;
+  --app-status-confirmed: #17693F;
+  --app-status-problem: #B5174B;
+  --app-status-paused: #8A5200;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-bg: #171615;
+    --app-surface: #1F1E1C;
+    --app-surface-sunken: #1A1918;
+    --app-nav-bg: #131211;
+    --app-nav-hover: #2A2826;
+    --app-text: #F4F2EE;
+    --app-text-muted: #B4AFA7;
+    --app-border: #32302D;
+    --app-border-strong: #46433F;
+    --app-field-border: #827E77;
+    --app-brand: #FF762E;
+    --app-on-brand: #242321;
+    --app-brand-hover: #FF8A4C;
+    --app-brand-soft: #3A281D;
+    --app-focus: #FF762E;
+    --app-success: #6FD39C;
+    --app-success-soft: #173326;
+    --app-warning: #F2B860;
+    --app-warning-soft: #3A2C12;
+    --app-warning-dot: #F2B860;
+    --app-danger: #FF94AE;
+    --app-danger-soft: #3D1A24;
+    --app-info: #8CB8F2;
+    --app-info-soft: #18273B;
+    --app-neutral-dot: #7D7972;
+    --app-toast: #F4F2EE;
+    --app-on-toast: #242321;
+    --app-toast-icon: #17693F;
+    --app-img-outline: rgb(255 255 255 / 0.1);
+    --app-status-draft: #9B958B;
+    --app-status-scheduled: #8CB8F2;
+    --app-status-publishing: #7FA5F5;
+    --app-status-verifying: #6CC4E0;
+    --app-status-confirmed: #6FD39C;
+    --app-status-problem: #FF94AE;
+    --app-status-paused: #F2B860;
+  }
+}

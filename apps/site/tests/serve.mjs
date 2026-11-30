@@ -17,6 +17,7 @@ const TYPES = {
   '.ttf': 'font/ttf',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
+  '.json': 'application/json',
 }
 
 createServer((req, res) => {

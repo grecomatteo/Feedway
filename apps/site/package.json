@@ -8,11 +8,13 @@
     "generate": "nuxt generate && node scripts/postgenerate.mjs",
     "preview": "nuxt preview",
     "typecheck": "nuxt prepare && vue-tsc --noEmit && vue-tsc -p tsconfig.tools.json --noEmit",
-    "test:site": "playwright test -c tests/playwright.config.ts"
+    "test:site": "playwright test -c tests/playwright.config.ts",
+    "og-image": "node scripts/og-image.mjs"
   },
   "dependencies": {
     "@app/config": "workspace:*",
     "@app/ui": "workspace:*",
+    "@nuxtjs/i18n": "10.7.0",
     "gsap": "3.15.1",
     "nuxt": "4.7.0",
     "three": "0.187.0",

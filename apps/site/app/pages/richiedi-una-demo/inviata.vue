@@ -1,17 +1,16 @@
 <script setup lang="ts">
-useSeoMeta({ title: 'Richiesta inviata · Feedway', robots: 'noindex' })
+const { t } = useI18n()
+const localePath = useLocalePath()
+useSeoMeta({ title: () => t('demo.sent.meta'), robots: 'noindex' })
 </script>
 
 <template>
   <main id="contenuto" class="demo wrap">
     <section class="demo-card sent" aria-labelledby="inviata-titolo">
-      <span class="sent-mark" aria-hidden="true">✓</span>
-      <h1 id="inviata-titolo">Richiesta inviata, ti scriviamo noi</h1>
-      <p class="muted">
-        Ti rispondiamo all’email che hai indicato. Se non ci senti entro due giorni lavorativi,
-        guarda anche nella posta indesiderata.
-      </p>
-      <NuxtLink to="/" class="btn btn-outline">Torna alla pagina iniziale</NuxtLink>
+      <SiteIcon name="circle-check" class="sent-mark" />
+      <h1 id="inviata-titolo">{{ t('demo.sent.title') }}</h1>
+      <p class="muted">{{ t('demo.sent.text') }}</p>
+      <NuxtLink :to="localePath('/')" class="btn btn-outline">{{ t('demo.sent.back') }}</NuxtLink>
     </section>
   </main>
 </template>

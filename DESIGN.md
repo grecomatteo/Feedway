@@ -25,7 +25,10 @@ La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che 
 - **Immagini del prodotto:** schermate dell'esplorazione del 19/11 (stessi dati fittizi della tela), a 2x in WebP; sul telefono l'apertura mostra Oggi del telefono in una cornice carbone.
 - **Tipografia:** Sora 650 per i titoli (h1 fino a 68 px, h2 fino a 44 px, tracking −0,03/−0,035 em), corpo nel carattere di sistema a 16–20 px. Nessun sopratitolo, nessun numero di sezione.
 - **Niente «Accedi»** finché il pannello è dentro Tailscale; niente iscrizione né acquisto: ogni pulsante porta al modulo «Richiedi una demo».
-- **Pagine legali:** una colonna di lettura da 42 rem con titolo, data di aggiornamento e sezioni con ancore.
+- **Pagine legali:** una colonna di lettura da 42 rem con titolo, data di aggiornamento e sezioni con ancore. Da 1024 px l'elenco delle sezioni sta a sinistra e resta fermo mentre si legge, come il menu delle Impostazioni; sotto è un riquadro «In questa pagina» da aprire. L'elenco dei permessi di Meta è una tabella con bordo e righe come gli elenchi del pannello (tappa 10, Task 10).
+- **Modulo «Richiedi una demo»:** campi alti 40 px (44 sul telefono) con il bordo `field-border`, etichette a peso 500, aiuto sotto l'etichetta, tendina con la sua freccia; il piede della scheda è come quello delle finestre del pannello, con un filo sopra e il pulsante a destra (a tutta larghezza sul telefono). I punti accanto al modulo hanno la spunta verde, non il pallino arancio: l'arancio resta al pulsante.
+- **Tema chiaro e scuro:** il sito segue il telefono o il computer con i token di `packages/ui`, senza salvare la scelta. Carbone e arancio del marchio non cambiano (piè di pagina, fascia della pubblicazione, cornice del telefono, chiusura); nel tema scuro le fasce pesca diventano un velo caldo dello sfondo (7% di arancio) e il segno «In arrivo» ha il testo pesca chiaro. Il logo in testata passa alla versione bianca.
+- **404:** titolo, una frase e «Torna alla pagina iniziale» con il contorno, dentro testata e piè di pagina.
 
 ## Regole del ridisegno per ogni pagina (20 novembre 2026, Matteo)
 

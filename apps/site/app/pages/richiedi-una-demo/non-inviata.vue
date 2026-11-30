@@ -3,24 +3,23 @@
 // sent. A static page cannot read the query string, so each reason has its own address.
 definePageMeta({ alias: '/richiedi-una-demo/da-correggere' })
 
+const { t } = useI18n()
+const localePath = useLocalePath()
 const route = useRoute()
 const invalid = computed(() => route.path.includes('da-correggere'))
-useSeoMeta({ title: 'Richiesta non inviata · Feedway', robots: 'noindex' })
+useSeoMeta({ title: () => t('demo.notSent.meta'), robots: 'noindex' })
 </script>
 
 <template>
   <main id="contenuto" class="demo wrap">
-    <section class="demo-card" aria-labelledby="non-inviata-titolo">
-      <h1 id="non-inviata-titolo">La richiesta non è partita</h1>
+    <section class="demo-card sent" aria-labelledby="non-inviata-titolo">
+      <h1 id="non-inviata-titolo">{{ t('demo.notSent.title') }}</h1>
       <p role="alert" class="form-alert">
-        <template v-if="invalid">
-          Controlla nome, agenzia ed email: servono tutti e tre, e l’email deve essere valida.
-        </template>
-        <template v-else
-          >Non siamo riusciti a inviare la richiesta. Riprova tra qualche minuto.</template
-        >
+        <SiteIcon name="circle-alert" />{{ invalid ? t('demo.notSent.invalid') : t('demo.failed') }}
       </p>
-      <NuxtLink to="/richiedi-una-demo" class="btn btn-primary">Torna al modulo</NuxtLink>
+      <NuxtLink :to="localePath('/richiedi-una-demo')" class="btn btn-primary">{{
+        t('demo.notSent.back')
+      }}</NuxtLink>
     </section>
   </main>
 </template>
