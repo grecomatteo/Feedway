@@ -312,10 +312,31 @@ export interface OrganizationsRepository {
   update(id: string, change: { name?: string; settings?: Record<string, unknown> }): Promise<void>
 }
 
-/** The agency's look (`branding`); only the logo until stage 10. */
+/** The agency's look as stored; every field null when the agency never changed it. */
+export interface BrandingRecord {
+  logoKey: string | null
+  /** `#rrggbb` in lower case; null: Feedway's orange */
+  primaryColor: string | null
+  /** The text on `primaryColor`; null exactly when the colour is */
+  onPrimary: 'light' | 'dark' | null
+  emailFooter: string | null
+}
+
 export interface BrandingRepository {
   /** The logo of the agency the transaction is scoped to; null without one. */
   logoKey(organizationId: string): Promise<string | null>
+  /** The whole look of the agency the transaction is scoped to (nulls without a row). */
+  read(organizationId: string): Promise<BrandingRecord>
+  /** Creates the row on the first change; the logo stays as it is. */
+  setLook(
+    organizationId: string,
+    change: {
+      primaryColor: string | null
+      onPrimary: 'light' | 'dark' | null
+      emailFooter: string | null
+      updatedBy: string
+    },
+  ): Promise<void>
   /** Creates the row on the first logo; null removes the logo and keeps the row. */
   setLogo(
     organizationId: string,

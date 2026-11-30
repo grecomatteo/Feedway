@@ -922,6 +922,19 @@ Esiti della prova del 19 novembre 2026 sulla VPS (nelle consegne della tappa 6, 
       - una foto di un post uscito che non arriva lascia il posto con un segno, senza messaggio; se i pubblicati non si leggono, una riga dice perché (collegamento, accesso rifiutato, Instagram che non risponde, con «Riprova») e i programmati si vedono lo stesso.
 - **Stato:** i punti 1, 3, 5, 11, 15 e 16 sono **decisi da Matteo** (24/11, schede di scelta); il 27/11 Matteo ha chiuso il punto 1 e deciso il 28 («Annulla»); gli altri restano scelte provvisorie consigliate, che Matteo può cambiare prima del task che le usa. Il piano è approvato da Matteo (24/11, «ok»).
 
+### D-140 · Colore e piè delle email dell'agenzia: scelte provvisorie
+
+- **Origine:** Task 2 della tappa 10 (thread B, brand), scelte 7 e 9 di D-136.
+- **Scelte provvisorie, da vedere con le schermate del Task 3:**
+  1. La tavolozza ha 12 colori: l'arancio di Feedway (#ff762e, il predefinito), rosso #c62828, magenta #ad1457, viola #6a1b9a, indaco #3949ab, blu #1565c0, azzurro #4fc3f7, petrolio #00796b, verde #2e7d32, lime #9ccc65, giallo #fbc02d, marrone #6d4c41. Un test controlla che ognuno arrivi a 4,5:1 con il suo testo.
+  2. Il testo sopra il colore è il bianco o il carbone del marchio (#242321), quello con il contrasto più alto; sotto 4,5:1 con entrambi il server risponde 422 `BRAND_COLOR_LOW_CONTRAST` (codice d'errore nuovo). Si accettano `#rrggbb`, `rrggbb` e `#rgb`; si salva `#rrggbb` minuscolo.
+  3. Il piè delle email: testo semplice fino a 300 caratteri; spazi in testa e in coda tolti riga per riga, al massimo una riga vuota di fila, caratteri di controllo e di direzione tolti, l'HTML resta come caratteri. Vuoto vale «nessun piè».
+  4. Il registro attività scrive solo quali campi sono cambiati (`organization.branding_changed`), mai il colore o il testo del piè.
+  5. Il piè lo scrive l'Owner e va nelle email ai membri, sotto il nome dell'agenzia: potrebbe usarlo per testi ingannevoli (un finto «scrivi qui la tua password»). È testo semplice, senza link cliccabili, e sotto c'è sempre «Inviato con Feedway»; nessun filtro sulle parole. Le email di sicurezza dell'account non hanno il piè.
+  6. Se l'agenzia è sospesa, o il suo brand non si legge, le notifiche escono con il look di Feedway; l'invito anche (con un avviso nel log), la notifica invece ritenta.
+- **Opzioni:** confermarle; cambiare i colori della tavolozza (restano soggetti al test del contrasto).
+- **Stato:** aperta; Matteo ha visto le schermate del Task 3 il 30/11 («ok»): restano provvisorie finché non conferma i singoli punti.
+
 ### D-137 · Un post del piano negli «Eliminati» e il suo ripristino
 
 - **Origine:** difetto trovato prima del rilascio della 0.15.0 (PR della correzione, `statuses` esclude i post negli «Eliminati», §11.9).
@@ -1427,20 +1440,21 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 ### D-132 · Feedway dalle chat: server MCP, accesso e collocazione
 
 - **Origine:** richiesta di Matteo (25/11): parlare con Feedway da Claude, ChatGPT o un altro agente per programmare post con foto e caption e caricare il calendario di un cliente come piano editoriale. Studio in [specifica agenti e MCP](superpowers/specs/2026-11-25-agenti-mcp.md).
-- **Scelte da fare** (la prima opzione è la proposta):
-  1. **Strada:** (a) server MCP remoto più token personali per l'API REST; (b) solo MCP; (c) solo API REST.
-  2. **Server di autorizzazione:** (a) plugin OAuth 2.1 Provider e CIMD di Better Auth, dopo la prova del task F0, con un'ADR che aggiorna la 012; (b) `oidc-provider` di panva; (c) un servizio esterno (WorkOS, Cloudflare Access). In ogni caso la registrazione dinamica resta solo per i client noti.
-  3. **Collocazione:** (a) tappa «Agenti» tra la 10 e la 11; (b) subito dopo la tappa 9; (c) versione 1.4 come in §18.2 della specifica.
-  4. **Indirizzo pubblico:** (a) indirizzo dedicato con Cloudflare Tunnel solo per `/mcp` e i token, conferma e link di caricamento sul pannello; (b) Tailscale Funnel come l'host dei media; il link di caricamento sull'indirizzo pubblico se chi carica non ha Tailscale.
-  5. **Ambiti di base alla conferma:** (a) lettura, bozze e programmazione spuntati, pubblicazione mai; (b) solo lettura e bozze, la programmazione da spuntare.
-  6. **Fuori dagli strumenti:** (a) utenti, ruoli, inviti, integrazioni, impostazioni, privacy e sicurezza restano solo nel pannello; (b) aggiungere anche gli inviti e le impostazioni dei contenuti.
-  7. **Tetto giornaliero** dei post programmati da agenti per agenzia: (a) 100; (b) nessun tetto; (c) un numero scelto dall'Owner.
-  8. **Nomi degli strumenti:** (a) in inglese con titolo italiano; (b) in italiano come gli esempi di §18.3.
-  9. **MCP Apps** (anteprima, calendario e caricamento dentro la chat): (a) nella tappa, task F10; (b) dopo la 1.0.
-  10. **ChatGPT Work:** i server MCP personalizzati con scrittura vogliono un piano Business o Enterprise (su Pro solo lettura). (a) Matteo usa un piano Business per lo spazio dell'agenzia; (b) ChatGPT solo in lettura, la scrittura da Claude Code; (c) pubblicare l'app nella directory dei plugin di OpenAI (revisione, più lavoro, con la 2.0).
+- **Scelte** (la prima opzione era la proposta; decise da Matteo il 30/11):
+  1. **Strada:** (a) server MCP remoto più token personali per l'API REST; (b) solo MCP; (c) solo API REST. **Decisa (Matteo, 30/11): (a)** MCP più token personali per l'API REST.
+  2. **Server di autorizzazione:** (a) plugin OAuth 2.1 Provider e CIMD di Better Auth, dopo la prova del task F0, con un'ADR che aggiorna la 012; (b) `oidc-provider` di panva; (c) un servizio esterno (WorkOS, Cloudflare Access). In ogni caso la registrazione dinamica resta solo per i client noti. **Decisa (Matteo, 30/11): (a)** plugin di Better Auth, confermati dalla prova F0.
+  3. **Collocazione:** ~~(a) tappa «Agenti» tra la 10 e la 11; (b) subito dopo la tappa 9; (c) versione 1.4 come in §18.2 della specifica.~~ **Decisa da Matteo (30/11): in fondo alla tappa 10**, task M1–M11 del [piano della tappa 10](superpowers/plans/2026-10-15-10-condivisione.md), provata con la 0.16.0. Fatto da professionista e vendibile: al primo collegamento si sceglie l'agenzia e quali permessi dare.
+  4. **Indirizzo pubblico:** (a) indirizzo dedicato con Cloudflare Tunnel solo per `/mcp` e i token, conferma e link di caricamento sul pannello; (b) Tailscale Funnel come l'host dei media; il link di caricamento sull'indirizzo pubblico se chi carica non ha Tailscale. **Decisa (Matteo, 30/11): (b)** Tailscale Funnel adesso, solo per l'MCP; Cloudflare quando c'è il dominio.
+  5. **Ambiti di base alla conferma:** (a) lettura, bozze e programmazione spuntati, pubblicazione mai; (b) solo lettura e bozze, la programmazione da spuntare. **Decisa (Matteo, 30/11): (a)** vedere, bozze e programmare spuntati; pubblicare mai di base.
+  6. **Fuori dagli strumenti:** (a) utenti, ruoli, inviti, integrazioni, impostazioni, privacy e sicurezza restano solo nel pannello; (b) aggiungere anche gli inviti e le impostazioni dei contenuti. **Decisa (Matteo, 30/11): (a).**
+  7. **Tetto giornaliero** dei post programmati da agenti per agenzia: (a) 100; (b) nessun tetto; (c) un numero scelto dall'Owner. **Decisa (Matteo, 30/11): (c)** lo sceglie l'Owner nelle impostazioni dell'agenzia, con 100 come valore iniziale.
+  8. **Nomi degli strumenti:** (a) in inglese con titolo italiano; (b) in italiano come gli esempi di §18.3. **Decisa (Matteo, 30/11): (a).**
+  9. **MCP Apps** (anteprima, calendario e caricamento dentro la chat): (a) nella tappa, task F10; (b) dopo la 1.0. **Decisa (Matteo, 30/11): (a)** nella tappa, task M11; anteprima mostrata a Matteo (`/mnt/project-files/design-revisione/mcp-apps/`).
+  10. **ChatGPT Work:** i server MCP personalizzati con scrittura vogliono un piano Business o Enterprise (su Pro solo lettura). (a) Matteo usa un piano Business per lo spazio dell'agenzia; (b) ChatGPT solo in lettura, la scrittura da Claude Code; (c) pubblicare l'app nella directory dei plugin di OpenAI (revisione, più lavoro, con la 2.0). **Matteo (30/11): ChatGPT Plus e Claude Pro o Max, niente Business.** Le fonti di novembre 2026 non mettono Plus tra i piani con la scrittura (una la dice «ambigua», la pagina ufficiale non si leggeva): si prova sul suo account nel task M3. Proposta provvisoria (b) se Plus non scrive; Claude non ha questo limite. **Decisa (Matteo, 30/11): (b)** se Plus non scrive, ChatGPT legge e si programma da Claude.
 - **Client principali:** Claude Code e ChatGPT Work (Matteo, 25/11). Per Claude Code i file passano da `create_upload_url` e `curl`.
-- **Non verificato:** se ChatGPT Work usa i server MCP personalizzati e passa loro i file; durata e peso massimo dei `download_url` di ChatGPT; se Claude passa in qualche modo un allegato della chat a un connettore remoto; supporto della elicitation nei client; i limiti di Claude (150.000 caratteri, 240 s). Tutto va provato nel task F0.
-- **Stato:** aperta.
+- **Prova tecnica F0 (30/11):** fatta in locale con Claude Code vero, su SQLite (codice in `/mnt/project-files/handoff/mcp/F0-spike/`). Funzionano SDK MCP v2 senza stato, i plugin OAuth 2.1 Provider e CIMD di Better Auth (CIMD usato da Claude Code), il consenso con l'agenzia e i permessi da spuntare, i token opachi con l'introspezione, la rotazione e le revoche. Esito e cambiamenti al disegno nella [specifica](superpowers/specs/2026-11-25-agenti-mcp.md) §4.6. Rafforza la proposta (a) del punto 2.
+- **Non verificato:** se ChatGPT (Plus, modalità Work compresa) usa i server MCP personalizzati con la scrittura e passa loro i file; durata e peso massimo dei `download_url` di ChatGPT; Claude web e telefono come connettore; se Claude passa in qualche modo un allegato della chat a un connettore remoto; supporto della elicitation nei client; i limiti di Claude (150.000 caratteri, 240 s). Serve un indirizzo pubblico: si prova nel task M3 sulla VPS e nella prova della 0.16.0.
+- **Stato:** tutti i punti decisi da Matteo il 30/11. Resta aperto solo ciò che è «non verificato», da provare nel task M3 e nella prova della 0.16.0: la voce si chiude con la PR di rilascio della 0.16.0.
 
 ## Dipendenze
 
@@ -1458,5 +1472,5 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Opzioni:** (a) dopo la prova della tappa 9, un thread che porta la PR 72 al verde e prova la 136; Better Auth con i test di contratto; (b) lasciarle a Renovate finché non diventano verdi da sole.
 - **Stato:** scelta (a), Task 1 della tappa 10 (30/11).
   1. PR 72: entra con la PR delle dipendenze della tappa 10. `lint-types` di nuovo verde correggendo il codice (Prettier 3.10 su cinque template; `error` al posto di `message` in zod, `status` e `statusText` in `createError` di Nuxt 4.7, `instanceof` al posto di un cast in `hero-scene.ts`, chiesti da typescript-eslint 8.74). L'immagine usava ancora pnpm 12.15: ora usa la versione di `packageManager` (Renovate le aggiorna insieme) e installa offline con `--trust-lockfile`, perché `pnpm fetch` verifica già il lockfile in rete. Nessun pacchetto escluso. Schermate prima e dopo di tutte le pagine (computer e telefono): cambia solo il disegno dell'icona «Dispositivi» di Lucide.
-  2. PR 71: Better Auth 1.7.28, PR a parte dopo la 72.
+  2. PR 71: Better Auth 1.7.28 entra con una PR a parte, dopo la 391: `pnpm test:auth-contract` verde senza modifiche; la libreria ora chiede e controlla da sé la verifica dell'utente sulla passkey, che è ancora rifiutata senza PIN (400 `AUTHENTICATION_FAILED` al posto di 401, messaggio generico «La passkey non è stata riconosciuta.», ADR 012).
   3. PR 136: provata il 30/11 su due rami di prova (v4.4.1 e v5.0.0, PR 389 e 390, chiuse senza fondere): stessa PR di rilascio 0.15.2, stesso titolo, etichetta, changelog e manifest. Il formato dei tag non si vede senza fondere, ma la configurazione non cambia. Da fondere quando Matteo vuole.

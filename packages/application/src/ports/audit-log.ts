@@ -40,6 +40,7 @@ export const AUDIT_ACTIONS = [
   'organization.limits_changed',
   'organization.settings_changed',
   'organization.logo_changed',
+  'organization.branding_changed',
   'organization.ownership_transferred',
   'workspace.created',
   'workspace.renamed',

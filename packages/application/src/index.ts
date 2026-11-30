@@ -24,8 +24,13 @@ export type {
   SecurityEmailData,
   SecurityEmailKind,
 } from './ports/job-queue.js'
-export { EMAIL_LOGO_CID, MAIL_FAILURE_KINDS, MailSendError } from './ports/mailer.js'
-export type { MailFailureKind, Mailer, MailMessage } from './ports/mailer.js'
+export {
+  AGENCY_LOGO_CID,
+  EMAIL_LOGO_CID,
+  MAIL_FAILURE_KINDS,
+  MailSendError,
+} from './ports/mailer.js'
+export type { MailFailureKind, MailImage, Mailer, MailMessage } from './ports/mailer.js'
 export { TELEGRAM_FAILURE_KINDS, TelegramApiError } from './ports/telegram-bot-api.js'
 export type {
   TelegramBotApi,

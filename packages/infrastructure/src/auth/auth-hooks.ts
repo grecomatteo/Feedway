@@ -133,7 +133,8 @@ const signingIn = new WeakMap<Request, Promise<string | undefined>>()
 
 /**
  * The person a pending second factor belongs to (sign-in with 2FA, before the code). Read once
- * per request: each lookup also sweeps the expired verifications, and returns them too.
+ * per request: a lookup may also sweep the expired verifications (at most once a minute since
+ * Better Auth 1.7.28), and returns expired ones too.
  */
 function pendingSecondFactorUser(
   deps: Pick<HookDeps, 'clock'>,

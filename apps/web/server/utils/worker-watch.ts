@@ -1,4 +1,5 @@
 import {
+  agencyEmailOf,
   callExternalWatch,
   createEmailChannel,
   createTelegramChannel,
@@ -36,6 +37,14 @@ export function workerWatchDeps(deps: Deps): WorkerWatchDeps {
         t,
         productName: PRODUCT_NAME,
         panelUrl: deps.config.panelUrl,
+        agencyEmail: agencyEmailOf({
+          uow: deps.uow,
+          storage: deps.storage,
+          images: deps.avatars,
+          t,
+          productName: PRODUCT_NAME,
+          logger: deps.logger,
+        }),
       }),
       createTelegramChannel({
         t,

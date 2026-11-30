@@ -29,6 +29,8 @@ export const DOMAIN_ERROR_CODES = [
   'FILE_TOO_LARGE',
   /** An uploaded file is not of a type the action accepts, judged by its bytes (415). */
   'UNSUPPORTED_FILE_TYPE',
+  /** The agency's colour leaves neither white nor charcoal text readable on it (422). */
+  'BRAND_COLOR_LOW_CONTRAST',
 ] as const
 
 export type DomainErrorCode = (typeof DOMAIN_ERROR_CODES)[number]

@@ -1,3 +1,6 @@
+import { BRAND_MIN_CONTRAST } from '@app/domain'
+import { contrastRatio } from '@app/domain/color'
+
 /**
  * The one layout of every transactional email (DESIGN.md, "Email transazionali"): a 600 px
  * column of tables with inline styles, light only, the logo as the only image, no tracking.
@@ -16,6 +19,23 @@ export type EmailBlock =
   /** A bold heading and its lines, one per row: a part of the morning digest. */
   | { kind: 'list'; title: string; items: readonly string[] }
 
+/**
+ * The agency's look on its own emails (plan 10, choice 9): its logo at the head, its colour on
+ * the strip above the card and on the main button, its footer and «Inviato con Feedway». The
+ * security emails of an account never carry one: a person can work for several agencies.
+ */
+export interface EmailBrand {
+  name: string
+  /** `cid:` of the attached PNG, or null: the name stands in */
+  logoUrl: string | null
+  /** `#rrggbb`, with text that reads on it at 4.5:1 (checked again here) */
+  color: { background: string; text: string }
+  /** Plain text, the agency's own */
+  footer: string | null
+  /** «Inviato con Feedway» */
+  sentWith: string
+}
+
 export interface EmailContent {
   preheader: string
   title: string
@@ -26,6 +46,8 @@ export interface EmailContent {
   logoUrl: string
   /** Texts shared by every email, from it.json. */
   chrome: { buttonFallback: string; serviceNotice: string }
+  /** The agency's look; absent: Feedway's (the platform's emails, the account's security). */
+  brand?: EmailBrand
 }
 
 const C = {
@@ -94,23 +116,45 @@ function box(inner: string, tone?: 'info'): string {
   return `<table ${presentation} width="100%" style="width:100%;border-collapse:separate;"><tr><td bgcolor="${fill}" style="background-color:${fill};border:1px solid ${line};border-radius:8px;padding:16px 20px;">${inner}</td></tr></table>`
 }
 
-function button(block: Extract<EmailBlock, { kind: 'button' }>, fallback: string): string {
+/** The main colour and its text: Feedway's orange and charcoal, or the agency's. */
+interface Primary {
+  fill: string
+  ink: string
+}
+const FEEDWAY_PRIMARY: Primary = { fill: C.primary, ink: C.text }
+
+const HEX6 = /^#[0-9a-fA-F]{6}$/
+
+/** The agency's colour, only as the server checked it: `#rrggbb` with readable text. */
+function brandPrimary(color: EmailBrand['color']): Primary {
+  if (!HEX6.test(color.background) || !HEX6.test(color.text))
+    throw new Error('email brand colour must be #rrggbb')
+  if (contrastRatio(color.background, color.text) < BRAND_MIN_CONTRAST)
+    throw new Error('email brand text does not read on its colour')
+  return { fill: color.background, ink: color.text }
+}
+
+function button(
+  block: Extract<EmailBlock, { kind: 'button' }>,
+  fallback: string,
+  primary: Primary,
+): string {
   const url = escapeHtml(webLink(block.url))
-  const fill = block.tone === 'danger' ? C.danger : C.primary
-  const ink = block.tone === 'danger' ? C.onDanger : C.text
+  const fill = block.tone === 'danger' ? C.danger : primary.fill
+  const ink = block.tone === 'danger' ? C.onDanger : primary.ink
   const cell = `<table ${presentation} class="email-btn" style="border-collapse:separate;"><tr><td align="center" bgcolor="${fill}" style="background-color:${fill};border:2px solid ${C.text};border-radius:8px;"><a href="${url}" target="_blank" rel="noopener" style="display:block;padding:12px 28px;font-family:${BODY_FONT};font-size:16px;line-height:20px;font-weight:600;color:${ink};text-decoration:none;border-radius:6px;">${html(block.label)}</a></td></tr></table>`
   const clear = `<p style="${note14}padding-top:16px;">${html(fallback)}<br><span style="color:${C.text};text-decoration:underline;word-break:break-all;">${url}</span></p>`
   return cell + clear
 }
 
-function blockHtml(block: EmailBlock, chrome: EmailContent['chrome']): string {
+function blockHtml(block: EmailBlock, chrome: EmailContent['chrome'], primary: Primary): string {
   switch (block.kind) {
     case 'paragraph':
       return p(block.text, block.tone === 'muted' ? note14 : body16)
     case 'lead':
       return p(block.lead, font(BODY_FONT, 16, 24, C.text, 600)) + p(block.text, body16)
     case 'button':
-      return button(block, chrome.buttonFallback)
+      return button(block, chrome.buttonFallback, primary)
     case 'box':
       return box(
         p(block.title, font(BODY_FONT, 15, 21, C.text, 600)) +
@@ -173,19 +217,44 @@ body{margin:0;padding:0;}
 /** Keeps the start of the body out of the inbox preview, after the preheader. */
 const PREVIEW_FILLER = '&#847;&zwnj;&nbsp;'.repeat(40)
 
+/** Feedway's word mark, or the agency's square logo with its name, or its name alone. */
+function head(content: EmailContent): string {
+  const { brand } = content
+  const imgStyle = `display:block;border:0;outline:none;text-decoration:none;background-color:${C.card};color:${C.text};font-family:${BODY_FONT};font-size:16px;`
+  if (!brand) {
+    const logo = escapeHtml(logoSource(content.logoUrl))
+    return `<img src="${logo}" alt="${escapeHtml(content.productName)}" width="176" height="51" style="${imgStyle}width:176px;height:51px;">`
+  }
+  const name = p(brand.name, font(TITLE_FONT, 18, 24, C.text, 650))
+  if (brand.logoUrl === null) return name
+  const logo = escapeHtml(logoSource(brand.logoUrl))
+  return `<img src="${logo}" alt="${escapeHtml(brand.name)}" width="64" height="64" style="${imgStyle}width:64px;height:64px;">`
+}
+
 export function renderEmail(content: EmailContent): { html: string; text: string } {
-  const logo = escapeHtml(logoSource(content.logoUrl))
-  const product = escapeHtml(content.productName)
+  const { brand } = content
+  const primary = brand ? brandPrimary(brand.color) : FEEDWAY_PRIMARY
   const blocks = content.blocks
     .map(
       (block, i) =>
-        `<tr><td style="${i > 0 ? 'padding-top:20px;' : ''}">${blockHtml(block, content.chrome)}</td></tr>`,
+        `<tr><td style="${i > 0 ? 'padding-top:20px;' : ''}">${blockHtml(block, content.chrome, primary)}</td></tr>`,
     )
     .join('')
+  const small = (text: string) => p(text, `${font(BODY_FONT, 13, 20, C.muted)}padding-top:6px;`)
   const footer =
-    p(content.productName, font(BODY_FONT, 13, 20, C.muted, 600)) +
-    p(content.footerReason, `${font(BODY_FONT, 13, 20, C.muted)}padding-top:6px;`) +
-    p(content.chrome.serviceNotice, `${font(BODY_FONT, 13, 20, C.muted)}padding-top:6px;`)
+    (brand
+      ? (brand.footer === null ? '' : p(brand.footer, font(BODY_FONT, 13, 20, C.text))) +
+        p(
+          brand.sentWith,
+          `${font(BODY_FONT, 13, 20, C.muted, 600)}${brand.footer === null ? '' : 'padding-top:12px;'}`,
+        )
+      : p(content.productName, font(BODY_FONT, 13, 20, C.muted, 600))) +
+    small(content.footerReason) +
+    small(content.chrome.serviceNotice)
+  // the agency's colour on a strip above the card: seen at once, never behind text
+  const strip = brand
+    ? `<tr><td data-brand-strip height="6" bgcolor="${primary.fill}" style="height:6px;line-height:6px;font-size:0;background-color:${primary.fill};border-radius:12px 12px 0 0;">&nbsp;</td></tr>`
+    : ''
 
   const page = `<!doctype html>
 <html lang="it">
@@ -203,7 +272,7 @@ ${STYLE}
 <table ${presentation} width="100%" style="width:100%;max-width:600px;">
 <tr><td bgcolor="${C.card}" style="background-color:${C.card};border:1px solid ${C.line};border-radius:12px;">
 <table ${presentation} width="100%" style="width:100%;">
-<tr><td class="email-pad email-head" style="padding:32px 40px 8px;"><img src="${logo}" alt="${product}" width="176" height="51" style="display:block;width:176px;height:51px;border:0;outline:none;text-decoration:none;background-color:${C.card};color:${C.text};font-family:${BODY_FONT};font-size:16px;"></td></tr>
+${strip}<tr><td class="email-pad email-head" style="padding:32px 40px 8px;">${head(content)}</td></tr>
 <tr><td class="email-pad email-body" style="padding:24px 40px 40px;">
 <h1 class="email-title" style="${font(TITLE_FONT, 24, 31, C.text, 650)}padding-bottom:20px;">${html(content.title)}</h1>
 <table ${presentation} width="100%" style="width:100%;">${blocks}</table>
@@ -219,7 +288,14 @@ ${STYLE}
   const text = [
     content.title,
     ...content.blocks.map(blockText),
-    ['--', content.productName, content.footerReason, content.chrome.serviceNotice].join('\n'),
+    [
+      '--',
+      ...(brand
+        ? [...(brand.footer === null ? [] : [brand.footer]), brand.sentWith]
+        : [content.productName]),
+      content.footerReason,
+      content.chrome.serviceNotice,
+    ].join('\n'),
   ].join('\n\n')
   return { html: page, text }
 }

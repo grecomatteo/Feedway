@@ -106,3 +106,38 @@ test('the digest has a heading per section, its lines and «e altre N»', async 
   expect(email?.text).toContain('notify.more {"n":"3"}')
   expect(email?.html).toContain('Da sistemare')
 })
+
+test('an agency’s notification carries its look and logo; the platform’s stays Feedway’s', async () => {
+  const { m, sent } = mailer(() => Promise.resolve('sent'))
+  const asked: string[] = []
+  const branded = createEmailChannel({
+    mailer: m,
+    t,
+    productName: 'Feedway',
+    panelUrl: new URL('https://pannello.example.test/'),
+    agencyEmail: (organizationId) => {
+      asked.push(organizationId)
+      return Promise.resolve({
+        brand: {
+          name: 'Agenzia Luce',
+          logoUrl: 'cid:agency-logo@feedway',
+          color: { background: '#1565c0', text: '#ffffff' },
+          footer: 'Agenzia Luce srl',
+          sentWith: 'Inviato con Feedway',
+        },
+        images: [{ cid: 'agency-logo@feedway', content: Buffer.from('png') }],
+      })
+    },
+  })
+  const signal = new AbortController().signal
+  await branded.send(recipient, message, signal)
+  await branded.send({ ...recipient, organizationId: null }, message, signal)
+  expect(asked).toEqual(['o'])
+  const [agency, platform] = sent
+  expect(agency?.html).toContain('src="cid:agency-logo@feedway"')
+  expect(agency?.html).toContain('background-color:#1565c0')
+  expect(agency?.text).toContain('Agenzia Luce srl\nInviato con Feedway')
+  expect(agency?.images).toHaveLength(1)
+  expect(platform?.html).toContain('src="cid:logo@feedway"')
+  expect(platform?.images).toBeUndefined()
+})
