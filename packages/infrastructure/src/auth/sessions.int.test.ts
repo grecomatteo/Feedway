@@ -640,7 +640,10 @@ test('a passkey sign-in without the PIN or the screen lock is refused', async ()
     userVerified: false,
     cookie: p.headers.get('cookie') ?? '',
   })
-  expect(res.status).toBe(401)
+  // since Better Auth 1.7.28 the passkey plugin itself requires the verification asked by
+  // `userVerification: 'required'`: its generic refusal, before our afterVerification check
+  expect(res.status).toBe(400)
+  expect(await res.json()).toMatchObject({ code: 'AUTHENTICATION_FAILED' })
   expect(await sessionIds(p.id)).toEqual(before)
 })
 

@@ -240,8 +240,9 @@ export function createBetterAuth(deps: BetterAuthDeps) {
         rpName: deps.config.productName,
         origin,
         authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
-        // The library asks for verification only as "preferred" when signing in. A passkey
-        // without the PIN or the screen lock is one factor: it must not satisfy 2FA or a reauth.
+        // A passkey without the PIN or the screen lock is one factor: it must not satisfy 2FA or
+        // a reauth. Since 1.7.28 the library asks for and checks the verification itself (400
+        // AUTHENTICATION_FAILED); this check stays as a safety net if a later version stops.
         authentication: {
           afterVerification: ({ verification }) => {
             if (!verification.authenticationInfo.userVerified)
