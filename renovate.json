@@ -39,5 +39,15 @@
         "Prima di unire: `pnpm test:auth-contract` verde e sezione \"Verifiche della tappa 2\" di ADR 012 ancora vera."
       ]
     }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "La versione di pnpm installata nell'immagine segue `packageManager`",
+      "managerFilePatterns": ["/^docker/Dockerfile$/"],
+      "matchStrings": ["npm install --global pnpm@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "pnpm",
+      "datasourceTemplate": "npm"
+    }
   ]
 }

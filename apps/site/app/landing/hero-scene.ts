@@ -361,7 +361,8 @@ export async function startHeroScene(o: Options): Promise<() => void> {
     gsap.to(world.position, { y: 0, duration: 1.4, ease: 'power3.out' })
     cards.forEach(({ holder }, i) => {
       holder.children.forEach((m) => {
-        const material = (m as Mesh).material as MeshBasicMaterial
+        if (!(m instanceof Mesh)) return
+        const material = m.material as MeshBasicMaterial
         const to = material.opacity
         material.opacity = 0
         gsap.to(material, { opacity: to, duration: 0.9, delay: 0.1 + i * 0.06, ease: 'power2.out' })

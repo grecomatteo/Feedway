@@ -533,8 +533,7 @@ onBeforeUnmount(() => {
       <div class="wrap outcomes">
         <article v-for="o in OUTCOMES" :key="o.title" class="outcome">
           <header>
-            <strong>{{ o.title }}</strong
-            ><span class="pill" :class="o.tone">{{ o.pill }}</span>
+            <strong>{{ o.title }}</strong><span class="pill" :class="o.tone">{{ o.pill }}</span>
           </header>
           <ul>
             <li v-for="[icon, name] in CONFIRMED" :key="icon + name" data-status="confirmed">

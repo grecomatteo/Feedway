@@ -4,7 +4,8 @@ ARG NODE_IMAGE=node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be0
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm CI=true
 ENV PATH=$PNPM_HOME:$PATH
-RUN npm install --global pnpm@12.15.0
+# same pnpm as `packageManager` in package.json (Renovate keeps both in step)
+RUN npm install --global pnpm@12.23.0
 WORKDIR /repo
 
 # 1) download every dependency from the lockfile only: cached until the lockfile changes
@@ -15,8 +16,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch
 # 2) offline install, build, and production-only copy of the worker
 FROM fetch AS build
 COPY . .
+# `pnpm fetch` already checked the lockfile against the supply-chain policies online; offline
+# that check would need the registry metadata, which fetch does not keep.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --offline --frozen-lockfile --ignore-scripts
+    pnpm install --offline --frozen-lockfile --ignore-scripts --trust-lockfile
 RUN pnpm exec turbo run build --filter=@app/web --filter=@app/worker
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @app/worker --config.node-linker=hoisted deploy --prod --legacy /out/worker
