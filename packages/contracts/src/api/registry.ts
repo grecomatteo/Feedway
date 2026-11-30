@@ -19,6 +19,7 @@ import { rulesRoutes } from './rules.js'
 import { sharingRoutes } from './sharing.js'
 import { uploadRoutes } from './uploads.js'
 import { logoRoutes } from './logo.js'
+import { brandingRoutes } from './branding.js'
 import { organizationRoutes } from './organizations.js'
 import { platformRoutes } from './platform.js'
 import { privacyRoutes } from './privacy.js'
@@ -49,6 +50,7 @@ export const apiRoutes: readonly ApiContract[] = [
   ...privacyRoutes,
   ...organizationRoutes,
   ...logoRoutes,
+  ...brandingRoutes,
   ...integrationRoutes,
   ...accountRoutes,
   ...userRoutes,

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import {
+  AGENCY_LOGO_CID,
+  EMAIL_LOGO_CID,
   MAIL_SETTINGS_MEMORY_MS,
   MailSendError,
   createMailSettings,
@@ -14,8 +16,19 @@ import {
   type UnitOfWork,
 } from '@app/application'
 import type { OutboxEventType, OutboxPayload } from '@app/domain'
-import { createDb, createUnitOfWork, type Runtime } from '@app/infrastructure'
-import { seed, startTestDatabase, type TestDatabase } from '@app/infrastructure/testing'
+import {
+  createAvatarProcessor,
+  createDb,
+  createUnitOfWork,
+  type Runtime,
+} from '@app/infrastructure'
+import {
+  imageInfo,
+  seed,
+  startTestDatabase,
+  transparentLogoPng,
+  type TestDatabase,
+} from '@app/infrastructure/testing'
 import { startMetaMock, type MetaMock } from '@app/meta-mock'
 import {
   accountsRuntime,
@@ -229,6 +242,43 @@ test('a destination too late, from its job to the email of who scheduled and of 
   expect(email?.text).toContain('https://pannello.example.test/account')
   expect((await deliveriesOf(w.ownerId)).find((d) => d.channel === 'email')?.status).toBe('sent')
   expect((await deliveriesOf(w.managerId)).find((d) => d.channel === 'email')?.status).toBe('sent')
+})
+
+test('an agency’s email carries its logo, colour and footer; its logo of before gets a PNG', async () => {
+  const w = await world()
+  // a logo uploaded before stage 10: only its WebP files
+  const key = `org/${w.organizationId}/logo/${'a'.repeat(64)}`
+  const images = createAvatarProcessor()
+  const { webp: source } = await images.normalize(await transparentLogoPng(), { minSide: 16 })
+  const webp = (await images.fitSquare(source))[256]
+  await runtime.storage.put(`${key}.webp`, webp, { contentType: 'image/webp' })
+  await admin.query(
+    `insert into branding (organization_id, logo_key, primary_color, on_primary, email_footer)
+     values ($1, $2, '#1565c0', 'light', 'Agenzia Luce srl')`,
+    [w.organizationId, key],
+  )
+  await admin.query("update posts set scheduled_at = now() - interval '20 minutes' where id = $1", [
+    w.postId,
+  ])
+  await targetPrepare(
+    {
+      id: 'lavoro',
+      data: { organizationId: w.organizationId, targetId: w.targetId, generation: w.generation },
+    },
+    handlerDeps(runtime, recordingQueue()),
+  )
+  const h = harness()
+  await dispatchAndDeliver(h)
+  const [email] = h.mail.sent
+  expect(email?.html).toContain(`src="cid:${AGENCY_LOGO_CID}"`)
+  expect(email?.html).not.toContain(`cid:${EMAIL_LOGO_CID}`)
+  expect(email?.html).toContain('background-color:#1565c0')
+  expect(email?.text).toContain('Agenzia Luce srl\nInviato con Feedway')
+  const [logo] = email?.images ?? []
+  expect(logo?.cid).toBe(AGENCY_LOGO_CID)
+  expect((await imageInfo(logo?.content ?? Buffer.alloc(0))).format).toBe('png')
+  // kept for the next emails
+  expect(await runtime.storage.get(`${key}.png`)).not.toBeNull()
 })
 
 test('every kind of event gets its words, read now, in the email', async () => {

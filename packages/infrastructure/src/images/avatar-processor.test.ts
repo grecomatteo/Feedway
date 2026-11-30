@@ -192,6 +192,23 @@ describe('fitSquare', () => {
   })
 })
 
+describe('toPng', () => {
+  test('the logo for the emails is a PNG of the same size, transparency kept', async () => {
+    const { webp } = await processor.normalize(await transparentLogoPng(600, 200), {
+      minSide: 16,
+    })
+    const png = await processor.toPng((await processor.fitSquare(webp))[256])
+    const meta = await sharp(png).metadata()
+    expect([meta.format, meta.width, meta.height, meta.hasAlpha]).toEqual(['png', 256, 256, true])
+  })
+
+  test('bytes that are not an image are refused', async () => {
+    await expect(processor.toPng(Buffer.from('not an image'))).rejects.toMatchObject({
+      code: 'VALIDATION',
+    })
+  })
+})
+
 describe('crop', () => {
   test('crop gives exact sizes', async () => {
     const { webp } = await processor.normalize(await imageFixture('photo.jpg'))

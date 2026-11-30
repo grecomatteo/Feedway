@@ -10,7 +10,7 @@ import { SMTPServer } from 'smtp-server'
 import type { SMTPServerOptions } from 'smtp-server'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { MailMessage, MailSettingsSource, SmtpConfig } from '@app/application'
-import { createMailSettings, EMAIL_LOGO_CID } from '@app/application'
+import { AGENCY_LOGO_CID, createMailSettings, EMAIL_LOGO_CID } from '@app/application'
 import { createKeyRing } from '../crypto/key-ring.js'
 import { createDb } from '../db/client.js'
 import type { DbHandle } from '../db/client.js'
@@ -352,6 +352,24 @@ test('the logo travels inside the message, for mail clients that cannot reach th
   const plain = received.length
   await mailer.send(message)
   expect(received.slice(plain)[0]?.data).not.toMatch(/^Content-ID:/m)
+})
+
+test('the agency’s logo travels too, only when the message shows it', async () => {
+  const before = received.length
+  const mailer = mailerFor(config(), fake(starttlsPort))
+  const agencyLogo = { cid: AGENCY_LOGO_CID, content: Buffer.from('agency-png') }
+  await mailer.send({
+    ...message,
+    html: `<img src="cid:${AGENCY_LOGO_CID}" alt="Studio Riva">`,
+    images: [agencyLogo],
+  })
+  const data = received.slice(before)[0]?.data ?? ''
+  expect(data).toMatch(new RegExp(`^Content-ID: <${AGENCY_LOGO_CID}>$`, 'm'))
+  // Feedway's word mark is not shown: not attached
+  expect(data).not.toMatch(new RegExp(`^Content-ID: <${EMAIL_LOGO_CID}>$`, 'm'))
+  const unseen = received.length
+  await mailer.send({ ...message, images: [agencyLogo] })
+  expect(received.slice(unseen)[0]?.data).not.toMatch(/^Content-ID:/m)
 })
 
 test('Reply-To carries the given plain address', async () => {

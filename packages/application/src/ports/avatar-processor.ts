@@ -32,4 +32,6 @@ export interface AvatarProcessor {
    * agency's logo). `hash` as in `crop`.
    */
   fitSquare(webp: Buffer): Promise<{ 256: Buffer; 64: Buffer; hash: string }>
+  /** The same image as PNG, transparency kept (the agency's logo in the emails). */
+  toPng(webp: Buffer): Promise<Buffer>
 }

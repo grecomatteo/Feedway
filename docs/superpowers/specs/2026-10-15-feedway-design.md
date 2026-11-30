@@ -1223,9 +1223,12 @@ integrations        organization_id (null = predefinita della piattaforma; smtp 
                     config (jsonb), secret_enc, key_version, updated_by, verified_at,
                     state (jsonb, senza segreti: offset di Telegram, ultimo esito del
                     battito esterno); heartbeat solo della piattaforma
-branding            organization_id (PK, una riga per agenzia), logo_key,
-                    updated_by; primary_color, email_footer e il branding della
-                    piattaforma arrivano con la tappa 10 (piano 04, M1)
+branding            organization_id (PK, una riga per agenzia), logo_key (file .webp
+                    da 256 e 64 px e .png da 256 px per le email), primary_color
+                    (#rrggbb o null: l'arancio di Feedway), on_primary (light/dark,
+                    calcolato dal server), email_footer (testo semplice, fino a 300
+                    caratteri), updated_by. Il brand della piattaforma resta nei file
+                    del repository (piano 10, P8 e P13)
 settings            key, value (jsonb), updated_by   (solo piattaforma)
 system_heartbeats   process, instance, last_beat_at, details (jsonb)   (solo piattaforma,
                     senza RLS come settings)
@@ -1277,7 +1280,7 @@ audit_log           id, organization_id (null = piattaforma), actor_id,
 ### 14.3 Tema e brand
 
 - Tema **chiaro, scuro e automatico**, scelto per utente; entrambi con contrasti AA.
-- **Logo e colore principale** per organizzazione, caricati da Impostazioni: pannello, email, bot, link cliente. Logo del singolo cliente facoltativo, caricato dallo spazio. Nel link cliente compaiono il logo della piattaforma, quello del cliente e "gestito da" con quello dell'agenzia (§11.10). La pagina di login, che viene prima della scelta dell'agenzia, usa il brand della piattaforma.
+- **Logo e colore principale** per organizzazione, caricati da Impostazioni. Il logo va nel pannello, nelle email dell'agenzia, nel link cliente e nella stampa; il **colore** solo nel link, nella stampa e nelle email (striscia in testa e pulsante), mai nel pannello, dove resta il tema scelto da ogni persona (D-22). Il server rifiuta un colore su cui né il testo bianco né il carbone arrivano a 4,5:1. Nel bot i messaggi di un'agenzia portano il suo nome; la foto del bot dell'agenzia si mette da BotFather (piano 10, P7). Logo del singolo cliente facoltativo, caricato dallo spazio. Nel link cliente compaiono il logo della piattaforma, quello del cliente e "gestito da" con quello dell'agenzia (§11.10). La pagina di login, che viene prima della scelta dell'agenzia, usa il brand della piattaforma.
 - **Selettore dell'agenzia** in alto, visibile solo a chi appartiene a più organizzazioni; accanto, il selettore del contesto (§14.6).
 
 ### 14.4 Schermate

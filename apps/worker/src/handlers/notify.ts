@@ -1,4 +1,5 @@
 import {
+  agencyEmailOf,
   createEmailChannel,
   createTelegramChannel,
   createTelegramPollHealth,
@@ -33,6 +34,14 @@ export function notifyDeps(deps: JobHandlerDeps): DispatchDeps {
         t,
         productName: deps.panel.productName,
         panelUrl: deps.panel.url,
+        agencyEmail: agencyEmailOf({
+          uow: deps.uow,
+          storage: deps.storage,
+          images: deps.images,
+          logger: deps.logger,
+          t,
+          productName: deps.panel.productName,
+        }),
       }),
       createTelegramChannel({
         t,

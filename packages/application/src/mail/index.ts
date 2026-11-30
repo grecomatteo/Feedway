@@ -2,7 +2,14 @@ import { EMAIL_LOGO_CID } from '../ports/mailer.js'
 import type { Translate } from '../ports/translator.js'
 import type { EmailContent } from './render-email.js'
 
-export { renderEmail, oneLine, type EmailBlock, type EmailContent } from './render-email.js'
+export {
+  renderEmail,
+  oneLine,
+  type EmailBlock,
+  type EmailBrand,
+  type EmailContent,
+} from './render-email.js'
+export type { AgencyEmail, AgencyEmailOf } from './agency-email.js'
 export {
   calendarDay,
   capitalize,

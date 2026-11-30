@@ -177,5 +177,15 @@ export function createAvatarProcessor(options: AvatarProcessorOptions = {}): Ava
         if (!large || !small) throw unreadable()
         return { 256: large, 64: small, hash: createHash('sha256').update(large).digest('hex') }
       }),
+
+    toPng: (webp) =>
+      job(() =>
+        sharp(webp)
+          .png({ compressionLevel: 9 })
+          .toBuffer()
+          .catch(() => {
+            throw unreadable()
+          }),
+      ),
   }
 }
