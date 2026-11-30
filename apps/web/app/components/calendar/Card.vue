@@ -129,7 +129,7 @@ const stateClass = computed(() =>
           >{{ card.time }}</b
         >
         <span class="min-w-0 truncate" aria-hidden="true">{{ chipText }}</span>
-        <AgentMark v-if="card.agentVia" :via="card.agentVia" compact aria-hidden="true" />
+        <AgentMark v-if="card.agentVia" :via="card.agentVia" aria-hidden="true" />
         <!-- «Bozza» only where the chip has room: a narrow day (the library open) keeps the text -->
         <span
           v-if="look === 'draft'"

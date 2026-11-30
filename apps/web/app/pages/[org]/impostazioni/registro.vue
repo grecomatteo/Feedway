@@ -72,14 +72,10 @@ const actionLabel = (item: AuditItem) =>
     when: (at) => formatShort(at),
   })
 
-/** «Matteo, con Claude»: what an agent did in the person's name (spec agenti e MCP §5) */
+/** What an agent did in the person's name gets the agents' icon (spec agenti e MCP §5) */
 const viaOf = (item: AuditItem) => {
   const via = item.source === 'mcp' ? item.data?.['via'] : undefined
   return typeof via === 'string' ? via : null
-}
-const who = (item: AuditItem) => {
-  const via = viaOf(item)
-  return via ? t('agents.byWith', { name: item.authorName, via }) : item.authorName
 }
 
 type Kind = 'all' | 'posts' | 'people' | 'connections'
@@ -105,7 +101,7 @@ const shown = computed(() => {
   return items.value.filter((item) => {
     if (kind.value !== 'all' && !KINDS[kind.value].test(item.action)) return false
     if (q === '') return true
-    return [who(item), actionLabel(item), clientOf(item) ?? ''].some((x) =>
+    return [item.authorName, actionLabel(item), clientOf(item) ?? ''].some((x) =>
       x.toLocaleLowerCase('it').includes(q),
     )
   })
@@ -154,14 +150,19 @@ const head = computed(() => [
           <span role="cell" class="text-(--app-text-muted) max-md:hidden">
             <time :datetime="item.createdAt">{{ formatRelative(item.createdAt) }}</time>
           </span>
-          <span role="cell" class="flex min-w-0 flex-col max-md:hidden">
+          <span role="cell" class="flex min-w-0 items-center gap-1.5 max-md:hidden">
             <span class="truncate font-medium">{{ item.authorName }}</span>
-            <!-- the agent on a line of its own: the column is narrow -->
             <AgentMark v-if="viaOf(item)" :via="viaOf(item) ?? ''" />
           </span>
           <span role="cell" class="min-w-0">
             <span
-              ><span class="font-semibold md:hidden">{{ `${who(item)} ` }}</span
+              ><span class="font-semibold md:hidden"
+                >{{ item.authorName
+                }}<AgentMark
+                  v-if="viaOf(item)"
+                  :via="viaOf(item) ?? ''"
+                  class="ms-1 align-[-0.125rem]"
+                />{{ ' ' }}</span
               >{{ actionLabel(item) }}</span
             >
             <span class="block text-detail text-(--app-text-muted) md:hidden"

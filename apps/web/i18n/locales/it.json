@@ -4147,7 +4147,6 @@
   },
   "agents": {
     "via": "con {name}",
-    "byWith": "{name}, con {via}",
     "scopes": {
       "read": {
         "label": "Vedere calendario e clienti",
