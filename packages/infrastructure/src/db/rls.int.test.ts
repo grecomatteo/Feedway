@@ -494,6 +494,7 @@ test('every table with an organization_id forces row level security and has the 
       'share_links',
       'agent_connections',
       'idempotency_keys',
+      'agent_previews',
     ]),
   )
   for (const r of rows) {

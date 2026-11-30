@@ -33,6 +33,7 @@ const post = (over: Partial<PostRecord> = {}): PostRecord => ({
   version: 3,
   trashedAt: null,
   trashedBy: null,
+  agentVia: null,
   createdAt: new Date('2026-11-18T10:00:00Z'),
   updatedAt: new Date('2026-11-18T10:00:00Z'),
   mediaIds: ['m1', 'm2'],

@@ -28,7 +28,7 @@ import {
 } from './common.js'
 import { createScheduled, mayImportInBulk, type CreatedPost } from './create-scheduled.js'
 import { NOTHING_AFTER, sendAfterSchedule, type AfterSchedule } from './schedule.js'
-import type { RequestContext } from '../request-context.js'
+import type { AgentOrigin, RequestContext } from '../request-context.js'
 
 // Programming in bulk and «Duplica» (spec §11.6, plan 09 Task 10, P5). The table lives in the
 // panel until «Programma»: then the rows are kept in `bulk_imports` and `bulk.import` creates the
@@ -124,7 +124,13 @@ async function ownImport(tx: Tx, actor: OrgActor, workspaceId: string, importId:
 export async function startBulkImport(
   deps: Pick<PostsDeps, 'uow' | 'queue' | 'ids' | 'logger'>,
   actor: OrgActor,
-  input: { workspaceId: string; source: Exclude<BulkSource, 'duplicate'>; rows: BulkRowInput[] },
+  input: {
+    workspaceId: string
+    source: Exclude<BulkSource, 'duplicate'>
+    rows: BulkRowInput[]
+    /** the agent that confirmed it (plan 10 Task M8): its posts are written «con Claude» */
+    agent?: AgentOrigin
+  },
 ): Promise<BulkImportDto> {
   if (input.rows.length === 0 || input.rows.length > BULK_MAX_ROWS)
     throw new DomainError('VALIDATION', `Da 1 a ${String(BULK_MAX_ROWS)} post per volta`, {
@@ -148,6 +154,7 @@ export async function startBulkImport(
       rows: input.rows.map((row) => ({ input: row, outcome: null })),
       status: 'pending',
       summary: bulkSummary([]),
+      agent: input.agent ?? null,
       finishedAt: null,
     })
     const created = await tx.bulkImports.find(scope, id)
@@ -244,6 +251,9 @@ export async function runBulkImport(
             ...input,
             workspaceId: record.workspaceId,
             schedule: true,
+            ...(record.agent && {
+              request: { ip: null, source: 'mcp' as const, agent: record.agent },
+            }),
           })
           return { outcome: post, after: next }
         }),
@@ -482,6 +492,7 @@ export async function duplicatePost(
         rows,
         status: 'done',
         summary: bulkSummary(rows.map((r) => r.outcome)),
+        agent: request.agent ?? null,
         finishedAt: deps.clock.now(),
       })
       const created = await tx.bulkImports.find(scope, id)

@@ -173,6 +173,11 @@ export type {
   IdempotencyKeyRef,
   IdempotencyKeysRepository,
 } from './ports/idempotency-keys.js'
+export type {
+  AgentPreviewKind,
+  AgentPreviewRecord,
+  AgentPreviewsRepository,
+} from './ports/agent-previews.js'
 export { defineMcpTool } from './mcp-tool.js'
 export type {
   AgentCall,

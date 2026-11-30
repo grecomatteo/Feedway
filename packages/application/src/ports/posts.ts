@@ -43,6 +43,8 @@ export interface PostRecord extends Post {
   trashedAt: Date | null
   /** who sent it there; null: the night's clean-up */
   trashedBy: string | null
+  /** the agent that last created or changed it («con Claude»); null: the panel */
+  agentVia: string | null
   mediaIds: string[]
   cover: PostCover | null
   targets: PostTargetRecord[]
@@ -164,6 +166,11 @@ export interface PostRepository {
   replaceLabels(scope: PostScope, postId: string, labelIds: readonly string[]): Promise<void>
   /** false: no such post. */
   delete(scope: PostScope, postId: string): Promise<boolean>
+  /**
+   * The agent of the last change made through an agent («con Claude», plan 10 Task M6): kept
+   * until another agent changes the post. Not a change of the content: the version stays.
+   */
+  markAgent(scope: PostScope, postId: string, via: string): Promise<void>
   /**
    * Into «Eliminati» (`trashed` given) or back out of it (null), the version up by one; false:
    * no such post, or already there (or not there).

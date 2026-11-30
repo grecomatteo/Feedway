@@ -6,6 +6,7 @@ import type {
   WorkspaceAccountsRepository,
 } from './accounts.js'
 import type { AuditLog } from './audit-log.js'
+import type { AgentPreviewsRepository } from './agent-previews.js'
 import type { IdempotencyKeysRepository } from './idempotency-keys.js'
 import type { BulkImportsRepository } from './bulk-imports.js'
 import type { SystemHeartbeatsRepository } from './heartbeats.js'
@@ -77,6 +78,7 @@ export interface Tx {
   agentConnections: AgentConnectionsRepository
   agentGrants: AgentGrantsRepository
   idempotencyKeys: IdempotencyKeysRepository
+  agentPreviews: AgentPreviewsRepository
   publishing: PublishingRepository
   outbox: Outbox
   notifications: NotificationsRepository

@@ -266,6 +266,24 @@ export async function writeParts(
   )
 }
 
+/**
+ * «con Claude» on the post (plan 10 Task M6): a change through an agent names it on the post, so
+ * the calendar, the editor and the outcome show who helped. A post deleted for ever has no row.
+ */
+export async function markAgent(
+  tx: Tx,
+  actor: OrgActor,
+  post: { id: string; workspaceId: string },
+  request: RequestContext,
+): Promise<void> {
+  if (request.agent === undefined) return
+  await tx.posts.markAgent(
+    { organizationId: actor.organizationId, workspaceId: post.workspaceId },
+    post.id,
+    request.agent.via,
+  )
+}
+
 export async function recordPost(
   tx: Tx,
   actor: OrgActor,
@@ -284,6 +302,7 @@ export async function recordPost(
 ) {
   // nothing of the text: it can name people. A post scheduled says for when, so the log reads
   // «ha programmato un post per ven 20 nov, 8:00» (screen 26)
+  await markAgent(tx, actor, post, request)
   await tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,

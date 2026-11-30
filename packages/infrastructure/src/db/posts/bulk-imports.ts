@@ -1,5 +1,10 @@
 import { and, eq } from 'drizzle-orm'
-import type { BulkImportRecord, BulkImportsRepository, BulkRow } from '@app/application'
+import type {
+  AgentOrigin,
+  BulkImportRecord,
+  BulkImportsRepository,
+  BulkRow,
+} from '@app/application'
 import type { BulkSource, BulkStatus, BulkSummary } from '@app/domain'
 import type { DbExecutor } from '../client.js'
 import { bulkImports } from './schema.js'
@@ -20,6 +25,7 @@ const toRecord = (r: Row): BulkImportRecord => ({
   rows: r.rows as BulkRow[],
   status: r.status as BulkStatus,
   summary: r.summary as BulkSummary,
+  agent: (r.agent as AgentOrigin | null) ?? null,
   createdAt: r.createdAt,
   finishedAt: r.finishedAt,
 })
@@ -36,6 +42,7 @@ export function drizzleBulkImports(db: DbExecutor): BulkImportsRepository {
         rows: record.rows,
         status: record.status,
         summary: record.summary,
+        agent: record.agent,
         finishedAt: record.finishedAt,
       })
     },

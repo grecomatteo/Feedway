@@ -212,4 +212,14 @@ export interface AuditLog {
   }): Promise<{ createdAt: Date; data: Record<string, unknown> } | null>
   /** Shortens the IPs of entries older than `before` (§15.7); returns how many. */
   shortenIpsBefore(before: Date): Promise<number>
+  /**
+   * How many entries of these actions agents wrote in the agency in `[from, to)` (`source:
+   * 'mcp'`): the posts scheduled by agents in a day, for the Owner's limit (plan 10 Task M6).
+   */
+  countByAgents(query: {
+    organizationId: string
+    actions: readonly AuditAction[]
+    from: Date
+    to: Date
+  }): Promise<number>
 }

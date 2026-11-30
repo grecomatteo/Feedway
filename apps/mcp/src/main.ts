@@ -53,6 +53,8 @@ async function main(): Promise<void> {
       platformRules: runtime.platformRules,
       publishingHistory: runtime.publishingHistory,
       translate: createTranslate(it),
+      newPublicToken: runtime.newPublicToken,
+      queue: runtime.queue,
     },
     logger,
     version: process.env['APP_VERSION'] ?? 'dev',

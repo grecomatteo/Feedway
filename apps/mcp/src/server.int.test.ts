@@ -16,6 +16,7 @@ import {
   createAgentTokenVerifier,
   createLogger,
   createTranslate,
+  newPublicToken,
   PLATFORM_RULES,
   postgresPublishingHistory,
   systemClock,
@@ -131,6 +132,8 @@ function appWith(modules: readonly ModuleDefinition[]): McpApp {
     platformRules: PLATFORM_RULES,
     publishingHistory: postgresPublishingHistory,
     translate: createTranslate(it),
+    newPublicToken,
+    queue: { send: () => Promise.resolve(null) },
   }
   return createMcpApp({
     publicUrl: new URL(PUBLIC),

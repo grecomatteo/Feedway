@@ -34,6 +34,7 @@ import { drizzleTimeSlots } from './posts/time-slots.js'
 import { drizzlePlan } from './plan/repositories.js'
 import { drizzleShareLinks } from './sharing/repositories.js'
 import { drizzleAgentConnections } from './agents/repositories.js'
+import { drizzleAgentPreviews } from './agents/agent-previews.js'
 import { drizzleIdempotencyKeys } from './agents/idempotency-keys.js'
 import { drizzleAgentGrants } from './identity/agent-grants.js'
 import { drizzlePosts } from './posts/repositories.js'
@@ -98,6 +99,7 @@ function buildTx(db: DbExecutor, ids: IdGenerator, ctx: TxContext, marks?: TxMar
     agentConnections: drizzleAgentConnections(db),
     agentGrants: drizzleAgentGrants(db),
     idempotencyKeys: drizzleIdempotencyKeys(db),
+    agentPreviews: drizzleAgentPreviews(db),
     publishing: drizzlePublishing(db, ids),
     outbox: {
       ...outbox,

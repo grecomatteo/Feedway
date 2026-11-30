@@ -5,6 +5,7 @@ import type { PublishingHistory } from './ports/publishing-history.js'
 import type { Translate } from './ports/translator.js'
 import type { Clock } from './ports/clock.js'
 import type { IdGenerator } from './ports/id-generator.js'
+import type { JobQueue } from './ports/job-queue.js'
 import type { Logger } from './ports/logger.js'
 import type { RateLimiter } from './ports/rate-limiter.js'
 import type { UnitOfWork } from './ports/unit-of-work.js'
@@ -61,6 +62,10 @@ export interface McpServices {
   publishingHistory: PublishingHistory
   /** The panel's texts: the notifications read as the panel words them. */
   translate: Translate
+  /** The token of a file's public copy, asked for when a post is scheduled (plan 07). */
+  newPublicToken: () => string
+  /** The jobs a write sends after its commit: the publishing's steps, an import in bulk. */
+  queue: Pick<JobQueue, 'send'>
 }
 
 export interface McpToolContext {

@@ -6,6 +6,7 @@ import {
   captionByPlatformOf,
   changeOf,
   lockedPost,
+  markAgent,
   mergeContent,
   isScheduledForPanel,
   mayEditContent,
@@ -162,6 +163,8 @@ export async function updatePost(
       if (version === null) throw versionConflict()
       await writeParts(tx, scope, post.id, content, 'draft')
       if (input.labelIds !== undefined) await writeLabels(tx, scope, post.id, input.labelIds)
+      // a draft's save is not in the log (the editor's autosave), but an agent's shows on it
+      await markAgent(tx, current, post, request)
       return { dto: await readPost(tx, current, scope, post.id), after: NOTHING_AFTER }
     },
   )

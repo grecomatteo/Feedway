@@ -64,6 +64,7 @@ const postColumns = {
   version: posts.version,
   trashedAt: posts.trashedAt,
   trashedBy: posts.trashedBy,
+  agentVia: posts.agentVia,
   createdAt: posts.createdAt,
   updatedAt: posts.updatedAt,
 }
@@ -437,6 +438,12 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
         .where(and(inScope(scope), eq(posts.id, postId)))
         .returning({ id: posts.id })
       return deleted.length > 0
+    },
+    async markAgent(scope, postId, via) {
+      await db
+        .update(posts)
+        .set({ agentVia: via })
+        .where(and(inScope(scope), eq(posts.id, postId)))
     },
     async setTrashed(scope, postId, trashed, updatedBy) {
       const rows = await db

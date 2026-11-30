@@ -1,6 +1,7 @@
 import { postsDigestSections } from './digest.js'
 import { bulkKind, postKind } from './notification-messages.js'
 import type { ModuleDefinition } from '../module-definition.js'
+import { postTools } from './post-tools.js'
 
 /**
  * The posts of the workspaces: drafts, scheduling, back to draft, cancelling (spec §9.1,
@@ -72,4 +73,6 @@ export const postsModule: ModuleDefinition = {
   ],
   // §12.4: the morning digest (plan 08 Task 8)
   digestSections: postsDigestSections,
+  // what agents do with the posts (plan 10 Task M6)
+  mcpTools: [...postTools],
 }

@@ -8,6 +8,7 @@ import type {
   PostType,
   RuleChoice,
 } from '@app/domain'
+import type { AgentOrigin } from '../request-context.js'
 import type { PostScope } from './posts.js'
 
 // The imports in bulk (spec §11.6, plan 09 Task 10, P5). Every method takes the agency and
@@ -43,6 +44,8 @@ export interface BulkImportRecord {
   rows: BulkRow[]
   status: BulkStatus
   summary: BulkSummary
+  /** the agent that confirmed it (plan 10 Task M8); null: the panel */
+  agent: AgentOrigin | null
   createdAt: Date
   finishedAt: Date | null
 }
