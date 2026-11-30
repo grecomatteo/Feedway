@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- «Sei senza rete» (plan 10, Task 8): the only page the service worker keeps. It is shown when a
+     page cannot reach the panel, so it is plain HTML with no script and nothing from the network:
+     its texts live here instead of in the translation files, and the theme follows the device. -->
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#FF762E" />
+    <title>Sei senza rete · Feedway</title>
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <style>
+      @font-face {
+        font-family: 'Sora';
+        src: url('/fonts/Sora-Variable.ttf') format('truetype');
+        font-weight: 100 800;
+        font-display: swap;
+      }
+      :root {
+        color-scheme: light dark;
+        --bg: #fbfaf8;
+        --text: #242321;
+        --text-muted: #625e58;
+        --brand: #ff762e;
+        --on-brand: #242321;
+        --brand-hover: #ff8a4c;
+        --focus: #242321;
+      }
+      /* carbone on light, arancio on dark (brand guide) */
+      .logo-dark {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #171615;
+          --text: #f4f2ee;
+          --text-muted: #b4afa7;
+          --focus: #ff762e;
+        }
+        .logo-light {
+          display: none;
+        }
+        .logo-dark {
+          display: block;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          0.9375rem/1.375rem system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 100dvh;
+        max-width: 412px;
+        margin: 0 auto;
+        padding: 4rem 1rem;
+      }
+      .logo {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 2.25rem;
+      }
+      .logo img {
+        width: 220px;
+        height: 64px;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-family: Sora, system-ui, sans-serif;
+        font-size: 1.375rem;
+        line-height: 1.75rem;
+        letter-spacing: -0.015em;
+        font-weight: 600;
+        text-align: center;
+      }
+      p {
+        margin: 0 0 1.5rem;
+        color: var(--text-muted);
+        text-align: center;
+      }
+      a.retry {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        border-radius: 0.5rem;
+        background: var(--brand);
+        color: var(--on-brand);
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 150ms;
+      }
+      a.retry:hover {
+        background: var(--brand-hover);
+      }
+      a.retry:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="main">
+      <div class="logo">
+        <img
+          class="logo-light"
+          src="/brand/feedway-horizontal-carbone.svg"
+          alt="Feedway"
+          width="220"
+          height="64"
+        />
+        <img
+          class="logo-dark"
+          src="/brand/feedway-horizontal-arancio.svg"
+          alt="Feedway"
+          width="220"
+          height="64"
+        />
+      </div>
+      <h1>Sei senza rete</h1>
+      <p>
+        Feedway mostra sempre i dati aggiornati, quindi ha bisogno della rete. Quando torna,
+        riprova.
+      </p>
+      <!-- an empty href opens the same address again: the page the person was trying to reach -->
+      <a class="retry" href="">Riprova</a>
+    </main>
+  </body>
+</html>

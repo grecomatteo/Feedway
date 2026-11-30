@@ -19,6 +19,8 @@ const props = withDefaults(
     inline?: boolean
     /** something did not happen, such as «Annulla» refused: the alert's icon */
     failed?: boolean
+    /** news rather than a confirmation, such as a new version: its own icon instead of the tick */
+    icon?: string
   }>(),
   {
     linkLabel: undefined,
@@ -27,6 +29,7 @@ const props = withDefaults(
     duration: 5000,
     inline: false,
     failed: false,
+    icon: undefined,
   },
 )
 const open = defineModel<boolean>('open', { default: false })
@@ -84,7 +87,7 @@ function leaveFocus(e: FocusEvent) {
     >
       <span class="inline-flex min-w-0 items-center gap-2">
         <UIcon
-          :name="failed ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'"
+          :name="icon ?? (failed ? 'i-lucide-circle-alert' : 'i-lucide-circle-check')"
           class="size-4 shrink-0 text-(--app-toast-icon)"
           aria-hidden="true"
         />
