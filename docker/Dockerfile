@@ -1,10 +1,11 @@
-# syntax=docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
-ARG NODE_IMAGE=node:24-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm CI=true
 ENV PATH=$PNPM_HOME:$PATH
-RUN npm install --global pnpm@12.15.0
+# same pnpm as `packageManager` in package.json (Renovate keeps both in step)
+RUN npm install --global pnpm@12.23.0
 WORKDIR /repo
 
 # 1) download every dependency from the lockfile only: cached until the lockfile changes
@@ -15,8 +16,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch
 # 2) offline install, build, and production-only copy of the worker
 FROM fetch AS build
 COPY . .
+# `pnpm fetch` already checked the lockfile against the supply-chain policies online; offline
+# that check would need the registry metadata, which fetch does not keep.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --offline --frozen-lockfile --ignore-scripts
+    pnpm install --offline --frozen-lockfile --ignore-scripts --trust-lockfile
 RUN pnpm exec turbo run build --filter=@app/web --filter=@app/worker
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @app/worker --config.node-linker=hoisted deploy --prod --legacy /out/worker

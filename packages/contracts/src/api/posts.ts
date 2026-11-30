@@ -79,7 +79,7 @@ const content = {
     .array(RuleChoiceBody)
     .max(POST_LIMITS.choices)
     .refine((choices) => new Set(choices.map((c) => c.key)).size === choices.length, {
-      message: 'one choice per warning',
+      error: 'one choice per warning',
     }),
   /** every label of the post (§11.7): one of another client is not found */
   labelIds: z.array(Id).max(100),
@@ -331,7 +331,7 @@ export const purgePostsRoute = defineContract({
       .strictObject({ postIds: z.array(Id).min(1).max(100), all: z.literal(true) })
       .partial()
       .refine((b) => (b.postIds === undefined) !== (b.all === undefined), {
-        message: 'postIds oppure all',
+        error: 'postIds oppure all',
       }),
   },
   response: z.object({ deleted: z.number().int() }),

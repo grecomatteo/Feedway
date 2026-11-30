@@ -15,7 +15,7 @@ const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith('/a
 /** Where a session that still owes the second factor may stay. */
 const SECOND_FACTOR_PAGE = '/accedi/secondo-fattore'
 
-const notFound = () => createError({ statusCode: 404, statusMessage: 'Not Found' })
+const notFound = () => createError({ status: 404, statusText: 'Not Found' })
 
 export default defineNuxtRouteMiddleware(async (to) => {
   // no page here: the 404 page answers, signed in or not
