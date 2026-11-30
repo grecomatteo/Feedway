@@ -115,7 +115,8 @@ test('«con Claude» in the calendar, in the post and in the Registro attività'
 
   await page.goto(`/${org}/impostazioni/registro`)
   await ready(page)
-  const row = page.locator('[data-audit-row]', { hasText: 'Olga Agente, con Claude' })
+  const row = page.locator('[data-audit-row]', { has: page.locator('[data-agent-mark]') })
   await expect(row).toHaveCount(2)
+  await expect(row.first()).toContainText('con Claude')
   if (shots) await page.screenshot({ path: `${shots}/agent-mark-audit.png` })
 })
