@@ -57,6 +57,7 @@ export interface ToolsEnv {
   admin: pg.Client
   harness: AgentHarness
   app: McpApp
+  services: McpServices
   sent: SentJob[]
   close(): Promise<void>
 }
@@ -104,6 +105,7 @@ export async function startToolsEnv(): Promise<ToolsEnv> {
     admin,
     harness,
     app,
+    services,
     sent,
     async close() {
       await app.close()

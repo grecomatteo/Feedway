@@ -618,8 +618,37 @@ describe('the tools of the modules', () => {
 
   test('every tool of the modules has its isolation probe (spec §10)', () => {
     // A tool that takes ids is called with another agency's ones and must answer NOT_FOUND
-    // (task M4 onwards); a tool without ids is listed here with null.
-    const probes: Record<string, null> = { get_context: null }
+    // (task M4 onwards), in the test file named here; a tool without ids is listed with null.
+    const probes: Record<string, string | null> = {
+      get_context: null,
+      check_post: 'post-tools.int.test.ts',
+      create_post_draft: 'post-tools.int.test.ts',
+      update_post_draft: 'post-tools.int.test.ts',
+      schedule_post: 'post-tools.int.test.ts',
+      reschedule_post: 'post-tools.int.test.ts',
+      unschedule_post: 'post-tools.int.test.ts',
+      cancel_post: 'post-tools.int.test.ts',
+      duplicate_post: 'post-tools.int.test.ts',
+      delete_draft: 'post-tools.int.test.ts',
+      add_post_note: 'post-tools.int.test.ts',
+      list_post_notes: 'post-tools.int.test.ts',
+      list_caption_templates: 'post-tools.int.test.ts',
+      list_labels: 'post-tools.int.test.ts',
+      publish_now: 'post-tools.int.test.ts',
+      retry_destination: 'post-tools.int.test.ts',
+      list_plan: 'plan-tools.int.test.ts',
+      preview_plan_import: 'plan-tools.int.test.ts',
+      confirm_plan_import: 'plan-tools.int.test.ts',
+      create_plan_item: 'plan-tools.int.test.ts',
+      update_plan_item: 'plan-tools.int.test.ts',
+      move_plan_item: 'plan-tools.int.test.ts',
+      remove_plan_item: 'plan-tools.int.test.ts',
+      prepare_plan_items: 'plan-tools.int.test.ts',
+      preview_bulk_schedule: 'bulk-tools.int.test.ts',
+      confirm_bulk_schedule: 'bulk-tools.int.test.ts',
+      get_bulk_import: 'bulk-tools.int.test.ts',
+      undo_bulk_import: 'bulk-tools.int.test.ts',
+    }
     const names = MODULES.flatMap((m) => m.mcpTools ?? []).map((t) => t.name)
     expect(names.sort()).toEqual(Object.keys(probes).sort())
   })

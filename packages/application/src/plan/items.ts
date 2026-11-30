@@ -83,7 +83,7 @@ const FORBIDDEN: Partial<Record<Permission, string>> = {
  * or a client not seen, is «not found». A write needs the agency active and the client not
  * archived, and waits for an archiving under way (as the posts do).
  */
-async function openPlan(
+export async function openPlan(
   tx: Tx,
   actor: OrgActor,
   workspaceId: string,
@@ -115,7 +115,7 @@ async function openPlan(
 }
 
 /** A route that names only the content: its client, then the same as `openPlan`. */
-async function openItem(
+export async function openItem(
   tx: Tx,
   actor: OrgActor,
   itemId: string,
@@ -133,7 +133,7 @@ async function openItem(
 }
 
 /** The post facts of each content's post, read with `getStatuses` of `posts`. */
-async function postFacts(tx: Tx, organizationId: string, items: readonly PlanItemRecord[]) {
+export async function postFacts(tx: Tx, organizationId: string, items: readonly PlanItemRecord[]) {
   const statuses = await getStatuses(
     tx,
     organizationId,
@@ -145,7 +145,7 @@ async function postFacts(tx: Tx, organizationId: string, items: readonly PlanIte
   }
 }
 
-function toDto(
+export function toDto(
   item: PlanItemRecord,
   post: PlanPostFacts | null,
   now: Date,
@@ -167,7 +167,7 @@ function toDto(
   }
 }
 
-interface FieldsInput {
+export interface FieldsInput {
   localDate?: string
   localTime?: string | null
   type?: string
@@ -176,7 +176,7 @@ interface FieldsInput {
 }
 
 /** The fields given, checked and as stored; the others stay out. */
-function checked(input: FieldsInput) {
+export function checked(input: FieldsInput) {
   const out: {
     localDate?: string
     localTime?: string | null
