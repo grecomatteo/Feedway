@@ -1,6 +1,7 @@
 import { DomainError, hasRecentReauth } from '@app/domain'
 import type { AuthSessionInfo } from '../ports/auth.js'
 import type { IdentityDeps } from './identity-deps.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 const ATTEMPTS = { limit: 5, windowMs: 15 * 60_000 }
 
@@ -13,7 +14,7 @@ export async function reauthenticate(
   deps: Pick<IdentityDeps, 'uow' | 'auth' | 'clock' | 'rateLimiter'>,
   session: AuthSessionInfo,
   input: { password: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const { userId } = session
   const key = `reauth:${userId}`
@@ -37,12 +38,11 @@ export async function reauthenticate(
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'auth.reauthenticated',
       entity: 'session',
       entityId: session.id,
       workspaceId: null,
-      ip: request.ip,
       data: { method: 'password' },
     })
   })

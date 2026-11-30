@@ -7,6 +7,7 @@ import type { KeyRing } from '../ports/key-ring.js'
 import type { TokenService } from '../ports/token-service.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { auditOrigin, type AgentOrigin, type RequestContext } from '../request-context.js'
 
 /**
  * The command line inside the image (`cli …`): whoever runs it already controls the server.
@@ -32,9 +33,7 @@ export interface PlatformDeps {
 }
 
 /** The request behind a panel action, for the activity log. */
-export interface PlatformRequest {
-  ip: string | null
-}
+export type PlatformRequest = RequestContext
 
 export const NO_REQUEST: PlatformRequest = { ip: null }
 
@@ -56,6 +55,7 @@ export interface PlatformAuthor {
   actorId: string | null
   source: AuditSource
   ip: string | null
+  agent?: AgentOrigin
 }
 
 /**
@@ -71,5 +71,5 @@ export async function platformAuthor(
   const user = isUuid(caller.userId) ? await tx.users.findById(caller.userId) : null
   if (user?.platformRole !== 'admin' || user.status !== 'active' || user.anonymizedAt !== null)
     throw forbidden()
-  return { actorId: user.id, source: 'panel', ip: request.ip }
+  return { actorId: user.id, ...auditOrigin(request) }
 }

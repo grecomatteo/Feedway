@@ -31,6 +31,7 @@ import {
   lockVisibleWorkspace,
   workspaceNotFound,
 } from '../workspaces/index.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // The client's links (spec §11.10, plan 10 Task 4). Who manages the client creates, changes and
 // revokes them (`share_link.manage`, Owner, Admin and Manager); the token is shown once, at the
@@ -199,18 +200,17 @@ function record(
     | 'share_link.password_changed'
     | 'share_link.revoked',
   linkId: string,
-  ip: string | null,
+  request: RequestContext,
   data?: Record<string, unknown>,
 ) {
   return tx.audit.record({
     organizationId: scope.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'share_link',
     entityId: linkId,
     workspaceId: scope.workspaceId,
-    ip,
     ...(data === undefined ? {} : { data }),
   })
 }
@@ -243,7 +243,7 @@ export async function createShareLink(
     password?: string | null
     expiresOn?: string | null
   },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<CreatedShareLinkDto> {
   const publicUrl = deps.publicUrl
   const label = checkedLabel(input.label)
@@ -279,7 +279,7 @@ export async function createShareLink(
         passwordHash,
         expiresAt,
       })
-      await record(tx, current, scope, 'share_link.created', link.id, request.ip)
+      await record(tx, current, scope, 'share_link.created', link.id, request)
       return {
         ...toDto(link, now, timeZone),
         url: new URL(`/share/${token}`, publicUrl).toString(),
@@ -300,7 +300,7 @@ export async function updateShareLink(
     password?: string | null
     expiresOn?: string | null
   },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<ShareLinkDto> {
   const label = input.label === undefined ? undefined : checkedLabel(input.label)
   const passwordHash =
@@ -356,9 +356,9 @@ export async function updateShareLink(
         throw tooManyLinks()
       if (!(await tx.shareLinks.update(scope, link.id, change))) throw shareLinkNotFound()
       if (fields.length > 0)
-        await record(tx, current, scope, 'share_link.updated', link.id, request.ip, { fields })
+        await record(tx, current, scope, 'share_link.updated', link.id, request, { fields })
       if (passwordChanged)
-        await record(tx, current, scope, 'share_link.password_changed', link.id, request.ip, {
+        await record(tx, current, scope, 'share_link.password_changed', link.id, request, {
           removed: passwordHash === null,
         })
       const updated = await tx.shareLinks.find(scope, link.id)
@@ -373,7 +373,7 @@ export async function revokeShareLink(
   deps: Pick<ShareLinkDeps, 'uow' | 'clock'>,
   actor: OrgActor,
   input: { workspaceId: string; linkId: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<ShareLinkDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -385,7 +385,7 @@ export async function revokeShareLink(
       const now = deps.clock.now()
       // revoked twice is revoked once: the second asks nothing and records nothing
       if (await tx.shareLinks.revoke(scope, input.linkId, now))
-        await record(tx, current, scope, 'share_link.revoked', input.linkId, request.ip)
+        await record(tx, current, scope, 'share_link.revoked', input.linkId, request)
       const link = await tx.shareLinks.find(scope, input.linkId)
       if (!link) throw shareLinkNotFound()
       return toDto(link, now, timeZone)

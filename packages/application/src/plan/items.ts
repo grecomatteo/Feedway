@@ -25,6 +25,7 @@ import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { createDraft, freeSlotOn, getStatuses, isPostOf } from '../posts/index.js'
 import { assertActiveOrganization, currentActor, workspaceNotFound } from '../workspaces/index.js'
+import type { RequestContext } from '../request-context.js'
 
 // The editorial plan's use cases (spec §11.12, plan 09 Task 6). Who sees the client reads the
 // plan, note included (`plan.view`, Scelta 11); Publisher and above write it (`plan.edit`);
@@ -375,7 +376,8 @@ const FALLBACK_TIME = '14:00'
 export async function preparePlanItem(
   deps: PlanDeps,
   actor: OrgActor,
-  input: { itemId: string; ip?: string | null },
+  input: { itemId: string },
+  request: RequestContext = { ip: null },
 ): Promise<{ postId: string; created: boolean; workspaceId: string }> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -400,7 +402,7 @@ export async function preparePlanItem(
         workspaceId: scope.workspaceId,
         type: item.type,
         when: { localDate: item.localDate, localTime },
-        ip: input.ip ?? null,
+        request,
       })
       if (!(await tx.plan.linkPost(scope, item.id, postId, current.userId)))
         throw planItemNotFound()

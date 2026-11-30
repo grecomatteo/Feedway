@@ -25,6 +25,7 @@ import {
 import { readPost, type PostDto } from '../read.js'
 import { confirmTarget, sendSteps, type StepJob } from './context.js'
 import { CANCELLED_IN_PANEL, retryMark } from './retry-mark.js'
+import { auditOrigin, type RequestContext } from '../../request-context.js'
 
 // What a person does on a destination after the worker (plan 07 Task 8, §9.3, §10.2): «Riprova»,
 // «Segna come verificato», «Annulla» of one destination, and «Riprendi» or «Annulla» of a post in
@@ -99,17 +100,16 @@ async function audit(
   action: 'post.retried' | 'post.verified_manually' | 'post.target_cancelled' | 'post.resumed',
   post: PostRecord,
   data: Record<string, string>,
-  ip: string | null,
+  request: RequestContext,
 ) {
   await tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'post',
     entityId: post.id,
     workspaceId: post.workspaceId,
-    ip,
     data,
   })
 }
@@ -169,7 +169,7 @@ export function retryTarget(
   deps: Pick<PostsDeps, 'uow' | 'clock' | 'queue' | 'logger'>,
   actor: OrgActor,
   input: Input,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   return onPost(deps, actor, input, async (tx, current, post) => {
     if (!mayRetry(current, post)) throw forbidden()
@@ -203,7 +203,7 @@ export function retryTarget(
       'post.retried',
       post,
       { accountId: target.accountId, from: target.status },
-      request.ip,
+      request,
     )
     return [job]
   })
@@ -214,7 +214,7 @@ export function markVerified(
   deps: Pick<PostsDeps, 'uow' | 'clock' | 'queue' | 'logger'>,
   actor: OrgActor,
   input: Input,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   return onPost(deps, actor, input, async (tx, current, post) => {
     if (!mayRetry(current, post)) throw forbidden()
@@ -234,7 +234,7 @@ export function markVerified(
       'post.verified_manually',
       post,
       { accountId: target.accountId },
-      request.ip,
+      request,
     )
     return []
   })
@@ -257,7 +257,7 @@ export function cancelTarget(
   deps: Pick<PostsDeps, 'uow' | 'clock' | 'queue' | 'logger'>,
   actor: OrgActor,
   input: Input,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   return onPost(deps, actor, input, async (tx, current, post) => {
     if (!mayCancel(current, post)) throw forbidden()
@@ -279,7 +279,7 @@ export function cancelTarget(
       'post.target_cancelled',
       post,
       { accountId: target.accountId },
-      request.ip,
+      request,
     )
     return []
   })
@@ -310,7 +310,7 @@ export function resumePaused(
   deps: Pick<PostsDeps, 'uow' | 'clock' | 'queue' | 'logger'>,
   actor: OrgActor,
   input: { workspaceId: string; postId: string; version: number; when?: PostWhenInput },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   return onPost(deps, actor, input, async (tx, current, post, scope) => {
     const paused = await pausedOf(tx, current, post, input.version)
@@ -360,7 +360,7 @@ export function resumePaused(
       })
       jobs.push(stepJob(target, 'target.prepare', generation, startAt))
     }
-    await audit(tx, current, 'post.resumed', post, { scheduledAt: at.toISOString() }, request.ip)
+    await audit(tx, current, 'post.resumed', post, { scheduledAt: at.toISOString() }, request)
     return jobs
   })
 }
@@ -370,7 +370,7 @@ export function cancelPaused(
   deps: Pick<PostsDeps, 'uow' | 'clock' | 'queue' | 'logger'>,
   actor: OrgActor,
   input: { workspaceId: string; postId: string; version: number },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   return onPost(deps, actor, input, async (tx, current, post) => {
     const paused = await pausedOf(tx, current, post, input.version)
@@ -386,7 +386,7 @@ export function cancelPaused(
         'post.target_cancelled',
         post,
         { accountId: target.accountId },
-        request.ip,
+        request,
       )
     }
     return []

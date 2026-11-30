@@ -11,6 +11,7 @@ import type { IntegrationStore } from '../../ports/integration-store.js'
 import type { AppVerification, PlatformConnector } from '../../ports/platform-connector.js'
 import type { Tx } from '../../ports/tx.js'
 import type { UnitOfWork } from '../../ports/unit-of-work.js'
+import { auditOrigin, type RequestContext } from '../../request-context.js'
 
 // Impostazioni → Integrazioni → Meta (spec §8.3, plan 03 Task 4): the agency's own Meta app.
 // Meta is never called inside a transaction: read, call, then write over what was read.
@@ -123,7 +124,7 @@ export async function replaceMetaIntegration(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: MetaIntegrationInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<MetaIntegrationView> {
   if (session.userId !== actor.userId)
     throw new DomainError('UNAUTHENTICATED', 'Sessione scaduta: accedi di nuovo')
@@ -188,12 +189,11 @@ export async function replaceMetaIntegration(
     await tx.audit.record({
       organizationId,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'integration.meta_changed',
       entity: ENTITY,
       entityId: null,
       workspaceId: null,
-      ip: request.ip,
       data: { fields },
     })
     return viewOf(view)
@@ -211,7 +211,7 @@ function testResultOf(verification: AppVerification): MetaTestResult {
 export async function testMetaIntegration(
   deps: MetaIntegrationDeps,
   actor: OrgActor,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ ok: boolean; result: MetaTestResult }> {
   const { organizationId, userId } = actor
   if (!can(actor, 'organization.settings.manage', { organizationId })) throw cannotManage()
@@ -240,12 +240,11 @@ export async function testMetaIntegration(
     await tx.audit.record({
       organizationId,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'integration.meta_tested',
       entity: ENTITY,
       entityId: null,
       workspaceId: null,
-      ip: request.ip,
       data: { ok, result },
     })
     return done

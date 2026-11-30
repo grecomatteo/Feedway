@@ -18,6 +18,7 @@ import {
   type PostsDeps,
 } from './common.js'
 import { scheduleSaved, type AfterSchedule } from './schedule.js'
+import type { RequestContext } from '../request-context.js'
 
 // Two scheduled posts swap their times (Instagram's grid, plan 09 Task 12): both move, with
 // the checks of «Programma», or neither does. The rules of a move in the calendar (P7) hold for
@@ -34,7 +35,7 @@ export interface SwapInput {
   b: SwapSide
   /** both must go out on this account (the grid's), still waiting there */
   accountId?: string
-  ip: string | null
+  request: RequestContext
 }
 
 export interface SwapResult {
@@ -123,7 +124,7 @@ export async function swapScheduledTimes(
     after.push(
       await scheduleSaved(tx, deps, current, organization, scope, post.id, post.scheduledAt),
     )
-    await recordPost(tx, current, 'post.updated', post, input.ip)
+    await recordPost(tx, current, 'post.updated', post, input.request)
   }
   const posts = []
   for (const { post, to } of moves) {
