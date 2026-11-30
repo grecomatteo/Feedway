@@ -110,15 +110,33 @@ export const invites = pgTable(
   ],
 )
 
-// The agency's look (spec §13, plan 04 M1): only the logo for now, colour and email footer come
-// with stage 10. One row per agency, created with the first logo; RLS at the end of 0010.
-export const branding = pgTable('branding', {
-  organizationId: uuid('organization_id')
-    .primaryKey()
-    .references(() => organizations.id),
-  // `org/<id>/logo/<hash>`: the files are `<key>.webp` (256 px) and `<key>-64.webp`
-  logoKey: text('logo_key'),
-  updatedBy: uuid('updated_by'),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+// The agency's look (spec §13, plan 04 M1, plan 10 Task 2): logo, colour and email footer. One
+// row per agency, created with the first change; RLS at the end of 0010.
+export const branding = pgTable(
+  'branding',
+  {
+    organizationId: uuid('organization_id')
+      .primaryKey()
+      .references(() => organizations.id),
+    // `org/<id>/logo/<hash>`: the files are `<key>.webp` (256 px), `<key>-64.webp` and, for the
+    // emails, `<key>.png` (256 px)
+    logoKey: text('logo_key'),
+    // `#rrggbb` in lower case; null: Feedway's orange (plan 10, choice 7)
+    primaryColor: text('primary_color'),
+    // the text on the colour, computed by the server (`onColorFor`): never one alone
+    onPrimary: text('on_primary'),
+    // plain text, up to 300 characters (`normalizeEmailFooter`)
+    emailFooter: text('email_footer'),
+    updatedBy: uuid('updated_by'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('branding_primary_color', sql`${t.primaryColor} ~ '^#[0-9a-f]{6}$'`),
+    check(
+      'branding_on_primary',
+      sql`(${t.primaryColor} is null and ${t.onPrimary} is null) or (${t.primaryColor} is not null and ${inList('on_primary', ['light', 'dark'])})`,
+    ),
+    check('branding_email_footer', sql`char_length(${t.emailFooter}) between 1 and 300`),
+  ],
+)

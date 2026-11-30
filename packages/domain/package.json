@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./color": "./src/color/index.ts",
     "./testing": "./src/testing.ts",
     "./platforms/meta": "./src/platforms/meta/index.ts"
   },

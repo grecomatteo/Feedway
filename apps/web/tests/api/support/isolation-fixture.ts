@@ -140,6 +140,7 @@ const SAMPLE_BODIES: Record<string, (ids: SampleIds) => unknown> = {
   // a preview nobody uploaded: the personal battery crops a real one of the caller
   'POST /api/v1/me/avatar/crop': () => ({ stagingId: randomUUID(), x: 0, y: 0, size: 64 }),
   'PATCH /api/v1/orgs/{org}/settings': () => ({ name: 'Agenzia della batteria' }),
+  'PATCH /api/v1/orgs/{org}/branding': () => ({ primaryColor: '#1565c0' }),
   // a preview nobody uploaded: the matrix uploads one for the Owner's case
   'POST /api/v1/orgs/{org}/logo/confirm': () => ({ stagingId: randomUUID() }),
   // the fake Graph API's app (META_MODE=mock): the Owner's save succeeds

@@ -32,13 +32,18 @@ const stagingFolder = (organizationId: string) => `${logoFolder(organizationId)}
 const stagingKey = (organizationId: string, stagingId: string) =>
   `${stagingFolder(organizationId)}${stagingId}.webp`
 /** The two files of a logo: `<key>.webp` (256 px) and `<key>-64.webp`. */
-const fileOf = (key: string, size: 256 | 64) => `${key}${size === 64 ? '-64' : ''}.webp`
+export const fileOf = (key: string, size: 256 | 64) => `${key}${size === 64 ? '-64' : ''}.webp`
+/** The copy for the emails (plan 10, choice 9): many mail programs do not read WebP. */
+export const emailLogoFileOf = (key: string) => `${key}.png`
 
 const ownerOnly = () =>
-  new DomainError('FORBIDDEN', 'Solo l’Owner può cambiare il logo dell’agenzia')
+  new DomainError('FORBIDDEN', 'Solo l’Owner può cambiare il logo e il brand dell’agenzia')
 
-/** The Owner, with a recent reauth, as for the other settings of the agency (spec §15.2). */
-function assertCanChange(
+/**
+ * The Owner, with a recent reauth, as for the other settings of the agency (spec §15.2). Shared
+ * with the colour and footer (`branding.ts`).
+ */
+export function assertCanChange(
   deps: Pick<LogoDeps, 'clock'>,
   actor: OrgActor,
   session: AuthSessionInfo,
@@ -51,7 +56,7 @@ function assertCanChange(
 }
 
 /** Inside the transaction: the role read again, the agency locked and still active. */
-async function lockForChange(tx: Tx, actor: OrgActor): Promise<void> {
+export async function lockForChange(tx: Tx, actor: OrgActor): Promise<void> {
   const { organizationId } = actor
   const membership = await tx.orgMembers.find(organizationId, actor.userId)
   if (
@@ -68,7 +73,7 @@ async function lockForChange(tx: Tx, actor: OrgActor): Promise<void> {
     throw new DomainError('ORGANIZATION_SUSPENDED', 'Questa agenzia è sospesa')
 }
 
-async function readAll(object: StoredObject): Promise<Buffer> {
+export async function readAll(object: StoredObject): Promise<Buffer> {
   const chunks: Uint8Array[] = []
   for await (const chunk of object.body) chunks.push(chunk)
   return Buffer.concat(chunks)
@@ -77,6 +82,7 @@ async function readAll(object: StoredObject): Promise<Buffer> {
 async function removeFiles(storage: Storage, key: string): Promise<void> {
   await storage.delete(fileOf(key, 256))
   await storage.delete(fileOf(key, 64))
+  await storage.delete(emailLogoFileOf(key))
 }
 
 /**
@@ -135,6 +141,7 @@ export async function confirmLogo(
   if (!staged)
     throw new DomainError('NOT_FOUND', 'Il logo da salvare non c’è più: caricalo di nuovo')
   const files = await deps.images.fitSquare(await readAll(staged))
+  const png = await deps.images.toPng(files[256])
   const key = `${logoFolder(organizationId)}${files.hash}`
   // the files are written under the row lock: a removal running meanwhile (which deletes its
   // files under the same lock) can never delete the ones this logo points to
@@ -143,6 +150,7 @@ export async function confirmLogo(
     const current = await tx.branding.logoKey(organizationId)
     await deps.storage.put(fileOf(key, 256), files[256], { contentType: 'image/webp' })
     await deps.storage.put(fileOf(key, 64), files[64], { contentType: 'image/webp' })
+    await deps.storage.put(emailLogoFileOf(key), png, { contentType: 'image/png' })
     try {
       await tx.branding.setLogo(organizationId, { logoKey: key, updatedBy: actor.userId })
       await tx.audit.record({
