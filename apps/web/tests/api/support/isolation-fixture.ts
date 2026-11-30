@@ -63,6 +63,8 @@ export interface SampleIds {
   note: string
   /** a content of `workspace`'s editorial plan, to prepare, at version 1 */
   planItem: string
+  /** an active link of `workspace` for its client, without a password (plan 10 Task 4) */
+  shareLink: string
   /**
    * an import in bulk of `workspace` started by the agency's Owner, done long ago (plan 09 Task
    * 10): only who started it reads it
@@ -267,6 +269,11 @@ const SAMPLE_BODIES: Record<string, (ids: SampleIds) => unknown> = {
     title: 'Carosello della batteria',
   }),
   'PATCH /api/v1/orgs/{org}/plan/{itemId}': () => ({ version: 1, title: 'Reel cambiato' }),
+  // the client's links (plan 10 Task 4)
+  'POST /api/v1/orgs/{org}/workspaces/{id}/share-links': () => ({ label: 'Link della batteria' }),
+  'PATCH /api/v1/orgs/{org}/workspaces/{id}/share-links/{linkId}': () => ({
+    label: 'Link rinominato',
+  }),
   'PUT /api/v1/orgs/{org}/workspaces/{id}/time-slots': () => ({
     slots: [{ weekday: 1, localTime: '12:30' }],
   }),
@@ -355,6 +362,7 @@ export const PLACEHOLDER_IDS: SampleIds = {
   group: randomUUID(),
   note: randomUUID(),
   planItem: randomUUID(),
+  shareLink: randomUUID(),
   bulkImport: randomUUID(),
 }
 
@@ -387,6 +395,7 @@ export const ID_KINDS = [
   'group',
   'note',
   'planItem',
+  'shareLink',
   'bulkImport',
 ] as const
 export type IdKind = (typeof ID_KINDS)[number]
@@ -457,6 +466,7 @@ export const pathValues = (ids: SampleIds): Record<string, string> => ({
   groupId: ids.group,
   noteId: ids.note,
   itemId: ids.planItem,
+  linkId: ids.shareLink,
   importId: ids.bulkImport,
   bot: 'platform',
   n: '1',
@@ -524,10 +534,12 @@ const SNAPSHOT_QUERIES: Record<string, string> = {
   plan_items: 'select * from plan_items',
   time_slots: 'select * from time_slots',
   bulk_imports: 'select * from bulk_imports',
+  share_links: 'select * from share_links',
 }
 
 export async function startIsolationFixture(name: string): Promise<IsolationFixture> {
-  const env = await startApiEnv(name)
+  // with a public address: the client's links are created only where they can be opened
+  const env = await startApiEnv(name, { publicUrl: 'https://pubblico.example.test' })
   const a = await env.agency()
   const b = await env.agency()
   const [w1, w2, wb] = await seed(env.tdb.runtimeUrl, async (s) => [
@@ -715,7 +727,8 @@ export async function startIsolationFixture(name: string): Promise<IsolationFixt
     accountId: string,
     authorId: string,
   ) {
-    const [label, template, group, note, planItem] = [
+    const [label, template, group, note, planItem, shareLink] = [
+      randomUUID(),
       randomUUID(),
       randomUUID(),
       randomUUID(),
@@ -749,7 +762,12 @@ export async function startIsolationFixture(name: string): Promise<IsolationFixt
        values ($1, $2, $3, '2027-01-12', 'reel', 'Reel della batteria', 'Nota del piano', $4, $4)`,
       [planItem, organizationId, workspaceId, authorId],
     )
-    return { label, template, group, note, planItem }
+    await pool.query(
+      `insert into share_links (id, organization_id, workspace_id, token_hash, label, created_by)
+       values ($1, $2, $3, $4, 'Link della batteria', $5)`,
+      [shareLink, organizationId, workspaceId, randomBytes(32), authorId],
+    )
+    return { label, template, group, note, planItem, shareLink }
   }
 
   /** A fresh imported account of the connection, written directly: no Meta call per case. */

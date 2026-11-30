@@ -750,6 +750,20 @@ const RULES: Record<string, readonly Rule[]> = {
   'POST /api/v1/orgs/{org}/plan/{itemId}/prepare': [
     { permission: 'plan.prepare', level: 'workspace' },
   ],
+  // the client's links (plan 10 Task 4, §10.2 «Creare e revocare link cliente»): Manager and
+  // above; who sees the client without it is refused, not left in the dark
+  'GET /api/v1/orgs/{org}/workspaces/{id}/share-links': [
+    { permission: 'share_link.manage', level: 'workspace' },
+  ],
+  'POST /api/v1/orgs/{org}/workspaces/{id}/share-links': [
+    { permission: 'share_link.manage', level: 'workspace' },
+  ],
+  'PATCH /api/v1/orgs/{org}/workspaces/{id}/share-links/{linkId}': [
+    { permission: 'share_link.manage', level: 'workspace' },
+  ],
+  'DELETE /api/v1/orgs/{org}/workspaces/{id}/share-links/{linkId}': [
+    { permission: 'share_link.manage', level: 'workspace' },
+  ],
   // the content a post comes from, for the editor (Task 7): as the plan, every member
   'GET /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/plan': [
     { permission: 'plan.view', level: 'workspace' },
@@ -1147,6 +1161,11 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   'post.resumed': ['scheduledAt'],
   'post.published_now': [],
   'post.target_failed': ['accountId', 'code'],
+  // the client's links (plan 10 Task 4): names of the fields only, never the token or password
+  'share_link.created': [],
+  'share_link.updated': ['fields[]'],
+  'share_link.password_changed': ['removed'],
+  'share_link.revoked': [],
 }
 
 /**
@@ -1314,6 +1333,11 @@ async function produceEveryAction() {
   await ok('DELETE', `${posts}/${ids.post}`)
   await ok('DELETE', `${org}/workspaces/${ids.workspace}/accounts/${ids.account}`)
   await ok('DELETE', `${org}/workspaces/${ids.workspace}/media/${ids.media}`)
+  // a link for the client (plan 10 Task 4): created, renamed with a password, revoked
+  const links = `${org}/workspaces/${ids.workspace}/share-links`
+  const link = JSON.parse(await ok('POST', links, { label: 'Per il registro' })) as { id: string }
+  await ok('PATCH', `${links}/${link.id}`, { label: 'Per Marco', password: 'una password' })
+  await ok('DELETE', `${links}/${link.id}`)
   await ok('POST', `${org}/invites`, {
     email: `registro-${randomUUID().slice(0, 8)}@example.test`,
     orgRole: 'member',
