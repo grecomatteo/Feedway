@@ -105,7 +105,10 @@ export function newShareToken(randomBytes: (n: number) => Uint8Array): string {
 
 const TOKEN = new RegExp(`^[A-Za-z0-9]{${String(SHARE_TOKEN_LENGTH)}}$`)
 
-/** Whether a string has the form of a token: only those ask the database. */
+/**
+ * Whether a string has the form of a token. Not a gate before the lookup: the public host looks
+ * up every token, so a malformed one answers in the same time as an unknown one.
+ */
 export const isShareToken = (value: string): boolean => TOKEN.test(value)
 
 /** The link's name, for the agency only («Per Marco»): spaces folded, 1 to 60 characters. */

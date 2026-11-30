@@ -203,13 +203,44 @@ describe('the limits', () => {
     await ok(create({}, gino))
   })
 
+  test('an expired link given a later day counts as a new one for the limit', async () => {
+    const full = await ok<{ items: Link[] }>(call('manager', 'GET', links(gino)))
+    const active = full.items.filter((l) => l.state === 'active')
+    expect(active).toHaveLength(20)
+    // one of them expires (written directly: a day already over cannot be chosen)
+    const [gone] = active
+    await env.admin.pool.query(
+      "update share_links set expires_at = now() - interval '1 day' where id = $1",
+      [gone?.id],
+    )
+    await ok(create({}, gino))
+    const path = `${links(gino)}/${gone?.id ?? ''}`
+    expect(
+      (await refused(call('manager', 'PATCH', path, { expiresOn: null }), 409, 'CONFLICT')).error
+        .reason,
+    ).toBe('share_links_limit')
+    // its name still changes: it stays expired
+    expect(await ok(call('manager', 'PATCH', path, { label: 'Scaduto' }))).toMatchObject({
+      state: 'expired',
+    })
+  })
+
   test('an Editor sees the client but not its links', async () => {
     await refused(call('editor', 'GET', links()), 403, 'FORBIDDEN')
     await refused(call('editor', 'POST', links(), { label: 'Mio' }), 403, 'FORBIDDEN')
   })
 
-  test('an archived client keeps its links as they are', async () => {
+  test('an archived client gets no new link and changes none, but may still revoke one', async () => {
     await refused(create({}, archived), 409, 'CONFLICT')
-    expect((await ok<{ items: Link[] }>(call('manager', 'GET', links(archived)))).items).toEqual([])
+    // a link sent before the archiving (written directly: the client is archived already)
+    const { rows } = await env.admin.pool.query<{ id: string }>(
+      `insert into share_links (id, organization_id, workspace_id, token_hash, label, created_by)
+       values (gen_random_uuid(), $1, $2, sha256(gen_random_uuid()::text::bytea), 'Vecchio', $3)
+       returning id`,
+      [org.id, archived, people.manager.userId],
+    )
+    const path = `${links(archived)}/${rows[0]?.id ?? ''}`
+    await refused(call('manager', 'PATCH', path, { label: 'Nuovo' }), 409, 'CONFLICT')
+    expect(await ok(call('manager', 'DELETE', path))).toMatchObject({ state: 'revoked' })
   })
 })

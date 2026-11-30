@@ -80,14 +80,15 @@ const forbidden = () =>
 /**
  * The client of the request for who manages its links, with the agency's zone. A client not
  * seen is «not found»; one seen without `share_link.manage` is forbidden. A write needs the
- * agency active and the client not archived; a creation locks the client, so two at once
- * count the links one after the other.
+ * agency active and, but for a revocation, the client not archived; a creation or a change
+ * locks the client, so two
+ * at once count the active links one after the other.
  */
 async function openLinks(
   tx: Tx,
   actor: OrgActor,
   workspaceId: string,
-  opts: { write: 'create' | 'change' | null },
+  opts: { write: 'create' | 'change' | 'revoke' | null },
 ): Promise<{ current: OrgActor; scope: ShareLinkScope; timeZone: string }> {
   if (!isUuid(workspaceId)) throw workspaceNotFound()
   const { organizationId } = actor
@@ -109,12 +110,14 @@ async function openLinks(
     archived = workspace.archivedAt !== null
   }
   if (!can(current, 'share_link.manage', scope)) throw forbidden()
-  if (opts.write === 'change') {
+  if (opts.write === 'change' || opts.write === 'revoke') {
     // waits for an archiving under way, as the other changes of a client
     const shared = await tx.workspaces.findForShare(organizationId, workspaceId)
     archived = !shared || shared.archivedAt !== null
   }
-  if (opts.write !== null && archived)
+  // a revocation only narrows who sees the client: it goes through on an archived client too,
+  // so an ended contract leaves no link to come back if the client is restored
+  if ((opts.write === 'create' || opts.write === 'change') && archived)
     throw new DomainError('CONFLICT', 'Il cliente è archiviato: i suoi link non si cambiano')
   return { current, scope, timeZone: storedTimeZone(organization.settings) }
 }
@@ -138,6 +141,13 @@ function toDto(link: ShareLinkRecord, now: Date, timeZone: string): ShareLinkDto
     createdAt: link.createdAt.toISOString(),
   }
 }
+
+const tooManyLinks = () =>
+  new DomainError(
+    'CONFLICT',
+    `Un cliente può avere al massimo ${String(SHARE_LINKS_PER_WORKSPACE)} link attivi: revocane uno`,
+    { reason: 'share_links_limit' },
+  )
 
 const invalid = (field: string, message: string) =>
   new DomainError('VALIDATION', message, { field })
@@ -257,11 +267,7 @@ export async function createShareLink(
       const now = deps.clock.now()
       const expiresAt = expiryOf(input.expiresOn ?? null, timeZone, now)
       if ((await tx.shareLinks.countActive(scope, now)) >= SHARE_LINKS_PER_WORKSPACE)
-        throw new DomainError(
-          'CONFLICT',
-          `Un cliente può avere al massimo ${String(SHARE_LINKS_PER_WORKSPACE)} link attivi: revocane uno`,
-          { reason: 'share_links_limit' },
-        )
+        throw tooManyLinks()
       const token = newShareToken((n) => deps.random.bytes(n))
       const link = await tx.shareLinks.create({
         id: deps.ids.newId(),
@@ -305,7 +311,7 @@ export async function updateShareLink(
     { organizationId: actor.organizationId, userId: actor.userId },
     async (tx) => {
       const { current, scope, timeZone } = await openLinks(tx, actor, input.workspaceId, {
-        write: 'change',
+        write: 'create',
       })
       if (!isUuid(input.linkId)) throw shareLinkNotFound()
       const link = await tx.shareLinks.findForUpdate(scope, input.linkId)
@@ -340,6 +346,14 @@ export async function updateShareLink(
         passwordHash !== undefined && !(passwordHash === null && link.passwordHash === null)
       if (passwordChanged) change.passwordHash = passwordHash
       if (fields.length === 0 && !passwordChanged) return toDto(link, now, timeZone)
+      // an expired link given a later day comes back: it counts as a new one for the limit
+      if (
+        change.expiresAt !== undefined &&
+        shareLinkState(link, now) === 'expired' &&
+        shareLinkState({ ...link, expiresAt: change.expiresAt }, now) === 'active' &&
+        (await tx.shareLinks.countActive(scope, now)) >= SHARE_LINKS_PER_WORKSPACE
+      )
+        throw tooManyLinks()
       if (!(await tx.shareLinks.update(scope, link.id, change))) throw shareLinkNotFound()
       if (fields.length > 0)
         await record(tx, current, scope, 'share_link.updated', link.id, request.ip, { fields })
@@ -365,7 +379,7 @@ export async function revokeShareLink(
     { organizationId: actor.organizationId, userId: actor.userId },
     async (tx) => {
       const { current, scope, timeZone } = await openLinks(tx, actor, input.workspaceId, {
-        write: 'change',
+        write: 'revoke',
       })
       if (!isUuid(input.linkId)) throw shareLinkNotFound()
       const now = deps.clock.now()

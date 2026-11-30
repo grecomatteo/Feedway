@@ -45,18 +45,16 @@ export async function resolveShareToken(
   if (!location) return null
   const { organizationId, workspaceId } = location
   const state = shareLinkState(location, deps.clock.now())
+  const found = { organizationId, workspaceId, linkId: location.id }
+  // a revoked or expired link answers after the one lookup, as an unknown token does
+  if (state !== 'active') return { ...found, state }
   const available = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
     const organization = await tx.organizations.findById(organizationId)
     if (organization?.status !== 'active') return false
     const workspace = await tx.workspaces.findById(organizationId, workspaceId)
     return workspace !== null && workspace.archivedAt === null
   })
-  return {
-    organizationId,
-    workspaceId,
-    linkId: location.id,
-    state: state === 'active' && !available ? 'unavailable' : state,
-  }
+  return { ...found, state: available ? 'active' : 'unavailable' }
 }
 
 /** One more opening of an active link, at most one a minute (not one per picture). */
