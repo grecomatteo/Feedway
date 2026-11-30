@@ -193,7 +193,15 @@ export function registerTools(
           log.info({ durationMs: Date.now() - started, ok: true }, 'tool call')
           return result
         } catch (error) {
-          const { result, unexpected } = toToolError(error)
+          // a use case that wants more than the tool's scope (a save of a scheduled post): for a
+          // token it is the token's missing scope, as above
+          const { result, unexpected } = toToolError(
+            state.grant === 'api_token' &&
+              error instanceof DomainError &&
+              error.details?.['reason'] === 'insufficient_scope'
+              ? new DomainError(error.code, error.message, { reason: 'TOKEN_SCOPE_MISSING' })
+              : error,
+          )
           if (unexpected) log.error({ err: error }, 'tool call failed')
           else
             log.info(

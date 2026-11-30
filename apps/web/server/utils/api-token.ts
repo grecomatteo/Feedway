@@ -14,12 +14,14 @@ import { HttpProblem } from './http-errors'
 export const BAD_API_TOKENS_PER_MINUTE = 20
 
 /**
- * The bearer of the request: undefined without an `Authorization` header, '' for one that is
- * not `Bearer <token>` (refused as a token that does not exist).
+ * The bearer of the request: undefined without an `Authorization: Bearer` header, '' for a
+ * Bearer header without one token (refused as a token that does not exist). Another scheme
+ * (`Basic` that a browser adds behind a proxy with a password) is not ours: the request stays the
+ * session's, with its CSRF check.
  */
 export function bearerOf(event: H3Event): string | undefined {
   const header = getRequestHeader(event, 'authorization')
-  if (header === undefined) return undefined
+  if (header === undefined || !/^Bearer(?:\s|$)/i.test(header)) return undefined
   const match = /^Bearer[ ]+(\S+)\s*$/i.exec(header)
   return match?.[1] ?? ''
 }
@@ -41,13 +43,16 @@ export async function authorizeApiToken(
 ): Promise<{ actor: OrgActor; request: RequestContext }> {
   const deps = useDeps()
   const ip = getRequestHeader(event, 'x-app-client-ip') ?? null
+  // an address past its failed tokens is stopped before the database is read
+  const badKey = `api-bad-token:${ip ?? 'unknown'}`
+  const open = await deps.rateLimiter.peek(badKey, BAD_API_TOKENS_PER_MINUTE, 60_000)
+  if (!open.allowed)
+    throw new HttpProblem('RATE_LIMITED', {
+      retryAfterSeconds: Math.ceil(open.retryAfterMs / 1000),
+    })
   const found = await resolveApiToken(deps, bearer)
   if (!found) {
-    const rate = await deps.rateLimiter.hit(
-      `api-bad-token:${ip ?? 'unknown'}`,
-      BAD_API_TOKENS_PER_MINUTE,
-      60_000,
-    )
+    const rate = await deps.rateLimiter.hit(badKey, BAD_API_TOKENS_PER_MINUTE, 60_000)
     if (!rate.allowed)
       throw new HttpProblem('RATE_LIMITED', {
         retryAfterSeconds: Math.ceil(rate.retryAfterMs / 1000),

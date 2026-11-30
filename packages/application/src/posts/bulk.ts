@@ -28,7 +28,7 @@ import {
 } from './common.js'
 import { createScheduled, mayImportInBulk, type CreatedPost } from './create-scheduled.js'
 import { NOTHING_AFTER, sendAfterSchedule, type AfterSchedule } from './schedule.js'
-import type { RequestContext } from '../request-context.js'
+import { assertAgentScope, type RequestContext } from '../request-context.js'
 
 // Programming in bulk and «Duplica» (spec §11.6, plan 09 Task 10, P5). The table lives in the
 // panel until «Programma»: then the rows are kept in `bulk_imports` and `bulk.import` creates the
@@ -424,6 +424,8 @@ export async function duplicatePost(
   input: { workspaceId: string; postId: string; dates: DuplicateDate[]; schedule: boolean },
   request: RequestContext,
 ): Promise<BulkImportDto> {
+  // «Duplica e programma» schedules: an agent or a token needs `schedule` for it
+  if (input.schedule) assertAgentScope(request, 'schedule')
   const keys = new Set(input.dates.map((d) => `${d.localDate} ${d.localTime}`))
   if (
     input.dates.length === 0 ||

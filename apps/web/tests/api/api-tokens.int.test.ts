@@ -180,6 +180,40 @@ describe('Bearer on /api/v1', () => {
     expect((await errorOf(r)).reason).toBe('insufficient_scope')
   })
 
+  test('drafts alone never schedule: a copy that schedules or a save of a scheduled post needs schedule', async () => {
+    const { token } = await newToken(['read', 'drafts'])
+    const made = await bearer('POST', `${workspaces()}/${workspaceId}/posts`, token, {
+      type: 'photo',
+    })
+    expect(made.status, await made.clone().text()).toBe(200)
+    const post = (await made.json()) as { id: string; version: number }
+    const posts = `${workspaces()}/${workspaceId}/posts/${post.id}`
+
+    const copy = await bearer('POST', `${posts}/duplicate`, token, {
+      dates: [{ localDate: '2027-03-01', localTime: '10:00' }],
+      schedule: true,
+    })
+    expect(copy.status, await copy.clone().text()).toBe(403)
+    expect((await errorOf(copy)).reason).toBe('insufficient_scope')
+
+    // as if someone with the panel had scheduled it
+    await env.admin.pool.query(
+      `update posts set status = 'scheduled', scheduled_at = now() + interval '1 day' where id = $1`,
+      [post.id],
+    )
+    const save = await bearer('PATCH', posts, token, {
+      version: post.version,
+      caption: { common: 'Cambiata da uno script' },
+    })
+    expect(save.status, await save.clone().text()).toBe(403)
+    expect((await errorOf(save)).reason).toBe('insufficient_scope')
+    const { rows } = await env.admin.pool.query<{ row: string }>(
+      'select row_to_json(p)::text as row from posts p where id = $1',
+      [post.id],
+    )
+    expect(rows[0]?.row).not.toContain('Cambiata da uno script')
+  })
+
   test('the panel’s own routes, personal ones and another agency stay closed', async () => {
     const { token } = await newToken(['read', 'drafts', 'schedule'])
     for (const path of [
@@ -208,11 +242,7 @@ describe('Bearer on /api/v1', () => {
   })
 
   test('a token that is not one is 401, and the session that comes with it is never used', async () => {
-    for (const value of [
-      'Bearer fwp_nonesiste',
-      'Bearer qualcosa',
-      'Basic dXNlcjpwdw==',
-    ] as const) {
+    for (const value of ['Bearer fwp_nonesiste', 'Bearer qualcosa', 'Bearer'] as const) {
       const r = await fetch(env.web.url(workspaces()), {
         headers: { authorization: value, cookie },
       })
@@ -230,6 +260,20 @@ describe('Bearer on /api/v1', () => {
       body: JSON.stringify({ name: 'Foto', parentId: null }),
     })
     expect(r.status).toBe(401)
+
+    // another scheme (a browser's Basic behind a proxy) is not a token: the session's, with CSRF
+    const basic = 'Basic dXNlcjpwdw=='
+    const read = await fetch(env.web.url(workspaces()), {
+      headers: { authorization: basic, cookie },
+    })
+    expect(read.status).toBe(200)
+    const write = await fetch(env.web.url(`${workspaces()}/${workspaceId}/folders`), {
+      method: 'POST',
+      headers: { authorization: basic, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Foto', parentId: null }),
+    })
+    expect(write.status).toBe(403)
+    expect((await errorOf(write)).code).toBe('FORBIDDEN')
   })
 
   test('revoked or expired, it stops at once', async () => {

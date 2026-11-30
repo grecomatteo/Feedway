@@ -95,6 +95,7 @@ export async function startAgentCall(
     if (now.getTime() - lastUsed >= CONNECTION_TOUCH_EVERY_MS || connection.lastIp !== input.ip)
       await tx.agentConnections.touch(organizationId, connection.id, { at: now, ip: input.ip })
 
+    const scopes = effectiveAgentScopes(input.token.scopes, connection.scopes, base.maxScope)
     return {
       ok: true,
       call: {
@@ -104,11 +105,12 @@ export async function startAgentCall(
           clientId: connection.clientId,
           clientName: connection.clientName,
         },
-        scopes: effectiveAgentScopes(input.token.scopes, connection.scopes, base.maxScope),
+        scopes,
         request: {
           ip: input.ip,
           source: 'mcp',
           agent: { via: connection.clientName, connectionId: connection.id },
+          scopes,
         },
       },
     }
@@ -160,6 +162,7 @@ export async function startApiTokenCall(
           ip: input.ip,
           source: input.source,
           agent: { via: token.name, connectionId: token.id },
+          scopes,
         },
       },
     }

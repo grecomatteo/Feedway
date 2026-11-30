@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   if (page) setResponseHeader(event, 'cache-control', 'private, no-store')
   // a personal token's request (plan 10 Task M9) is the token's alone: whatever cookie the
   // client sends, no session is read for it (utils/api-token.ts)
-  if (path.startsWith('/api/v1/') && getRequestHeader(event, 'authorization') !== undefined) {
+  if (path.startsWith('/api/v1/') && bearerOf(event) !== undefined) {
     event.context.auth = Promise.resolve(null)
     return
   }

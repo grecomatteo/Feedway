@@ -1472,6 +1472,8 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   5. **Rotte aperte ai token:** (a) solo i contenuti (clienti, profili, calendario, post, libreria, piano, note, impostazioni dei contenuti, registro in lettura), ognuna con il suo ambito, scritto nel documento OpenAPI; utenti, inviti, integrazioni, impostazioni, agenti e «Il mio account» restano del pannello (403); (b) tutte le rotte dell'agenzia secondo il ruolo.
   6. **Documento OpenAPI:** (a) pubblico, senza accesso, perché descrive solo le rotte; (b) solo con una sessione.
   7. **Su `/mcp`:** un ambito che il token non ha risponde `TOKEN_SCOPE_MISSING` (serve un token nuovo), mai la richiesta di allargare l'accesso che si fa con OAuth.
+  8. **Dove si raggiunge l'API REST:** (a) solo dall'indirizzo del pannello, quindi dalla tailnet (uno script o n8n sulla VPS); fuori, un'automazione nel cloud come Make usa `/mcp` sull'indirizzo pubblico; (b) aprire anche `/api/v1` sull'indirizzo pubblico, con le sole rotte dei token.
+- **Dettagli provvisori, da rivedere se servono:** un token scaduto o di un'agenzia sospesa non compare più nell'elenco (non funziona comunque); le righe dei token revocati o scaduti restano nel database senza segreto (solo l'hash), il lavoro di pulizia non le toglie ancora; i limiti di frequenza di un token sono separati tra API REST e `/mcp`.
 - **Cambiamento al disegno:** `idempotency_keys.connection_id` non ha più il vincolo verso `agent_connections`, perché ora vale anche per un token (migrazione 0041).
 - **Non verificato:** n8n, Make e `claude -p` veri con un token; si prova nella 0.16.0.
 - **Stato:** provvisorie, da confermare da Matteo; la voce si chiude con la sua risposta o con la PR di rilascio della 0.16.0.
