@@ -11,14 +11,17 @@ definePageMeta({ layout: 'agency' })
  * folder of its library, then «Usa in un post» opens the editor with them.
  */
 const { t } = useI18n()
-const { data: spaces, status: spacesStatus } = useWorkspaces()
+const { data: spaces, status: spacesStatus, refresh: reloadSpaces } = useWorkspaces()
 useHead({ title: () => t('app.share.title') })
 
 const batch = ref<SharedBatch | null>(null)
 const read = ref(false)
 onMounted(async () => {
   try {
-    batch.value = await readShared(Date.now())
+    // Android opens a share in the installed app, never in a tab: files that reached the inbox
+    // otherwise were posted by a page of another site, and go away unseen
+    if (matchMedia('(display-mode: standalone)').matches) batch.value = await readShared(Date.now())
+    else await dropShared()
   } catch {
     batch.value = null
   }
@@ -71,6 +74,11 @@ function started() {
       icon="i-lucide-image-off"
       :title="$t('app.share.emptyTitle')"
       :text="$t('app.share.emptyText')"
+    />
+    <LoadFailed
+      v-else-if="spacesStatus === 'error'"
+      :text="$t('app.share.loadFailed')"
+      @retry="reloadSpaces()"
     />
     <EmptyState
       v-else-if="clients.length === 0"

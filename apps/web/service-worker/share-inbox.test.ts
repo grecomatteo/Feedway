@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isFresh, pickShared, SHARE_LIMIT, SHARE_TTL_MS } from './share-inbox.ts'
+import { isFresh, pickShared, SHARE_LIMIT, SHARE_MAX_BYTES, SHARE_TTL_MS } from './share-inbox.ts'
 
 const file = (name: string, type: string) => new File(['x'], name, { type })
 
@@ -13,6 +13,14 @@ describe('the files shared to Feedway', () => {
     expect(picked.files.every((f) => /^(image|video)\//.test(f.type))).toBe(true)
     // the PDF, and the photos past the twentieth file
     expect(picked.dropped).toBe(1 + 3)
+  })
+
+  it('leaves out what would pass the bytes a share may keep', () => {
+    const big = (name: string) =>
+      Object.defineProperty(file(name, 'video/mp4'), 'size', { value: SHARE_MAX_BYTES / 2 + 1 })
+    const picked = pickShared([big('a.mp4'), big('b.mp4'), file('c.jpg', 'image/jpeg')])
+    expect(picked.files.map((f) => f.name)).toEqual(['a.mp4', 'c.jpg'])
+    expect(picked.dropped).toBe(1)
   })
 
   it('stays in the browser for 30 minutes, then is gone', () => {

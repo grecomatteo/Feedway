@@ -21,6 +21,8 @@ const props = withDefaults(
     failed?: boolean
     /** news rather than a confirmation, such as a new version: its own icon instead of the tick */
     icon?: string
+    /** a toast that stays (`duration` 0) can be closed: the label of its «×» */
+    closeLabel?: string
   }>(),
   {
     linkLabel: undefined,
@@ -30,6 +32,7 @@ const props = withDefaults(
     inline: false,
     failed: false,
     icon: undefined,
+    closeLabel: undefined,
   },
 )
 const open = defineModel<boolean>('open', { default: false })
@@ -108,6 +111,16 @@ function leaveFocus(e: FocusEvent) {
         @click="act"
       >
         {{ actionLabel }}
+      </button>
+      <button
+        v-if="closeLabel"
+        type="button"
+        class="inline-flex size-8 items-center justify-center rounded-thumb max-md:size-11"
+        :aria-label="closeLabel"
+        data-toast-close
+        @click="open = false"
+      >
+        <UIcon name="i-lucide-x" class="size-4" aria-hidden="true" />
       </button>
     </div>
   </div>

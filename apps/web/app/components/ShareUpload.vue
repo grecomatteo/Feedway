@@ -52,9 +52,42 @@ const editor = computed(() => ({
     </p>
     <ListSurface :label="$t('app.share.progress', { client: workspace.name })">
       <ListRow v-for="i in items" :key="i.key" :data-share-row="i.name" :data-state="i.state">
-        <div class="col-span-full flex min-h-row min-w-0 flex-col justify-center py-2">
-          <p class="truncate font-medium">{{ i.name }}</p>
-          <p :class="['text-detail tabular-nums', tone(i)]">{{ line(i) }}</p>
+        <div class="col-span-full flex min-h-row min-w-0 items-center gap-2 py-2">
+          <div class="flex min-w-0 flex-1 flex-col justify-center">
+            <p class="truncate font-medium">{{ i.name }}</p>
+            <p :class="['text-detail tabular-nums', tone(i)]">{{ line(i) }}</p>
+          </div>
+          <!-- the dock hides these files while this page shows them: the same actions as the library -->
+          <UButton
+            v-if="i.state === 'paused'"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-play"
+            class="size-11 justify-center"
+            :aria-label="$t('upload.resumeFor', { name: i.name })"
+            @click="uploads.resume(i)"
+          />
+          <UButton
+            v-if="i.state === 'error' || i.state === 'offline'"
+            color="neutral"
+            variant="outline"
+            class="min-h-control"
+            :aria-label="$t('upload.retryFor', { name: i.name })"
+            @click="i.state === 'offline' ? uploads.wake(i.key) : uploads.resume(i)"
+          >
+            {{ i.state === 'offline' ? $t('upload.retryNow') : $t('upload.retry') }}
+          </UButton>
+          <UButton
+            v-if="
+              ['queued', 'hashing', 'uploading', 'paused', 'offline', 'error'].includes(i.state)
+            "
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-x"
+            class="size-11 justify-center"
+            :aria-label="$t('upload.cancelFor', { name: i.name })"
+            @click="uploads.cancel(i)"
+          />
         </div>
       </ListRow>
     </ListSurface>

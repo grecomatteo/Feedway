@@ -14,6 +14,14 @@ const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url)
 test.beforeEach(async ({ baseURL, page }) => {
   test.skip(!baseURL || !process.env.E2E_DATABASE_URL, 'e2e server not available')
   await ownAddress(page)
+  // Android opens a share in the installed app: the page runs standalone (Playwright cannot
+  // emulate the display mode, so the media query answers as the app would)
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    // a real list that always matches, so its listeners work
+    window.matchMedia = (query: string) =>
+      real(query.includes('display-mode: standalone') ? '(min-width: 0px)' : query)
+  })
 })
 
 const axe = (page: Page) =>
@@ -120,6 +128,22 @@ test('a Viewer sees no client to upload to', async ({ page }) => {
   await shareFromGallery(page, [fixture('frame.jpg')])
   await expect(page.getByText("Non c'è un cliente in cui puoi caricare file")).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
+})
+
+test('files posted to /condividi by a page in a tab, not by the app, are never offered', async ({
+  page,
+}) => {
+  const { person } = await clientOf('editor')
+  await signIn(page.request, person)
+  // the same POST, but the page runs in a browser tab: a list that never matches
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (query: string) =>
+      real(query.includes('display-mode: standalone') ? '(max-width: 0px)' : query)
+  })
+  await shareFromGallery(page, [fixture('frame.jpg')])
+  await expect(page.getByText('Niente da caricare')).toBeVisible()
+  await expect(page.locator('[data-share-files]')).toHaveCount(0)
 })
 
 test('signed out, the share waits through the sign-in', async ({ page }) => {

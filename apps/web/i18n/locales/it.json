@@ -4048,7 +4048,9 @@
       "noClientsTitle": "Non c'è un cliente in cui puoi caricare file",
       "noClientsText": "Chi gestisce il cliente può darti un ruolo che carica file.",
       "loading": "Un momento…",
-      "preview": "Anteprima di {name}"
-    }
+      "preview": "Anteprima di {name}",
+      "loadFailed": "Non è stato possibile leggere i clienti."
+    },
+    "later": "Chiudi, ricarico più tardi"
   }
 }

@@ -265,6 +265,18 @@ describe('csrf', () => {
   })
 })
 
+test('a share from Android that misses the service worker is sent back to the page unread', async () => {
+  const r = await fetch(web.url('/condividi'), {
+    method: 'POST',
+    headers: { 'content-type': 'multipart/form-data; boundary=x' },
+    body: '--x\r\nContent-Disposition: form-data; name="files"; filename="a.jpg"\r\n\r\nxx\r\n--x--\r\n',
+    redirect: 'manual',
+  })
+  expect(r.status).toBe(303)
+  expect(r.headers.get('location')).toBe('/condividi')
+  expect(r.headers.get('connection')).toBe('close')
+})
+
 describe('canonical paths', () => {
   test('a path with dot segments is refused before any check reads it', async () => {
     const withPasskey = await personIn('admin')

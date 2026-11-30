@@ -7,19 +7,30 @@
 
 /** The most files of one upload (spec §11.1): a share keeps the first ones. */
 export const SHARE_LIMIT = 20
+/**
+ * The most bytes one share keeps in the browser: a few videos at the upload's limit. A file past
+ * it is left out, so a page of another site that posts to /condividi cannot fill the phone.
+ */
+export const SHARE_MAX_BYTES = 2_000_000_000
 /** How long the files wait, the sign-in included. */
 export const SHARE_TTL_MS = 30 * 60 * 1000
 
 export interface SharedBatch {
   createdAt: number
   files: File[]
-  /** files left out: not a photo or a video, or past the twentieth */
+  /** files left out: not a photo or a video, past the twentieth, or past the bytes of a share */
   dropped: number
 }
 
 export function pickShared(files: readonly File[]): { files: File[]; dropped: number } {
-  const media = files.filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'))
-  const kept = media.slice(0, SHARE_LIMIT)
+  const kept: File[] = []
+  let bytes = 0
+  for (const f of files) {
+    if (!f.type.startsWith('image/') && !f.type.startsWith('video/')) continue
+    if (kept.length === SHARE_LIMIT || bytes + f.size > SHARE_MAX_BYTES) continue
+    kept.push(f)
+    bytes += f.size
+  }
   return { files: kept, dropped: files.length - kept.length }
 }
 
@@ -79,6 +90,11 @@ export async function readShared(now: number): Promise<SharedBatch | null> {
   if (isFresh(batch, now)) return batch
   await dropShared()
   return null
+}
+
+/** A share past its 30 minutes goes away even if nobody opens the page again. */
+export async function dropStaleShared(now: number): Promise<void> {
+  await readShared(now)
 }
 
 export async function dropShared(): Promise<void> {

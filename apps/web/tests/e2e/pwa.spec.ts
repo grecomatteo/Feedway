@@ -75,19 +75,20 @@ test('without a network a page shows «Sei senza rete», and «Riprova» works o
   await expect(page).toHaveURL(/\/accedi\/password-dimenticata$/)
 })
 
-test('«Esci» empties the caches of the service worker', async ({ page }) => {
+test('«Esci» empties the caches of the service worker', async ({ page, context }) => {
   const owner = await newPerson('Ugo Esce', 'owner')
   await signInWithTotp(page.request, owner)
   await page.goto(`/${owner.organizationSlug}`)
   await waitForWorker(page)
-  const before = (await cachedPaths(page)).length
 
   const menu = await openUserMenu(page, 'Ugo Esce')
+  // what the panel asks for from «Esci» on: the only files the cache may hold afterwards
+  const asked = new Set<string>()
+  context.on('request', (request) => asked.add(new URL(request.url()).pathname))
   await menu.getByRole('menuitem', { name: 'Esci' }).click()
   await expect(page).toHaveURL(/\/accedi/)
-  // what is there now came after «Esci»: the files of the sign-in page and the offline page
   await expect.poll(() => cachedPaths(page)).toContain('/offline.html')
-  expect((await cachedPaths(page)).length).toBeLessThan(before / 2)
+  for (const path of await cachedPaths(page)) expect(asked, path).toContain(path)
 })
 
 test('a new version waits for «Ricarica», then takes over', async ({ page }) => {

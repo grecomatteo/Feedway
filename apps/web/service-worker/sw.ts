@@ -12,7 +12,7 @@ import {
   routeOf,
   SHARE_PATH,
 } from './rules.ts'
-import { pickShared, putShared } from './share-inbox.ts'
+import { dropStaleShared, pickShared, putShared } from './share-inbox.ts'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] }
 
@@ -24,7 +24,8 @@ const urls = entries.map((entry) => new URL(entry.url, self.location.origin).pat
 
 async function fill(): Promise<Cache> {
   const cache = await caches.open(CACHE)
-  await cache.addAll(urls)
+  // past the HTTP cache: a file outside _nuxt/ keeps its name between versions
+  await cache.addAll(urls.map((url) => new Request(url, { cache: 'reload' })))
   return cache
 }
 
@@ -38,6 +39,7 @@ self.addEventListener('activate', (event) => {
       // the files of older versions: they are never read again
       for (const key of await caches.keys())
         if (key.startsWith(CACHE_PREFIX) && key !== CACHE) await caches.delete(key)
+      await dropStaleShared(Date.now()).catch(() => undefined)
       await self.clients.claim()
     })(),
   )
@@ -54,7 +56,9 @@ async function fromCache(event: FetchEvent): Promise<Response> {
   const hit = await cache.match(event.request)
   if (hit) return hit
   const response = await fetch(event.request)
-  if (response.ok) await cache.put(event.request, response.clone())
+  // keeping it is a bonus: a full disk must not cost the page its file
+  if (response.ok)
+    event.waitUntil(cache.put(event.request, response.clone()).catch(() => undefined))
   event.waitUntil(keepOfflinePage().catch(() => undefined))
   return response
 }
@@ -83,6 +87,11 @@ async function page(event: FetchEvent): Promise<Response> {
  * still opens the page, which then says there is nothing to upload.
  */
 async function share(event: FetchEvent): Promise<Response> {
+  const back = Response.redirect(new URL(SHARE_PATH, self.location.origin).href, 303)
+  // Android's share sheet sends no referrer: a form of another site that names itself is refused
+  // (one that hides its referrer is stopped by the page, which takes shares only in the app)
+  const from = event.request.referrer
+  if (from !== '' && new URL(from).origin !== self.location.origin) return back
   try {
     const form = await event.request.formData()
     const files = form.getAll('files').filter((value): value is File => value instanceof File)
@@ -90,7 +99,7 @@ async function share(event: FetchEvent): Promise<Response> {
   } catch {
     // nothing kept: the page says so
   }
-  return Response.redirect(new URL(SHARE_PATH, self.location.origin).href, 303)
+  return back
 }
 
 self.addEventListener('fetch', (event) => {
