@@ -152,6 +152,8 @@ export default tseslint.config(
       '**/*.test.ts',
       'packages/infrastructure/src/db/unit-of-work.ts',
       'packages/*/src/testing/**',
+      // the shared helpers of an app's tests, as the test files
+      'apps/*/tests/**',
     ],
     rules: {
       'no-restricted-syntax': [
