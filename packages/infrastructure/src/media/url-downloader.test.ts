@@ -30,9 +30,11 @@ beforeAll(async () => {
     } else if (url.pathname === '/slow') {
       res.write(Buffer.alloc(10))
       // never ends
-    } else if (url.pathname === '/to') {
-      res.statusCode = 302
-      res.setHeader('location', url.searchParams.get('next') ?? '/')
+    } else if (url.pathname.startsWith('/to/')) {
+      // only to the fixed places of this test, never to an address a request names
+      const target = redirects()[url.pathname.slice('/to/'.length)]
+      res.statusCode = target === undefined ? 404 : 302
+      if (target !== undefined) res.setHeader('location', target)
       res.end()
     } else if (url.pathname === '/named') {
       res.setHeader('content-disposition', `attachment; filename*=UTF-8''forno%20luce.jpg`)
@@ -69,6 +71,19 @@ function downloader(resolve?: (host: string) => Promise<ResolvedAddress[]>) {
 }
 
 const at = (host: string, path: string) => `http://${host}:${String(port)}${path}`
+
+/** Where `/to/<name>` sends: built here from the port, so the fake server redirects nowhere else. */
+function redirects(): Record<string, string> {
+  return {
+    photo: at('good.test', '/photo.jpg'),
+    private: at('private.test', '/photo.jpg'),
+    metadata: 'http://169.254.169.254/latest/',
+    file: 'file:///etc/passwd',
+    hop1: at('good.test', '/to/photo'),
+    hop2: at('good.test', '/to/hop1'),
+    hop3: at('good.test', '/to/hop2'),
+  }
+}
 const opts = { maxBytes: 1000, timeoutMs: 2000 }
 
 async function read(body: AsyncIterable<Uint8Array>) {
@@ -148,23 +163,16 @@ test('a name or an address that leads to a private one is refused before connect
 
 test('a redirect is checked as the first address, at most 3', async () => {
   const d = downloader()
-  const ok = await d.open(at('good.test', `/to?next=${at('good.test', '/photo.jpg')}`), opts)
+  const ok = await d.open(at('good.test', '/to/photo'), opts)
   expect(await read(ok.body)).toEqual(JPEG)
   // to a private address, as Location
-  expect(
-    await refusal(d.open(at('good.test', `/to?next=${at('private.test', '/photo.jpg')}`), opts)),
-  ).toBe('ADDRESS_NOT_ALLOWED')
-  expect(
-    await refusal(d.open(at('good.test', `/to?next=http://169.254.169.254/latest/`), opts)),
-  ).toBe('ADDRESS_NOT_ALLOWED')
+  expect(await refusal(d.open(at('good.test', '/to/private'), opts))).toBe('ADDRESS_NOT_ALLOWED')
+  expect(await refusal(d.open(at('good.test', '/to/metadata'), opts))).toBe('ADDRESS_NOT_ALLOWED')
   // to another scheme
-  expect(await refusal(d.open(at('good.test', '/to?next=file:///etc/passwd'), opts))).toBe(
-    'URL_NOT_ALLOWED',
-  )
-  // four in a row
-  let chain = at('good.test', '/photo.jpg')
-  for (let i = 0; i < 4; i++) chain = at('good.test', `/to?next=${encodeURIComponent(chain)}`)
-  expect(await refusal(d.open(chain, opts))).toBe('TOO_MANY_REDIRECTS')
+  expect(await refusal(d.open(at('good.test', '/to/file'), opts))).toBe('URL_NOT_ALLOWED')
+  // three in a row are followed, four are not
+  expect(await read((await d.open(at('good.test', '/to/hop2'), opts)).body)).toEqual(JPEG)
+  expect(await refusal(d.open(at('good.test', '/to/hop3'), opts))).toBe('TOO_MANY_REDIRECTS')
 })
 
 test('a DNS that changes its answer after the check reaches nothing new', async () => {
