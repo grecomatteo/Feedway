@@ -118,6 +118,7 @@ export const calendarRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const calendarDraftsRoute = defineContract({
@@ -136,6 +137,7 @@ export const calendarDraftsRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const deleteEmptyDraftsRoute = defineContract({

@@ -1,7 +1,12 @@
 import { createServer } from 'node:http'
 import { MODULES, notificationKinds } from '@app/application'
 import { ConfigError, loadConfig } from '@app/config'
-import { createAgentTokenVerifier, createRuntime, createTranslate } from '@app/infrastructure'
+import {
+  createAgentTokenVerifier,
+  createRuntime,
+  createTokenService,
+  createTranslate,
+} from '@app/infrastructure'
 // bundled by esbuild: the image holds only dist/
 import it from '../../web/i18n/locales/it.json' with { type: 'json' }
 import { mcpListener } from './node.js'
@@ -43,6 +48,7 @@ async function main(): Promise<void> {
       clock: runtime.clock,
       resource: `${publicUrl.origin}/mcp`,
     }),
+    tokens: createTokenService(),
     services: {
       uow: runtime.uow,
       clock: runtime.clock,

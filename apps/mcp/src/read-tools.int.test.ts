@@ -6,7 +6,12 @@ import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { createPost } from '@app/application'
 import type { OrgActor } from '@app/domain'
-import { createAgentTokenVerifier, createLogger, systemClock } from '@app/infrastructure'
+import {
+  createAgentTokenVerifier,
+  createLogger,
+  createTokenService,
+  systemClock,
+} from '@app/infrastructure'
 import {
   seed,
   startAgentHarness,
@@ -42,6 +47,7 @@ beforeAll(async () => {
   })
   app = createMcpApp({
     publicUrl: new URL(PUBLIC),
+    tokens: createTokenService(),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),
     services,
     logger: services.logger,

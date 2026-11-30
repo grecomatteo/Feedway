@@ -192,6 +192,7 @@ export const postCheckRoute = defineContract({
   response: PostCheckResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'read',
   // three texts of up to 70,000 characters: the limit of every body (03.request-body.ts)
   maxBodyBytes: 1024 * 1024,
 })

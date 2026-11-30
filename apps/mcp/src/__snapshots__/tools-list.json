@@ -9867,7 +9867,9 @@
             "share_link.revoked",
             "agent.connected",
             "agent.revoked",
-            "organization.agents_changed"
+            "organization.agents_changed",
+            "api_token.created",
+            "api_token.revoked"
           ]
         },
         "fromDate": {

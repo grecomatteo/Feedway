@@ -38,6 +38,7 @@ import { DownloadError, type DownloadedFile, type UrlDownloader } from '../ports
 import { assertActiveOrganization } from '../workspaces/index.js'
 import { mediaDto, openLibrary, type MediaDto } from './library.js'
 import { displayName } from './uploads.js'
+import { activeGrantScopes } from '../agents/index.js'
 
 // Files from an agent (spec agenti e MCP §6.3, §8.6, plan 10 Task M5). A link is asked by the
 // person through their agent and brings files into one client's library, as that person: the
@@ -350,7 +351,7 @@ export async function getUploadLinkStatus(
  * The person behind a link, as they are now: null when they, their membership, the agency, the
  * agents of the agency or the agent's connection no longer allow bringing files.
  */
-async function linkActor(tx: Tx, link: UploadLinkRecord): Promise<OrgActor | null> {
+async function linkActor(tx: Tx, link: UploadLinkRecord, now: Date): Promise<OrgActor | null> {
   const { organizationId, createdBy: userId } = link
   const user = await tx.users.findById(userId)
   if (user?.status !== 'active') return null
@@ -361,9 +362,9 @@ async function linkActor(tx: Tx, link: UploadLinkRecord): Promise<OrgActor | nul
   if (link.connectionId !== null) {
     const agents = storedAgentSettings(organization.settings)
     if (!agents.enabled || !scopesUpTo(agents.maxScope).includes('drafts')) return null
-    const connection = await tx.agentConnections.findById(organizationId, link.connectionId)
-    if (!connection || connection.revokedAt !== null || !connection.scopes.includes('drafts'))
-      return null
+    // the agent's connection, or the personal token it was made with (plan 10 Task M9)
+    const scopes = await activeGrantScopes(tx, organizationId, link.connectionId, now)
+    if (!scopes?.includes('drafts')) return null
   }
   return {
     userId,
@@ -567,7 +568,7 @@ export async function openUploadPage(
   return deps.uow.run({ organizationId, userId: null }, async (tx) => {
     const link = await tx.uploadLinks.find(organizationId, location.id)
     if (link?.kind !== 'page' || uploadLinkState(link, deps.clock.now()) !== 'open') return null
-    const actor = await linkActor(tx, link)
+    const actor = await linkActor(tx, link, deps.clock.now())
     if (!actor) return null
     const workspace = await openTarget(tx, actor, link.workspaceId, null).catch(() => null)
     if (!workspace) return null
@@ -627,7 +628,7 @@ export async function receiveUploadLinkFile(
     // a `PUT` is one request: taken now, so a second one finds it used
     if (link.kind === 'put' && !(await tx.uploadLinks.claim(organizationId, link.id, now)))
       return null
-    const actor = await linkActor(tx, link)
+    const actor = await linkActor(tx, link, deps.clock.now())
     return { link, actor }
   })
   if (!opened) throw linkGone()
@@ -687,7 +688,7 @@ export async function receiveUploadLinkFile(
           locked.mediaIds.length < locked.maxFiles &&
           (link.kind === 'put' || locked.usedAt === null)
         // and the person, the agency's agents and the connection as they are now
-        if (!stillOpen || !(await linkActor(tx, locked))) throw linkGone()
+        if (!stillOpen || !(await linkActor(tx, locked, deps.clock.now()))) throw linkGone()
         await tx.uploadLinks.recordArrival(organizationId, link.id, id, { used: false })
         received = locked.mediaIds.length + 1
       },
@@ -713,7 +714,7 @@ export async function runUrlImport(
     const link = await tx.uploadLinks.find(organizationId, linkId, { forUpdate: true })
     if (link?.kind !== 'url' || uploadLinkState(link, now) !== 'open') return null
     if (!(await tx.uploadLinks.claim(organizationId, link.id, now))) return null
-    return { link, actor: await linkActor(tx, link) }
+    return { link, actor: await linkActor(tx, link, deps.clock.now()) }
   })
   if (!opened) return 'skipped'
   const { link, actor } = opened
@@ -739,7 +740,7 @@ export async function runUrlImport(
       exact: false,
       beforeCreate: async (tx, id) => {
         // the person, the agency's agents and the connection as they are after the download
-        if (!(await linkActor(tx, link))) throw linkGone()
+        if (!(await linkActor(tx, link, deps.clock.now()))) throw linkGone()
         await tx.uploadLinks.recordArrival(organizationId, link.id, id, { used: true })
       },
     })

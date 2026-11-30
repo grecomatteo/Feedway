@@ -8,6 +8,7 @@ import {
 } from '@app/domain'
 import type { AuditAction } from '../ports/audit-log.js'
 import type { Tx } from '../ports/tx.js'
+import { activeGrantScopes } from './grant.js'
 
 // The Owner's limit on what agents schedule (D-132 point 7, spec agenti e MCP §8.2): at most N
 // posts a day scheduled by agents in the agency, counted from the log in the agency's day. Over
@@ -82,7 +83,7 @@ export async function assertAgentPostRoom(
 
 /**
  * The limit where a post is scheduled, under the agency's scheduling lock the caller holds: an
- * agent's call (`source: 'mcp'`) past it is refused, whatever the tool said before. Only the log
+ * agent's call (`source: 'mcp'`) or a personal token's (`'api'`, plan 10 Task M9) past it is refused, whatever the tool said before. Only the log
  * counts here: the import being run is already among the rows still to do.
  */
 export async function assertAgentScheduling(
@@ -91,7 +92,7 @@ export async function assertAgentScheduling(
   now: Date,
   request: { source?: string | undefined } | undefined,
 ): Promise<void> {
-  if (request?.source !== 'mcp') return
+  if (request?.source !== 'mcp' && request?.source !== 'api') return
   const { dailyPostLimit: limit } = storedAgentSettings(organization.settings)
   const done = await doneToday(tx, organization, now)
   if (done < limit) return
@@ -107,15 +108,12 @@ export async function assertAgentStillConnected(
   tx: Tx,
   organizationId: string,
   connectionId: string,
+  now: Date,
 ): Promise<void> {
-  const connection = await tx.agentConnections.findById(organizationId, connectionId)
+  // a personal token stands where a connection would (plan 10 Task M9)
+  const active = (await activeGrantScopes(tx, organizationId, connectionId, now)) !== null
   const organization = await tx.organizations.findById(organizationId)
-  if (
-    connection?.revokedAt === null &&
-    organization &&
-    storedAgentSettings(organization.settings).enabled
-  )
-    return
+  if (active && organization && storedAgentSettings(organization.settings).enabled) return
   throw new DomainError('FORBIDDEN', 'Il collegamento dell’agente non è più attivo', {
     reason: 'agent_revoked',
   })

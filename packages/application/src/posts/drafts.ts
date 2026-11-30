@@ -25,7 +25,7 @@ import {
 import { readPost, type PostDto } from './read.js'
 import { NOTHING_AFTER, saveScheduled, sendAfterSchedule } from './schedule.js'
 import { assertDeletableNow, notTrashedYet } from './trash.js'
-import type { RequestContext } from '../request-context.js'
+import { assertAgentScope, type RequestContext } from '../request-context.js'
 
 // Drafts (spec §11.2, plan 06 Task 4): a draft saves with any problem, the checks are the
 // editor's to show. Writing takes `post.draft` on one's own drafts, `post.manage_others` on
@@ -146,6 +146,8 @@ export async function updatePost(
       await assertReferences(tx, scope, content, post)
       // P2: a post in preparation is changed as a scheduled one, and prepared again
       if (await isScheduledForPanel(tx, post)) {
+        // what goes out changes: an agent or a token needs `schedule`, as to move it
+        assertAgentScope(request, 'schedule')
         if (!organization) throw postNotFound()
         const after = await saveScheduled(tx, deps, current, organization, post, content)
         if (input.labelIds !== undefined) await writeLabels(tx, scope, post.id, input.labelIds)

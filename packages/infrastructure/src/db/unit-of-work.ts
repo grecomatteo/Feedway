@@ -38,6 +38,7 @@ import { drizzleAgentConnections } from './agents/repositories.js'
 import { drizzleAgentPreviews } from './agents/agent-previews.js'
 import { drizzleIdempotencyKeys } from './agents/idempotency-keys.js'
 import { drizzleAgentGrants } from './identity/agent-grants.js'
+import { drizzleApiTokens } from './platform/api-tokens.js'
 import { drizzlePosts } from './posts/repositories.js'
 import { drizzlePublishing } from './posts/publishing.js'
 import {
@@ -100,6 +101,7 @@ function buildTx(db: DbExecutor, ids: IdGenerator, ctx: TxContext, marks?: TxMar
     uploadLinks: drizzleUploadLinks(db),
     agentConnections: drizzleAgentConnections(db),
     agentGrants: drizzleAgentGrants(db),
+    apiTokens: drizzleApiTokens(db),
     idempotencyKeys: drizzleIdempotencyKeys(db),
     agentPreviews: drizzleAgentPreviews(db),
     publishing: drizzlePublishing(db, ids),

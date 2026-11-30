@@ -111,6 +111,14 @@ const PREPARED_BODY: Record<string, (cookie: string) => Promise<unknown>> = {
     )
     return { bot: 'platform' }
   },
+  // a token in the caller's own agency, with a recent confirmation (refreshReauth)
+  'POST /api/v1/me/api-tokens': () =>
+    Promise.resolve({
+      organizationId: fx.b.id,
+      name: 'Script di B',
+      scopes: ['read'],
+      expiresInDays: 30,
+    }),
   'POST /api/v1/me/avatar': () => photoForm(),
   'POST /api/v1/me/avatar/crop': async (cookie) => ({
     stagingId: (await stagedPhoto(cookie)).stagingId,
@@ -264,6 +272,25 @@ const OWNED_BY_ANOTHER: Record<
         })
         expect(own.status).toBe(200)
         expect(await own.text()).toBe('PK archive of the viewer')
+      },
+    }
+  },
+  // a personal token of A's viewer (plan 10 Task M9): its hash only, never shown
+  'DELETE /api/v1/me/api-tokens/{tokenId}': async (f) => {
+    const id = randomUUID()
+    await f.env.admin.pool.query(
+      `insert into api_tokens (id, organization_id, user_id, name, token_hash, scopes)
+       values ($1, $2, $3, 'Script di A', $4, '{read}')`,
+      [id, f.a.id, f.a.people.viewer.userId, randomBytes(32)],
+    )
+    return {
+      values: { tokenId: id },
+      async untouched() {
+        const { rows } = await f.env.admin.pool.query<{ revoked_at: Date | null }>(
+          'select revoked_at from api_tokens where id = $1',
+          [id],
+        )
+        expect(rows[0]?.revoked_at).toBeNull()
       },
     }
   },

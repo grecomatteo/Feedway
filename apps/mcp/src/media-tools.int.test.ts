@@ -4,11 +4,17 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { runUrlImport, type DownloadedFile, type McpServices } from '@app/application'
+import {
+  createApiToken,
+  runUrlImport,
+  type DownloadedFile,
+  type McpServices,
+} from '@app/application'
 import {
   createAgentTokenVerifier,
   createLocalDiskStorage,
   createLogger,
+  createTokenService,
   newSha256,
   systemClock,
   uuidV7Generator,
@@ -90,6 +96,7 @@ beforeAll(async () => {
   services = testServices(harness, { logger, publicUrl: PUBLIC, mediaRoot, queue })
   app = createMcpApp({
     publicUrl: new URL(PUBLIC),
+    tokens: createTokenService(),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),
     services,
     logger,
@@ -266,6 +273,42 @@ describe('files into the library', () => {
       url: 'http://example.com/a.png',
     })
     expect(plain.body['code']).toBe('VALIDATION')
+  })
+
+  test('with a personal token a download arrives too (plan 10 Task M9)', async () => {
+    const a = await agency('Forno Token')
+    const now = new Date()
+    const made = await createApiToken(
+      { uow: harness.uow, clock: systemClock, ids: uuidV7Generator, tokens: createTokenService() },
+      { id: a.owner.id },
+      {
+        id: 'sessione',
+        userId: a.owner.id,
+        createdAt: now,
+        expiresAt: now,
+        updatedAt: now,
+        ipAddress: null,
+        userAgent: null,
+        authMethod: 'password',
+        reauthenticatedAt: now,
+      },
+      {
+        organizationId: a.organizationId,
+        name: 'n8n',
+        scopes: ['read', 'drafts'],
+        expiresInDays: 30,
+      },
+      { ip: null },
+    )
+    const client = await clientFor(made.token)
+    served = () => png
+    const got = await call(client, 'import_media_from_url', {
+      clientId: a.workspaceId,
+      url: 'https://www.dropbox.com/s/abc/pane.png?dl=0',
+    })
+    expect(got.isError, got.text).toBe(false)
+    expect(got.body).toMatchObject({ kind: 'url', status: 'arrived', failures: [] })
+    await client.close()
   })
 
   test('ChatGPT’s attachment, and a page that is no file, refused with its reason', async () => {

@@ -14,6 +14,7 @@ interface MyAgent {
 }
 
 const { t } = useI18n()
+const panelOrigin = useRequestURL().origin
 
 useHead({ title: () => t('account.tabs.agents') })
 
@@ -55,6 +56,7 @@ const rows = computed<AgentRow[]>(() =>
         :empty="$t('agents.list.emptyMine')"
         @changed="() => refresh()"
       />
+      <ApiTokens :mcp-url="data.mcpUrl" :api-url="panelOrigin" />
     </template>
   </SettingsShell>
 </template>

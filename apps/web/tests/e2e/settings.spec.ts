@@ -15,7 +15,7 @@ const axe = (page: Page) =>
 const settingsNav = (page: Page) => page.getByRole('navigation', { name: 'Impostazioni' })
 const group = (page: Page, name: string) => settingsNav(page).getByRole('list', { name })
 const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
-const MINE = ['Profilo e preferenze', 'Sicurezza', 'Dispositivi', 'I miei agenti', 'Privacy']
+const MINE = ['Profilo e preferenze', 'Sicurezza', 'Dispositivi', 'Agenti e token', 'Privacy']
 
 /** The pages of «Impostazioni»: the menu on the left, on a phone the drop-down above the page. */
 async function tabs(page: Page) {

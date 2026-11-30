@@ -1461,6 +1461,23 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Task M3 (30/11):** il server MCP (`apps/mcp`, [ADR 027](adr/027-token-degli-agenti-letti-da-apps-mcp.md)) è provato in locale con un client MCP vero e il flusso OAuth vero su Postgres. Sulla VPS restano da provare con Matteo: i percorsi di Tailscale Funnel per `/mcp`, i metadati e OAuth (`docker/tailscale-public/serve.json`), che Funnel metta sempre `X-Forwarded-For`, Claude Code, Claude web e ChatGPT Plus (esito nel punto 10 e nella specifica §4.6).
 - **Stato:** tutti i punti decisi da Matteo il 30/11. Resta aperto solo ciò che è «non verificato», da provare nel task M3 e nella prova della 0.16.0: la voce si chiude con la PR di rilascio della 0.16.0.
 
+### D-141 · Token personali: scelte provvisorie (Task M9)
+
+- **Origine:** task M9 del [piano della tappa 10](superpowers/plans/2026-10-15-10-condivisione.md) e [specifica agenti e MCP](superpowers/specs/2026-11-25-agenti-mcp.md) §8.3. La specifica dice cosa fanno i token, non queste regole di dettaglio.
+- **Scelte provvisorie** (la prima è quella fatta):
+  1. **Regole dell'agenzia:** (a) un token segue le regole degli agenti dell'agenzia: con gli agenti spenti non si crea e quelli che ci sono si revocano; non chiede ambiti sopra il tetto, e se l'Owner abbassa il tetto si revocano quelli sopra; (b) i token restano fuori dalle regole degli agenti.
+  2. **Quando finiscono:** (a) come i collegamenti degli agenti: cambio della password, «Esci da tutti i dispositivi», blocco di sicurezza, persona disattivata nell'agenzia, agenti spenti, tetto abbassato, oltre alla revoca e alla scadenza; (b) solo revoca e scadenza.
+  3. **Chi li vede:** (a) solo chi li ha creati, in «Il mio account → Agenti e token»; l'Owner vede le azioni nel registro attività (fonte «API» con il nome del token) e li ferma spegnendo gli agenti o disattivando la persona; (b) anche un elenco per l'agenzia in «Agenti collegati».
+  4. **Creazione:** (a) chiede la conferma dell'identità recente, come le altre azioni sensibili; massimo 20 token per persona e agenzia; scadenza 7, 30, 90, 365 giorni o nessuna (90 di base); (b) senza conferma.
+  5. **Rotte aperte ai token:** (a) solo i contenuti (clienti, profili, calendario, post, libreria, piano, note, impostazioni dei contenuti, registro in lettura), ognuna con il suo ambito, scritto nel documento OpenAPI; utenti, inviti, integrazioni, impostazioni, agenti e «Il mio account» restano del pannello (403); (b) tutte le rotte dell'agenzia secondo il ruolo.
+  6. **Documento OpenAPI:** (a) pubblico, senza accesso, perché descrive solo le rotte; (b) solo con una sessione.
+  7. **Su `/mcp`:** un ambito che il token non ha risponde `TOKEN_SCOPE_MISSING` (serve un token nuovo), mai la richiesta di allargare l'accesso che si fa con OAuth.
+  8. **Dove si raggiunge l'API REST:** (a) solo dall'indirizzo del pannello, quindi dalla tailnet (uno script o n8n sulla VPS); fuori, un'automazione nel cloud come Make usa `/mcp` sull'indirizzo pubblico; (b) aprire anche `/api/v1` sull'indirizzo pubblico, con le sole rotte dei token.
+- **Dettagli provvisori, da rivedere se servono:** un token scaduto o di un'agenzia sospesa non compare più nell'elenco (non funziona comunque); le righe dei token revocati o scaduti restano nel database senza segreto (solo l'hash), il lavoro di pulizia non le toglie ancora; i limiti di frequenza di un token sono separati tra API REST e `/mcp`. Il tetto dei post programmati al giorno (`dailyPostLimit`, D-143 punto 3) vale anche per i token, su `/mcp` e sull'API REST (origine `api`).
+- **Cambiamento al disegno:** `idempotency_keys.connection_id` e `agent_previews.connection_id` non hanno più il vincolo verso `agent_connections`, perché ora valgono anche per un token (migrazione 0041). Un'importazione in blocco o un link di caricamento fatti con un token su `/mcp` si fermano quando il token è revocato o scade, come per un collegamento (`activeGrantScopes`).
+- **Non verificato:** n8n, Make e `claude -p` veri con un token; si prova nella 0.16.0.
+- **Stato:** provvisorie, da confermare da Matteo; la voce si chiude con la sua risposta o con la PR di rilascio della 0.16.0.
+
 ### D-142 · Strumenti di lettura e dei file per gli agenti: scelte provvisorie (task M4–M5)
 
 - **Origine:** task M4 e M5 del [piano della tappa 10](superpowers/plans/2026-10-15-10-condivisione.md), [specifica agenti e MCP](superpowers/specs/2026-11-25-agenti-mcp.md) §6.1–§6.3, §8.4, §8.6.

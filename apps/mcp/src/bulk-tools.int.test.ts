@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { runBulkImport } from '@app/application'
+import { createApiToken, runBulkImport } from '@app/application'
+import { createTokenService, systemClock, uuidV7Generator } from '@app/infrastructure'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import {
   WHEN,
@@ -7,6 +8,7 @@ import {
   agentOf,
   asSystem,
   call,
+  clientFor,
   readyVideo,
   startToolsEnv,
   type Agency,
@@ -323,6 +325,68 @@ describe('limits and permissions', () => {
       { status: 'failed', code: 'agent_revoked' },
       { status: 'failed', code: 'agent_revoked' },
     ])
+  })
+
+  test('with a personal token the rows run while the token does, and stop once it is revoked (plan 10 Task M9)', async () => {
+    const { agency, agent, videos } = await world()
+    await wednesdaySlot(agency)
+    const now = new Date()
+    const made = await createApiToken(
+      {
+        uow: env.harness.uow,
+        clock: systemClock,
+        ids: uuidV7Generator,
+        tokens: createTokenService(),
+      },
+      { id: agent.userId },
+      {
+        id: 'sessione',
+        userId: agent.userId,
+        createdAt: now,
+        expiresAt: now,
+        updatedAt: now,
+        ipAddress: null,
+        userAgent: null,
+        authMethod: 'password',
+        reauthenticatedAt: now,
+      },
+      {
+        organizationId: agency.organizationId,
+        name: 'n8n',
+        scopes: ['read', 'drafts', 'schedule'],
+        expiresInDays: 30,
+      },
+      { ip: null },
+    )
+    const client = await clientFor(env, made.token)
+    const confirm = async () => {
+      const preview = await call(client, 'preview_bulk_schedule', plan(agency, videos))
+      const confirmed = await call(client, 'confirm_bulk_schedule', {
+        previewId: preview.body['previewId'],
+      })
+      expect(confirmed.isError, JSON.stringify(confirmed.body)).toBe(false)
+      return String(confirmed.body['importId'])
+    }
+    const outcomes = async (importId: string) => {
+      const { rows } = await env.admin.query<{ rows: { outcome: Body | null }[] }>(
+        'select rows from bulk_imports where id = $1',
+        [importId],
+      )
+      return rows[0]?.rows.map((r) => r.outcome?.['status'] ?? r.outcome?.['code'])
+    }
+
+    const first = await confirm()
+    await runWorker(first)
+    expect(await outcomes(first)).toEqual(['scheduled', 'scheduled'])
+
+    const second = await confirm()
+    await env.admin.query(
+      "update api_tokens set revoked_at = now(), revoked_reason = 'panel' where id = $1",
+      [made.item.id],
+    )
+    await runWorker(second)
+    expect(await outcomes(second)).toEqual(['failed', 'failed'])
+    await client.close()
   })
 
   test('an Editor may not schedule in bulk, as in the panel', async () => {

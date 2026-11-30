@@ -37,6 +37,7 @@ export const auditLogRoute = defineContract({
   response: z.object({ items: z.array(AuditItem), nextCursor: z.string().nullable() }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const auditRoutes = [auditLogRoute] as const

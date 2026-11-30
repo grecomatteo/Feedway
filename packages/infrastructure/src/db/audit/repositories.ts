@@ -62,7 +62,8 @@ export function drizzleAuditLog(db: DbExecutor, ids: IdGenerator, ctx: TxContext
         .where(
           and(
             eq(auditLog.organizationId, q.organizationId),
-            eq(auditLog.source, 'mcp'),
+            // an agent's call, or a personal token's on the REST API (plan 10 Task M9)
+            inArray(auditLog.source, ['mcp', 'api']),
             inArray(auditLog.action, [...q.actions]),
             gte(auditLog.createdAt, q.from),
             lt(auditLog.createdAt, q.to),

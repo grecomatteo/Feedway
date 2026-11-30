@@ -93,6 +93,9 @@ export const AUDIT_ACTIONS = [
   'agent.connected',
   'agent.revoked',
   'organization.agents_changed',
+  // personal tokens (plan 10 Task M9): never the token, only its name and scopes
+  'api_token.created',
+  'api_token.revoked',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -214,7 +217,7 @@ export interface AuditLog {
   shortenIpsBefore(before: Date): Promise<number>
   /**
    * How many entries of these actions agents wrote in the agency in `[from, to)` (`source:
-   * 'mcp'`): the posts scheduled by agents in a day, for the Owner's limit (plan 10 Task M6).
+   * 'mcp'`, or 'api' of a personal token): the posts scheduled by agents in a day, for the Owner's limit (plan 10 Task M6).
    */
   countByAgents(query: {
     organizationId: string

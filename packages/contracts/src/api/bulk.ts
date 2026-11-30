@@ -123,6 +123,7 @@ export const startBulkImportRoute = defineContract({
   response: BulkImportResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
   maxBodyBytes: BULK_BODY_BYTES,
 })
 
@@ -134,6 +135,7 @@ export const getBulkImportRoute = defineContract({
   response: BulkImportResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const undoBulkImportRoute = defineContract({
@@ -145,6 +147,7 @@ export const undoBulkImportRoute = defineContract({
   response: BulkImportResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const duplicatePostRoute = defineContract({
@@ -156,6 +159,7 @@ export const duplicatePostRoute = defineContract({
   response: BulkImportResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const bulkRoutes = [

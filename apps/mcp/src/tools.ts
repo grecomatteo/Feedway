@@ -74,6 +74,11 @@ export interface ToolCallState {
   call: AgentCall
   /** The scopes of the token as granted, `offline_access` included: the base of a step-up. */
   tokenScopes: readonly string[]
+  /**
+   * `oauth`: an agent's connection, which can ask the person for more (step-up). `api_token`: a
+   * personal token (plan 10 Task M9), whose scopes only a new token changes.
+   */
+  grant: 'oauth' | 'api_token'
 }
 
 /**
@@ -84,7 +89,7 @@ export interface ToolCallState {
 function scopeChallenge(tool: McpTool, state: ToolCallState): ScopeChallengeHandler {
   return () => {
     const { call, tokenScopes } = state
-    if (call.scopes.includes(tool.scope)) return undefined
+    if (state.grant === 'api_token' || call.scopes.includes(tool.scope)) return undefined
     if (!scopesUpTo(call.maxScope).includes(tool.scope)) return undefined
     const scopes = [...new Set([...tokenScopes, tool.scope])] as [string, ...string[]]
     return {
@@ -134,6 +139,16 @@ export function registerTools(
           connectionId: call.connection.id,
         })
         try {
+          if (
+            !call.scopes.includes(tool.scope) &&
+            state.grant === 'api_token' &&
+            scopesUpTo(call.maxScope).includes(tool.scope)
+          )
+            throw new DomainError(
+              'FORBIDDEN',
+              `Questo token personale non ha il permesso di ${SCOPE_WORDS[tool.scope]}.`,
+              { reason: 'TOKEN_SCOPE_MISSING' },
+            )
           if (!call.scopes.includes(tool.scope))
             throw new DomainError(
               'FORBIDDEN',
@@ -190,7 +205,15 @@ export function registerTools(
           log.info({ durationMs: Date.now() - started, ok: true }, 'tool call')
           return result
         } catch (error) {
-          const { result, unexpected } = toToolError(error)
+          // a use case that wants more than the tool's scope (a save of a scheduled post): for a
+          // token it is the token's missing scope, as above
+          const { result, unexpected } = toToolError(
+            state.grant === 'api_token' &&
+              error instanceof DomainError &&
+              error.details?.['reason'] === 'insufficient_scope'
+              ? new DomainError(error.code, error.message, { reason: 'TOKEN_SCOPE_MISSING' })
+              : error,
+          )
           if (unexpected) log.error({ err: error }, 'tool call failed')
           else
             log.info(

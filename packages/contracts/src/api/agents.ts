@@ -163,6 +163,70 @@ export const revokeMyAgentRoute = defineContract({
   scope: 'personal',
 })
 
+// Personal tokens (plan 10 Task M9): for scripts and automations, in «Il mio account».
+
+export const ApiTokenDto = z.object({
+  id: Id,
+  name: z.string(),
+  scopes: z.array(AgentScope),
+  organization: z.object({ id: Id, name: z.string(), slug: z.string() }),
+  createdAt: Timestamp,
+  expiresAt: Timestamp.nullable(),
+  lastUsedAt: Timestamp.nullable(),
+})
+export type ApiTokenDto = z.infer<typeof ApiTokenDto>
+
+export const myApiTokensRoute = defineContract({
+  method: 'GET',
+  path: '/api/v1/me/api-tokens',
+  summary:
+    'I tuoi token personali in uso, in ogni agenzia (mai il token stesso), e le agenzie dove puoi crearne',
+  request: {},
+  response: z.object({
+    items: z.array(ApiTokenDto),
+    agencies: z.array(
+      z.object({
+        id: Id,
+        name: z.string(),
+        slug: z.string(),
+        agentsEnabled: z.boolean(),
+        maxScope: AgentScope,
+      }),
+    ),
+  }),
+  auth: 'session',
+  scope: 'personal',
+})
+
+export const createApiTokenRoute = defineContract({
+  method: 'POST',
+  path: '/api/v1/me/api-tokens',
+  summary:
+    'Crea un token personale per un’agenzia, con la conferma dell’identità: il token si vede solo in questa risposta',
+  request: {
+    body: z.strictObject({
+      organizationId: Id,
+      name: z.string().max(200),
+      scopes: z.array(z.string().max(20)).max(4),
+      /** 7, 30, 90 or 365; null: no expiry */
+      expiresInDays: z.number().int().nullable(),
+    }),
+  },
+  response: z.object({ token: z.string(), item: ApiTokenDto }),
+  auth: 'session',
+  scope: 'personal',
+})
+
+export const revokeApiTokenRoute = defineContract({
+  method: 'DELETE',
+  path: '/api/v1/me/api-tokens/{tokenId}',
+  summary: 'Revoca uno dei tuoi token personali: smette di funzionare subito',
+  request: { params: z.strictObject({ tokenId: Id }) },
+  response: z.object({ ok: z.literal(true) }),
+  auth: 'session',
+  scope: 'personal',
+})
+
 export const agentRoutes = [
   readAgentConsentRoute,
   answerAgentConsentRoute,
@@ -171,4 +235,7 @@ export const agentRoutes = [
   updateAgentSettingsRoute,
   myAgentsRoute,
   revokeMyAgentRoute,
+  myApiTokensRoute,
+  createApiTokenRoute,
+  revokeApiTokenRoute,
 ] as const

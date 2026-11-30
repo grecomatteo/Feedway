@@ -33,6 +33,8 @@ const RUN_AS_SYSTEM_ALLOWED = [
   'packages/application/src/plan/due-scan.ts',
   // plan 10 Task 4: a client's link by its token, then everything in the agency's own scope
   'packages/application/src/sharing/resolve.ts',
+  // plan 10 Task M9: a personal token by its hash, then everything in the agency's own scope
+  'packages/application/src/agents/api-token-resolve.ts',
   // plan 10 Task M5: an upload link by its token, then everything in the agency's own scope
   'packages/application/src/media/upload-links.ts',
   // plan 09 Task 14: the agencies, then each one's drafts cleaned in its own scope

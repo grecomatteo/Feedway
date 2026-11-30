@@ -1193,6 +1193,9 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
     'dailyPostLimit.from',
     'dailyPostLimit.to',
   ],
+  // personal tokens (plan 10 Task M9): the name, never the token
+  'api_token.created': ['name', 'scopes[]', 'expiresAt'],
+  'api_token.revoked': ['name', 'userId', 'reason'],
 }
 
 /**
@@ -1374,6 +1377,25 @@ async function produceEveryAction() {
     dailyPostLimit: 50,
   })
   await ok('DELETE', `${org}/agents/${ids.agent}`)
+  // a personal token (plan 10 Task M9): made, then revoked; its answer holds the token once
+  const mine = (await (
+    await env.call('GET', '/api/v1/me/api-tokens', undefined, { cookie })
+  ).json()) as { agencies: { id: string; slug: string }[] }
+  await fx.refreshReauth()
+  const made = await env.call(
+    'POST',
+    '/api/v1/me/api-tokens',
+    {
+      organizationId: mine.agencies.find((a) => a.slug === ids.org)?.id,
+      name: 'Registro',
+      scopes: ['read'],
+      expiresInDays: 7,
+    },
+    { cookie },
+  )
+  expect(made.status, await made.clone().text()).toBe(200)
+  const { item } = (await made.json()) as { item: { id: string } }
+  await ok('DELETE', `/api/v1/me/api-tokens/${item.id}`)
   await ok('POST', `${org}/invites`, {
     email: `registro-${randomUUID().slice(0, 8)}@example.test`,
     orgRole: 'member',
@@ -1619,7 +1641,15 @@ test('audit data holds only the listed keys and nothing personal', async () => {
  * `appSecret` request fields and the `passwordSet` and `hasPassword` flags; the profile has `hasPassword`.
  */
 const KNOWN_KEYS: Record<string, readonly string[]> = {
-  'GET /api/v1/openapi.json': ['password', 'token', 'passwordSet', 'hasPassword', 'appSecret'],
+  'GET /api/v1/openapi.json': [
+    'password',
+    'token',
+    'passwordSet',
+    'hasPassword',
+    'appSecret',
+    'personalToken',
+    'x-feedway-token-scope',
+  ],
   'GET /api/v1/me': ['hasPassword'],
 }
 

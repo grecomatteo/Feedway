@@ -1,3 +1,5 @@
+import { DomainError, type AgentScope } from '@app/domain'
+
 /**
  * Where a request comes from: the panel, the REST API with a personal token, or an MCP agent.
  * The activity log's sources are these and the system (`AUDIT_SOURCES`).
@@ -18,6 +20,25 @@ export interface RequestContext {
   ip: string | null
   source?: RequestSource
   agent?: AgentOrigin
+  /**
+   * What an agent or a personal token may do on this call (spec agenti e MCP §8.3), absent for
+   * the panel. A use case whose effect depends on its input (a copy that also schedules, a save
+   * that changes a scheduled post) asks for the scope with `assertAgentScope`; it never reaches
+   * the activity log.
+   */
+  scopes?: readonly AgentScope[]
+}
+
+/**
+ * Refuses a call of an agent or a token without `scope` (`insufficient_scope`); the panel's
+ * calls, without scopes, pass.
+ */
+export function assertAgentScope(request: RequestContext, scope: AgentScope): void {
+  if (request.scopes !== undefined && !request.scopes.includes(scope))
+    throw new DomainError('FORBIDDEN', 'Il token o l’agente non ha il permesso per questa azione', {
+      reason: 'insufficient_scope',
+      scope,
+    })
 }
 
 /** The origin fields of an activity-log entry. */

@@ -108,8 +108,8 @@ beforeAll(async () => {
       [newId(), orgA, Buffer.from(newId())],
     )
     await c.query(
-      `insert into api_tokens (id, organization_id, user_id, name, token_hash)
-       values ($1, $2, $3, 'cli', $4)`,
+      `insert into api_tokens (id, organization_id, user_id, name, token_hash, scopes)
+       values ($1, $2, $3, 'cli', $4, '{read}')`,
       [newId(), orgA, u1, Buffer.from(newId())],
     )
     await c.query(

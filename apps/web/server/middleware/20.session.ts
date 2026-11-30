@@ -10,5 +10,11 @@ export default defineEventHandler(async (event) => {
   const page = !path.startsWith('/api/') && !path.startsWith('/_') && !/\.\w+$/.test(path)
   // a page may carry a renewed session cookie and personal data: no cache keeps it
   if (page) setResponseHeader(event, 'cache-control', 'private, no-store')
+  // a personal token's request (plan 10 Task M9) is the token's alone: whatever cookie the
+  // client sends, no session is read for it (utils/api-token.ts)
+  if (path.startsWith('/api/v1/') && bearerOf(event) !== undefined) {
+    event.context.auth = Promise.resolve(null)
+    return
+  }
   if (api || page) await loadSession(event)
 })

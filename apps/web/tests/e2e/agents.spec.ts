@@ -76,7 +76,7 @@ async function allowPublishing(organizationId: string) {
   )
 }
 
-test('a member connects a chat, chooses what it may do, and finds it in «I miei agenti»', async ({
+test('a member connects a chat, chooses what it may do, and finds it in «Agenti e token»', async ({
   page,
 }) => {
   const member = await newMember('Marta Agenti')
@@ -241,4 +241,69 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
     [owner.organizationSlug],
   )
   expect(stored?.agents.enabled).toBe(false)
+})
+
+test('a personal token: made after a confirmation, shown once, then revoked (plan 10 Task M9)', async ({
+  page,
+  baseURL,
+}) => {
+  const member = await newMember('Tina Token')
+  await signIn(page.request, member)
+  // the confirmation is always asked when it is not recent
+  await adminQuery(`update sessions set reauthenticated_at = null where user_id = $1`, [
+    member.userId,
+  ])
+  await page.goto('/account/agenti')
+  const tokens = page.locator('section').filter({ hasText: 'Token personali' })
+  await expect(page.locator('[data-token-empty]')).toBeVisible()
+  await page.locator('[data-token-new]').click()
+  const panel = page.getByRole('dialog', { name: 'Nuovo token personale' })
+  await panel.getByRole('textbox', { name: 'Nome' }).fill('Automazione n8n')
+  // the agency stops at scheduling by default: publishing is not offered
+  await expect(panel.getByRole('checkbox', { name: /Pubblicare/ })).toBeDisabled()
+  await expect(panel.getByRole('checkbox', { name: /Vedere/ })).toBeChecked()
+  await shot(page, 'tokens-form')
+  await panel.getByRole('button', { name: 'Crea il token' }).click()
+  const reauth = page.getByRole('dialog', { name: 'Conferma che sei tu' })
+  await reauth.getByLabel('Password').fill(E2E_PASSWORD)
+  await reauth.getByRole('button', { name: 'Conferma' }).click()
+
+  const created = page.getByRole('dialog', { name: 'Token creato' })
+  const field = created.getByRole('textbox', { name: 'Il token «Automazione n8n»' })
+  await expect(field).toHaveValue(/^fwp_[A-Za-z0-9_-]{43}$/)
+  const token = await field.inputValue()
+  await expect(created).toContainText(`Authorization: Bearer ${token}`)
+  expect((await axe(page)).violations).toEqual([])
+  await shot(page, 'tokens-created')
+
+  // it works for a script, without the panel's session
+  const call = () =>
+    fetch(new URL(`/api/v1/orgs/${member.organizationSlug}/workspaces`, baseURL), {
+      headers: { authorization: `Bearer ${token}` },
+    })
+  expect((await call()).status).toBe(200)
+
+  await created.getByRole('button', { name: 'Fatto, l’ho copiato' }).click()
+  const row = page.locator('[data-token-row]')
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText('Automazione n8n')
+  await expect(row).toContainText('Vedere calendario e clienti · Creare bozze e caricare file')
+  await expect(row).toContainText('Mai usato')
+  // never shown again
+  expect(await page.content()).not.toContain(token)
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+  expect((await axe(page)).violations).toEqual([])
+  await shot(page, 'tokens-list')
+
+  await row.getByRole('button', { name: 'Azioni per Automazione n8n' }).click()
+  await page.getByRole('menuitem', { name: 'Revoca' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Revocare «Automazione n8n»?' })
+  await confirm.getByRole('button', { name: 'Revoca' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'non funziona più' })).toBeVisible()
+  await expect(page.locator('[data-token-row]')).toHaveCount(0)
+  await expect(tokens).toBeVisible()
+  expect((await call()).status).toBe(401)
 })

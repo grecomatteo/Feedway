@@ -16,6 +16,15 @@ export type ApiAuth = 'public' | 'session' | 'session_any_state'
  */
 export type ApiScope = 'organization' | 'personal' | 'platform' | 'public'
 
+/**
+ * The scope a personal token needs to call a route (plan 10 Task M9, spec agenti e MCP §8.3), the
+ * same as an agent's: `read` for what reads, `drafts` for files, drafts and the plan,
+ * `schedule` for scheduling, moving, cancelling and the bulk imports, `publish` for publishing
+ * at once. A route without it is the panel's only (people, settings, integrations, privacy and
+ * security, D-132 point 6): a token gets 403 there.
+ */
+export type ApiTokenScope = 'read' | 'drafts' | 'schedule' | 'publish'
+
 export interface ApiRequest {
   /** z.strictObject with one key per `{param}` of the path */
   params?: z.ZodType
@@ -30,6 +39,7 @@ export interface ApiContract<
   Res extends z.ZodType = z.ZodType,
   A extends ApiAuth = ApiAuth,
   S extends ApiScope = ApiScope,
+  T extends ApiTokenScope | undefined = ApiTokenScope | undefined,
 > {
   method: ApiMethod
   /** OpenAPI form: `/api/v1/links/{token}` */
@@ -40,6 +50,8 @@ export interface ApiContract<
   response: Res
   auth: A
   scope: S
+  /** Also open to a personal token with this scope; only `organization` routes (registry test). */
+  token?: T
   /** Largest JSON body accepted, in bytes (default 16 KiB). */
   maxBodyBytes?: number
   /**
@@ -92,7 +104,8 @@ export function defineContract<
   const Res extends z.ZodType,
   const A extends ApiAuth,
   const S extends ApiScope,
->(contract: ApiContract<R, Res, A, S>): ApiContract<R, Res, A, S> {
+  const T extends ApiTokenScope | undefined = undefined,
+>(contract: ApiContract<R, Res, A, S, T>): ApiContract<R, Res, A, S, T> {
   return contract
 }
 

@@ -291,6 +291,13 @@ const SAMPLE_BODIES: Record<string, (ids: SampleIds) => unknown> = {
     organizationId: '01a22d26-0000-7000-8000-000000000000',
     scopes: ['read'],
   }),
+  // a personal token (plan 10 Task M9): an agency nobody is in, so nothing is made
+  'POST /api/v1/me/api-tokens': () => ({
+    organizationId: '01a22d26-0000-7000-8000-000000000000',
+    name: 'Token della batteria',
+    scopes: ['read'],
+    expiresInDays: 30,
+  }),
   'PUT /api/v1/orgs/{org}/workspaces/{id}/time-slots': () => ({
     slots: [{ weekday: 1, localTime: '12:30' }],
   }),
@@ -487,6 +494,7 @@ export const pathValues = (ids: SampleIds): Record<string, string> => ({
   itemId: ids.planItem,
   linkId: ids.shareLink,
   agentId: ids.agent,
+  tokenId: ids.agent,
   importId: ids.bulkImport,
   bot: 'platform',
   n: '1',

@@ -207,6 +207,13 @@ export type {
   AgentRevokeReason,
   NewAgentConnection,
 } from './ports/agent-connections.js'
+export type {
+  ApiTokenEnd,
+  ApiTokenFilter,
+  ApiTokenRecord,
+  ApiTokensRepository,
+  NewApiToken,
+} from './ports/api-tokens.js'
 export type { KeyRing, KeyTx, SecretBox } from './ports/key-ring.js'
 export type { PasswordHasher } from './ports/password-hasher.js'
 export type { SignedTokenPurpose, SignedTokens, TokenService } from './ports/token-service.js'
@@ -229,7 +236,7 @@ export type {
 export type { SystemScopeOptions, TxScope, UnitOfWork } from './ports/unit-of-work.js'
 export { StoreUnavailableError } from './ports/unit-of-work.js'
 export { AUDIT_ACTIONS, AUDIT_SOURCES, isPersonalAuditAction } from './ports/audit-log.js'
-export { auditOrigin } from './request-context.js'
+export { assertAgentScope, auditOrigin } from './request-context.js'
 export type { AgentOrigin, AuditOrigin, RequestContext, RequestSource } from './request-context.js'
 export type {
   AuditAction,

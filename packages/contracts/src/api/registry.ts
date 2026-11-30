@@ -28,8 +28,9 @@ import { userRoutes } from './users.js'
 import { workspaceRoutes } from './workspaces.js'
 
 /**
- * Who may read it: any signed-in person. The contract holds no secrets, but the code is
- * private and the list of routes is a map an anonymous visitor has no use for.
+ * Public (plan 10 Task M9): who writes a script or an automation reads it before holding a
+ * token, and a client generator fetches it without one. It describes the contracts only, never
+ * the server (no version of the app, no address).
  */
 export const openApiRoute = defineContract({
   method: 'GET',
@@ -37,7 +38,7 @@ export const openApiRoute = defineContract({
   summary: 'Il documento OpenAPI di queste API',
   request: {},
   response: z.record(z.string(), z.unknown()),
-  auth: 'session',
+  auth: 'public',
   scope: 'public',
 })
 
@@ -89,11 +90,13 @@ export interface OpenApiOperation {
   requestBody?: { required: true; content: Record<string, { schema: JsonSchema }> }
   responses: Record<string, unknown>
   security: Record<string, string[]>[]
+  /** The scope a personal token needs (plan 10 Task M9); absent: the panel's only. */
+  'x-feedway-token-scope'?: string
 }
 
 export interface OpenApiDocument {
   openapi: '3.1.0'
-  info: { title: string; version: string }
+  info: { title: string; version: string; description: string }
   paths: Record<string, Record<string, OpenApiOperation>>
   components: {
     schemas: Record<string, JsonSchema>
@@ -145,9 +148,11 @@ function operation(route: ApiContract): OpenApiOperation {
           {
             name: 'X-App-Request',
             in: 'header' as const,
-            required: true,
+            // a script with a personal token sends none: only the panel's session needs it
+            required: route.token === undefined,
             schema: { const: '1' },
-            description: 'Obbligatoria su ogni richiesta che modifica, con Origin del pannello',
+            description:
+              'Obbligatoria con la sessione del pannello su ogni richiesta che modifica, insieme a Origin del pannello; non serve con un token personale',
           },
         ]),
   ]
@@ -213,7 +218,11 @@ function operation(route: ApiContract): OpenApiOperation {
       }),
       default: { $ref: '#/components/responses/Error' },
     },
-    security: route.auth === 'public' ? [] : [{ session: [] }],
+    security:
+      route.auth === 'public'
+        ? []
+        : [{ session: [] }, ...(route.token ? [{ personalToken: [route.token] }] : [])],
+    ...(route.token && { 'x-feedway-token-scope': route.token }),
   }
 }
 
@@ -225,7 +234,12 @@ export function openApiDocument(routes: readonly ApiContract[] = apiRoutes): Ope
   return {
     openapi: '3.1.0',
     // the contract version, not the app version: a version number only helps an attacker
-    info: { title: 'Feedway API', version: '1' },
+    info: {
+      title: 'Feedway API',
+      version: '1',
+      description:
+        'Le API del pannello di Feedway. Script e automazioni (n8n, Make) le usano con un token personale: «Authorization: Bearer fwp_…», creato in «Il mio account → Agenti e token». Il token agisce come la persona che l’ha creato, in una sola agenzia, con i permessi scelti e con le regole del pannello. Gli errori hanno un messaggio in italiano e l’ID della richiesta.',
+    },
     paths,
     components: {
       schemas: { ApiErrorBody: jsonSchema(ApiErrorBody, 'output') },
@@ -239,6 +253,13 @@ export function openApiDocument(routes: readonly ApiContract[] = apiRoutes): Ope
       },
       securitySchemes: {
         session: { type: 'apiKey', in: 'cookie', name: '__Host-session' },
+        personalToken: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'fwp_…',
+          description:
+            'Un token personale creato in «Il mio account → Agenti e token». Vale per una persona in una sola agenzia, con i permessi scelti (read, drafts, schedule, publish): ogni operazione dice quale le serve in x-feedway-token-scope. Le operazioni senza questo schema si fanno solo dal pannello.',
+        },
       },
     },
   }

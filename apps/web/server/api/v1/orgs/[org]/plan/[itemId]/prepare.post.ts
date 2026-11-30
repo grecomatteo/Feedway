@@ -3,6 +3,7 @@ import { preparePlanItemRoute } from '@app/contracts'
 
 export default defineApiRoute(
   preparePlanItemRoute,
-  ({ actor, params, ip }) => preparePlanItem(useDeps(), actor, { itemId: params.itemId }, { ip }),
+  ({ actor, params, request }) =>
+    preparePlanItem(useDeps(), actor, { itemId: params.itemId }, request),
   { rateLimit: POST_WRITES_RATE_LIMIT },
 )

@@ -29,7 +29,7 @@ import {
 } from './common.js'
 import { createScheduled, mayImportInBulk, type CreatedPost } from './create-scheduled.js'
 import { NOTHING_AFTER, sendAfterSchedule, type AfterSchedule } from './schedule.js'
-import type { AgentOrigin, RequestContext } from '../request-context.js'
+import { assertAgentScope, type AgentOrigin, type RequestContext } from '../request-context.js'
 
 // Programming in bulk and «Duplica» (spec §11.6, plan 09 Task 10, P5). The table lives in the
 // panel until «Programma»: then the rows are kept in `bulk_imports` and `bulk.import` creates the
@@ -278,7 +278,12 @@ export async function runBulkImport(
         writeRow(tx, actor, bulkImportId, index, async (record, input) => {
           // an agent's import: only while its connection is still in use
           if (record.agent)
-            await assertAgentStillConnected(tx, organizationId, record.agent.connectionId)
+            await assertAgentStillConnected(
+              tx,
+              organizationId,
+              record.agent.connectionId,
+              deps.clock.now(),
+            )
           const { post, after: next } = await createScheduled(tx, deps, actor, {
             ...input,
             workspaceId: record.workspaceId,
@@ -466,6 +471,8 @@ export async function duplicatePost(
   input: { workspaceId: string; postId: string; dates: DuplicateDate[]; schedule: boolean },
   request: RequestContext,
 ): Promise<BulkImportDto> {
+  // «Duplica e programma» schedules: an agent or a token needs `schedule` for it
+  if (input.schedule) assertAgentScope(request, 'schedule')
   const keys = new Set(input.dates.map((d) => `${d.localDate} ${d.localTime}`))
   if (
     input.dates.length === 0 ||
