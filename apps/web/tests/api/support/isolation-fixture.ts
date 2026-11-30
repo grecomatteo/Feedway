@@ -65,6 +65,8 @@ export interface SampleIds {
   planItem: string
   /** an active link of `workspace` for its client, without a password (plan 10 Task 4) */
   shareLink: string
+  /** an agent connected by `target` in the agency, with reading only (plan 10 Task M2) */
+  agent: string
   /**
    * an import in bulk of `workspace` started by the agency's Owner, done long ago (plan 09 Task
    * 10): only who started it reads it
@@ -275,6 +277,20 @@ const SAMPLE_BODIES: Record<string, (ids: SampleIds) => unknown> = {
   'PATCH /api/v1/orgs/{org}/workspaces/{id}/share-links/{linkId}': () => ({
     label: 'Link rinominato',
   }),
+  // the agents' rules (plan 10 Task M2)
+  'PATCH /api/v1/orgs/{org}/agents/settings': () => ({
+    enabled: true,
+    maxScope: 'schedule',
+    dailyPostLimit: 80,
+  }),
+  // «Collega un agente»: without a session the signed query is never read
+  'POST /api/v1/agents/consent/read': () => ({ oauthQuery: 'client_id=batteria' }),
+  'POST /api/v1/agents/consent': () => ({
+    oauthQuery: 'client_id=batteria',
+    accept: false,
+    organizationId: '01a22d26-0000-7000-8000-000000000000',
+    scopes: ['read'],
+  }),
   'PUT /api/v1/orgs/{org}/workspaces/{id}/time-slots': () => ({
     slots: [{ weekday: 1, localTime: '12:30' }],
   }),
@@ -364,6 +380,7 @@ export const PLACEHOLDER_IDS: SampleIds = {
   note: randomUUID(),
   planItem: randomUUID(),
   shareLink: randomUUID(),
+  agent: randomUUID(),
   bulkImport: randomUUID(),
 }
 
@@ -397,6 +414,7 @@ export const ID_KINDS = [
   'note',
   'planItem',
   'shareLink',
+  'agent',
   'bulkImport',
 ] as const
 export type IdKind = (typeof ID_KINDS)[number]
@@ -468,6 +486,7 @@ export const pathValues = (ids: SampleIds): Record<string, string> => ({
   noteId: ids.note,
   itemId: ids.planItem,
   linkId: ids.shareLink,
+  agentId: ids.agent,
   importId: ids.bulkImport,
   bot: 'platform',
   n: '1',
@@ -728,7 +747,8 @@ export async function startIsolationFixture(name: string): Promise<IsolationFixt
     accountId: string,
     authorId: string,
   ) {
-    const [label, template, group, note, planItem, shareLink] = [
+    const [label, template, group, note, planItem, shareLink, agent] = [
+      randomUUID(),
       randomUUID(),
       randomUUID(),
       randomUUID(),
@@ -768,7 +788,13 @@ export async function startIsolationFixture(name: string): Promise<IsolationFixt
        values ($1, $2, $3, $4, 'Link della batteria', $5)`,
       [shareLink, organizationId, workspaceId, randomBytes(32), authorId],
     )
-    return { label, template, group, note, planItem, shareLink }
+    await pool.query(
+      `insert into agent_connections (id, organization_id, user_id, client_id, client_name,
+                                      client_host, scopes)
+       values ($1, $2, $3, $4, 'Agente della batteria', 'claude.ai', array['read'])`,
+      [agent, organizationId, authorId, `client-${agent}`],
+    )
+    return { label, template, group, note, planItem, shareLink, agent }
   }
 
   /** A fresh imported account of the connection, written directly: no Meta call per case. */

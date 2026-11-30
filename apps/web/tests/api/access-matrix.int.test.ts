@@ -769,6 +769,15 @@ const RULES: Record<string, readonly Rule[]> = {
   'DELETE /api/v1/orgs/{org}/workspaces/{id}/share-links/{linkId}': [
     { permission: 'share_link.manage', level: 'workspace' },
   ],
+  // the agents (plan 10 Task M2): every member sees their own, who manages the users sees and
+  // revokes everyone's (another's is not found for the others), only the Owner sets the rules
+  'GET /api/v1/orgs/{org}/agents': [{ permission: 'workspace.view', level: 'organization' }],
+  'DELETE /api/v1/orgs/{org}/agents/{agentId}': [
+    { permission: 'users.manage', level: 'organization', hiddenWithout: true },
+  ],
+  'PATCH /api/v1/orgs/{org}/agents/settings': [
+    { permission: 'organization.settings.manage', level: 'organization' },
+  ],
   // the content a post comes from, for the editor (Task 7): as the plan, every member
   'GET /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/plan': [
     { permission: 'plan.view', level: 'workspace' },
@@ -1088,7 +1097,7 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   'auth.passkey_removed': [],
   'auth.reauthenticated': ['method'],
   'auth.new_device': ['device'],
-  'auth.security_lock': ['sessionsClosed', 'tokensRevoked', 'invitesRevoked'],
+  'auth.security_lock': ['sessionsClosed', 'tokensRevoked', 'invitesRevoked', 'agentsEnded'],
   'auth.security_lock_notified': ['recipients'],
   'auth.recovery_link_sent': ['channel', 'reissued'],
   'session.revoked': ['count'],
@@ -1096,7 +1105,7 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   'user.invite_resent': [],
   'user.invite_revoked': ['reason'],
   'user.activated': ['purpose', 'role'],
-  'user.disabled': ['scope', 'sessionsClosed'],
+  'user.disabled': ['scope', 'sessionsClosed', 'agentsEnded'],
   'user.identity_verified': ['method'],
   'user.enabled': [
     'scope',
@@ -1173,6 +1182,17 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   'share_link.updated': ['fields[]'],
   'share_link.password_changed': ['removed'],
   'share_link.revoked': [],
+  // the agents (plan 10 Task M2): the client's name and address, never a token
+  'agent.connected': ['client', 'host', 'scopes[]', 'again'],
+  'agent.revoked': ['client', 'userId', 'reason'],
+  'organization.agents_changed': [
+    'enabled.from',
+    'enabled.to',
+    'maxScope.from',
+    'maxScope.to',
+    'dailyPostLimit.from',
+    'dailyPostLimit.to',
+  ],
 }
 
 /**
@@ -1201,6 +1221,8 @@ const NOT_EXERCISED: readonly AuditAction[] = [
   'user.access_reset',
   // from the worker only: checked with the publishing steps (apps/worker target-steps.int.test.ts)
   'post.target_failed',
+  // at the consent, after the OAuth round: checked in infrastructure agents.int.test.ts
+  'agent.connected',
 ]
 
 /** `a`, `a.b`, `a[].b`; an empty list stands as `a[]`. */
@@ -1345,6 +1367,13 @@ async function produceEveryAction() {
   const link = JSON.parse(await ok('POST', links, { label: 'Per il registro' })) as { id: string }
   await ok('PATCH', `${links}/${link.id}`, { label: 'Per Marco', password: 'una password' })
   await ok('DELETE', `${links}/${link.id}`)
+  // the agents (plan 10 Task M2): the rules changed, the case's agent revoked
+  await ok('PATCH', `${org}/agents/settings`, {
+    enabled: true,
+    maxScope: 'publish',
+    dailyPostLimit: 50,
+  })
+  await ok('DELETE', `${org}/agents/${ids.agent}`)
   await ok('POST', `${org}/invites`, {
     email: `registro-${randomUUID().slice(0, 8)}@example.test`,
     orgRole: 'member',

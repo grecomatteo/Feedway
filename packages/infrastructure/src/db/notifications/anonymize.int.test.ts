@@ -104,9 +104,9 @@ test('the person’s links, preferences, settings and notifications go everywher
   await seedPerson(stays, [orgA])
   const before = await personalData(stays)
 
-  await handler?.({ userId: gone, source: 'system' }, { uow })
+  await handler?.({ userId: gone, source: 'system', at: new Date() }, { uow })
   // an interrupted anonymization runs every handler again
-  await handler?.({ userId: gone, source: 'system' }, { uow })
+  await handler?.({ userId: gone, source: 'system', at: new Date() }, { uow })
 
   expect(await personalData(gone)).toEqual({
     notifications: 0,

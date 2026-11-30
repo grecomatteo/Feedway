@@ -5,6 +5,7 @@ import { isPublicMediaName, readPublicMediaFile } from '@app/application'
 import type { MediaFile } from '@app/application'
 import { parseByteRange } from '../utils/byte-range.js'
 import { pathForLog } from '../utils/log-path.js'
+import { isOAuthPath, serveOAuth } from './oauth.js'
 import type { Deps } from '../utils/deps.js'
 
 /**
@@ -12,7 +13,8 @@ import type { Deps } from '../utils/deps.js'
  * the only port Tailscale Funnel (or the tunnel) reaches. It is not the panel's app with a
  * filter in front: nothing of the panel (pages, API, static files, session, cookies) is mounted
  * here, so the entry is told by the port and the `Host` a client sends changes nothing.
- * Only `/m/{token}.{jpg|mp4}` and `/robots.txt` answer; `/share/*` comes with stage 10.
+ * Only `/m/{token}.{jpg|mp4}`, `/robots.txt` and the agents' OAuth endpoints answer; `/share/*`
+ * comes with stage 10.
  */
 
 const MEDIA_PATH = /^\/m\/([^/]+)$/
@@ -100,6 +102,7 @@ async function sendMedia(
 /** The request listener of the public entry. */
 export function publicHostListener(deps: Deps) {
   const hsts = deps.config.publicUrl?.protocol === 'https:'
+  const publicOrigin = deps.config.publicUrl?.origin ?? 'http://localhost'
   let lookups = 0
   return (req: IncomingMessage, res: ServerResponse): void => {
     const started = Date.now()
@@ -158,6 +161,11 @@ export function publicHostListener(deps: Deps) {
           return
         }
         await sendMedia(req, res, file, head)
+        return
+      }
+      // the agents' authorization server (plan 10 Task M2)
+      if (isOAuthPath(path)) {
+        await serveOAuth(deps.oauth, publicOrigin, req, res, path)
         return
       }
       // anything else, the panel's paths and /share/ included, is not here

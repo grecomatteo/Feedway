@@ -29,6 +29,7 @@ const groups = computed(() => {
           label: t('account.tabs.devices'),
           icon: 'i-lucide-monitor-smartphone',
         },
+        { to: '/account/agenti', label: t('account.tabs.agents'), icon: 'i-lucide-bot' },
         { to: '/account/privacy', label: t('account.tabs.privacy'), icon: 'i-lucide-lock' },
       ],
     },
@@ -46,6 +47,11 @@ const groups = computed(() => {
             to: org.to('/impostazioni/integrazioni'),
             label: t('orgSettings.tabs.integrations'),
             icon: 'i-lucide-plug',
+          },
+          {
+            to: org.to('/impostazioni/agenti'),
+            label: t('orgSettings.tabs.agents'),
+            icon: 'i-lucide-bot',
           },
         ]
       : []),

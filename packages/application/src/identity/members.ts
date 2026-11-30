@@ -7,6 +7,7 @@ import {
   type OrgRole,
   type WorkspaceRole,
 } from '@app/domain'
+import { endAgentConnections } from '../agents/index.js'
 import type { Auth, AuthSessionInfo } from '../ports/auth.js'
 import type { AuditAction } from '../ports/audit-log.js'
 import type { Tx } from '../ports/tx.js'
@@ -139,7 +140,7 @@ async function changeAndRevoke(
   deps: RevokingDeps,
   actor: OrgActor,
   change: (tx: Tx) => Promise<readonly string[]>,
-): Promise<void> {
+): Promise<readonly string[]> {
   const { organizationId } = actor
   const signOut = await deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
     const people = await change(tx)
@@ -147,6 +148,7 @@ async function changeAndRevoke(
     return people
   })
   for (const userId of signOut) await deps.auth.revokeAllSessions(userId)
+  return signOut
 }
 
 async function setMemberStatus(
@@ -163,7 +165,7 @@ async function setMemberStatus(
   // taking it away is the emergency action and needs no reauth
   if (status === 'active') assertRecentReauth(session, deps.clock.now())
   const { organizationId } = actor
-  await changeAndRevoke(deps, actor, async (tx) => {
+  const changed = await changeAndRevoke(deps, actor, async (tx) => {
     await targetMember(tx, actor, userId)
     // already in that state: nothing to record and nobody to sign out
     if (!(await tx.orgMembers.setStatus(organizationId, userId, status))) return []
@@ -176,6 +178,19 @@ async function setMemberStatus(
     )
     return [userId]
   })
+  // The person's agents stop with them; enabling again gives none back. After the commit: the
+  // sessions closed inside it hold the rows of the agents' tokens until then. Repeatable, and
+  // the agents cannot act meanwhile: every call rebuilds the person's role in the agency.
+  if (status === 'disabled' && changed.length > 0)
+    await deps.uow.run({ organizationId, userId: actor.userId }, (tx) =>
+      endAgentConnections(tx, {
+        filter: { organizationId, userId },
+        reason: 'member_disabled',
+        actorId: actor.userId,
+        at: deps.clock.now(),
+        origin: auditOrigin(request),
+      }),
+    )
 }
 
 /** The person loses this agency only (spec §10.4); the Owner never. */

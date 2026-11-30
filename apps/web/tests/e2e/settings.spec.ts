@@ -15,7 +15,7 @@ const axe = (page: Page) =>
 const settingsNav = (page: Page) => page.getByRole('navigation', { name: 'Impostazioni' })
 const group = (page: Page, name: string) => settingsNav(page).getByRole('list', { name })
 const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
-const MINE = ['Profilo e preferenze', 'Sicurezza', 'Dispositivi', 'Privacy']
+const MINE = ['Profilo e preferenze', 'Sicurezza', 'Dispositivi', 'I miei agenti', 'Privacy']
 
 /** The pages of «Impostazioni»: the menu on the left, on a phone the drop-down above the page. */
 async function tabs(page: Page) {
@@ -74,11 +74,17 @@ test('an Owner opens «Impostazioni» from the user menu and finds both groups',
   await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible()
   // the person's pages, then the agency's: Integrazioni, and the activity log among them; the
   // agency's privacy notice is under the person's «Privacy» (screen 23)
-  expect(await tabs(page)).toEqual([...MINE, 'Generali', 'Integrazioni', 'Registro attività'])
+  expect(await tabs(page)).toEqual([
+    ...MINE,
+    'Generali',
+    'Integrazioni',
+    'Agenti collegati',
+    'Registro attività',
+  ])
   await isCurrent(page, 'Profilo e preferenze')
   if (!phone(page)) {
     // on a computer the agency's group takes its name
-    await expect(group(page, 'Il tuo account').getByRole('link')).toHaveCount(4)
+    await expect(group(page, 'Il tuo account').getByRole('link')).toHaveCount(5)
     await expect(group(page, 'Agenzia').getByRole('link', { name: 'Generali' })).toHaveAttribute(
       'href',
       `/${owner.organizationSlug}/impostazioni`,
@@ -92,7 +98,7 @@ test('an Owner opens «Impostazioni» from the user menu and finds both groups',
   await expect(page).toHaveURL(new RegExp(`/${owner.organizationSlug}/impostazioni/integrazioni$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible()
   await isCurrent(page, 'Integrazioni')
-  expect(await tabs(page)).toHaveLength(7)
+  expect(await tabs(page)).toHaveLength(9)
   await fitsTheScreen(page)
   expect((await axe(page)).violations).toEqual([])
 })

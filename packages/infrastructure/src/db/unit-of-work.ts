@@ -33,6 +33,8 @@ import { drizzleBulkImports } from './posts/bulk-imports.js'
 import { drizzleTimeSlots } from './posts/time-slots.js'
 import { drizzlePlan } from './plan/repositories.js'
 import { drizzleShareLinks } from './sharing/repositories.js'
+import { drizzleAgentConnections } from './agents/repositories.js'
+import { drizzleAgentGrants } from './identity/agent-grants.js'
 import { drizzlePosts } from './posts/repositories.js'
 import { drizzlePublishing } from './posts/publishing.js'
 import {
@@ -92,6 +94,8 @@ function buildTx(db: DbExecutor, ids: IdGenerator, ctx: TxContext, marks?: TxMar
     posts: drizzlePosts(db, ids),
     plan: drizzlePlan(db),
     shareLinks: drizzleShareLinks(db),
+    agentConnections: drizzleAgentConnections(db),
+    agentGrants: drizzleAgentGrants(db),
     publishing: drizzlePublishing(db, ids),
     outbox: {
       ...outbox,

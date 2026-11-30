@@ -1,4 +1,6 @@
 import type {
+  AgentAuthorizationServer,
+  AgentsDeps,
   Auth,
   AvatarDeps,
   AvatarProcessor,
@@ -20,6 +22,17 @@ export interface Deps extends Runtime {
   avatars: AvatarProcessor
   /** argon2id, for the passwords of the client's links (plan 10 Task 4). */
   passwords: PasswordHasher
+  /** The agents' authorization server (plan 10 Task M2): off without PUBLIC_URL. */
+  agentAuthorization: AgentAuthorizationServer
+  /** Its HTTP side, served on the public entry only; null without PUBLIC_URL. */
+  oauth: OAuthHttp | null
+}
+
+export interface OAuthHttp {
+  /** `/api/auth/oauth2/*` */
+  handler(request: Request): Promise<Response>
+  /** `/.well-known/oauth-authorization-server[/api/auth]` (RFC 8414) */
+  metadata(request: Request): Promise<Response>
 }
 
 let deps: Deps | undefined
@@ -97,4 +110,10 @@ export function shareLinkDeps(): ShareLinkDeps {
     passwords: deps.passwords,
     publicUrl: deps.config.publicUrl,
   }
+}
+
+/** The agents (plan 10 Task M2): consent, connections, the agency's rules. */
+export function agentsDeps(): AgentsDeps {
+  const deps = useDeps()
+  return { uow: deps.uow, clock: deps.clock, ids: deps.ids, authorization: deps.agentAuthorization }
 }

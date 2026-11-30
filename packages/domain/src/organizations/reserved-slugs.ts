@@ -1,6 +1,7 @@
 /** First path segments of the panel: an agency slug sits at `/<slug>` and must not shadow them. */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'accedi',
+  'agenti',
   'agenzie',
   'attiva',
   'reimposta',

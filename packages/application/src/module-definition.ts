@@ -13,6 +13,8 @@ export type AnonymizationSource = 'panel' | 'system'
 export interface UserAnonymizedEvent {
   userId: string
   source: AnonymizationSource
+  /** when the anonymization started */
+  at: Date
 }
 
 /** What an anonymization handler works with: the composition root's unit of work. */

@@ -26,10 +26,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       META_MODE: 'mock',
       META_MOCK_URL: meta.url,
       TELEGRAM_API_URL: telegram.url,
+      // the agents' authorization server answers on its own port (plan 10 Task M2)
+      PUBLIC_URL: 'https://mcp.example.test',
     },
     { port },
   )
   process.env.E2E_BASE_URL = `${panelUrl}/`
+  process.env.E2E_PUBLIC_BASE = web.publicUrl('')
   process.env.E2E_ADMIN_URL = tdb.adminUrl
   process.env.E2E_DATABASE_URL = tdb.runtimeUrl
   // the worker does not run here: tests that need a job run it on these files themselves
