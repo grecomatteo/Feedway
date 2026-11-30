@@ -265,7 +265,7 @@ describe('«Duplica»', () => {
     }
   })
 
-  test('«Annulla» within 30 seconds takes the copies away', async () => {
+  test('«Annulla» within 10 seconds takes the copies away', async () => {
     const source = await richPost(forno, people.publisher.userId)
     const copies = await ok<BulkImport>(
       call('publisher', 'POST', `${ws()}/posts/${source}/duplicate`, {

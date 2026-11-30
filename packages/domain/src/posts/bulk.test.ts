@@ -34,10 +34,10 @@ describe('bulkSummary', () => {
 describe('«Annulla»', () => {
   const end = new Date('2026-12-01T10:00:00Z')
 
-  test('open for 30 seconds after the end of a done import', () => {
+  test('open for 10 seconds after the end of a done import', () => {
     expect(bulkUndoUntil('done', end)).toEqual(new Date(end.getTime() + BULK_UNDO_WINDOW_MS))
-    expect(canUndoBulk('done', end, new Date('2026-12-01T10:00:29.999Z'))).toBe(true)
-    expect(canUndoBulk('done', end, new Date('2026-12-01T10:00:30Z'))).toBe(false)
+    expect(canUndoBulk('done', end, new Date('2026-12-01T10:00:09.999Z'))).toBe(true)
+    expect(canUndoBulk('done', end, new Date('2026-12-01T10:00:10Z'))).toBe(false)
   })
 
   test('never for an import not done or already undone', () => {
