@@ -43,6 +43,7 @@ const name = computed(() =>
     props.showClient ? props.card.client : null,
     props.card.title,
     props.card.state,
+    props.card.agentVia ? t('agents.via', { name: props.card.agentVia }) : null,
   ]
     .filter(Boolean)
     .join(', '),
@@ -128,6 +129,7 @@ const stateClass = computed(() =>
           >{{ card.time }}</b
         >
         <span class="min-w-0 truncate" aria-hidden="true">{{ chipText }}</span>
+        <AgentMark v-if="card.agentVia" :via="card.agentVia" aria-hidden="true" />
         <!-- «Bozza» only where the chip has room: a narrow day (the library open) keeps the text -->
         <span
           v-if="look === 'draft'"
@@ -216,11 +218,12 @@ const stateClass = computed(() =>
         >
       </span>
       <span
-        v-if="card.platforms.length > 0 || card.labels.length > 0"
+        v-if="card.platforms.length > 0 || card.labels.length > 0 || card.agentVia"
         class="flex min-w-0 items-center gap-2 text-caption text-(--app-text-muted)"
         aria-hidden="true"
       >
         <PlatformIcons v-if="card.platforms.length > 0" :platforms="card.platforms" />
+        <AgentMark v-if="card.agentVia" :via="card.agentVia" />
         <span
           v-for="l in card.labels.slice(0, 2)"
           :key="l.id"

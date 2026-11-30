@@ -37,6 +37,8 @@ export interface RetentionReport {
   rateLimitCounters: number
   /** The agents' answers kept for their retries, past their time (plan 10 Task M3). */
   idempotencyKeys: number
+  /** The agents' previews past their 30 minutes (plan 10 Tasks M7 and M8). */
+  agentPreviews: number
   exportsExpired: number
   exportsFailed: number
   avatarPreviews: number
@@ -76,6 +78,9 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionReport
   const rateLimitCounters = await deps.rateLimiter.deleteIdleBefore(cut.rateLimitCountersBefore)
   const idempotencyKeys = await system('expired idempotency keys', (tx) =>
     deleteExpiredIdempotencyKeys(tx, now),
+  )
+  const agentPreviews = await system('expired agent previews', (tx) =>
+    tx.agentPreviews.deleteExpired(now),
   )
 
   // the file goes first: a row marked expired with its file still there would never be retried
@@ -125,6 +130,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionReport
     verifications,
     rateLimitCounters,
     idempotencyKeys,
+    agentPreviews,
     exportsExpired,
     exportsFailed,
     avatarPreviews,

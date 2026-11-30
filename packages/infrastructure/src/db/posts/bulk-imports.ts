@@ -1,5 +1,10 @@
-import { and, eq } from 'drizzle-orm'
-import type { BulkImportRecord, BulkImportsRepository, BulkRow } from '@app/application'
+import { and, eq, inArray } from 'drizzle-orm'
+import type {
+  AgentOrigin,
+  BulkImportRecord,
+  BulkImportsRepository,
+  BulkRow,
+} from '@app/application'
 import type { BulkSource, BulkStatus, BulkSummary } from '@app/domain'
 import type { DbExecutor } from '../client.js'
 import { bulkImports } from './schema.js'
@@ -20,6 +25,7 @@ const toRecord = (r: Row): BulkImportRecord => ({
   rows: r.rows as BulkRow[],
   status: r.status as BulkStatus,
   summary: r.summary as BulkSummary,
+  agent: (r.agent as AgentOrigin | null) ?? null,
   createdAt: r.createdAt,
   finishedAt: r.finishedAt,
 })
@@ -36,6 +42,7 @@ export function drizzleBulkImports(db: DbExecutor): BulkImportsRepository {
         rows: record.rows,
         status: record.status,
         summary: record.summary,
+        agent: record.agent,
         finishedAt: record.finishedAt,
       })
     },
@@ -70,6 +77,22 @@ export function drizzleBulkImports(db: DbExecutor): BulkImportsRepository {
           finishedAt: change.finishedAt,
         })
         .where(and(eq(bulkImports.organizationId, organizationId), eq(bulkImports.id, id)))
+    },
+    async agentRowsToDo(organizationId) {
+      const rows = await db
+        .select({ rows: bulkImports.rows })
+        .from(bulkImports)
+        .where(
+          and(
+            eq(bulkImports.organizationId, organizationId),
+            eq(bulkImports.source, 'agent'),
+            inArray(bulkImports.status, ['pending', 'running']),
+          ),
+        )
+      return rows.reduce(
+        (n, r) => n + (r.rows as BulkRow[]).filter((row) => row.outcome === null).length,
+        0,
+      )
     },
     async deletePending(organizationId, id) {
       const deleted = await db

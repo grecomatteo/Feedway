@@ -154,6 +154,8 @@ export default tseslint.config(
       '**/*.test.ts',
       'packages/infrastructure/src/db/unit-of-work.ts',
       'packages/*/src/testing/**',
+      // the shared helpers of an app's tests, as the test files
+      'apps/*/tests/**',
     ],
     rules: {
       'no-restricted-syntax': [
@@ -185,6 +187,12 @@ export default tseslint.config(
               group: ['@app/*/testing', '@app/*/testing/*'],
               message:
                 'I moduli testing servono solo ai test: non importarli nel codice del prodotto.',
+            },
+            // the shared helpers of an app's tests set the system scope (apps/*/tests/**)
+            {
+              group: ['**/tests/*', '**/tests/**'],
+              message:
+                'Gli aiuti dei test servono solo ai test: non importarli nel codice del prodotto.',
             },
           ],
         },

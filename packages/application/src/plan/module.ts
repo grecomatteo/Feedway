@@ -1,6 +1,7 @@
 import type { ModuleDefinition } from '../module-definition.js'
 import { planCalendarEntries } from './calendar-entries.js'
 import { planDigestSections, planKind } from './notification-messages.js'
+import { planTools } from './plan-tools.js'
 
 /**
  * The editorial plan (spec §11.12, plan 09): contents to prepare before the posts exist. It
@@ -23,4 +24,6 @@ export const planModule: ModuleDefinition = {
   // §12.4: «Da preparare», after the posts of today
   digestSections: planDigestSections,
   calendarEntries: planCalendarEntries,
+  // the plan from a chat (plan 10 Task M7)
+  mcpTools: [...planTools],
 }

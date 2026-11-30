@@ -56,6 +56,8 @@ export interface ActivityDto {
   kind: ActivityKind
   /** who did it in the panel; null for the worker */
   actorName: string | null
+  /** the agent through which they did it («Matteo, con Claude»); null: in the panel */
+  via: string | null
   /** the destination it is about, when it is about one */
   accountId: string | null
   errorCode: string | null
@@ -157,6 +159,7 @@ export async function getPostOutcome(
           at: e.createdAt.toISOString(),
           kind: e.action as ActivityKind & AuditAction,
           actorName: e.actorId === null ? null : (people.get(e.actorId) ?? null),
+          via: e.source === 'mcp' && typeof e.data['via'] === 'string' ? e.data['via'] : null,
           accountId: typeof e.data['accountId'] === 'string' ? e.data['accountId'] : null,
           errorCode:
             e.action === 'post.target_failed' && typeof e.data['code'] === 'string'
@@ -176,6 +179,7 @@ export async function getPostOutcome(
             at: a.createdAt.toISOString(),
             kind,
             actorName: null,
+            via: null,
             accountId: a.accountId,
             errorCode: a.errorCode,
           },

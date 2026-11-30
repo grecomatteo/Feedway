@@ -245,6 +245,8 @@ const activity = computed(() =>
   (outcome.value?.activity ?? []).map((a, i) => ({
     key: `${a.at}-${String(i)}`,
     at: at(a.at),
+    // what an agent did in the person's name gets the agents' icon (spec agenti e MCP §5)
+    via: a.via,
     text: t(activityKey(a), {
       name: a.actorName ?? t('posts.list.someone'),
       account: a.accountId ? accountName(a.accountId) : '',
@@ -527,6 +529,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
               {{ l.name }}
             </span>
             <span>{{ meta }}</span>
+            <AgentMark v-if="current.agentVia" :via="current.agentVia" class="text-detail" />
           </div>
         </section>
 
@@ -667,7 +670,10 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                 class="grid grid-cols-[7rem_minmax(0,1fr)] gap-3"
               >
                 <span class="text-(--app-text-muted) tabular-nums">{{ a.at }}</span>
-                <span>{{ a.text }}</span>
+                <span
+                  >{{ a.text
+                  }}<AgentMark v-if="a.via" :via="a.via" class="ms-1.5 align-[-0.125rem]"
+                /></span>
               </li>
             </ol>
           </section>

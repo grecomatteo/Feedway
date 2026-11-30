@@ -16,7 +16,7 @@ export const BULK_UNDO_WINDOW_MS = 10_000
 export const DUPLICATE_MAX_DATES = 31
 
 /** Where the rows came from: the files of the table, a sheet, a post duplicated. */
-export const BULK_SOURCES = ['files', 'csv', 'duplicate'] as const
+export const BULK_SOURCES = ['files', 'csv', 'duplicate', 'agent'] as const
 export type BulkSource = (typeof BULK_SOURCES)[number]
 
 /** `pending` until the worker takes it, `running` row by row, `done`, `undone` by «Annulla». */

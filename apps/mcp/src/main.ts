@@ -61,6 +61,7 @@ async function main(): Promise<void> {
       platformRules: runtime.platformRules,
       publicUrl,
       publishingHistory: runtime.publishingHistory,
+      newPublicToken: runtime.newPublicToken,
       queue: runtime.queue,
       storage: runtime.storage,
       tokens: runtime.tokens,

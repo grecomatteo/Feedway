@@ -439,6 +439,7 @@ test('running twice the same day changes nothing more', async () => {
     verifications: 0,
     rateLimitCounters: 0,
     idempotencyKeys: 0,
+    agentPreviews: 0,
     exportsExpired: 0,
     exportsFailed: 0,
     avatarPreviews: 0,

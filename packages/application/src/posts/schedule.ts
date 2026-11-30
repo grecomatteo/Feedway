@@ -7,6 +7,7 @@ import {
   type OrgActor,
   type RuleReport,
 } from '@app/domain'
+import { assertAgentScheduling } from '../agents/index.js'
 import type { PostRecord, PostScope } from '../ports/posts.js'
 import type { Tx } from '../ports/tx.js'
 import { requestPublishCopies } from '../media/index.js'
@@ -168,6 +169,8 @@ export async function schedulePost(
       if (post.scheduledAt === null) throw noDate()
       // one at a time in the agency: the posts of a day, and a file deleted meanwhile
       await tx.posts.lockSchedule(scope.organizationId)
+      // an agent's call: the Owner's limit for agents, under the same lock (plan 10 Task M6)
+      await assertAgentScheduling(tx, organization, deps.clock.now(), request)
       const version = await tx.posts.update(
         scope,
         post.id,
@@ -218,6 +221,7 @@ export async function publishNow(
       if (post.status !== 'draft') throw wrongState(post.status, 'publishNow')
       await tx.posts.lockSchedule(scope.organizationId)
       const now = deps.clock.now()
+      await assertAgentScheduling(tx, organization, now, request)
       const version = await tx.posts.update(
         scope,
         post.id,

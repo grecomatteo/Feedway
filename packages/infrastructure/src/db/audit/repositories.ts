@@ -1,6 +1,6 @@
 import type { AuditAction, AuditLog, AuditSource, IdGenerator } from '@app/application'
 import { isPersonalAuditAction } from '@app/application'
-import { and, desc, eq, gte, isNull, lt, lte, sql, type SQL } from 'drizzle-orm'
+import { and, count, desc, eq, gte, inArray, isNull, lt, lte, sql, type SQL } from 'drizzle-orm'
 import type { DbExecutor } from '../client.js'
 import type { TxContext } from '../tx-context.js'
 import { auditLog } from './schema.js'
@@ -53,6 +53,22 @@ export function drizzleAuditLog(db: DbExecutor, ids: IdGenerator, ctx: TxContext
             ? (entry.data ?? {})
             : { ...entry.data, via: entry.agent.via, connectionId: entry.agent.connectionId },
       })
+    },
+    async countByAgents(q) {
+      if (q.actions.length === 0) return 0
+      const [row] = await db
+        .select({ n: count() })
+        .from(auditLog)
+        .where(
+          and(
+            eq(auditLog.organizationId, q.organizationId),
+            eq(auditLog.source, 'mcp'),
+            inArray(auditLog.action, [...q.actions]),
+            gte(auditLog.createdAt, q.from),
+            lt(auditLog.createdAt, q.to),
+          ),
+        )
+      return row?.n ?? 0
     },
     async exists(q) {
       const [row] = await db

@@ -5,6 +5,7 @@ import {
   index,
   inet,
   jsonb,
+  foreignKey,
   pgTable,
   primaryKey,
   text,
@@ -14,6 +15,7 @@ import {
 import { createdAt, tz, updatedAt } from '../columns.js'
 import { users } from '../identity/schema.js'
 import { organizations } from '../organizations/schema.js'
+import { workspaces } from '../workspaces/schema.js'
 
 // An agent connected to Feedway for a person in an agency (spec agenti e MCP §5.1 and §7, plan
 // 10 Task M2): one row for each client, person and agency, written at the consent. The grant
@@ -97,5 +99,43 @@ export const idempotencyKeys = pgTable(
     check('idempotency_keys_key', sql`char_length(${t.key}) between 1 and 200`),
     check('idempotency_keys_status', sql`${t.status} in ('running', 'done')`),
     check('idempotency_keys_response', sql`(${t.status} = 'done') = (${t.response} is not null)`),
+  ],
+)
+
+// The previews of an agent's actions in bulk (spec agenti e MCP §7 and §8.2, plan 10 Tasks M7
+// and M8): `preview_*` keeps here the rows it checked and showed, and `confirm_*` takes only a
+// preview of the same connection and person, not expired and not used, so the agent can never
+// confirm rows other than those the person saw. A preview lives 30 minutes; the retention removes
+// it.
+
+export const agentPreviews = pgTable(
+  'agent_previews',
+  {
+    id: uuid('id').primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => agentConnections.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
+    workspaceId: uuid('workspace_id').notNull(),
+    /** `plan` (`preview_plan_import`), `bulk` (`preview_bulk_schedule`) */
+    kind: text('kind').notNull(),
+    /** the rows as checked, normalized: what the confirmation does */
+    rows: jsonb('rows').notNull(),
+    createdAt: createdAt(),
+    expiresAt: tz('expires_at').notNull(),
+    usedAt: tz('used_at'),
+  },
+  (t) => [
+    index('agent_previews_expires_idx').on(t.expiresAt),
+    foreignKey({
+      name: 'agent_previews_workspace_fk',
+      columns: [t.organizationId, t.workspaceId],
+      foreignColumns: [workspaces.organizationId, workspaces.id],
+    }).onDelete('cascade'),
+    check('agent_previews_kind', sql`${t.kind} in ('plan', 'bulk')`),
+    check('agent_previews_rows', sql`jsonb_typeof(${t.rows}) = 'array'`),
   ],
 )

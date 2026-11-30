@@ -80,7 +80,12 @@ export interface McpServices {
   publishingHistory: PublishingHistory
   /** PUBLIC_URL: where the upload links answer (`/carica/…`). */
   publicUrl: URL
-  /** The jobs the tools ask the worker for: a download into the library (`media.import_url`). */
+  /** The token of a file's public copy, asked for when a post is scheduled (plan 07). */
+  newPublicToken: () => string
+  /**
+   * The jobs the tools ask the worker for: a download into the library (`media.import_url`), the
+   * publishing's steps, an import in bulk.
+   */
   queue: Pick<JobQueue, 'send'>
   /** The library's files, read only: a thumbnail the model sees (`get_media`). */
   storage: Storage

@@ -6,6 +6,7 @@ import {
   type OrgActor,
   type RuleReport,
 } from '@app/domain'
+import { assertAgentScheduling } from '../agents/index.js'
 import type { Tx } from '../ports/tx.js'
 import { checkPostInTx } from '../rules/index.js'
 import {
@@ -78,6 +79,8 @@ export async function createScheduled(
   if (!report.canSchedule) return asDraft('blocked', blockingCodes(report))
   try {
     await assertDailyLimit(tx, organization, saved, saved.scheduledAt)
+    // an agent's import: the Owner's limit for agents, counted row by row
+    await assertAgentScheduling(tx, organization, deps.clock.now(), input.request)
   } catch (error) {
     if (error instanceof DomainError && error.code === 'LIMIT_REACHED')
       return asDraft('limit_reached')

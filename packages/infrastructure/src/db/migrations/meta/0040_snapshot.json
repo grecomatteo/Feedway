@@ -1,6 +1,6 @@
 {
   "id": "bc2bf51d-7b7b-4f58-aabf-7292685370da",
-  "prevId": "a8ca2a83-58a6-4b91-98c8-c08ba4bfb559",
+  "prevId": "0b87c280-428c-44d7-bd1b-003a0a21af4f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5427,6 +5427,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "agent": {
+          "name": "agent",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -5494,7 +5500,7 @@
       "checkConstraints": {
         "bulk_imports_source": {
           "name": "bulk_imports_source",
-          "value": "source in ('files', 'csv', 'duplicate')"
+          "value": "source in ('files', 'csv', 'duplicate', 'agent')"
         },
         "bulk_imports_status": {
           "name": "bulk_imports_status",
@@ -5507,6 +5513,10 @@
         "bulk_imports_finished": {
           "name": "bulk_imports_finished",
           "value": "(\"bulk_imports\".\"status\" in ('done', 'undone')) = (\"bulk_imports\".\"finished_at\" is not null)"
+        },
+        "bulk_imports_agent": {
+          "name": "bulk_imports_agent",
+          "value": "\"bulk_imports\".\"agent\" is null or jsonb_typeof(\"bulk_imports\".\"agent\") = 'object'"
         }
       },
       "isRLSEnabled": false
@@ -6680,6 +6690,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "agent_via": {
+          "name": "agent_via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6806,6 +6822,10 @@
         "posts_trashed_status": {
           "name": "posts_trashed_status",
           "value": "\"posts\".\"trashed_at\" is null or \"posts\".\"status\" in ('draft', 'cancelled')"
+        },
+        "posts_agent_via": {
+          "name": "posts_agent_via",
+          "value": "char_length(agent_via) between 1 and 60"
         }
       },
       "isRLSEnabled": false
@@ -8846,6 +8866,147 @@
         "idempotency_keys_response": {
           "name": "idempotency_keys_response",
           "value": "(\"idempotency_keys\".\"status\" = 'done') = (\"idempotency_keys\".\"response\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agent_previews": {
+      "name": "agent_previews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connection_id": {
+          "name": "connection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rows": {
+          "name": "rows",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agent_previews_expires_idx": {
+          "name": "agent_previews_expires_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_previews_organization_id_organizations_id_fk": {
+          "name": "agent_previews_organization_id_organizations_id_fk",
+          "tableFrom": "agent_previews",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_previews_connection_id_agent_connections_id_fk": {
+          "name": "agent_previews_connection_id_agent_connections_id_fk",
+          "tableFrom": "agent_previews",
+          "tableTo": "agent_connections",
+          "columnsFrom": [
+            "connection_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_previews_workspace_fk": {
+          "name": "agent_previews_workspace_fk",
+          "tableFrom": "agent_previews",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "organization_id",
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_previews_kind": {
+          "name": "agent_previews_kind",
+          "value": "\"agent_previews\".\"kind\" in ('plan', 'bulk')"
+        },
+        "agent_previews_rows": {
+          "name": "agent_previews_rows",
+          "value": "jsonb_typeof(\"agent_previews\".\"rows\") = 'array'"
         }
       },
       "isRLSEnabled": false

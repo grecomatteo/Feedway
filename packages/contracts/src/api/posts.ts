@@ -183,6 +183,8 @@ export const PostResponse = z.object({
   updatedAt: Timestamp,
   /** in «Eliminati» since (plan 09 Scelta 12); null: not there */
   trashedAt: Timestamp.nullable(),
+  // the agent that last created or changed it («con Claude», plan 10 Task M6); null: the panel
+  agentVia: z.string().nullable(),
 })
 export type PostResponse = z.infer<typeof PostResponse>
 
@@ -437,6 +439,8 @@ export const PostOutcomeResponse = z.object({
       kind: z.enum(POST_ACTIVITY_KINDS),
       /** null: the worker */
       actorName: z.string().nullable(),
+      /** the agent they did it through («Matteo, con Claude»); null: the panel */
+      via: z.string().nullable(),
       accountId: Id.nullable(),
       errorCode: z.string().nullable(),
     }),

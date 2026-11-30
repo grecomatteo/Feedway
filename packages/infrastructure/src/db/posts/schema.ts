@@ -1,4 +1,5 @@
 import {
+  AGENT_CLIENT_NAME_MAX_LENGTH,
   CAPTION_TEMPLATE_KINDS,
   LABEL_COLORS,
   POST_TYPES,
@@ -68,6 +69,8 @@ export const posts = pgTable(
     trashedAt: tz('trashed_at'),
     // null: the night's clean-up (no foreign key, as the audit's actor: the id stays)
     trashedBy: uuid('trashed_by'),
+    // the agent that last created or changed it («con Claude», plan 10 Task M6); null: the panel
+    agentVia: text('agent_via'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -97,6 +100,10 @@ export const posts = pgTable(
       sql`${t.status} <> 'scheduled' or ${t.scheduledAt} is not null`,
     ),
     check('posts_version', sql`${t.version} >= 1`),
+    check(
+      'posts_agent_via',
+      sql.raw(`char_length(agent_via) between 1 and ${String(AGENT_CLIENT_NAME_MAX_LENGTH)}`),
+    ),
     // the editor's save takes up to 10, the checks block over 3 (D-125)
     check(
       'posts_instagram_collaborators',
@@ -467,6 +474,8 @@ export const bulkImports = pgTable(
     status: text('status').notNull().default('pending'),
     // the counts of the outcomes (`bulkSummary`), written with each row
     summary: jsonb('summary').notNull().default({}),
+    // the agent that confirmed it ({ via, connectionId }, plan 10 Task M8): its posts say so
+    agent: jsonb('agent'),
     createdAt: createdAt(),
     finishedAt: tz('finished_at'),
   },
@@ -480,6 +489,7 @@ export const bulkImports = pgTable(
     check('bulk_imports_source', inList('source', BULK_SOURCES)),
     check('bulk_imports_status', inList('status', BULK_STATUSES)),
     check('bulk_imports_rows', sql`jsonb_typeof(${t.rows}) = 'array'`),
+    check('bulk_imports_agent', sql`${t.agent} is null or jsonb_typeof(${t.agent}) = 'object'`),
     check(
       'bulk_imports_finished',
       sql`(${t.status} in ('done', 'undone')) = (${t.finishedAt} is not null)`,
