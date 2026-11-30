@@ -9,16 +9,17 @@ import {
   createUploadLink,
   getUploadLinkStatus,
   importMediaFromUrl,
+  AGENT_FILE_LIMIT,
   type UploadLinkStatus,
 } from './upload-links.js'
+
+export { AGENT_FILE_LIMIT }
 
 // The library and the files for an agent (spec agenti e MCP §6.3, plan 10 Task M5): the same use
 // cases as the panel's library. Files arrive three ways, by what the chat can do: a page the
 // person opens (Claude), a `PUT` of a declared file (Claude Code), a download the worker makes
 // (ChatGPT's attachments, Drive, Dropbox).
 
-/** Files an agent brings per connection: 30 every 10 minutes (§8.4). */
-export const AGENT_FILE_LIMIT = { limit: 30, windowMs: 10 * 60_000 }
 /** How long a tool that asked for a download waits for it before answering «in arrivo». */
 const IMPORT_WAIT_MS = 20_000
 const POLL_MS = 1000
@@ -401,6 +402,7 @@ export const createUploadLinkTool = defineMcpTool({
   ].join(' '),
   scope: 'drafts',
   annotations: { readOnly: false, destructive: false, idempotent: false },
+  secretAnswer: true,
   input: z.strictObject({
     clientId: idInput('del cliente'),
     folderId: idInput('della cartella').optional(),
@@ -434,6 +436,7 @@ export const createUploadUrlTool = defineMcpTool({
   ].join(' '),
   scope: 'drafts',
   annotations: { readOnly: false, destructive: false, idempotent: false },
+  secretAnswer: true,
   input: z.strictObject({
     clientId: idInput('del cliente'),
     folderId: idInput('della cartella').optional(),

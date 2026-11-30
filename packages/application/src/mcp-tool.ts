@@ -11,7 +11,6 @@ import type { JobQueue } from './ports/job-queue.js'
 import type { Logger } from './ports/logger.js'
 import type { Storage } from './ports/storage.js'
 import type { TokenService } from './ports/token-service.js'
-import type { ImportLimits } from './media/upload-links.js'
 import type { RateLimiter } from './ports/rate-limiter.js'
 import type { UnitOfWork } from './ports/unit-of-work.js'
 import type { RequestContext } from './request-context.js'
@@ -52,6 +51,14 @@ export interface AgentCall {
 }
 
 /** The services a tool's use cases need; it grows with the tools of tasks M4–M8. */
+/** The library's file limits (the same as the media module's `ImportLimits`). */
+export interface McpMediaLimits {
+  maxImageBytes: number
+  maxVideoBytes: number
+  /** null: none */
+  workspaceMaxBytes: number | null
+}
+
 export interface McpServices {
   uow: UnitOfWork
   clock: Clock
@@ -65,7 +72,7 @@ export interface McpServices {
   defaultTimezone: string
   logger: Logger
   /** MEDIA_MAX_* and MEDIA_WORKSPACE_MAX_BYTES: what a file brought by an agent may weigh. */
-  mediaLimits: ImportLimits
+  mediaLimits: McpMediaLimits
   /** The modules' kinds of notification (`notificationKinds()`), to word them as the panel. */
   notificationKinds: ReadonlyMap<OutboxEventType, NotificationKind>
   /** The checks of the platforms (ADR 019), for a post's outcome as the panel shows it. */
@@ -119,6 +126,11 @@ export interface McpTool<I extends z.ZodType = z.ZodType, O extends z.ZodType = 
   /** A `z.strictObject`: an unknown field is an error, never ignored. */
   input: I
   output: O
+  /**
+   * The answer carries a secret (an upload link's token, task M5): never kept for a key, so the
+   * write takes no `idempotencyKey` and a repeated call makes a new one.
+   */
+  secretAnswer?: true
   /** Fields that carry a file (ChatGPT's `openai/fileParams`, task M5). */
   fileParams?: readonly string[]
   /**

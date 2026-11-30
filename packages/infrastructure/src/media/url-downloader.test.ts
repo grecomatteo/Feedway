@@ -101,6 +101,8 @@ test('private, local, shared and service addresses are not public', () => {
     'fd00::1',
     '::ffff:10.0.0.1',
     '::ffff:127.0.0.1',
+    '::127.0.0.1',
+    '::ffff:0:a00:1',
     '64:ff9b::a00:1',
     '2002:a00:1::1',
     'not an ip',
@@ -187,6 +189,27 @@ test('too large, declared or not, and too slow', async () => {
   expect(await refusal(read(chunked.body))).toBe('FILE_TOO_LARGE')
   const slow = await d.open(at('good.test', '/slow'), { maxBytes: 1000, timeoutMs: 200 })
   expect(await refusal(read(slow.body))).toBe('DOWNLOAD_TIMEOUT')
+})
+
+test('a name server that never answers is a timeout too', async () => {
+  const d = downloader(() => new Promise<ResolvedAddress[]>(() => undefined))
+  expect(
+    await refusal(d.open(at('hang.test', '/photo.jpg'), { maxBytes: 1000, timeoutMs: 100 })),
+  ).toBe('DOWNLOAD_TIMEOUT')
+})
+
+test('close() ends a download left unread', async () => {
+  const slow = await downloader().open(at('good.test', '/slow'), opts)
+  slow.close()
+  // ended at once, not at its 2 s timer
+  const ended = await Promise.race([
+    read(slow.body).then(
+      () => 'ended',
+      () => 'ended',
+    ),
+    new Promise((resolve) => setTimeout(resolve, 500, 'still open')),
+  ])
+  expect(ended).toBe('ended')
 })
 
 test('a server error is a failed download', async () => {

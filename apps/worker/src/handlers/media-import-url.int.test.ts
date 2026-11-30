@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import pg from 'pg'
+import type { OrgActor, WorkspaceRole } from '@app/domain'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import {
   DownloadError,
@@ -59,8 +60,14 @@ function fakeDownloader(answer: () => DownloadedFile): UrlDownloader & { asked: 
 
 const chunks = (bytes: Buffer) => Readable.from([bytes.subarray(0, 10), bytes.subarray(10)])
 
+/** How many downloads were ended by `close()`: every one, read or refused. */
+let closed = 0
+
 const file = (bytes: Buffer, fileName: string | null = 'forno.png'): DownloadedFile => ({
   body: chunks(bytes),
+  close: () => {
+    closed += 1
+  },
   contentLength: bytes.length,
   fileName,
   host: 'cdn.example.com',
@@ -78,19 +85,19 @@ function deps(downloader: UrlDownloader): JobHandlerDeps {
   } as unknown as JobHandlerDeps
 }
 
-const actorOf = (userId: string, role: 'owner' | 'viewer') => ({
+const actorOf = (userId: string, role: 'owner' | 'member'): OrgActor => ({
   userId,
-  platformRole: 'user' as const,
+  platformRole: null,
   organizationId: org,
   orgRole: role,
-  memberships: new Map(),
+  memberships: new Map<string, WorkspaceRole>(role === 'member' ? [[workspace, 'viewer']] : []),
 })
 
 async function ask(url = 'https://cdn.example.com/forno.png', userId = owner) {
   const sent = queue.sent.length
   const { linkId } = await importMediaFromUrl(
     { uow, clock: systemClock, ids: uuidV7Generator, queue, limits: MEDIA_LIMITS },
-    actorOf(userId, 'owner'),
+    actorOf(userId, userId === viewer ? 'member' : 'owner'),
     { workspaceId: workspace, url, agent: { connectionId: null, clientName: 'ChatGPT' } },
   )
   const job = queue.sent[sent]
@@ -99,7 +106,11 @@ async function ask(url = 'https://cdn.example.com/forno.png', userId = owner) {
 }
 
 const status = (linkId: string, userId = owner) =>
-  getUploadLinkStatus({ uow, clock: systemClock }, actorOf(userId, 'owner'), { linkId })
+  getUploadLinkStatus(
+    { uow, clock: systemClock },
+    actorOf(userId, userId === viewer ? 'member' : 'owner'),
+    { linkId },
+  )
 
 beforeAll(async () => {
   tdb = await startTestDatabase()
@@ -159,7 +170,10 @@ test('a file from an address enters the library as the person’s, processing', 
 test('not a photo or a video: refused on the link, nothing stored', async () => {
   const { linkId, data } = await ask()
   const html = Buffer.from('<!doctype html><html><body>Accedi a Google Drive</body></html>')
+  const before = closed
   await mediaImportUrl({ id: 'lavoro', data }, deps(fakeDownloader(() => file(html, 'view'))))
+  // the download refused after its first bytes is ended, not left to its timer
+  expect(closed).toBe(before + 1)
   const seen = await status(linkId)
   expect(seen.media).toEqual([])
   expect(seen.failures).toEqual([
@@ -215,11 +229,33 @@ test('a person who lost the library meanwhile brings nothing', async () => {
   expect(seen.failures).toEqual([expect.objectContaining({ code: 'NOT_FOUND' })])
 })
 
+test('a person who loses the library while the file downloads brings nothing', async () => {
+  const { linkId, data } = await ask()
+  // the account, which the library's own check does not read: only the link's
+  const setStatus = (value: string) =>
+    admin.query('update users set status = $2 where id = $1', [owner, value])
+  // checked before the download, and again once the bytes are in
+  const leaving: UrlDownloader = {
+    async open() {
+      await setStatus('disabled')
+      return file(png)
+    },
+  }
+  try {
+    await mediaImportUrl({ id: 'lavoro', data }, deps(leaving))
+  } finally {
+    await setStatus('active')
+  }
+  const seen = await status(linkId)
+  expect(seen.media).toEqual([])
+  expect(seen.failures).toEqual([expect.objectContaining({ code: 'NOT_FOUND' })])
+})
+
 test('a Viewer cannot ask for a download, and nobody else follows the link', async () => {
   await expect(
     importMediaFromUrl(
       { uow, clock: systemClock, ids: uuidV7Generator, queue, limits: MEDIA_LIMITS },
-      actorOf(viewer, 'viewer'),
+      actorOf(viewer, 'member'),
       {
         workspaceId: workspace,
         url: 'https://cdn.example.com/a.png',

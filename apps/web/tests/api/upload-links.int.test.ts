@@ -60,7 +60,7 @@ async function link(opts: LinkOpts = {}) {
 }
 
 const put = (path: string, body: Buffer, headers: Record<string, string> = {}) =>
-  pub(path, { method: 'PUT', body, headers })
+  pub(path, { method: 'PUT', body: new Uint8Array(body), headers })
 
 async function rowOf(linkId: string) {
   const { rows } = await env.admin.pool.query<{
@@ -204,6 +204,33 @@ describe('a file sent from the page', () => {
     expect((await rowOf(l.id)).media_ids).toHaveLength(1)
   })
 
+  test('one at a time per link: a second file while one arrives waits its turn', async () => {
+    const l = await link()
+    const { promise: done, resolve: finish } = Promise.withResolvers<undefined>()
+    const slow = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        controller.enqueue(png.subarray(0, 100))
+        await done
+        controller.enqueue(png.subarray(100))
+        controller.close()
+      },
+    })
+    const first = pub(l.file, {
+      method: 'PUT',
+      body: slow,
+      duplex: 'half',
+    } as RequestInit & { duplex: 'half' })
+    // the first is on its way when the second comes
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    const second = await put(l.file, png)
+    expect(second.status).toBe(429)
+    expect(await second.json()).toMatchObject({ code: 'RATE_LIMITED' })
+    finish(undefined)
+    expect((await first).status).toBe(201)
+    expect((await put(l.file, png)).status).toBe(201)
+    expect((await rowOf(l.id)).media_ids).toHaveLength(2)
+  })
+
   test('stops with the person: disabled, the link is gone', async () => {
     const other = await env.person(org.id, 'member')
     await seed(env.tdb.runtimeUrl, (s) => s.workspaceMember(org.id, forno, other.userId, 'manager'))
@@ -258,7 +285,7 @@ describe('a declared PUT', () => {
   test('only PUT on the file, nothing else under /carica', async () => {
     const l = await link({ kind: 'put', declared: declared() })
     expect((await pub(l.file)).status).toBe(405)
-    expect((await pub(l.file, { method: 'POST', body: png })).status).toBe(405)
+    expect((await pub(l.file, { method: 'POST', body: new Uint8Array(png) })).status).toBe(405)
     expect((await pub(`${l.page}/altro`)).status).toBe(404)
     expect((await rowOf(l.id)).used_at).toBeNull()
   })

@@ -37,9 +37,9 @@ for (const [net, prefix] of [
 // apart: a BlockList matches an IPv4 address against the IPv4-mapped IPv6 ranges too
 const NOT_PUBLIC_V6 = new BlockList()
 for (const [net, prefix] of [
-  ['::', 128],
-  ['::1', 128],
+  ['::', 96], // unspecified, loopback and the old IPv4-compatible form (`::127.0.0.1`)
   ['::ffff:0:0', 96], // an IPv4 address written as IPv6: any of the above
+  ['::ffff:0:0:0', 96], // IPv4-translated (SIIT)
   ['64:ff9b::', 96], // NAT64: it may lead to a private IPv4
   ['64:ff9b:1::', 48],
   ['100::', 64],
@@ -129,17 +129,39 @@ function fixedLookup(chosen: ResolvedAddress): LookupFunction {
   }
 }
 
+/** The promise, or an abort of the signal first (a name server that never answers). */
+function withSignal<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(new Error('aborted'))
+  return new Promise<T>((resolvePromise, reject) => {
+    const onAbort = () => {
+      reject(new Error('aborted'))
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort)
+        resolvePromise(value)
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort)
+        reject(error instanceof Error ? error : new Error(String(error)))
+      },
+    )
+  })
+}
+
 export function createUrlDownloader(options: UrlDownloaderOptions = {}): UrlDownloader {
   const resolve = options.resolve ?? systemResolve
   const allowed = options.isAllowedAddress ?? isPublicAddress
   const plainHttp = options.allowPlainHttpForTests === true
 
-  async function addressOf(url: URL): Promise<ResolvedAddress> {
+  async function addressOf(url: URL, signal: AbortSignal): Promise<ResolvedAddress> {
     const host = url.hostname.replace(/^\[|\]$/g, '')
     const literal = isIP(host)
     const addresses =
       literal === 0
-        ? await resolve(host).catch(() => {
+        ? await withSignal(resolve(host), signal).catch((error: unknown) => {
+            if (signal.aborted) throw error
             throw new DownloadError('DOWNLOAD_FAILED', 'name not resolved')
           })
         : [{ address: host, family: literal as 4 | 6 }]
@@ -192,7 +214,7 @@ export function createUrlDownloader(options: UrlDownloaderOptions = {}): UrlDown
       let res: IncomingMessage | null = null
       try {
         for (let hop = 0; ; hop += 1) {
-          const address = await addressOf(url)
+          const address = await addressOf(url, controller.signal)
           const answer = await get(url, address, controller.signal)
           const remote = answer.socket.remoteAddress
           if (remote !== undefined && !allowed(remote)) {
@@ -202,14 +224,15 @@ export function createUrlDownloader(options: UrlDownloaderOptions = {}): UrlDown
           const status = answer.statusCode ?? 0
           if (REDIRECTS.has(status)) {
             const location = answer.headers.location
-            answer.resume()
+            // its body is not needed: kept open, a slow one would outlive the timer
+            answer.destroy()
             if (!location) throw new DownloadError('DOWNLOAD_FAILED', `status ${String(status)}`)
             if (hop >= MAX_REDIRECTS) throw new DownloadError('TOO_MANY_REDIRECTS')
             url = checkUrl(new URL(location, url), plainHttp)
             continue
           }
           if (status !== 200) {
-            answer.resume()
+            answer.destroy()
             throw new DownloadError('DOWNLOAD_FAILED', `status ${String(status)}`)
           }
           res = answer
@@ -227,6 +250,10 @@ export function createUrlDownloader(options: UrlDownloaderOptions = {}): UrlDown
         response.destroy()
         throw new DownloadError('FILE_TOO_LARGE')
       }
+      const close = () => {
+        clearTimeout(timer)
+        response.destroy()
+      }
       async function* body(): AsyncGenerator<Uint8Array> {
         let read = 0
         try {
@@ -238,12 +265,12 @@ export function createUrlDownloader(options: UrlDownloaderOptions = {}): UrlDown
         } catch (error) {
           failed(error)
         } finally {
-          clearTimeout(timer)
-          response.destroy()
+          close()
         }
       }
       return {
         body: body(),
+        close,
         contentLength,
         fileName: fileNameOf(response.headers['content-disposition'], url),
         host: url.hostname,

@@ -29,6 +29,8 @@ export class DownloadError extends Error {
 export interface DownloadedFile {
   /** Read it to the end or stop iterating it: past `maxBytes` it throws FILE_TOO_LARGE. */
   body: AsyncIterable<Uint8Array>
+  /** Ends the download at once, read or not: call it whenever the body is left unfinished. */
+  close(): void
   /** as the server declared it; null when sent in chunks */
   contentLength: number | null
   /** from `Content-Disposition` or the last part of the path, if any */

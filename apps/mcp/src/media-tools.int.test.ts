@@ -73,6 +73,7 @@ beforeAll(async () => {
                 const bytes = served()
                 const file: DownloadedFile = {
                   body: Readable.from([bytes]),
+                  close: () => undefined,
                   contentLength: bytes.length,
                   fileName: 'scaricata.png',
                   host: 'files.example.com',
@@ -202,6 +203,12 @@ describe('files into the library', () => {
     ])
     expect(rows[0]).toMatchObject({ kind: 'page', client_name: 'Claude' })
     expect(rows[0]?.connection_id).toMatch(/^[0-9a-f-]{36}$/)
+    // the link carries its token: never kept as an answer to repeat
+    const kept = await admin.query(
+      `select 1 from idempotency_keys where organization_id = $1 and tool = 'create_upload_link'`,
+      [a.organizationId],
+    )
+    expect(kept.rows).toHaveLength(0)
     const status = await call(client, 'get_upload_link_status', { linkId: link.body['linkId'] })
     expect(status.body).toMatchObject({ kind: 'page', status: 'open', files: [], failures: [] })
   })

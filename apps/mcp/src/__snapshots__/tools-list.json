@@ -795,13 +795,6 @@
           "minLength": 1,
           "maxLength": 64,
           "description": "L’id della cartella, come lo restituisce un altro strumento di Feedway: non inventarlo."
-        },
-        "idempotencyKey": {
-          "description": "Una chiave unica per questa azione (per esempio un UUID). Se ripeti la chiamata con la stessa chiave e gli stessi dati, Feedway restituisce la stessa risposta senza rifare l’azione.",
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 200,
-          "pattern": "^[\\w.:-]+$"
         }
       },
       "required": [
@@ -898,13 +891,6 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991
-        },
-        "idempotencyKey": {
-          "description": "Una chiave unica per questa azione (per esempio un UUID). Se ripeti la chiamata con la stessa chiave e gli stessi dati, Feedway restituisce la stessa risposta senza rifare l’azione.",
-          "type": "string",
-          "minLength": 8,
-          "maxLength": 200,
-          "pattern": "^[\\w.:-]+$"
         }
       },
       "required": [

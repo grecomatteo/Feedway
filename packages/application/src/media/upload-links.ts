@@ -26,6 +26,7 @@ import type { Clock } from '../ports/clock.js'
 import type { IdGenerator } from '../ports/id-generator.js'
 import type { JobQueue } from '../ports/job-queue.js'
 import type { Logger } from '../ports/logger.js'
+import type { RateLimiter } from '../ports/rate-limiter.js'
 import type { NewSha256 } from '../ports/sha256.js'
 import type { Storage } from '../ports/storage.js'
 import type { TokenService } from '../ports/token-service.js'
@@ -33,7 +34,7 @@ import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import type { MediaImportUrlJobData } from '../ports/job-queue.js'
 import type { UploadLinkFailure, UploadLinkRecord } from '../ports/upload-links.js'
-import { DownloadError, type UrlDownloader } from '../ports/url-downloader.js'
+import { DownloadError, type DownloadedFile, type UrlDownloader } from '../ports/url-downloader.js'
 import { assertActiveOrganization } from '../workspaces/index.js'
 import { mediaDto, openLibrary, type MediaDto } from './library.js'
 import { displayName } from './uploads.js'
@@ -46,6 +47,9 @@ import { displayName } from './uploads.js'
 // again, so a link stops with whatever would stop the person in the panel.
 
 export const UPLOAD_LINK_PATH = '/carica/'
+
+/** Files an agent's connection brings, every way (spec agenti e MCP §8.4). */
+export const AGENT_FILE_LIMIT = { limit: 30, windowMs: 10 * 60_000 }
 
 /** The installation's limits (MEDIA_MAX_*, MEDIA_WORKSPACE_MAX_BYTES). */
 export interface ImportLimits {
@@ -401,7 +405,11 @@ async function peek(body: AsyncIterable<Uint8Array>, bytes: number) {
       await iterator.return?.()
     }
   }
-  return { head, body: whole() }
+  // `whole()` not yet started would end without its `finally`: this ends the stream itself
+  const close = async () => {
+    await iterator.return?.()
+  }
+  return { head, body: whole(), close }
 }
 
 export interface LibraryImportInput {
@@ -436,12 +444,12 @@ export async function importIntoLibrary(
     const workspace = await openTarget(tx, actor, input.workspaceId, null)
     await assertRoom(tx, deps, organizationId, workspace.id, input.expectedBytes ?? 1)
   })
-  const { head, body } = await peek(input.body, SNIFF_BYTES)
+  const { head, body, close } = await peek(input.body, SNIFF_BYTES)
   const sniffed = sniffMedia(head)
   const max = sniffed?.kind === 'image' ? deps.limits.maxImageBytes : deps.limits.maxVideoBytes
   if (!sniffed || (input.expectedBytes !== null && input.expectedBytes > max)) {
     // nothing more is read: the request or the download is closed by its caller
-    await body.return(undefined)
+    await close()
     throw sniffed ? tooLarge(max) : unsupported()
   }
   const mediaId = deps.ids.newId()
@@ -600,7 +608,7 @@ export interface ReceivedLinkFile {
  * Unknown, expired, full and lost links answer the same NOT_FOUND.
  */
 export async function receiveUploadLinkFile(
-  deps: ImportDeps & { tokens: Pick<TokenService, 'hash'> },
+  deps: ImportDeps & { tokens: Pick<TokenService, 'hash'>; rateLimiter: RateLimiter },
   token: string,
   input: {
     /** the page's name for the file; ignored for a `PUT`, which declared it */
@@ -639,6 +647,20 @@ export async function receiveUploadLinkFile(
   }
   if (!actor) return refuse(linkGone())
   if (link.kind === 'put' && !declared) return refuse(linkGone())
+  // a page's files count in its connection's limit one by one, as a `PUT` did when it was made
+  if (link.kind === 'page' && link.connectionId !== null) {
+    const hit = await deps.rateLimiter.hit(
+      `mcp:${link.connectionId}:files`,
+      AGENT_FILE_LIMIT.limit,
+      AGENT_FILE_LIMIT.windowMs,
+    )
+    if (!hit.allowed)
+      return refuse(
+        new DomainError('RATE_LIMITED', 'Troppi file in poco tempo: riprova tra qualche minuto.', {
+          retryAfterSeconds: Math.max(1, Math.ceil(hit.retryAfterMs / 1000)),
+        }),
+      )
+  }
   if (declared && input.contentLength !== null && input.contentLength !== declared.sizeBytes)
     return refuse(
       new DomainError('VALIDATION', 'Il file non ha il peso dichiarato', {
@@ -658,12 +680,14 @@ export async function receiveUploadLinkFile(
       beforeCreate: async (tx, id) => {
         // one file at a time per link: the 21st of a page is refused, never kept
         const locked = await tx.uploadLinks.find(organizationId, link.id, { forUpdate: true })
+        // open when the file started: a long one is not lost to the link's last minute
         const stillOpen =
           locked !== null &&
-          locked.expiresAt > deps.clock.now() &&
+          locked.expiresAt > now &&
           locked.mediaIds.length < locked.maxFiles &&
           (link.kind === 'put' || locked.usedAt === null)
-        if (!stillOpen) throw linkGone()
+        // and the person, the agency's agents and the connection as they are now
+        if (!stillOpen || !(await linkActor(tx, locked))) throw linkGone()
         await tx.uploadLinks.recordArrival(organizationId, link.id, id, { used: false })
         received = locked.mediaIds.length + 1
       },
@@ -696,10 +720,11 @@ export async function runUrlImport(
   const declaredName = (link.declared as { name?: unknown } | null)?.name
   let name = typeof declaredName === 'string' ? declaredName : null
   let host = 'indirizzo'
+  let file: DownloadedFile | null = null
   try {
     if (!actor) throw linkGone()
     const highest = Math.max(deps.limits.maxImageBytes, deps.limits.maxVideoBytes)
-    const file = await deps.downloader.open(job.url, {
+    file = await deps.downloader.open(job.url, {
       maxBytes: highest,
       timeoutMs: URL_IMPORT_TIMEOUT_MS,
     })
@@ -712,8 +737,11 @@ export async function runUrlImport(
       body: file.body,
       expectedBytes: file.contentLength,
       exact: false,
-      beforeCreate: (tx, id) =>
-        tx.uploadLinks.recordArrival(organizationId, link.id, id, { used: true }),
+      beforeCreate: async (tx, id) => {
+        // the person, the agency's agents and the connection as they are after the download
+        if (!(await linkActor(tx, link))) throw linkGone()
+        await tx.uploadLinks.recordArrival(organizationId, link.id, id, { used: true })
+      },
     })
     deps.logger.info({ organizationId, linkId, mediaId, host }, 'media imported from an address')
     return 'imported'
@@ -732,5 +760,8 @@ export async function runUrlImport(
       ),
     )
     return 'refused'
+  } finally {
+    // a refusal before or while reading leaves no connection open until the timer
+    file?.close()
   }
 }

@@ -17,6 +17,11 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/
 /** A person sends a few dozen files; a script trying tokens is cut early. */
 const PUT_LIMIT = { limit: 120, windowMs: 10 * 60_000 }
 const PAGE_LIMIT = { limit: 300, windowMs: 10 * 60_000 }
+/**
+ * The links with a file arriving now (one web process): one at a time per link, as the page sends
+ * them, so parallel requests cannot fill the disk before the link's count refuses them.
+ */
+const arriving = new Set<string>()
 
 function html(res: ServerResponse, status: number, page: SharePage, head: boolean) {
   res.statusCode = status
@@ -44,13 +49,15 @@ function allow(res: ServerResponse, methods: string, head: boolean) {
 }
 
 function addressOf(req: IncomingMessage): string {
-  return clientIp(
-    new Headers(
-      Object.entries(req.headers).flatMap(([k, v]) =>
-        typeof v === 'string' ? [[k, v] as [string, string]] : [],
+  return (
+    clientIp(
+      new Headers(
+        Object.entries(req.headers).flatMap(([k, v]) =>
+          typeof v === 'string' ? [[k, v] as [string, string]] : [],
+        ),
       ),
-    ),
-    req.socket.remoteAddress,
+      req.socket.remoteAddress,
+    ) ?? 'unknown'
   )
 }
 
@@ -143,6 +150,16 @@ export async function serveUpload(
     })
     return
   }
+  if (arriving.has(token)) {
+    res.setHeader('retry-after', '5')
+    json(res, 429, {
+      code: 'RATE_LIMITED',
+      message: 'Un file alla volta: aspetta che finisca quello in corso.',
+      retryAfterSeconds: 5,
+    })
+    return
+  }
+  arriving.add(token)
   try {
     const received = await receiveUploadLinkFile(
       {
@@ -154,6 +171,7 @@ export async function serveUpload(
         logger: deps.logger,
         sha256: newSha256,
         tokens: deps.tokens,
+        rateLimiter: deps.rateLimiter,
         limits: {
           maxImageBytes: media.maxImageBytes,
           maxVideoBytes: media.maxVideoBytes,
@@ -177,5 +195,7 @@ export async function serveUpload(
       message: error.message,
       ...(typeof error.details?.['limit'] === 'number' && { limit: error.details['limit'] }),
     })
+  } finally {
+    arriving.delete(token)
   }
 }

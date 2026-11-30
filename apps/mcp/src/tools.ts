@@ -27,11 +27,13 @@ export const idempotencyKeyField = z
   )
 
 const isWrite = (tool: McpTool) => !tool.annotations.readOnly
+/** A write whose answer is kept for its key: not one carrying a secret. */
+const isKept = (tool: McpTool) => isWrite(tool) && tool.secretAnswer !== true
 
 /** The schema the client sees: the tool's, plus the key on a write. */
 export function inputSchemaOf(tool: McpTool): z.ZodObject {
   const input = tool.input as z.ZodObject
-  return isWrite(tool) ? input.extend({ idempotencyKey: idempotencyKeyField }) : input
+  return isKept(tool) ? input.extend({ idempotencyKey: idempotencyKeyField }) : input
 }
 
 /**
@@ -173,7 +175,7 @@ export function registerTools(
               structuredContent: structured(parsed),
             }
           }
-          const result = isWrite(tool)
+          const result = isKept(tool)
             ? await runIdempotent(
                 { ...deps.services, logger: log },
                 call,

@@ -161,8 +161,6 @@ export const getCalendarTool = defineMcpTool({
 
 /** Drafts to finish «Oggi» lists; the panel shows three. */
 const TODAY_DRAFTS = 10
-/** Issues «Oggi» names one by one; `list_issues` gives them all. */
-const TODAY_ISSUES = 10
 /** Days ahead whose plan entries «Oggi» shows. */
 const TODAY_PLAN_DAYS = 7
 

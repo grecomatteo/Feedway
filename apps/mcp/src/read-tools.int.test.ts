@@ -184,6 +184,19 @@ describe('what the panel shows, read from a chat', () => {
     expect((listed.body['posts'] as Body[]).map((p) => p['postId'])).toEqual([a.postId])
     const none = await call(client, 'list_posts', { clientId: a.workspaceId, text: 'pizza' })
     expect(none.body['posts']).toEqual([])
+    // a caption per platform is searched by its text, never by the platform's name
+    await admin.query(
+      `update posts set caption_by_platform = '{"instagram": "Pane nero di Castelvetrano"}'
+       where id = $1`,
+      [a.postId],
+    )
+    const own = await call(client, 'list_posts', { clientId: a.workspaceId, text: 'pane nero' })
+    expect((own.body['posts'] as Body[]).map((p) => p['postId'])).toEqual([a.postId])
+    const platform = await call(client, 'list_posts', {
+      clientId: a.workspaceId,
+      text: 'instagram',
+    })
+    expect(platform.body['posts']).toEqual([])
 
     const full = await call(client, 'get_post', { clientId: a.workspaceId, postId: a.postId })
     expect(full.body).toMatchObject({

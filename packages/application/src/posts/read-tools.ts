@@ -201,7 +201,7 @@ export const getPostTool = defineMcpTool({
           accountId: d.accountId,
           platform: account?.platform ?? null,
           account: account ? (account.username ?? account.name) : null,
-          status: d.status as TargetStatus,
+          status: d.status,
         }
       }),
       labelIds: post.labelIds,
