@@ -54,6 +54,7 @@ const CSS = `
 @media (prefers-color-scheme:dark){:root{${vars(themes.dark)}}}
 @media print{:root{color-scheme:light;${vars(themes.light)}}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}

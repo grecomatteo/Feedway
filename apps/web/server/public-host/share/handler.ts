@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import {
   SHARE_SESSION_MS,
   checkShareAccess,
@@ -32,6 +34,8 @@ export const SHARE_PREFIX = '/share/'
 const COOKIE = 'fw_share'
 /** A form with a password of at most 128 characters is far below this. */
 const FORM_MAX_BYTES = 2048
+/** What is read of a body too long before the connection is dropped. */
+const DRAIN_MAX_BYTES = 65_536
 const FILE = /^([0-9a-f-]{36})\.(jpg|mp4)$/
 const LOGOS = { 'agenzia.webp': 'agency', 'cliente.webp': 'client' } as const
 /**
@@ -95,9 +99,12 @@ async function passwordOf(req: IncomingMessage): Promise<string | null> {
   let size = 0
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length
-    if (size > FORM_MAX_BYTES) return null
-    chunks.push(chunk)
+    // a body too long is read to its end, so the 400 reaches the client; past a limit the
+    // connection is simply dropped
+    if (size > DRAIN_MAX_BYTES) return null
+    if (size <= FORM_MAX_BYTES) chunks.push(chunk)
   }
+  if (size > FORM_MAX_BYTES) return null
   return new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('password') ?? ''
 }
 
@@ -142,15 +149,22 @@ export async function serveShare(
   }
   const base = `${SHARE_PREFIX}${encodeURIComponent(token)}`
   const paths = { base }
-  const done = await inTurn(async () => {
+  // the form is read before the turn: a slow body must not hold a place meant for the database
+  const password = isPage && method === 'POST' ? await passwordOf(req) : undefined
+  if (password === null) {
+    text(res, 400, 'Bad Request', false)
+    return
+  }
+  // the turn covers the reads; a file or a logo streams after it, at the client's own pace
+  const done = await inTurn(async (): Promise<(() => Promise<void>) | undefined> => {
     const link = await resolveShareToken(deps, token)
     if (!link || link.state !== 'active') {
       if (isPage || rest[0] === 'post') gone(res, head)
       else text(res, 404, 'Not Found', head)
       return
     }
-    if (isPage && method === 'POST') {
-      await unlock(req, res, deps, link, { base, secure: input.secure })
+    if (password !== undefined) {
+      await unlock(req, res, deps, link, { password, base, secure: input.secure })
       return
     }
     const access = await checkShareAccess(deps, link, cookieOf(req))
@@ -208,8 +222,7 @@ export async function serveShare(
         return
       }
       // checked again at every request: a revoked link closes its pictures at once (P2)
-      await sendMedia(req, res, file, head, 'private, no-cache')
-      return
+      return () => sendMedia(req, res, file, head, 'private, no-cache')
     }
     const which =
       rest[0] === 'logo' && rest.length === 2 ? LOGOS[rest[1] as keyof typeof LOGOS] : undefined
@@ -230,16 +243,16 @@ export async function serveShare(
         res.end()
         return
       }
-      for await (const chunk of logo.object.body) res.write(chunk)
-      res.end()
-      return
+      return () => pipeline(Readable.from(logo.object.body), res)
     }
     text(res, 404, 'Not Found', head)
   })
   if (done === 'busy') {
     res.setHeader('retry-after', '5')
     text(res, 503, 'Service Unavailable', head)
+    return
   }
+  if (done) await done()
 }
 
 async function unlock(
@@ -247,13 +260,9 @@ async function unlock(
   res: ServerResponse,
   deps: Deps,
   link: ResolvedShareLink,
-  input: { base: string; secure: boolean },
+  input: { password: string; base: string; secure: boolean },
 ): Promise<void> {
-  const password = await passwordOf(req)
-  if (password === null) {
-    text(res, 400, 'Bad Request', false)
-    return
-  }
+  const { password } = input
   const address = clientIp(
     new Headers(
       Object.entries(req.headers).flatMap(([k, v]) =>
