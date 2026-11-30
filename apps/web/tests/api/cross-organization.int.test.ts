@@ -282,3 +282,22 @@ test('two people behind one address have each their own 120 checks a minute (D-5
   expect(statuses[120]).toBe(429)
   expect((await check(fx.cookies.editor)).status).toBe(200)
 })
+
+test('the print of a client and of its plan (plan 10 Task 7): only inside its agency', async () => {
+  // the seed names a workspace by its id
+  const { slug: orgA, w1 } = fx.a
+  const prints = [`/stampa/${orgA}/${w1}`, `/stampa/${orgA}/${w1}/piano`]
+  for (const path of prints) {
+    const own = await fx.env.call('GET', path, undefined, { cookie: fx.cookies.owner })
+    expect(own.status, path).toBe(200)
+    for (const cookie of [fx.cookies.memberOfB, fx.cookies.ownerOfB]) {
+      const answer = await fx.env.call('GET', path, undefined, { cookie })
+      expect(answer.status, path).toBe(404)
+    }
+  }
+  // A's client under B's address: B's Owner does not find it either
+  for (const path of [`/stampa/${fx.b.slug}/${w1}`, `/stampa/${fx.b.slug}/${w1}/piano`]) {
+    const answer = await fx.env.call('GET', path, undefined, { cookie: fx.cookies.ownerOfB })
+    expect(answer.status, path).toBe(404)
+  }
+})

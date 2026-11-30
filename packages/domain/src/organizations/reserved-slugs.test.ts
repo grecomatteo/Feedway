@@ -27,6 +27,7 @@ test('reserved and taken slugs get a numeric suffix', async () => {
   expect(await availableSlug('Profilo', () => false)).toBe('profilo-2')
   // the pages of the app on the phone
   expect(await availableSlug('Condividi', () => false)).toBe('condividi-2')
+  expect(await availableSlug('Stampa', () => false)).toBe('stampa-2')
   const taken = new Set(['agenzia-bianchi', 'agenzia-bianchi-2'])
   expect(await availableSlug('Agenzia Bianchi', (s) => taken.has(s))).toBe('agenzia-bianchi-3')
   expect(await availableSlug('Agenzia Rossi', (s) => taken.has(s))).toBe('agenzia-rossi')

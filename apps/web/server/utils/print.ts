@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import type { ClientPrint } from '@app/application'
 import { DomainError } from '@app/domain'
 import type { PrintSources, SharePage } from '../public-host/share/render.js'
+import { ERROR_STATUS } from './http-errors.js'
 
 // «Stampa o salva PDF» from the panel (plan 10 Task 7, P5): pages behind the session like the
 // others, written by the same module as the client's link, with the pictures from the panel's
@@ -22,14 +23,17 @@ export function panelPrintSources(org: string, print: ClientPrint): PrintSources
   }
 }
 
-/** The print, or the panel's 404 for a client not found or not to print. */
+/**
+ * The print, or the panel's error page: 404 for an agency or a client not found or not to
+ * print, the status of the error for the rest (no session, a suspended agency).
+ */
 export async function readPrint<T>(read: () => Promise<T>): Promise<T> {
   try {
     return await read()
   } catch (e) {
-    if (e instanceof DomainError && (e.code === 'NOT_FOUND' || e.code === 'FORBIDDEN'))
-      throw createError({ statusCode: 404 })
-    throw e
+    if (!(e instanceof DomainError)) throw e
+    const hidden = e.code === 'NOT_FOUND' || e.code === 'FORBIDDEN'
+    throw createError({ statusCode: hidden ? 404 : ERROR_STATUS[e.code] })
   }
 }
 

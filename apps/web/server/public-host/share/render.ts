@@ -161,6 +161,7 @@ input[type=password]{width:100%;min-height:44px;padding:0 12px;border:1px solid 
 .sheet .num{min-width:0;height:4mm;font-size:7.5pt}
 .sheet .today .num{border-radius:2mm;padding:0 1.5mm}
 .w4 td{height:40mm}.w5 td{height:32mm}.w6 td{height:26.5mm}
+.sheet .cell{overflow:hidden}.w4 .cell{height:38mm}.w5 .cell{height:30mm}.w6 .cell{height:24.5mm}
 .sheet ul{list-style:none;margin:.5mm 0 0;padding:0;display:grid;gap:.8mm}
 .pcard{display:flex;align-items:center;gap:1.2mm;min-width:0;border:.25mm solid var(--border);border-radius:1.2mm;padding:.6mm 1mm;background:#fff}
 .pcard img{width:6mm;height:7.5mm;border-radius:.8mm;object-fit:cover;flex:none}
@@ -419,11 +420,13 @@ const linkSources = (view: ClientView, paths: SharePaths): PrintSources => ({
 
 /**
  * How many cards a day holds on paper, by the weeks of the month (the rows share the page's
- * height); past it, one card less and «e altri N». Measured on the sizes of the sheet's CSS.
+ * height); past it, one card less and «e altri N». Measured in Chromium on the sizes of the
+ * sheet's CSS (a card about 9 mm, two lines of a plan's title too); the cell is cut at its
+ * height besides, so a row never pushes the last week off the page.
  */
 const FIT = {
-  calendar: { 4: 4, 5: 3, 6: 2 },
-  plan: { 4: 4, 5: 3, 6: 2 },
+  calendar: { 4: 3, 5: 2, 6: 2 },
+  plan: { 4: 3, 5: 2, 6: 2 },
 } as const
 
 function printCard(post: ClientViewPost, sources: PrintSources): string {
@@ -458,7 +461,8 @@ function printSheet(
       const cells = week.map((date) => {
         const ofMonth = date.startsWith(month.month)
         const day = ofMonth ? `<span class="num">${String(Number(date.slice(8)))}</span>` : ''
-        if (!ofMonth || date < from || date > month.to) return `<td class="out">${day}</td>`
+        if (!ofMonth || date < from || date > month.to)
+          return `<td class="out"><div class="cell">${day}</div></td>`
         const items = [
           ...month.posts.filter((p) => p.localDate === date).map((p) => printCard(p, sources)),
           ...month.plan.filter((p) => p.localDate === date).map((p) => printPlanCard(p, kind)),
@@ -469,7 +473,7 @@ function printSheet(
             ? `<li class="more">e altri ${String(items.length - shown.length)}</li>`
             : ''
         const today = kind === 'calendar' && date === view.today ? ' class="today"' : ''
-        return `<td${today}>${day}${items.length > 0 ? `<ul>${shown.join('')}${more}</ul>` : ''}</td>`
+        return `<td${today}><div class="cell">${day}${items.length > 0 ? `<ul>${shown.join('')}${more}</ul>` : ''}</div></td>`
       })
       return `<tr>${cells.join('')}</tr>`
     })

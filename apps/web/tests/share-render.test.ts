@@ -225,8 +225,10 @@ describe('the print of the link', () => {
     expect(sheets).toContain('11:00')
     expect(sheets).not.toContain('09:15')
     // a day before today is an empty cell, today has the agency's mark
-    expect(sheets).toMatch(/<td class="out"><span class="num">3<\/span><\/td>/)
-    expect(sheets).toContain('<td class="today"><span class="num">10</span>')
+    expect(sheets).toContain(
+      '<td class="out"><div class="cell"><span class="num">3</span></div></td>',
+    )
+    expect(sheets).toContain('<td class="today"><div class="cell"><span class="num">10</span>')
   })
 
   test('no button, no link to open: paper only', () => {
@@ -257,7 +259,8 @@ describe('the print of the link', () => {
       post({ id: `p${String(i)}`, localDate: '2026-12-21', localTime: `1${String(i)}:00` }),
     )
     const sheets = sheetsOf(renderClientCalendar({ ...view(many), today: '2026-12-01' }, paths))
-    expect(sheets).toContain('e altri 3')
+    // December 2026 has 5 weeks: 2 cards fit, so 1 and «e altri 4»
+    expect(sheets).toContain('e altri 4')
   })
 })
 

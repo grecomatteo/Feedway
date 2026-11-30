@@ -102,6 +102,13 @@ async function printedClient(page: Page) {
     mediaIds: [clip],
     cover,
   })
+  // a busy day: more cards than a day holds on paper
+  for (const time of ['10:00', '12:00', '15:00'])
+    await post(org, client.id, owner.userId, romeAt(4, time), {
+      type: 'photo',
+      caption: 'Giornata piena',
+      mediaIds: [photo],
+    })
   // a post two months ahead: three months, three pages
   await post(org, client.id, owner.userId, new Date(`${monthAhead(2)}-10T10:00:00Z`), {
     type: 'photo',
@@ -131,6 +138,14 @@ async function pdfOf(page: Page) {
     Math.round(Number(m[1])),
     Math.round(Number(m[2])),
   ])
+  // no week falls off the page: every table ends inside its sheet
+  const overflow = await page.$$eval('.sheet', (sheets) =>
+    sheets.map((sheet) => {
+      const table = sheet.querySelector('table')
+      return (table?.getBoundingClientRect().bottom ?? 0) - sheet.getBoundingClientRect().bottom
+    }),
+  )
+  for (const px of overflow) expect(px).toBeLessThanOrEqual(0)
   // what the paper shows: the sheets, and nothing hidden from the print
   const text = await page.locator('.sheets').innerText()
   await page.emulateMedia({ media: 'screen' })
