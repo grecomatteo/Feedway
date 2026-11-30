@@ -45,8 +45,10 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-// «Ricarica» on the notice of a new version (virtual:pwa-register sends it)
+// «Ricarica» on the notice of a new version (virtual:pwa-register sends it); only the panel's own
+// pages can reach a service worker, the origin check says so explicitly
 self.addEventListener('message', (event) => {
+  if (event.origin !== self.location.origin) return
   if ((event.data as { type?: unknown } | null)?.type === 'SKIP_WAITING') void self.skipWaiting()
 })
 
