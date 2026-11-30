@@ -640,7 +640,8 @@ test('a passkey sign-in without the PIN or the screen lock is refused', async ()
     userVerified: false,
     cookie: p.headers.get('cookie') ?? '',
   })
-  expect(res.status).toBe(401)
+  // 401 up to Better Auth 1.7.10, 400 since 1.7.28: still a refusal, and no client reads the code
+  expect(res.status).toBe(400)
   expect(await sessionIds(p.id)).toEqual(before)
 })
 
