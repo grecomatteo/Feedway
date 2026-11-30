@@ -76,6 +76,17 @@ test('an agency entry is written with its data inside the agency scope', async (
   ])
 })
 
+test("an agent's entry says which agent acted, next to its own data", async () => {
+  const agent = { via: 'Claude', connectionId: randomUUID() }
+  const e = entry({ source: 'mcp', agent, data: { name: 'Alfa' } })
+  await uow.run({ organizationId: orgA, userId: ownerA }, (tx) => tx.audit.record(e))
+  expect(await rowsFor(e.entityId)).toEqual([
+    expect.objectContaining({
+      data: { name: 'Alfa', via: 'Claude', connectionId: agent.connectionId },
+    }),
+  ])
+})
+
 test('a personal entry is written from a user-only scope', async () => {
   const e = entry({ organizationId: null, action: 'auth.login', entity: 'user', entityId: ownerA })
   await uow.run({ userId: ownerA }, (tx) => tx.audit.record(e))

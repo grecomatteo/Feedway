@@ -27,6 +27,7 @@ import type { PublishingHistory } from '../ports/publishing-history.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { assertActiveOrganization, currentActor, workspaceNotFound } from '../workspaces/index.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // What the use cases of the posts share: who sees the workspace, who may touch a post, the
 // content as the editor sends it.
@@ -279,19 +280,18 @@ export async function recordPost(
     | 'post.restored'
     | 'post.published_now',
   post: { id: string; workspaceId: string; scheduledAt?: Date | null },
-  ip: string | null,
+  request: RequestContext,
 ) {
   // nothing of the text: it can name people. A post scheduled says for when, so the log reads
   // «ha programmato un post per ven 20 nov, 8:00» (screen 26)
   await tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'post',
     entityId: post.id,
     workspaceId: post.workspaceId,
-    ip,
     ...(action === 'post.scheduled' && post.scheduledAt
       ? { data: { scheduledAt: post.scheduledAt.toISOString() } }
       : {}),

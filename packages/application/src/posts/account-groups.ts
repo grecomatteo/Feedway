@@ -17,6 +17,7 @@ import {
   recordContentSetting,
   tooMany,
 } from './content-settings.js'
+import type { RequestContext } from '../request-context.js'
 
 // The account groups of a workspace (spec §11.7, plan 06 Task 7): accounts saved together, to
 // pick them with one tap in «Dove pubblicare». A group is saved with accounts of the workspace
@@ -101,7 +102,7 @@ export async function createAccountGroup(
   deps: { uow: UnitOfWork; ids: IdGenerator },
   actor: OrgActor,
   input: { workspaceId: string; name: string; accountIds: readonly string[] },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<AccountGroupDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -115,7 +116,7 @@ export async function createAccountGroup(
       const accountIds = await checkedAccounts(tx, scope, input.accountIds)
       const id = deps.ids.newId()
       await tx.contentSettings.insertGroup(scope, { id, name, accountIds })
-      await recordContentSetting(tx, who, scope, 'account_group', id, 'created', request.ip)
+      await recordContentSetting(tx, who, scope, 'account_group', id, 'created', request)
       const [dto] = await toDtos(tx, scope, [await readGroup(tx, scope, id)])
       if (!dto) throw groupNotFound()
       return dto
@@ -127,7 +128,7 @@ export async function updateAccountGroup(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; groupId: string; name?: string; accountIds?: readonly string[] },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<AccountGroupDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -147,7 +148,7 @@ export async function updateAccountGroup(
         ...(accountIds === undefined ? {} : { accountIds }),
       })
       if (!changed) throw groupNotFound()
-      await recordContentSetting(tx, who, scope, 'account_group', groupId, 'updated', request.ip)
+      await recordContentSetting(tx, who, scope, 'account_group', groupId, 'updated', request)
       const [dto] = await toDtos(tx, scope, [await readGroup(tx, scope, groupId)])
       if (!dto) throw groupNotFound()
       return dto
@@ -159,7 +160,7 @@ export async function deleteAccountGroup(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; groupId: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<void> {
   await deps.uow.run({ organizationId: actor.organizationId, userId: actor.userId }, async (tx) => {
     const { current: who, scope } = await openContentSettings(tx, actor, input.workspaceId, {
@@ -167,6 +168,6 @@ export async function deleteAccountGroup(
     })
     const groupId = knownId(input.groupId, groupNotFound)
     if (!(await tx.contentSettings.deleteGroup(scope, groupId))) throw groupNotFound()
-    await recordContentSetting(tx, who, scope, 'account_group', groupId, 'deleted', request.ip)
+    await recordContentSetting(tx, who, scope, 'account_group', groupId, 'deleted', request)
   })
 }

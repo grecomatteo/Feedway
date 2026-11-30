@@ -5,6 +5,7 @@ import type { JobQueue, SecurityEmailKind } from '../ports/job-queue.js'
 import type { Logger } from '../ports/logger.js'
 import type { SignedTokens } from '../ports/token-service.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { auditOrigin } from '../request-context.js'
 
 export type AuthEvent =
   | {
@@ -82,12 +83,11 @@ async function recordLogin(deps: AuthEventDeps, event: Extract<AuthEvent, { kind
       await tx.audit.record({
         organizationId: null,
         actorId: userId,
-        source: 'panel',
+        ...auditOrigin({ ip }),
         action: 'auth.reauthenticated',
         entity: 'session',
         entityId: sessionId,
         workspaceId: null,
-        ip,
         data: { method: event.method },
       })
     }
@@ -104,12 +104,11 @@ async function recordLogin(deps: AuthEventDeps, event: Extract<AuthEvent, { kind
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin({ ip }),
       action: 'auth.login',
       entity: 'session',
       entityId: sessionId,
       workspaceId: null,
-      ip,
       data: {
         method: event.method,
         device,
@@ -122,12 +121,11 @@ async function recordLogin(deps: AuthEventDeps, event: Extract<AuthEvent, { kind
       await tx.audit.record({
         organizationId: null,
         actorId: userId,
-        source: 'panel',
+        ...auditOrigin({ ip }),
         action: 'auth.new_device',
         entity: 'session',
         entityId: sessionId,
         workspaceId: null,
-        ip,
         data: { device },
       })
     }
@@ -154,12 +152,11 @@ async function recordLoginFailed(
   const entry = {
     organizationId: null,
     actorId: event.userId,
-    source: 'panel' as const,
+    ...auditOrigin({ ip: event.ip }),
     action,
     entity: 'user',
     entityId: event.userId,
     workspaceId: null,
-    ip: event.ip,
   }
   if (event.userId === null) {
     // Nobody to scope it to: a personal entry of no one, readable only by the platform.
@@ -181,12 +178,11 @@ async function recordChange(
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin({ ip }),
       action: `auth.${event.kind}`,
       entity: 'user',
       entityId: userId,
       workspaceId: null,
-      ip,
     })
     return (await tx.users.findById(userId))?.email ?? null
   })
@@ -216,12 +212,11 @@ async function handle(deps: AuthEventDeps, event: AuthEvent): Promise<void> {
         tx.audit.record({
           organizationId: null,
           actorId: event.userId,
-          source: 'panel',
+          ...auditOrigin({ ip: event.ip }),
           action: 'auth.logout',
           entity: 'session',
           entityId: event.sessionId,
           workspaceId: null,
-          ip: event.ip,
         }),
       )
     default:
@@ -296,12 +291,11 @@ export async function lockAccountFromSecurityEmail(
       await tx.audit.record({
         organizationId: invite.organizationId,
         actorId: userId,
-        source: 'panel',
+        ...auditOrigin({ ip: input.ip }),
         action: 'user.invite_revoked',
         entity: 'invite',
         entityId: invite.id,
         workspaceId: null,
-        ip: input.ip,
         data: { reason: 'security_lock' },
       })
     }
@@ -311,12 +305,11 @@ export async function lockAccountFromSecurityEmail(
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin({ ip: input.ip }),
       action: 'auth.security_lock',
       entity: 'user',
       entityId: userId,
       workspaceId: null,
-      ip: input.ip,
       data: { sessionsClosed, tokensRevoked, invitesRevoked },
     })
     // Once per lock. Queued before the commit: if it fails, nothing is locked and the person can

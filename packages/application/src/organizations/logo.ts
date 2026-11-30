@@ -14,6 +14,7 @@ import type { IdGenerator } from '../ports/id-generator.js'
 import type { Storage, StoredObject } from '../ports/storage.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 export interface LogoDeps {
   uow: UnitOfWork
@@ -127,7 +128,7 @@ export async function confirmLogo(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: { stagingId: string; slug: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ logoUrl: string | null }> {
   assertCanChange(deps, actor, session)
   const { organizationId } = actor
@@ -148,12 +149,11 @@ export async function confirmLogo(
       await tx.audit.record({
         organizationId,
         actorId: actor.userId,
-        source: 'panel',
+        ...auditOrigin(request),
         action: 'organization.logo_changed',
         entity: 'organization',
         entityId: organizationId,
         workspaceId: null,
-        ip: request.ip,
         data: { removed: false },
       })
     } catch (error) {
@@ -174,7 +174,7 @@ export async function removeLogo(
   deps: LogoDeps,
   actor: OrgActor,
   session: AuthSessionInfo,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ logoUrl: null }> {
   assertCanChange(deps, actor, session)
   const { organizationId } = actor
@@ -186,12 +186,11 @@ export async function removeLogo(
     await tx.audit.record({
       organizationId,
       actorId: actor.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'organization.logo_changed',
       entity: 'organization',
       entityId: organizationId,
       workspaceId: null,
-      ip: request.ip,
       data: { removed: true },
     })
     // under the row lock, as a confirm writes its files: a confirm of this same logo waiting

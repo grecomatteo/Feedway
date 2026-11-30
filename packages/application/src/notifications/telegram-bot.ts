@@ -7,6 +7,7 @@ import type { TelegramBotApi } from '../ports/telegram-bot-api.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { telegramBotView, verifyBotToken, type TelegramBotView } from './telegram-token.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // Impostazioni → Integrazioni → Telegram (plan 08 Scelta 8): an agency may use a bot of its own
 // instead of the platform's; then its members link again to that bot. Telegram is never called
@@ -70,7 +71,7 @@ export async function replaceAgencyTelegramBot(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: { token: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<TelegramBotView> {
   assertManager(actor, session, deps.clock)
   const { organizationId, userId } = actor
@@ -95,12 +96,11 @@ export async function replaceAgencyTelegramBot(
     await tx.audit.record({
       organizationId,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'integration.telegram_changed',
       entity: ENTITY,
       entityId: null,
       workspaceId: null,
-      ip: request.ip,
       data: { botUsername },
     })
     return telegramBotView(view)
@@ -115,7 +115,7 @@ export async function removeAgencyTelegramBot(
   deps: Pick<AgencyTelegramBotDeps, 'uow' | 'clock' | 'integrations'>,
   actor: OrgActor,
   session: AuthSessionInfo,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   assertManager(actor, session, deps.clock)
   const { organizationId, userId } = actor
@@ -128,12 +128,11 @@ export async function removeAgencyTelegramBot(
     await tx.audit.record({
       organizationId,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'integration.telegram_removed',
       entity: ENTITY,
       entityId: null,
       workspaceId: null,
-      ip: request.ip,
       data: { botUsername: found.config.botUsername },
     })
   })

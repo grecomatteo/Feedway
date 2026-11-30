@@ -18,6 +18,7 @@ import type { IdGenerator } from '../ports/id-generator.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { openContentSettings, recordContentSetting } from './content-settings.js'
+import type { RequestContext } from '../request-context.js'
 
 // The usual times of a client (spec §11.6, plan 09 Task 9, Scelta 6): every member of the
 // workspace reads them and asks for the next free one (the editor), only who manages the
@@ -54,7 +55,7 @@ export async function replaceTimeSlots(
   deps: { uow: UnitOfWork; ids: IdGenerator },
   actor: OrgActor,
   input: { workspaceId: string; slots: readonly { weekday: number; localTime: string }[] },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<TimeSlotsDto> {
   const checked = validateTimeSlots(input.slots)
   if (!checked.ok)
@@ -80,7 +81,7 @@ export async function replaceTimeSlots(
           'time_slots',
           scope.workspaceId,
           'updated',
-          request.ip,
+          request,
         )
       return { items: checked.value }
     },
