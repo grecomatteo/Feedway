@@ -166,6 +166,7 @@ test('a new logo removes the previous files; removing the logo removes them all'
   const hash = new URL(second, 'http://x').searchParams.get('v') ?? ''
   expect(await storageKeys(`org/${a.id}/logo`)).toEqual([
     `org/${a.id}/logo/${hash}-64.webp`,
+    `org/${a.id}/logo/${hash}.png`,
     `org/${a.id}/logo/${hash}.webp`,
   ])
   const removed = await env.call('DELETE', logoPath(a.slug), undefined, { cookie: cookies.owner })

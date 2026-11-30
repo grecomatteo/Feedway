@@ -10,5 +10,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "tokens:generate": "node src/generate-css.ts"
+  },
+  "dependencies": {
+    "@app/domain": "workspace:*"
   }
 }
