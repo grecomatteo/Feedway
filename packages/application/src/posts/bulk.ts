@@ -102,7 +102,7 @@ const actorOf = (organizationId: string, userId: string): OrgActor => ({
 })
 
 const bulkUndoClosed = () =>
-  new DomainError('CONFLICT', 'Non si può più annullare: sono passati più di 30 secondi', {
+  new DomainError('CONFLICT', 'Non si può più annullare: sono passati più di 10 secondi', {
     reason: 'bulk_undo_closed',
   })
 
@@ -346,7 +346,7 @@ async function untouched(
 }
 
 /**
- * «Annulla» (P5), checked by the server: for 30 seconds after the end, the posts of the import
+ * «Annulla» (P5), checked by the server: for 10 seconds after the end, the posts of the import
  * that nobody touched since are deleted, a scheduled one with its destinations; a post changed
  * since, or already in preparation, stays, and the summary says how many.
  */

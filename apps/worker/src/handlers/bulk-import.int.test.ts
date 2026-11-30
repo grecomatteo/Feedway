@@ -25,7 +25,7 @@ import {
 
 // `bulk.import` (spec §11.6, plan 09 Task 10, P5): one row per transaction, its outcome written
 // with its post; a run killed halfway goes on from the first row without an outcome; «Annulla»
-// for 30 seconds removes only the posts nobody touched since.
+// for 10 seconds removes only the posts nobody touched since.
 
 let tdb: TestDatabase
 let mock: MetaMock
@@ -226,7 +226,7 @@ test('a row whose label was deleted meanwhile fails with its code, the others go
   expect(await postsOf(w.workspaceId)).toHaveLength(1)
 }, 120_000)
 
-test('«Annulla» removes the posts nobody touched, keeps a draft changed since, and closes after 30 seconds', async () => {
+test('«Annulla» removes the posts nobody touched, keeps a draft changed since, and closes after 10 seconds', async () => {
   const w = await publishingWorld(tdb, runtime)
   const clock = testClock()
   const deps: PostsDeps = { ...postsDeps(runtime), clock }

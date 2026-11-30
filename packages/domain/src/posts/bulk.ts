@@ -8,9 +8,9 @@ export const BULK_MAX_ROWS = 50
 
 /**
  * «Annulla» of an import is offered for this long after its end (P5), checked by the server:
- * 30 seconds, long enough to read a summary of 18 rows (prova 0.15.0; the plan said 10).
+ * 10 seconds, as in plan 09 (Matteo, 30/11, after trying 30 in 0.15.1).
  */
-export const BULK_UNDO_WINDOW_MS = 30_000
+export const BULK_UNDO_WINDOW_MS = 10_000
 
 /** «Duplica» copies a post on at most this many dates (Scelta 9). */
 export const DUPLICATE_MAX_DATES = 31
