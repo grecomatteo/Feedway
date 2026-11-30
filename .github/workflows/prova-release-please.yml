@@ -1,0 +1,29 @@
+# Temporary: trial of release-please-action v5 against v4 on throwaway branches (D-133).
+# Never merged; the branches and their release PRs are deleted after the comparison.
+name: Prova release-please
+
+on:
+  push:
+    branches: [test/10-rp-v4, test/10-rp-v5]
+
+permissions: {}
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - if: github.ref_name == 'test/10-rp-v4'
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4.4.1
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          target-branch: ${{ github.ref_name }}
+      - if: github.ref_name == 'test/10-rp-v5'
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          target-branch: ${{ github.ref_name }}
