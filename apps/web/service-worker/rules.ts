@@ -6,8 +6,14 @@
  * of a person is ever readable from the cache, and nothing old is ever shown.
  */
 
-/** `static`: from the cache of this version; `page`: network, offline page when unreachable; `pass`: not touched. */
-export type Route = 'static' | 'page' | 'pass'
+/**
+ * `static`: from the cache of this version; `page`: network, offline page when unreachable;
+ * `share`: files from Android's share sheet (share-inbox.ts); `pass`: not touched.
+ */
+export type Route = 'static' | 'page' | 'share' | 'pass'
+
+/** The manifest's `share_target.action`. */
+export const SHARE_PATH = '/condividi'
 
 export interface RequestShape {
   url: string
@@ -24,9 +30,10 @@ export const CACHE_PREFIX = 'feedway-static-'
 export const OFFLINE_PAGE = '/offline.html'
 
 export function routeOf(request: RequestShape, origin: string): Route {
-  if (request.method !== 'GET') return 'pass'
   const url = new URL(request.url)
   if (url.origin !== origin) return 'pass'
+  if (request.method === 'POST' && url.pathname === SHARE_PATH) return 'share'
+  if (request.method !== 'GET') return 'pass'
   if (request.mode === 'navigate') return 'page'
   // builds/ holds the manifest Nuxt reads to notice a new version: its name never changes
   if (url.pathname.startsWith('/_nuxt/') && !url.pathname.startsWith('/_nuxt/builds/'))

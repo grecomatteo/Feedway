@@ -33,6 +33,7 @@ const groups = computed(() => [
         <li v-for="step in group.steps" :key="step">{{ step }}</li>
       </ol>
     </section>
+    <p class="text-detail text-(--app-text-muted)">{{ $t('app.install.iphoneNoShare') }}</p>
     <UButton to="/" block class="min-h-control" color="neutral" variant="outline">
       {{ $t('app.install.back') }}
     </UButton>

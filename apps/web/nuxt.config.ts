@@ -91,6 +91,13 @@ export default defineNuxtConfig({
           purpose: 'maskable',
         },
       ],
+      // «Condividi verso Feedway» from Android's gallery (Task 9): the service worker takes it
+      share_target: {
+        action: '/condividi',
+        method: 'POST',
+        enctype: 'multipart/form-data',
+        params: { files: [{ name: 'files', accept: ['image/*', 'video/*'] }] },
+      },
     },
   },
   telemetry: false,

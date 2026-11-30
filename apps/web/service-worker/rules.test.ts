@@ -41,6 +41,15 @@ describe('what the service worker answers from its cache', () => {
   })
 })
 
+describe('a share from Android', () => {
+  it('is the only request the worker takes in place of the server', () => {
+    const share = { ...get('/condividi', 'navigate'), method: 'POST' }
+    expect(routeOf(share, origin)).toBe('share')
+    expect(routeOf(get('/condividi', 'navigate'), origin)).toBe('page')
+    expect(routeOf({ ...get('/acme/condividi', 'navigate'), method: 'POST' }, origin)).toBe('pass')
+  })
+})
+
 describe('the cache of a version', () => {
   it('changes name when any file of the build changes, so a new version never reads old files', () => {
     const a = cacheName([

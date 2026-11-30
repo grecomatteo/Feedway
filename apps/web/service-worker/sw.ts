@@ -4,7 +4,15 @@
  * (`rules.ts`): every page and every answer with data comes from the network. Without a network a
  * page shows «Sei senza rete». A new version waits until the person chooses «Ricarica».
  */
-import { cacheName, CACHE_PREFIX, OFFLINE_PAGE, type PrecacheEntry, routeOf } from './rules.ts'
+import {
+  cacheName,
+  CACHE_PREFIX,
+  OFFLINE_PAGE,
+  type PrecacheEntry,
+  routeOf,
+  SHARE_PATH,
+} from './rules.ts'
+import { pickShared, putShared } from './share-inbox.ts'
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (PrecacheEntry | string)[] }
 
@@ -69,8 +77,25 @@ async function page(event: FetchEvent): Promise<Response> {
   }
 }
 
+/**
+ * Android's share sheet (plan 10, Task 9): the files stay in the browser and the page opens. The
+ * system's POST has no CSRF token, so it never reaches the server; a share that cannot be read
+ * still opens the page, which then says there is nothing to upload.
+ */
+async function share(event: FetchEvent): Promise<Response> {
+  try {
+    const form = await event.request.formData()
+    const files = form.getAll('files').filter((value): value is File => value instanceof File)
+    await putShared({ createdAt: Date.now(), ...pickShared(files) })
+  } catch {
+    // nothing kept: the page says so
+  }
+  return Response.redirect(new URL(SHARE_PATH, self.location.origin).href, 303)
+}
+
 self.addEventListener('fetch', (event) => {
   const route = routeOf(event.request, self.location.origin)
   if (route === 'static') event.respondWith(fromCache(event))
   else if (route === 'page') event.respondWith(page(event))
+  else if (route === 'share') event.respondWith(share(event))
 })

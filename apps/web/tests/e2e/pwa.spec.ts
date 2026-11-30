@@ -143,7 +143,7 @@ test.describe('«Installa l’app» on a phone', () => {
 })
 
 test.describe('«Installa l’app» on an iPhone', () => {
-  test.use({ userAgent: devices['iPhone 15']?.userAgent ?? '' })
+  test.use({ userAgent: devices['iPhone 15'].userAgent })
 
   test('the entry opens the steps for Safari', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'the entry is in the phone’s menu')
