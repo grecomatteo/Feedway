@@ -7,6 +7,7 @@ import {
   createMediaScratch,
   createMediaTools,
   newPublicToken,
+  newSha256,
   PLATFORM_RULES,
   type Runtime,
 } from '@app/infrastructure'
@@ -42,6 +43,8 @@ export const unusedMediaTools: JobHandlerDeps['media'] = {
   },
   newPublicToken,
   limits: MEDIA_LIMITS,
+  downloader: { open: unused },
+  sha256: newSha256,
 }
 
 /** ffmpeg, ffprobe and sharp for real, a work folder of the test's own, the runtime's lock. */
@@ -55,6 +58,8 @@ export function mediaToolsFor(
     scratch: createMediaScratch({ dir: mkdtempSync(join(tmpdir(), 'media-work-')) }),
     newPublicToken,
     limits: MEDIA_LIMITS,
+    downloader: { open: unused },
+    sha256: newSha256,
     ...overrides,
   }
 }

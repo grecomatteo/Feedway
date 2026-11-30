@@ -1,6 +1,7 @@
 import {
   groupListing,
   type Level,
+  type NotificationKindRule,
   type OutboxEventType,
   type OutboxPayload,
   type Platform,
@@ -114,4 +115,10 @@ export function groupedMessage(input: {
     more,
     link: input.link,
   }
+}
+
+/** A kind of notification a module registers (§7.3): its rule and how its message is written. */
+export interface NotificationKind extends NotificationKindRule {
+  /** null: nothing left to say (every post of the group gone and nothing else to tell) */
+  message(ctx: MessageContext, events: readonly NotifiedEvent[]): Promise<RenderedMessage | null>
 }

@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Writable } from 'node:stream'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
@@ -11,12 +14,7 @@ import {
   type Tx,
 } from '@app/application'
 import { DomainError } from '@app/domain'
-import {
-  createAgentTokenVerifier,
-  createLogger,
-  systemClock,
-  uuidV7Generator,
-} from '@app/infrastructure'
+import { createAgentTokenVerifier, createLogger, systemClock } from '@app/infrastructure'
 import {
   seed,
   startAgentHarness,
@@ -30,6 +28,7 @@ import {
   InsufficientScopeError,
   StreamableHTTPClientTransport,
 } from '@modelcontextprotocol/client'
+import { testServices } from '../tests/services.js'
 import { BAD_TOKENS_PER_MINUTE, createMcpApp, type McpApp } from './server.js'
 
 // The MCP server end to end (plan 10 Task M3, spec agenti e MCP §10): real tokens from the real
@@ -108,6 +107,8 @@ const testModule: ModuleDefinition = {
   ],
 }
 
+const mediaRoot = mkdtempSync(join(tmpdir(), 'mcp-server-'))
+
 function appWith(modules: readonly ModuleDefinition[]): McpApp {
   const destination = new Writable({
     write(chunk: Buffer, _enc, cb) {
@@ -115,18 +116,13 @@ function appWith(modules: readonly ModuleDefinition[]): McpApp {
       cb()
     },
   })
-  const services: McpServices = {
-    uow: harness.uow,
-    clock: systemClock,
-    ids: uuidV7Generator,
-    rateLimiter: harness.rateLimiter,
-    panelUrl: new URL('https://pannello.feedway.test'),
-  }
+  const logger = createLogger({ service: 'mcp', level: 'debug', destination })
+  const services: McpServices = testServices(harness, { logger, publicUrl: PUBLIC, mediaRoot })
   return createMcpApp({
     publicUrl: new URL(PUBLIC),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),
     services,
-    logger: createLogger({ service: 'mcp', level: 'debug', destination }),
+    logger,
     modules,
     version: 'test',
   })
@@ -606,7 +602,43 @@ describe('the tools of the modules', () => {
   test('every tool of the modules has its isolation probe (spec §10)', () => {
     // A tool that takes ids is called with another agency's ones and must answer NOT_FOUND
     // (task M4 onwards); a tool without ids is listed here with null.
-    const probes: Record<string, null> = { get_context: null }
+    const probes: Record<string, string | null> = {
+      get_context: null,
+      // plan 10 Task M4: probed in read-tools.int.test.ts
+      ...Object.fromEntries(
+        [
+          'find_client',
+          'list_clients',
+          'get_client',
+          'list_accounts',
+          'list_posts',
+          'get_post',
+          'get_post_outcome',
+          'list_issues',
+          'next_free_slot',
+          'get_today',
+          'get_calendar',
+          'list_notifications',
+          'mark_notifications_read',
+          'get_activity',
+        ].map((name) => [name, 'read-tools.int.test.ts']),
+      ),
+      // plan 10 Task M5: probed in media-tools.int.test.ts
+      ...Object.fromEntries(
+        [
+          'search_media',
+          'get_media',
+          'wait_for_media',
+          'list_folders',
+          'create_folder',
+          'create_upload_link',
+          'create_upload_url',
+          'get_upload_link_status',
+          'import_media_from_url',
+          'upload_media',
+        ].map((name) => [name, 'media-tools.int.test.ts']),
+      ),
+    }
     const names = MODULES.flatMap((m) => m.mcpTools ?? []).map((t) => t.name)
     expect(names.sort()).toEqual(Object.keys(probes).sort())
   })

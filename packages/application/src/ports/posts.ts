@@ -141,10 +141,13 @@ export interface PostRepository {
     change: PostChange,
     expectedVersion: number,
   ): Promise<number | null>
-  /** The posts of the workspace not in «Eliminati», newest first; `before`: the posts after this one. */
+  /**
+   * The posts of the workspace not in «Eliminati», newest first; `before`: the posts after this
+   * one; `text`: those whose caption, common or of a platform, holds it (any case).
+   */
   listByWorkspace(
     scope: PostScope,
-    page: { status?: PostStatus; before?: string; limit: number },
+    page: { status?: PostStatus; before?: string; text?: string; limit: number },
   ): Promise<PostRecord[]>
   /** The files in order; the cover sits on the first one (a reel has one file). */
   replaceMedia(

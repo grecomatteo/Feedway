@@ -33,6 +33,7 @@ interface JobDefinitions {
   'media.delete_files': { scope: 'organization'; data: MediaDeleteFilesJobData }
   'media.process': { scope: 'organization'; data: MediaProcessJobData }
   'media.publish_copies': { scope: 'organization'; data: MediaPublishCopiesJobData }
+  'media.import_url': { scope: 'organization'; data: MediaImportUrlJobData }
   'media.uploads_cleanup': { scope: 'system'; data: object }
   'media.publish_copies_cleanup': { scope: 'system'; data: object }
   'target.prepare': { scope: 'organization'; data: TargetJobData }
@@ -110,6 +111,16 @@ export interface MediaProcessJobData {
  */
 export interface MediaPublishCopiesJobData {
   postId: string | null
+}
+
+/**
+ * A download into a client's library (plan 10 Task M5): the link it fills and the address. The
+ * address may carry a token (ChatGPT's attachments), so the job is kept an hour at most and its
+ * data never logged.
+ */
+export interface MediaImportUrlJobData {
+  linkId: string
+  url: string
 }
 
 /** The files of one deleted media (plan 04 Task 8): its id only. */

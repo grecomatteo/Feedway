@@ -45,6 +45,7 @@ export const KNOWN_QUEUES = [
   'media.process',
   'media.publish_copies',
   'media.uploads_cleanup',
+  'media.import_url',
   'media.publish_copies_cleanup',
   'target.prepare',
   'target.publish',

@@ -38,6 +38,7 @@ const ALL_QUEUES: Record<QueueName, true> = {
   'media.delete_files': true,
   'media.process': true,
   'media.publish_copies': true,
+  'media.import_url': true,
   'media.uploads_cleanup': true,
   'media.publish_copies_cleanup': true,
   'target.prepare': true,

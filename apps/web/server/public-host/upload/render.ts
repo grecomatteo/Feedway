@@ -1,0 +1,142 @@
+import { createHash } from 'node:crypto'
+import type { UploadPageView } from '@app/application'
+import { SHARE_CSS } from '../share/render.js'
+import type { SharePage } from '../share/render.js'
+
+// The page of an upload link (plan 10 Task M5, spec agenti e MCP §6.3): the person opens it from
+// the chat, on the phone or the computer, picks photos and videos, and each one goes with a `PUT`
+// to the link's address. HTML written by the server in the style of the client's page (the same
+// tokens and CSS), one script allowed by its hash; every text escaped.
+
+const ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+const esc = (value: string) => value.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c)
+const sha256 = (text: string) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`
+
+const UPLOAD_CSS = `
+.up{width:100%;max-width:560px;margin:0 auto;padding:32px 16px 48px;display:grid;gap:24px}
+.up h1{font-size:24px}
+.lead{display:grid;gap:8px}
+.drop{display:grid;justify-items:center;gap:12px;padding:32px 16px;border:1.5px dashed var(--border-strong);border-radius:12px;background:var(--surface);text-align:center;cursor:pointer}
+.drop.over{border-color:var(--brand);background:var(--nav-hover)}
+.drop .ic{width:28px;height:28px;color:var(--text-muted)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.drop:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.hint{font-size:13px;color:var(--text-muted)}
+.queue{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden}
+.queue:empty{display:none}
+.queue li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px;border-top:1px solid var(--border)}
+.queue li:first-child{border-top:0}
+.fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;min-width:0}
+.fstate{font-size:13px;color:var(--text-muted);font-variant-numeric:tabular-nums;text-align:right}
+.fstate.ok{color:var(--success)}
+.fstate.ko{color:var(--danger)}
+.ferr{grid-column:1/-1;font-size:13px;color:var(--danger)}
+.meter{grid-column:1/-1;height:4px;border-radius:2px;background:var(--surface-sunken);overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--brand);transition:width .2s ease}
+.done{padding:12px 16px;border-radius:10px;background:var(--surface-sunken)}
+@media (prefers-reduced-motion:reduce){.meter span{transition:none}}
+`
+
+/**
+ * Sends the files one at a time, with the progress of each; the answer of the server says
+ * what arrived or why not. No library: XMLHttpRequest gives the upload's progress.
+ */
+export const UPLOAD_SCRIPT = `(function(){
+var main=document.querySelector('[data-upload]');if(!main)return;
+var input=main.querySelector('input[type=file]'),drop=main.querySelector('.drop'),list=main.querySelector('.queue'),count=main.querySelector('[data-count]'),done=main.querySelector('[data-done]');
+var max=+main.getAttribute('data-max'),got=+main.getAttribute('data-received'),waiting=[],busy=false;
+var target=location.pathname.replace(/\\/+$/,'')+'/file';
+main.querySelector('[data-js]').hidden=false;main.querySelector('[data-nojs]').hidden=true;
+function mb(n){return n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0).replace('.',',')+' MB'}
+function show(){count.textContent=got+' di '+max;done.hidden=got===0}
+function row(f){var li=document.createElement('li'),n=document.createElement('span'),s=document.createElement('span'),m=document.createElement('div'),b=document.createElement('span');
+n.className='fname';n.textContent=f.name;s.className='fstate';s.textContent=mb(f.size)+' · in attesa';m.className='meter';m.appendChild(b);li.appendChild(n);li.appendChild(s);li.appendChild(m);list.appendChild(li);return{li:li,s:s,m:m,b:b}}
+function fail(r,text){r.s.className='fstate ko';r.s.textContent='Non caricato';r.m.remove();var e=document.createElement('p');e.className='ferr';e.textContent=text;r.li.appendChild(e)}
+function next(){if(busy)return;var item=waiting.shift();if(!item)return;busy=true;var f=item.f,r=item.r;
+if(got>=max){fail(r,'Il link ha già tutti i file che può ricevere.');busy=false;return next()}
+var x=new XMLHttpRequest();x.open('PUT',target);x.setRequestHeader('x-file-name',encodeURIComponent(f.name));
+x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);r.b.style.width=p+'%';r.s.textContent=p+'%'}};
+x.onload=function(){var body={};try{body=JSON.parse(x.responseText)}catch(e){}
+if(x.status===201){got=body.received||got+1;r.s.className='fstate ok';r.s.textContent='Caricato';r.m.remove();show()}
+else fail(r,body.message||'Non è stato possibile caricarlo. Riprova.');busy=false;next()};
+x.onerror=function(){fail(r,'La connessione si è interrotta. Riprova.');busy=false;next()};
+r.s.textContent='0%';x.send(f)}
+function add(files){for(var i=0;i<files.length;i++){waiting.push({f:files[i],r:row(files[i])})}next()}
+input.addEventListener('change',function(){add(input.files);input.value=''});
+['dragenter','dragover'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(){drop.classList.remove('over')})});
+drop.addEventListener('drop',function(e){e.preventDefault();if(e.dataTransfer)add(e.dataTransfer.files)});
+show()})()`
+
+const UPLOAD_ICON =
+  '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>'
+
+const time = (at: Date, timeZone: string) =>
+  new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', timeZone }).format(at)
+
+const mb = (bytes: number) => `${String(Math.floor(bytes / 1_000_000))} MB`
+
+function cspFor(styles: string[]): string {
+  return [
+    "default-src 'none'",
+    "img-src 'self'",
+    `style-src ${styles.map(sha256).join(' ')}`,
+    `script-src ${sha256(UPLOAD_SCRIPT)}`,
+    "connect-src 'self'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+  ].join('; ')
+}
+
+function page(title: string, body: string, script: boolean): SharePage {
+  const styles = [SHARE_CSS, UPLOAD_CSS]
+  const html = `<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>${esc(title)}</title>
+${styles.map((css) => `<style>${css}</style>`).join('\n')}
+</head>
+<body>
+<div class="bar"></div>
+<header class="top"><div class="wrap"><img class="mark" src="/share/_/feedway.svg" alt="Feedway"></div></header>
+${body}
+${script ? `<script>${UPLOAD_SCRIPT}</script>` : ''}
+</body>
+</html>`
+  return { html, csp: cspFor(styles) }
+}
+
+export function renderUploadPage(view: UploadPageView): SharePage {
+  const where = view.folderName
+    ? `nella libreria di <strong>${esc(view.clientName)}</strong>, cartella «${esc(view.folderName)}»`
+    : `nella libreria di <strong>${esc(view.clientName)}</strong>`
+  const received = view.received.length
+  const body = `<main class="up" data-upload data-max="${String(view.maxFiles)}" data-received="${String(received)}">
+<div class="lead"><h1>Carica foto e video</h1><p class="muted">Vanno ${where}. Li hai chiesti da ${esc(view.agentName)}: quando hai finito, torna nella chat.</p></div>
+<div data-js hidden>
+<label class="drop">${UPLOAD_ICON}<span class="btn btn-main">Scegli foto e video</span><span class="hint">oppure trascinali qui</span><input type="file" multiple accept="image/*,video/*"></label>
+</div>
+<p class="error" data-nojs>Per caricare i file serve JavaScript attivo nel browser.</p>
+<ul class="queue" aria-live="polite"></ul>
+<p class="done" data-done hidden>File arrivati: <strong data-count>${String(received)} di ${String(view.maxFiles)}</strong>. Puoi aggiungerne altri o tornare nella chat.</p>
+<p class="hint">Fino a ${String(view.maxFiles)} file. Foto fino a ${mb(view.limits.maxImageBytes)}, video fino a ${mb(view.limits.maxVideoBytes)}. Il link scade alle ${time(view.expiresAt, view.timeZone)}.</p>
+</main>`
+  return page(`Carica per ${view.clientName}`, body, true)
+}
+
+/** The same page for a link unknown, expired, full or of a person who can no longer upload. */
+export function renderUploadGone(): SharePage {
+  const body = `<main class="center"><div class="panel"><h1>Questo link di caricamento non è più attivo</h1><p class="muted">È scaduto o ha già ricevuto tutti i file. Chiedine uno nuovo nella chat.</p></div></main>`
+  return page('Link non più attivo', body, false)
+}

@@ -1,7 +1,16 @@
 import type { AgentScope, OrgActor } from '@app/domain'
 import type { z } from 'zod'
+import type { OutboxEventType, Platform, PlatformRules } from '@app/domain'
+import type { CalendarModule } from './calendar-entry.js'
+import type { NotificationKind } from './notifications/message.js'
+import type { PublishingHistory } from './ports/publishing-history.js'
+import type { Translate } from './ports/translator.js'
 import type { Clock } from './ports/clock.js'
 import type { IdGenerator } from './ports/id-generator.js'
+import type { JobQueue } from './ports/job-queue.js'
+import type { Logger } from './ports/logger.js'
+import type { Storage } from './ports/storage.js'
+import type { TokenService } from './ports/token-service.js'
 import type { RateLimiter } from './ports/rate-limiter.js'
 import type { UnitOfWork } from './ports/unit-of-work.js'
 import type { RequestContext } from './request-context.js'
@@ -42,6 +51,14 @@ export interface AgentCall {
 }
 
 /** The services a tool's use cases need; it grows with the tools of tasks M4–M8. */
+/** The library's file limits (the same as the media module's `ImportLimits`). */
+export interface McpMediaLimits {
+  maxImageBytes: number
+  maxVideoBytes: number
+  /** null: none */
+  workspaceMaxBytes: number | null
+}
+
 export interface McpServices {
   uow: UnitOfWork
   clock: Clock
@@ -49,6 +66,28 @@ export interface McpServices {
   rateLimiter: RateLimiter
   /** The panel's address: links the agent gives back to the person («apri nel pannello»). */
   panelUrl: URL
+  /** The modules that put entries on the calendar (`MODULES`): what `get_calendar` shows. */
+  calendarModules: readonly CalendarModule[]
+  /** DEFAULT_TIMEZONE: the zone of a notification without an agency. */
+  defaultTimezone: string
+  logger: Logger
+  /** MEDIA_MAX_* and MEDIA_WORKSPACE_MAX_BYTES: what a file brought by an agent may weigh. */
+  mediaLimits: McpMediaLimits
+  /** The modules' kinds of notification (`notificationKinds()`), to word them as the panel. */
+  notificationKinds: ReadonlyMap<OutboxEventType, NotificationKind>
+  /** The checks of the platforms (ADR 019), for a post's outcome as the panel shows it. */
+  platformRules: ReadonlyMap<Platform, PlatformRules>
+  publishingHistory: PublishingHistory
+  /** PUBLIC_URL: where the upload links answer (`/carica/…`). */
+  publicUrl: URL
+  /** The jobs the tools ask the worker for: a download into the library (`media.import_url`). */
+  queue: Pick<JobQueue, 'send'>
+  /** The library's files, read only: a thumbnail the model sees (`get_media`). */
+  storage: Storage
+  /** The tokens of the upload links: only their hash is stored. */
+  tokens: Pick<TokenService, 'generate'>
+  /** The panel's texts: the notifications read as the panel words them. */
+  translate: Translate
 }
 
 export interface McpToolContext {
@@ -56,6 +95,13 @@ export interface McpToolContext {
   services: McpServices
   /** The instant of the call: «adesso» for every date the tool writes. */
   now: Date
+}
+
+/** A picture in a tool's answer, as MCP carries it. */
+export interface McpImage {
+  /** base64 */
+  data: string
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp'
 }
 
 export interface McpToolAnnotations {
@@ -80,8 +126,18 @@ export interface McpTool<I extends z.ZodType = z.ZodType, O extends z.ZodType = 
   /** A `z.strictObject`: an unknown field is an error, never ignored. */
   input: I
   output: O
+  /**
+   * The answer carries a secret (an upload link's token, task M5): never kept for a key, so the
+   * write takes no `idempotencyKey` and a repeated call makes a new one.
+   */
+  secretAnswer?: true
   /** Fields that carry a file (ChatGPT's `openai/fileParams`, task M5). */
   fileParams?: readonly string[]
+  /**
+   * Pictures for the model to see next to the answer (a file's thumbnail, §6.3): small, never
+   * the original. Only for a read: a write's answer is kept for its idempotency key.
+   */
+  images?(ctx: McpToolContext, output: z.output<O>): Promise<McpImage[]>
   /** The modules it belongs to are on for the agency (§5.2): checked by the server. */
   run(ctx: McpToolContext, input: z.output<I>): Promise<z.input<O>>
 }

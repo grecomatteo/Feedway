@@ -1,9 +1,12 @@
-import type { LocalDate, NotificationKindRule, Permission, PlatformPermission } from '@app/domain'
+import type { Permission, PlatformPermission } from '@app/domain'
 import type { McpTool } from './mcp-tool.js'
-import type { MessageContext, NotifiedEvent } from './notifications/message.js'
+
+export type { NotificationKind } from './notifications/message.js'
+export type { CalendarEntry, CalendarEntrySource, CalendarModule } from './calendar-entry.js'
+import type { CalendarEntrySource } from './calendar-entry.js'
+import type { NotificationKind } from './notifications/message.js'
 import type { IntegrationStore } from './ports/integration-store.js'
 import type { QueueName } from './ports/job-queue.js'
-import type { RenderedMessage } from './ports/notification-channel.js'
 import type { Translate } from './ports/translator.js'
 import type { Tx } from './ports/tx.js'
 import type { UnitOfWork } from './ports/unit-of-work.js'
@@ -38,11 +41,6 @@ export type UserAnonymizedHandler = (
  * level, recipients, default channels, and the message, built when it is sent from the data of
  * now in the recipient's scope (P3). One message for a group of events of the kind (Scelta 7).
  */
-export interface NotificationKind extends NotificationKindRule {
-  /** null: nothing left to say (every post of the group gone and nothing else to tell) */
-  message(ctx: MessageContext, events: readonly NotifiedEvent[]): Promise<RenderedMessage | null>
-}
-
 /** The `meta` integration, the Graph API version of the config and the panel's zone. */
 export interface DigestReminderSources {
   integrations: Pick<IntegrationStore, 'get'>
@@ -83,51 +81,6 @@ export interface DigestSection {
   order: number
   /** null: nothing to say, the section is left out */
   build(tx: Tx, ctx: DigestContext): Promise<DigestBlock | null>
-}
-
-/**
- * Something a module puts on a day of the calendar besides the posts (§7.3, plan 09 P1): the
- * plan's contents, the tasks of 1.5. The module declares `data` field by field: whatever is in
- * it reaches every person who sees the client in the calendar.
- */
-export interface CalendarEntry {
-  /** the module's `CalendarEntrySource.id` */
-  source: string
-  id: string
-  workspaceId: string
-  localDate: LocalDate
-  /** `HH:MM`; null for a whole day */
-  localTime: string | null
-  title: string
-  /** what the panel draws: 'plan' for the dashed cards */
-  kind: string
-  data: Record<string, unknown>
-}
-
-/** Where the calendar asks a module for its entries; inside `uow.run({ organizationId, userId })`. */
-export interface CalendarEntrySource {
-  /** 'plan' */
-  id: string
-  /**
-   * The entries of these clients (all visible to the person) in the days `[from, to]`; `now`
-   * and the agency's `timeZone` for what the entry says of time (the plan's «In ritardo»).
-   */
-  entries(
-    tx: Tx,
-    query: {
-      organizationId: string
-      workspaceIds: readonly string[]
-      from: LocalDate
-      to: LocalDate
-      timeZone: string
-      now: Date
-    },
-  ): Promise<CalendarEntry[]>
-  /** The posts the module marks («dal piano»), looked up by post, not by day. */
-  markedPostIds?(
-    tx: Tx,
-    query: { organizationId: string; postIds: readonly string[] },
-  ): Promise<ReadonlySet<string>>
 }
 
 /**

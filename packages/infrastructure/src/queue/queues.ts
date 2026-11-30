@@ -117,6 +117,13 @@ const REGISTRY: { [N in QueueName]: Omit<QueueDefinition<N>, 'name'> } = {
     retention: { retentionSeconds: 7 * 86_400, deleteAfterSeconds: 7 * 86_400 },
     expireInSeconds: MEDIA_PROCESS_EXPIRE_SECONDS,
   },
+  // the link and the address of a download (plan 10 Task M5): the address may carry a token, so
+  // the job is gone after an hour, when its link has expired anyway; the link says what arrived
+  'media.import_url': {
+    policy: 'standard',
+    scope: 'organization',
+    retention: { retentionSeconds: 3600, deleteAfterSeconds: 3600 },
+  },
   // every hour, one run at a time; a run that waited a day is replaced by the next ones
   'media.uploads_cleanup': {
     policy: 'singleton',
