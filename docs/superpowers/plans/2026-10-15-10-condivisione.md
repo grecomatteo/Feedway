@@ -32,7 +32,7 @@ Requisiti: RF-46 (parte del cliente), RF-63, RF-71, RF-72, RF-73 (ciò che resta
   - **Dipendenze:** Renovate tiene aperte le PR 72 (minor e patch, `lint-types` rosso), 71 (Better Auth 1.7.27, integrazione rossa) e 136 (`release-please-action` v5) (D-133).
 - non c'è ancora: la tabella `share_links`, ogni rotta e pagina del link, il colore e il piè delle email dell'agenzia, la stampa, il service worker, «Condividi verso Feedway».
 
-**Dipendenze nuove:** `@vite-pwa/nuxt` (prevista da `docs/stack.md` e dalla specifica §7.4, quindi senza ADR), solo nel Task 8. Per l'MCP, nel Task M2: `@modelcontextprotocol/server` (v2, la linea stabile della 2026-07-28; non il vecchio `@modelcontextprotocol/sdk`), `@better-auth/oauth-provider` e `@better-auth/cimd`, alla stessa versione di `better-auth` (ADR 025 e 026). Nient'altro: la pagina del cliente e la stampa sono HTML e CSS nostri, il PDF lo fa il browser.
+**Dipendenze nuove:** `@vite-pwa/nuxt` (prevista da `docs/stack.md` e dalla specifica §7.4, quindi senza ADR), solo nel Task 8. Per l'MCP: nel Task M2 `@better-auth/oauth-provider` e `@better-auth/cimd`, alla stessa versione di `better-auth`, che deve essere **almeno la 1.7.28** (la versione provata in F0; se il Task 1 si ferma alla 1.7.27, M2 la porta alla 1.7.28 con `pnpm test:auth-contract` verde) (ADR 026); nel Task M3 `@modelcontextprotocol/server` per `apps/mcp` e `@modelcontextprotocol/client` per i test di integrazione (v2, la linea stabile della 2026-07-28; non il vecchio `@modelcontextprotocol/sdk`) (ADR 025, scritta nel Task M2 insieme alla 026). Nient'altro: la pagina del cliente e la stampa sono HTML e CSS nostri, il PDF lo fa il browser.
 
 ## Aggiornamenti rispetto alla specifica
 
@@ -335,7 +335,7 @@ Fonte: la [specifica agenti e MCP](../specs/2026-11-25-agenti-mcp.md) (§5–§1
 
 **Test:** OAuth come in specifica MCP §10 (PKCE, `redirect_uri`, `resource`, `iss`, codice riusato, rinnovo riusato che revoca la famiglia, CIMD non valido, persona disattivata a metà) con Postgres vero; matrice e isolamento delle rotte nuove; E2E di consenso e «Agenti collegati» a 390 e 1440, chiaro e scuro, axe.
 
-**Fine:** `pnpm verify` verde; Claude Code in locale si collega al server di prova; Matteo ha visto le schermate.
+**Fine:** `pnpm verify` verde; nei test di integrazione un client OAuth fa tutto il giro (registrazione o CIMD, accesso, agenzia, consenso, token, introspezione, rinnovo, revoca) contro il server di autorizzazione vero; Matteo ha visto le schermate. Il collegamento da Claude Code arriva nel Task M3, quando c'è `apps/mcp`.
 
 ### Task M3 · Il server `apps/mcp`
 
@@ -383,7 +383,7 @@ Fonte: la [specifica agenti e MCP](../specs/2026-11-25-agenti-mcp.md) (§5–§1
 
 **Cosa fa:** `preview_plan_import` e `confirm_plan_import` con `agent_previews` (migrazione dal coordinatore), le voci una per una, «Prepara»; il lettore CSV/Excel della tappa 9 spostato in un pacchetto comune per i file da ChatGPT.
 
-**Test:** anteprima di un altro collegamento, scaduta o già usata rifiutata; righe con problemi; modulo `plan` spento.
+**Test:** anteprima di un altro collegamento, scaduta o già usata rifiutata; righe con problemi; modulo `plan` spento; matrice ruolo × strumento e batteria di isolamento per ogni strumento nuovo.
 
 **Fine:** `pnpm verify` verde.
 
@@ -393,7 +393,7 @@ Fonte: la [specifica agenti e MCP](../specs/2026-11-25-agenti-mcp.md) (§5–§1
 
 **Cosa fa:** `preview_bulk_schedule`, `confirm_bulk_schedule`, `get_bulk_import`, `undo_bulk_import` sulle regole di `bulk.import` della tappa 9; tetto di 50 righe.
 
-**Test:** come M7, più il tetto e l'«Annulla» nella finestra.
+**Test:** come M7 (anteprime, matrice, isolamento), più il tetto e l'«Annulla» nella finestra.
 
 **Fine:** `pnpm verify` verde.
 
