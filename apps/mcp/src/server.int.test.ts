@@ -11,9 +11,13 @@ import {
   type Tx,
 } from '@app/application'
 import { DomainError } from '@app/domain'
+import it from '../../web/i18n/locales/it.json' with { type: 'json' }
 import {
   createAgentTokenVerifier,
   createLogger,
+  createTranslate,
+  PLATFORM_RULES,
+  postgresPublishingHistory,
   systemClock,
   uuidV7Generator,
 } from '@app/infrastructure'
@@ -115,18 +119,24 @@ function appWith(modules: readonly ModuleDefinition[]): McpApp {
       cb()
     },
   })
+  const logger = createLogger({ service: 'mcp', level: 'debug', destination })
   const services: McpServices = {
     uow: harness.uow,
     clock: systemClock,
     ids: uuidV7Generator,
     rateLimiter: harness.rateLimiter,
     panelUrl: new URL('https://pannello.feedway.test'),
+    defaultTimezone: 'Europe/Rome',
+    logger,
+    platformRules: PLATFORM_RULES,
+    publishingHistory: postgresPublishingHistory,
+    translate: createTranslate(it),
   }
   return createMcpApp({
     publicUrl: new URL(PUBLIC),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),
     services,
-    logger: createLogger({ service: 'mcp', level: 'debug', destination }),
+    logger,
     modules,
     version: 'test',
   })
