@@ -318,7 +318,8 @@
   "email": {
     "layout": {
       "buttonFallback": "Se il pulsante non funziona, copia questo indirizzo nel browser:",
-      "serviceNotice": "È un messaggio di servizio: lo inviamo solo quando serve al tuo account."
+      "serviceNotice": "È un messaggio di servizio: lo inviamo solo quando serve al tuo account.",
+      "sentWith": "Inviato con {product}"
     },
     "date": {
       "dayAt": "{day} alle {time}"
@@ -1466,10 +1467,53 @@
     "removeShort": "Togli",
     "label": "Foto"
   },
+  "brand": {
+    "title": "Brand",
+    "where": "Nel link del cliente, nella stampa e nelle email dell'agenzia",
+    "color": "Colore",
+    "colorHint": "Il pannello resta nel tema che ognuno sceglie.",
+    "colorLabel": "Colore dell'agenzia",
+    "custom": "Altro colore",
+    "customHelp": "Un esadecimale, come #1565C0. Il testo sopra si sceglie da solo, bianco o scuro.",
+    "lowContrast": "Su questo colore né il testo bianco né quello scuro si leggono bene: scegline uno più chiaro o più scuro.",
+    "notAColor": "Scrivi il colore come #RRGGBB.",
+    "default": "predefinito",
+    "footer": "Piè delle email",
+    "footerHint": "Sotto ogni email dell'agenzia, prima di «Inviato con Feedway».",
+    "footerHelp": "Testo semplice, fino a 300 caratteri: ragione sociale, indirizzo, partita IVA.",
+    "footerCount": "{n} di 300",
+    "preview": "Anteprima",
+    "previewHint": "Come la vedono i clienti e chi riceve le email.",
+    "previewLink": "Link del cliente",
+    "previewEmail": "Email",
+    "sampleMonth": "Dicembre 2026",
+    "sampleClient": "Calendario di Forno Luce",
+    "samplePost": "Lun 7 · 12:00 · Programmato",
+    "sampleTitle": "2 post da controllare",
+    "sampleButton": "Apri i post",
+    "sentWith": "Inviato con Feedway",
+    "save": "Salva il brand",
+    "saved": "Brand salvato.",
+    "readOnly": "Solo l'Owner può cambiarlo.",
+    "palette": {
+      "orange": "Arancio Feedway",
+      "red": "Rosso",
+      "magenta": "Magenta",
+      "purple": "Viola",
+      "indigo": "Indaco",
+      "blue": "Blu",
+      "sky": "Azzurro",
+      "teal": "Petrolio",
+      "green": "Verde",
+      "lime": "Lime",
+      "yellow": "Giallo",
+      "brown": "Marrone"
+    }
+  },
   "logo": {
     "title": "Logo dell'agenzia",
     "current": "Logo attuale dell'agenzia",
-    "help": "JPEG, PNG, WebP o HEIC, fino a 5 MB. Puoi anche trascinarlo qui. Lo mostriamo intero, senza ritagliarlo, e la trasparenza resta. Lo vedono solo le persone dell'agenzia, accanto al suo nome.",
+    "help": "JPEG, PNG, WebP o HEIC, fino a 5 MB. Puoi anche trascinarlo qui. Lo mostriamo intero, senza ritagliarlo, e la trasparenza resta. Compare nel pannello, nelle email dell'agenzia e nel link del cliente.",
     "dropHere": "Rilascia qui",
     "choose": "Scegli il logo",
     "remove": "Togli il logo",

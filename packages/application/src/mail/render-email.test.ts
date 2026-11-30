@@ -205,3 +205,66 @@ test('a list has its heading on a line of its own and an item per line, in both 
   expect(html).toContain('font-weight:600;color:#242321;">Oggi escono 2 post</p>')
   expect(html).toContain('18:00 · Forno</p>')
 })
+
+describe('the agency’s brand', () => {
+  const brand = {
+    name: 'Studio <Riva>',
+    logoUrl: 'cid:agency-logo@feedway',
+    color: { background: '#1a237e', text: '#ffffff' },
+    footer: 'Studio Riva srl\n<b>Via Roma 1</b>, Bari',
+    sentWith: 'Inviato con Feedway',
+  }
+
+  test('without a brand the email is Feedway’s, as before', () => {
+    const { html } = renderEmail(base)
+    expect(html).toContain('src="cid:logo@feedway"')
+    expect(html).toContain('background-color:#FF762E')
+    expect(html).not.toContain('Inviato con')
+  })
+
+  test('the agency’s logo heads the email, its colour paints the strip and the button', () => {
+    const { html } = renderEmail({ ...base, brand })
+    expect(html).toContain('src="cid:agency-logo@feedway"')
+    expect(html).toContain('alt="Studio &lt;Riva&gt;"')
+    expect(html).not.toContain('cid:logo@feedway')
+    expect(html).toContain('data-brand-strip')
+    expect(html).toMatch(/data-brand-strip[^>]*background-color:#1a237e/)
+    expect(html).toMatch(/background-color:#1a237e;[^"]*"><a [^>]*color:#ffffff;/)
+    // the danger button keeps its red: the agency's colour is never a warning
+    const danger = renderEmail({
+      ...base,
+      brand,
+      blocks: [{ kind: 'button', label: 'Blocca', url: 'https://x.test/', tone: 'danger' }],
+    })
+    expect(danger.html).toContain('background-color:#B5174B')
+  })
+
+  test('without a logo the agency’s name stands in its place', () => {
+    const { html } = renderEmail({ ...base, brand: { ...brand, logoUrl: null } })
+    expect(html).not.toContain('<img')
+    expect(html).toContain('>Studio &lt;Riva&gt;</p>')
+  })
+
+  test('the footer is the agency’s plain text, then «Inviato con Feedway»', () => {
+    const { html, text } = renderEmail({ ...base, brand })
+    expect(html).toContain('Studio Riva srl<br>&lt;b&gt;Via Roma 1&lt;/b&gt;, Bari')
+    expect(html).not.toContain('<b>Via Roma 1</b>')
+    expect(html.indexOf('Via Roma 1')).toBeLessThan(html.indexOf('Inviato con Feedway'))
+    expect(text).toContain('--\nStudio Riva srl\n<b>Via Roma 1</b>, Bari\nInviato con Feedway\n')
+    const none = renderEmail({ ...base, brand: { ...brand, footer: null } })
+    expect(none.text).toContain('--\nInviato con Feedway\n')
+  })
+
+  test('a colour that is not #rrggbb, or text that does not read on it, never goes out', () => {
+    for (const color of [
+      { background: 'red', text: '#ffffff' },
+      { background: '#1a237e;x:y', text: '#ffffff' },
+      { background: '#1a237e', text: '#242321' },
+      { background: '#808080', text: '#ffffff' },
+    ])
+      expect(() => renderEmail({ ...base, brand: { ...brand, color } })).toThrow()
+    expect(() =>
+      renderEmail({ ...base, brand: { ...brand, logoUrl: 'javascript:alert(1)' } }),
+    ).toThrow()
+  })
+})

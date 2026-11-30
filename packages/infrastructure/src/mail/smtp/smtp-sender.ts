@@ -93,6 +93,20 @@ export interface SmtpSenderOptions {
   testing?: SmtpTestingOptions
 }
 
+/** Feedway's logo and the message's own images, each only when its HTML shows it. */
+function attachmentsOf(message: MailMessage) {
+  const images = [{ cid: EMAIL_LOGO_CID, content: EMAIL_LOGO_PNG }, ...(message.images ?? [])]
+  return images
+    .filter((image) => message.html.includes(`cid:${image.cid}`))
+    .map((image) => ({
+      filename: image.cid === EMAIL_LOGO_CID ? 'feedway-logo.png' : 'logo.png',
+      content: image.content,
+      contentType: 'image/png',
+      cid: image.cid,
+      contentDisposition: 'inline' as const,
+    }))
+}
+
 export function createSmtpSender(opts: SmtpSenderOptions = {}): SmtpSender {
   const timeouts = { ...DEFAULT_TIMEOUTS, ...opts.testing?.timeouts }
   const clientName =
@@ -173,18 +187,8 @@ export function createSmtpSender(opts: SmtpSenderOptions = {}): SmtpSender {
             subject: message.subject,
             text: message.text,
             html: message.html,
-            // the logo is attached only to messages that show it (inline, by Content-ID)
-            ...(message.html.includes(`cid:${EMAIL_LOGO_CID}`) && {
-              attachments: [
-                {
-                  filename: 'feedway-logo.png',
-                  content: EMAIL_LOGO_PNG,
-                  contentType: 'image/png',
-                  cid: EMAIL_LOGO_CID,
-                  contentDisposition: 'inline' as const,
-                },
-              ],
-            }),
+            // the logos are attached only to messages that show them (inline, by Content-ID)
+            attachments: attachmentsOf(message),
             disableFileAccess: true,
             disableUrlAccess: true,
           }),

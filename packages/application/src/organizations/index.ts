@@ -12,5 +12,11 @@ export type {
 } from './organizations.js'
 export { confirmLogo, readLogo, readLogoStaging, removeLogo, uploadLogoSource } from './logo.js'
 export type { LogoDeps } from './logo.js'
-export { emailLogoFor, getBranding, readBranding, updateBranding } from './branding.js'
+export {
+  agencyEmailOf,
+  emailLogoFor,
+  getBranding,
+  readBranding,
+  updateBranding,
+} from './branding.js'
 export type { AgencyBranding, BrandingDeps, BrandingInput } from './branding.js'

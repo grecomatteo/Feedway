@@ -7,7 +7,10 @@ import {
   type BrandOnColor,
   type OrgActor,
 } from '@app/domain'
+import type { AgencyEmailOf } from '../mail/index.js'
 import type { AuthSessionInfo } from '../ports/auth.js'
+import { AGENCY_LOGO_CID } from '../ports/mailer.js'
+import type { Translate } from '../ports/translator.js'
 import type { AvatarProcessor } from '../ports/avatar-processor.js'
 import type { Clock } from '../ports/clock.js'
 import type { Storage } from '../ports/storage.js'
@@ -134,4 +137,39 @@ export async function emailLogoFor(
   const made = await deps.images.toPng(await readAll(webp))
   await deps.storage.put(emailLogoFileOf(logoKey), made, { contentType: 'image/png' })
   return made
+}
+
+/**
+ * The agency's look for its emails: its logo as an attached PNG (or its name), its colour, its
+ * footer and «Inviato con Feedway». A logo that cannot be read leaves the name: the email
+ * still leaves.
+ */
+export function agencyEmailOf(deps: {
+  uow: UnitOfWork
+  storage: Storage
+  images: Pick<AvatarProcessor, 'toPng'>
+  t: Translate
+  productName: string
+}): AgencyEmailOf {
+  return async (organizationId) => {
+    const found = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
+      const organization = await tx.organizations.findById(organizationId)
+      return (
+        organization && { name: organization.name, branding: await getBranding(tx, organizationId) }
+      )
+    })
+    if (!found) return null
+    const { name, branding } = found
+    const logo = await emailLogoFor(deps, branding.logoKey).catch(() => null)
+    return {
+      brand: {
+        name,
+        logoUrl: logo ? `cid:${AGENCY_LOGO_CID}` : null,
+        color: { background: branding.color.background, text: branding.color.text },
+        footer: branding.emailFooter,
+        sentWith: deps.t('email.layout.sentWith', { product: deps.productName }),
+      },
+      images: logo ? [{ cid: AGENCY_LOGO_CID, content: logo }] : [],
+    }
+  }
 }

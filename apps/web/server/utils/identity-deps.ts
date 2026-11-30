@@ -1,3 +1,4 @@
+import { agencyEmailOf } from '@app/application'
 import type {
   IdentityDeps,
   InviteDeps,
@@ -37,6 +38,13 @@ export function inviteDeps(deps: Deps): InviteDeps {
     productName: PRODUCT_NAME,
     defaultTimezone: deps.config.defaultTimezone,
     signedTokens: deps.signedTokens,
+    agencyEmail: agencyEmailOf({
+      uow: deps.uow,
+      storage: deps.storage,
+      images: deps.avatars,
+      t: deps.translate,
+      productName: PRODUCT_NAME,
+    }),
   }
 }
 

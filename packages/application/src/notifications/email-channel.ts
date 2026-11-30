@@ -1,4 +1,11 @@
-import { emailFrame, oneLine, renderEmail, type EmailBlock } from '../mail/index.js'
+import {
+  emailFrame,
+  oneLine,
+  renderEmail,
+  type AgencyEmailOf,
+  type EmailBlock,
+  type EmailBrand,
+} from '../mail/index.js'
 import { MailSendError, type Mailer, type MailFailureKind } from '../ports/mailer.js'
 import type { NotificationChannel, RenderedMessage } from '../ports/notification-channel.js'
 import type { Translate } from '../ports/translator.js'
@@ -12,6 +19,8 @@ export interface EmailChannelDeps {
   t: Translate
   productName: string
   panelUrl: URL
+  /** The agency's look on the emails of an agency (plan 10, choice 9); absent: Feedway's. */
+  agencyEmail?: AgencyEmailOf
 }
 
 /** Failures that may pass on their own; the others need a person to change the settings. */
@@ -20,6 +29,7 @@ const TRANSIENT: ReadonlySet<MailFailureKind> = new Set(['dns', 'timeout', 'tls'
 export function notificationEmail(
   deps: Pick<EmailChannelDeps, 't' | 'productName' | 'panelUrl'>,
   message: RenderedMessage,
+  brand?: EmailBrand,
 ): { subject: string; html: string; text: string } {
   const { t } = deps
   const blocks: EmailBlock[] = []
@@ -58,6 +68,7 @@ export function notificationEmail(
     title: message.title,
     blocks,
     footerReason: t('notify.email.footer', { product: deps.productName }),
+    ...(brand && { brand }),
   })
   return { subject: oneLine(message.title), html, text }
 }
@@ -71,9 +82,15 @@ export function createEmailChannel(deps: EmailChannelDeps): NotificationChannel 
     },
     async send(recipient, message) {
       try {
+        // the platform's notifications stay Feedway's; an agency's carry its look
+        const agency =
+          recipient.organizationId !== null && deps.agencyEmail
+            ? await deps.agencyEmail(recipient.organizationId)
+            : null
         const sent = await deps.mailer.send({
           to: recipient.email,
-          ...notificationEmail(deps, message),
+          ...notificationEmail(deps, message, agency?.brand),
+          ...(agency && agency.images.length > 0 && { images: agency.images }),
         })
         if (sent === 'not_configured')
           return { outcome: 'failed', error: deps.t('notify.skipped.email'), retry: false }
