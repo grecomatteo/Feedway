@@ -88,10 +88,10 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
   expect((await axe(page)).violations).toEqual([])
   // the address opens the public page, which asks for the password first
-  const client = await context.newPage()
-  await client.goto(url)
-  await expect(client.getByRole('heading', { name: 'Questo calendario è protetto' })).toBeVisible()
-  await client.close()
+  const opened = await context.newPage()
+  await opened.goto(url)
+  await expect(opened.getByRole('heading', { name: 'Questo calendario è protetto' })).toBeVisible()
+  await opened.close()
   await panel(page).getByRole('button', { name: 'Fatto' }).click()
 
   // the list: the token is not there any more, only the hash in the database
