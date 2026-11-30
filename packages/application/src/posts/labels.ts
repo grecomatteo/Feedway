@@ -9,6 +9,7 @@ import {
   recordContentSetting,
   tooMany,
 } from './content-settings.js'
+import type { RequestContext } from '../request-context.js'
 
 // The coloured labels of a workspace (spec §11.7, plan 06 Task 7). A post carries them with
 // `labelIds`; deleting a label takes it off every post.
@@ -66,7 +67,7 @@ export async function createLabel(
   deps: { uow: UnitOfWork; ids: IdGenerator },
   actor: OrgActor,
   input: { workspaceId: string; name: string; color: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<LabelDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -80,7 +81,7 @@ export async function createLabel(
       const id = deps.ids.newId()
       if ((await tx.contentSettings.insertLabel(scope, { id, ...value })) === 'taken')
         throw nameTaken()
-      await recordContentSetting(tx, who, scope, 'label', id, 'created', request.ip)
+      await recordContentSetting(tx, who, scope, 'label', id, 'created', request)
       return { id, ...value, postCount: 0 }
     },
   )
@@ -90,7 +91,7 @@ export async function updateLabel(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; labelId: string; name?: string; color?: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<LabelDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -108,7 +109,7 @@ export async function updateLabel(
       const result = await tx.contentSettings.updateLabel(scope, labelId, value)
       if (result === 'missing') throw labelNotFound()
       if (result === 'taken') throw nameTaken()
-      await recordContentSetting(tx, who, scope, 'label', labelId, 'updated', request.ip)
+      await recordContentSetting(tx, who, scope, 'label', labelId, 'updated', request)
       return toDto({ ...current, ...value })
     },
   )
@@ -118,7 +119,7 @@ export async function deleteLabel(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; labelId: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<void> {
   await deps.uow.run({ organizationId: actor.organizationId, userId: actor.userId }, async (tx) => {
     const { current: who, scope } = await openContentSettings(tx, actor, input.workspaceId, {
@@ -126,6 +127,6 @@ export async function deleteLabel(
     })
     const labelId = knownId(input.labelId, labelNotFound)
     if (!(await tx.contentSettings.deleteLabel(scope, labelId))) throw labelNotFound()
-    await recordContentSetting(tx, who, scope, 'label', labelId, 'deleted', request.ip)
+    await recordContentSetting(tx, who, scope, 'label', labelId, 'deleted', request)
   })
 }

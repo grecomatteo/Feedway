@@ -12,6 +12,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const port = await freePort()
   const panelUrl = `http://localhost:${String(port)}`
   const encryptionKey = randomBytes(32).toString('base64')
+  // the public entry on a port and a host name of its own (127.0.0.1, not localhost: cookies
+  // ignore the port), so the client's links can be created and opened (plan 10 Task 6)
+  const publicPort = await freePort()
+  const publicUrl = `http://127.0.0.1:${String(publicPort)}`
   // no test talks to the real Meta (AGENTS.md): the panel calls the fake Graph API
   const meta = await startMetaMock()
   // nor to the real Telegram: the fake Bot API
@@ -22,6 +26,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       APP_ENCRYPTION_KEY: encryptionKey,
       BETTER_AUTH_SECRET: randomBytes(32).toString('base64'),
       PANEL_URL: panelUrl,
+      PUBLIC_URL: publicUrl,
+      PUBLIC_PORT: String(publicPort),
       APP_VERSION: '0.0.0-e2e',
       META_MODE: 'mock',
       META_MOCK_URL: meta.url,
@@ -30,6 +36,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     { port },
   )
   process.env.E2E_BASE_URL = `${panelUrl}/`
+  process.env.E2E_PUBLIC_URL = publicUrl
   process.env.E2E_ADMIN_URL = tdb.adminUrl
   process.env.E2E_DATABASE_URL = tdb.runtimeUrl
   // the worker does not run here: tests that need a job run it on these files themselves

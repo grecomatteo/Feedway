@@ -11,6 +11,7 @@ import type {
   Mailer,
   ConnectionTokens,
   GridPictureTokens,
+  ShareCookies,
   MetaAppCredentials,
   PlatformConnector,
   PlatformConnectors,
@@ -32,6 +33,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createKeyRing } from './crypto/key-ring.js'
 import { createGridPictureTokens } from './crypto/grid-pictures.js'
+import { createShareCookies } from './crypto/share-cookies.js'
 import { createSignedTokens } from './crypto/signed-tokens.js'
 import { createTokenService } from './crypto/tokens.js'
 import { createFileMailer } from './mail/file-mailer.js'
@@ -107,6 +109,8 @@ export interface Runtime {
   signedTokens: SignedTokens
   /** The tokens of the pictures of Instagram's grid (plan 09 Task 12), keyed the same way. */
   gridPictures: GridPictureTokens
+  /** The cookies of the links with a password (plan 10 P3), keyed the same way. */
+  shareCookies: ShareCookies
   /** Random single-use tokens of our links (invites, activation). */
   tokens: TokenService
   /** The system's secure random bytes: the tokens of the client's links (plan 10 Task 4). */
@@ -269,6 +273,7 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
       }),
       signedTokens,
       gridPictures: createGridPictureTokens(config.encryptionKey),
+      shareCookies: createShareCookies(config.encryptionKey),
       tokens: createTokenService(),
       random: systemRandom,
       integrations,

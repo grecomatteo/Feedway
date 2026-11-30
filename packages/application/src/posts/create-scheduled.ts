@@ -102,7 +102,7 @@ export async function createScheduled(
   const after = await scheduleSaved(tx, deps, current, organization, scope, postId, null, {
     checked: report,
   })
-  await recordPost(tx, current, 'post.scheduled', saved, input.ip ?? null)
+  await recordPost(tx, current, 'post.scheduled', saved, input.request ?? { ip: null })
   return { post: { status: 'scheduled', postId, version }, after }
 }
 

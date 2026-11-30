@@ -4,6 +4,7 @@ import type { IdGenerator } from '../ports/id-generator.js'
 import type { Storage, StoredObject } from '../ports/storage.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import type { SessionUser } from './sessions.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 export interface AvatarDeps {
   uow: UnitOfWork
@@ -67,7 +68,7 @@ export async function cropAvatar(
   deps: AvatarDeps,
   user: SessionUser,
   input: { stagingId: string } & AvatarCrop,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<SessionUser> {
   const staged = await readAvatarStaging(deps, user, input.stagingId)
   if (!staged)
@@ -91,12 +92,11 @@ export async function cropAvatar(
     await tx.audit.record({
       organizationId: null,
       actorId: user.id,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'user.avatar_changed',
       entity: 'user',
       entityId: user.id,
       workspaceId: null,
-      ip: request.ip,
       data: { removed: false },
     })
     return { gone: false as const, previous: current.avatarKey }
@@ -121,7 +121,7 @@ async function removeFiles(storage: Storage, key: string): Promise<void> {
 export async function removeAvatar(
   deps: Pick<AvatarDeps, 'uow' | 'storage'>,
   user: SessionUser,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<SessionUser> {
   const removed = await deps.uow.run({ userId: user.id }, async (tx) => {
     const current = await tx.users.findByIdForUpdate(user.id)
@@ -130,12 +130,11 @@ export async function removeAvatar(
     await tx.audit.record({
       organizationId: null,
       actorId: user.id,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'user.avatar_changed',
       entity: 'user',
       entityId: user.id,
       workspaceId: null,
-      ip: request.ip,
       data: { removed: true },
     })
     return current.avatarKey

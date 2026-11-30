@@ -14,6 +14,7 @@ import {
   recordContentSetting,
   tooMany,
 } from './content-settings.js'
+import type { RequestContext } from '../request-context.js'
 
 // The caption templates of a workspace (spec §11.7, plan 06 Task 7): a text, a signature or a
 // set of hashtags that «Inserisci» puts where the cursor is.
@@ -67,7 +68,7 @@ export async function createCaptionTemplate(
   deps: { uow: UnitOfWork; ids: IdGenerator },
   actor: OrgActor,
   input: { workspaceId: string; kind: string; name: string; body: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<CaptionTemplateDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -82,7 +83,7 @@ export async function createCaptionTemplate(
       await tx.contentSettings.insertTemplate(scope, { id, ...value })
       const created = (await tx.contentSettings.listTemplates(scope)).find((t) => t.id === id)
       if (!created) throw templateNotFound()
-      await recordContentSetting(tx, who, scope, 'caption_template', id, 'created', request.ip)
+      await recordContentSetting(tx, who, scope, 'caption_template', id, 'created', request)
       return toDto(created)
     },
   )
@@ -92,7 +93,7 @@ export async function updateCaptionTemplate(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; templateId: string; kind?: string; name?: string; body?: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<CaptionTemplateDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -115,15 +116,7 @@ export async function updateCaptionTemplate(
         (t) => t.id === templateId,
       )
       if (!updated) throw templateNotFound()
-      await recordContentSetting(
-        tx,
-        who,
-        scope,
-        'caption_template',
-        templateId,
-        'updated',
-        request.ip,
-      )
+      await recordContentSetting(tx, who, scope, 'caption_template', templateId, 'updated', request)
       return toDto(updated)
     },
   )
@@ -133,7 +126,7 @@ export async function deleteCaptionTemplate(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; templateId: string },
-  request: { ip: string | null } = { ip: null },
+  request: RequestContext = { ip: null },
 ): Promise<void> {
   await deps.uow.run({ organizationId: actor.organizationId, userId: actor.userId }, async (tx) => {
     const { current: who, scope } = await openContentSettings(tx, actor, input.workspaceId, {
@@ -141,14 +134,6 @@ export async function deleteCaptionTemplate(
     })
     const templateId = knownId(input.templateId, templateNotFound)
     if (!(await tx.contentSettings.deleteTemplate(scope, templateId))) throw templateNotFound()
-    await recordContentSetting(
-      tx,
-      who,
-      scope,
-      'caption_template',
-      templateId,
-      'deleted',
-      request.ip,
-    )
+    await recordContentSetting(tx, who, scope, 'caption_template', templateId, 'deleted', request)
   })
 }

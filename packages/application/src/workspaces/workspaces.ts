@@ -18,6 +18,7 @@ import type { IdGenerator } from '../ports/id-generator.js'
 import type { WorkspaceRecord } from '../ports/repositories.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 export interface WorkspacesDeps {
   uow: UnitOfWork
@@ -129,18 +130,17 @@ export function recordWorkspace(
   action:
     'workspace.created' | 'workspace.renamed' | 'workspace.archived' | 'workspace.settings_changed',
   workspaceId: string,
-  ip: string | null,
+  request: RequestContext,
 ) {
   // no name or slug: a client's name can be a person's
   return tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'workspace',
     entityId: workspaceId,
     workspaceId,
-    ip,
   })
 }
 
@@ -155,7 +155,7 @@ export async function addWorkspace(
   ids: IdGenerator,
   current: OrgActor,
   name: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<WorkspaceDto> {
   const { organizationId } = current
   await tx.workspaces.lockCreation(organizationId)
@@ -173,7 +173,7 @@ export async function addWorkspace(
     tx.workspaces.slugExists(organizationId, s),
   )
   const created = await tx.workspaces.create({ id: ids.newId(), organizationId, name, slug })
-  await recordWorkspace(tx, current, 'workspace.created', created.id, request.ip)
+  await recordWorkspace(tx, current, 'workspace.created', created.id, request)
   return toDto(created, current.orgRole === 'owner' ? 'owner' : 'admin')
 }
 
@@ -192,7 +192,7 @@ export async function createWorkspace(
   deps: Pick<WorkspacesDeps, 'uow' | 'ids'>,
   actor: OrgActor,
   input: { name: string; accountIds?: readonly string[] },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<WorkspaceDto> {
   if (!managesWorkspaces(actor)) throw cannotManage()
   const name = validName(input.name)
@@ -218,7 +218,7 @@ export async function createWorkspace(
           'L’account non è più attivo su Meta: ricollegalo prima di assegnarlo a uno spazio',
         )
       if (await tx.workspaceAccounts.assign(organizationId, created.id, account.id))
-        await recordAssignment(tx, current, 'account.assigned', created.id, account.id, request.ip)
+        await recordAssignment(tx, current, 'account.assigned', created.id, account.id, request)
     }
     return created
   })
@@ -231,17 +231,16 @@ export function recordAssignment(
   action: 'account.assigned' | 'account.unassigned',
   workspaceId: string,
   accountId: string,
-  ip: string | null,
+  request: RequestContext,
 ) {
   return tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'account',
     entityId: accountId,
     workspaceId,
-    ip,
   })
 }
 
@@ -285,7 +284,7 @@ export async function renameWorkspace(
   actor: OrgActor,
   workspaceId: string,
   input: { name: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<WorkspaceDto> {
   // the permission comes first, as in createWorkspace
   if (!managesWorkspaces(actor)) throw cannotManage()
@@ -295,7 +294,7 @@ export async function renameWorkspace(
     const role = current.orgRole === 'owner' ? 'owner' : 'admin'
     if (workspace.name === name) return toDto(workspace, role)
     await tx.workspaces.rename(current.organizationId, workspaceId, name)
-    await recordWorkspace(tx, current, 'workspace.renamed', workspaceId, request.ip)
+    await recordWorkspace(tx, current, 'workspace.renamed', workspaceId, request)
     return toDto({ ...workspace, name }, role)
   })
 }
@@ -309,7 +308,7 @@ export async function setDefaultPostTime(
   actor: OrgActor,
   workspaceId: string,
   value: string | null,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<WorkspaceDto> {
   if (!isUuid(workspaceId)) throw workspaceNotFound()
   const checked = validateDefaultPostTime(value)
@@ -329,7 +328,7 @@ export async function setDefaultPostTime(
     const role = myRole(current, workspaceId) ?? 'viewer'
     if (workspace.defaultPostTime === checked.value) return toDto(workspace, role)
     await tx.workspaces.setDefaultPostTime(organizationId, workspaceId, checked.value)
-    await recordWorkspace(tx, current, 'workspace.settings_changed', workspaceId, request.ip)
+    await recordWorkspace(tx, current, 'workspace.settings_changed', workspaceId, request)
     return toDto({ ...workspace, defaultPostTime: checked.value }, role)
   })
 }
@@ -344,7 +343,7 @@ export async function setDraftRetentionDays(
   actor: OrgActor,
   workspaceId: string,
   value: unknown,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<WorkspaceDto> {
   if (!isUuid(workspaceId)) throw workspaceNotFound()
   if (!isDraftRetention(value))
@@ -365,7 +364,7 @@ export async function setDraftRetentionDays(
     const role = myRole(current, workspaceId) ?? 'viewer'
     if (workspace.draftRetentionDays === value) return toDto(workspace, role)
     await tx.workspaces.setDraftRetentionDays(organizationId, workspaceId, value)
-    await recordWorkspace(tx, current, 'workspace.settings_changed', workspaceId, request.ip)
+    await recordWorkspace(tx, current, 'workspace.settings_changed', workspaceId, request)
     return toDto({ ...workspace, draftRetentionDays: value }, role)
   })
 }
@@ -378,12 +377,12 @@ export async function archiveWorkspace(
   deps: Pick<WorkspacesDeps, 'uow' | 'clock'>,
   actor: OrgActor,
   workspaceId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   await changeWorkspace(deps, actor, workspaceId, async (tx, current) => {
     if (!(await tx.workspaces.archive(current.organizationId, workspaceId, deps.clock.now())))
       return
-    await recordWorkspace(tx, current, 'workspace.archived', workspaceId, request.ip)
+    await recordWorkspace(tx, current, 'workspace.archived', workspaceId, request)
     // its scheduled posts go back to draft (D-70, Matteo 18/11): an archived client publishes
     // nothing, and restored, its drafts can be scheduled again
     const scope = { organizationId: current.organizationId, workspaceId }
@@ -391,12 +390,11 @@ export async function archiveWorkspace(
       await tx.audit.record({
         organizationId: current.organizationId,
         actorId: current.userId,
-        source: 'panel',
+        ...auditOrigin(request),
         action: 'post.unscheduled',
         entity: 'post',
         entityId: postId,
         workspaceId,
-        ip: request.ip,
       })
   })
 }

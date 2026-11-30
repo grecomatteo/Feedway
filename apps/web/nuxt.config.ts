@@ -5,7 +5,7 @@ import { UPLOAD_PART_MAX_BYTES } from '@app/contracts'
 export default defineNuxtConfig({
   compatibilityDate: '2026-10-01',
   devtools: { enabled: false },
-  modules: ['@nuxt/ui', '@nuxtjs/i18n', 'nuxt-security'],
+  modules: ['@nuxt/ui', '@nuxtjs/i18n', 'nuxt-security', '@vite-pwa/nuxt'],
   css: ['~/assets/main.css'],
   // on every page, the error page included (it replaces app.vue)
   app: {
@@ -16,7 +16,7 @@ export default defineNuxtConfig({
         { rel: 'icon', href: '/brand/favicon.ico', sizes: '16x16 32x32 48x48' },
         { rel: 'icon', href: '/brand/favicon.svg', type: 'image/svg+xml' },
         { rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
-        { rel: 'manifest', href: '/brand/site.webmanifest' },
+        { rel: 'manifest', href: '/manifest.webmanifest' },
       ],
       meta: [{ name: 'theme-color', content: '#FF762E' }],
     },
@@ -43,6 +43,60 @@ export default defineNuxtConfig({
       scan: {
         globInclude: ['app/**/*.{vue,ts}'],
         globExclude: ['node_modules', 'dist', '.output', '.nuxt', 'tests'],
+      },
+    },
+  },
+  // The panel installs as an app, with a service worker of ours (plan 10, Task 8, choice 11):
+  // service-worker/rules.ts says what it keeps, never a page or an answer with data.
+  pwa: {
+    // our own worker in TypeScript, bundled with the list of the build's files (injectManifest)
+    strategies: 'buildSW',
+    buildSW: {
+      swSrc: 'service-worker/sw.ts',
+      globPatterns: ['_nuxt/**/*.{js,css}', 'fonts/*.ttf', 'brand/*.svg', 'offline.html'],
+      // the module adds Nuxt's version check (builds/): it always comes from the network
+      manifestTransforms: [
+        (entries) => ({
+          manifest: entries.filter((entry) => !entry.url.startsWith('_nuxt/builds/')),
+          warnings: [],
+        }),
+      ],
+    },
+    filename: 'sw.js',
+    // a new version waits for «Ricarica» (AppUpdateNotice)
+    registerType: 'prompt',
+    injectRegister: false,
+    includeManifestIcons: false,
+    includeManifest: false,
+    client: { registerPlugin: true, installPrompt: 'feedway:install-dismissed' },
+    // the brand kit's manifest (04-Web), unchanged: same id and scope, so an app already on the
+    // Home screen stays the same app
+    manifest: {
+      id: '/',
+      name: 'Feedway',
+      short_name: 'Feedway',
+      lang: 'it',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      theme_color: '#FF762E',
+      background_color: '#FAF9F6',
+      icons: [
+        { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        {
+          src: '/brand/maskable-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+      ],
+      // «Condividi verso Feedway» from Android's gallery (Task 9): the service worker takes it
+      share_target: {
+        action: '/condividi',
+        method: 'POST',
+        enctype: 'multipart/form-data',
+        params: { files: [{ name: 'files', accept: ['image/*', 'video/*'] }] },
       },
     },
   },

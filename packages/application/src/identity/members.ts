@@ -18,6 +18,7 @@ import {
   targetMember,
 } from './member-rules.js'
 import { assertRecentReauth } from './reauth.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // A change of role or status signs the person out everywhere (spec §10.3, §15.2): the next
 // sign-in gets a new token. Sessions are revoked inside the transaction, before it commits (if
@@ -116,18 +117,17 @@ function record(
   actor: OrgActor,
   action: AuditAction,
   userId: string,
-  ip: string | null,
+  request: RequestContext,
   data?: Record<string, unknown>,
 ) {
   return tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'user',
     entityId: userId,
     workspaceId: null,
-    ip,
     ...(data === undefined ? {} : { data }),
   })
 }
@@ -155,7 +155,7 @@ async function setMemberStatus(
   session: AuthSessionInfo,
   userId: string,
   status: 'active' | 'disabled',
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   assertActorSession(actor, session)
   assertManagesUsers(actor)
@@ -172,7 +172,7 @@ async function setMemberStatus(
       actor,
       status === 'disabled' ? 'user.disabled' : 'user.enabled',
       userId,
-      request.ip,
+      request,
     )
     return [userId]
   })
@@ -184,7 +184,7 @@ export function disableMember(
   actor: OrgActor,
   session: AuthSessionInfo,
   userId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   return setMemberStatus(deps, actor, session, userId, 'disabled', request)
 }
@@ -194,7 +194,7 @@ export function enableMember(
   actor: OrgActor,
   session: AuthSessionInfo,
   userId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   return setMemberStatus(deps, actor, session, userId, 'active', request)
 }
@@ -208,7 +208,7 @@ export async function changeOrgRole(
   session: AuthSessionInfo,
   userId: string,
   role: 'admin' | 'member',
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   assertActorSession(actor, session)
   assertOneOf(role, ['admin', 'member'] as const, 'role')
@@ -224,7 +224,7 @@ export async function changeOrgRole(
       throw new DomainError('CONFLICT', 'L’utente è disattivato: riattivalo prima')
     if (!(await tx.orgMembers.setRole(organizationId, userId, member.role, role)))
       throw new DomainError('CONFLICT', 'Il ruolo è appena cambiato: ricarica e riprova')
-    await record(tx, actor, 'user.role_changed', userId, request.ip, {
+    await record(tx, actor, 'user.role_changed', userId, request, {
       from: member.role,
       to: role,
     })
@@ -242,7 +242,7 @@ export async function transferOwnership(
   actor: OrgActor,
   session: AuthSessionInfo,
   newOwnerUserId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   assertActorSession(actor, session)
   if (actor.orgRole !== 'owner') throw onlyOwner('Solo l’Owner può passare la proprietà')
@@ -270,12 +270,11 @@ export async function transferOwnership(
     await tx.audit.record({
       organizationId,
       actorId: actor.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'organization.ownership_transferred',
       entity: 'organization',
       entityId: organizationId,
       workspaceId: null,
-      ip: request.ip,
       data: { from: actor.userId, to: newOwnerUserId },
     })
     return [newOwnerUserId, actor.userId]

@@ -24,6 +24,7 @@ import {
 import { readPost, type PostDto } from './read.js'
 import { NOTHING_AFTER, saveScheduled, sendAfterSchedule } from './schedule.js'
 import { assertDeletableNow, notTrashedYet } from './trash.js'
+import type { RequestContext } from '../request-context.js'
 
 // Drafts (spec §11.2, plan 06 Task 4): a draft saves with any problem, the checks are the
 // editor's to show. Writing takes `post.draft` on one's own drafts, `post.manage_others` on
@@ -43,8 +44,8 @@ const DEFAULTS: Omit<PostContent, 'type'> = {
 /** A new draft: its type, and whatever else the editor already has. */
 export type CreateDraftInput = { workspaceId: string } & Pick<PostContent, 'type'> &
   Partial<Omit<PostContent, 'type'>> & {
-    /** for the activity log */
-    ip?: string | null
+    /** for the activity log; absent: a draft nobody asked for from a request */
+    request?: RequestContext
     labelIds?: readonly string[]
   }
 
@@ -93,7 +94,7 @@ export async function createDraft(
     current,
     'post.created',
     { id: postId, workspaceId: scope.workspaceId },
-    input.ip ?? null,
+    input.request ?? { ip: null },
   )
   return { postId }
 }
@@ -102,13 +103,13 @@ export async function createDraft(
 export async function createPost(
   deps: Pick<PostsDeps, 'uow'>,
   actor: OrgActor,
-  input: Omit<CreateDraftInput, 'ip'>,
-  request: { ip: string | null },
+  input: Omit<CreateDraftInput, 'request'>,
+  request: RequestContext,
 ): Promise<PostDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
     async (tx) => {
-      const { postId } = await createDraft(tx, actor, { ...input, ip: request.ip })
+      const { postId } = await createDraft(tx, actor, { ...input, request })
       return readPost(
         tx,
         actor,
@@ -129,7 +130,7 @@ export async function updatePost(
   actor: OrgActor,
   postId: string,
   input: UpdatePostInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   const { dto, after } = await deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -148,7 +149,7 @@ export async function updatePost(
         const after = await saveScheduled(tx, deps, current, organization, post, content)
         if (input.labelIds !== undefined) await writeLabels(tx, scope, post.id, input.labelIds)
         // what goes out changes: unlike a draft's autosave, the log keeps it
-        await recordPost(tx, current, 'post.updated', post, request.ip)
+        await recordPost(tx, current, 'post.updated', post, request)
         return { dto: await readPost(tx, current, scope, post.id), after }
       }
       if (post.status !== 'draft') throw wrongState(post.status, 'edit')
@@ -177,7 +178,7 @@ export async function deletePost(
   deps: Pick<PostsDeps, 'uow'>,
   actor: OrgActor,
   input: { workspaceId: string; postId: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   await deps.uow.run({ organizationId: actor.organizationId, userId: actor.userId }, async (tx) => {
     const { current, scope } = await openPosts(tx, actor, input.workspaceId, { write: true })
@@ -189,6 +190,6 @@ export async function deletePost(
     if (post.trashedAt === null && (await tx.posts.listNotes(scope, post.id)).length > 0)
       throw notTrashedYet()
     if (!(await tx.posts.delete(scope, post.id))) throw postNotFound()
-    await recordPost(tx, current, 'post.deleted', post, request.ip)
+    await recordPost(tx, current, 'post.deleted', post, request)
   })
 }
