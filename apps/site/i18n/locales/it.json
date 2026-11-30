@@ -1,0 +1,383 @@
+{
+  "common": {
+    "skip": "Vai al contenuto",
+    "homeLink": "Feedway, pagina iniziale",
+    "signIn": "Accedi",
+    "requestDemo": "Richiedi una demo",
+    "soon": "In arrivo",
+    "updatedOn": "Aggiornata il {date}",
+    "noCookies": "Questo sito non usa cookie."
+  },
+  "header": {
+    "sections": "Sezioni",
+    "anchors": {
+      "prodotto": "Prodotto",
+      "pubblicazione": "Pubblicazione",
+      "cliente": "Clienti",
+      "domande": "Domande"
+    }
+  },
+  "footer": {
+    "homeSections": "Sezioni della pagina iniziale",
+    "legal": "Note legali",
+    "privacy": "Informativa privacy",
+    "deletion": "Cancellazione dei dati",
+    "terms": "Termini di servizio"
+  },
+  "home": {
+    "meta": {
+      "title": "Feedway · Tutta la tua agenzia, in un solo posto",
+      "description": "Clienti, team, piano editoriale, attività e pubblicazioni su Instagram e Facebook in un solo pannello, che controlla che ogni post sia uscito davvero.",
+      "ogDescription": "Il pannello per le agenzie: prepara, programma e pubblica i post dei clienti, e sai se sono usciti davvero.",
+      "ogImageAlt": "Il logo di Feedway e la frase «Tutta la tua agenzia, in un solo posto.» su fondo arancio.",
+      "schemaDescription": "Il pannello per le agenzie di comunicazione: clienti, team, piano editoriale e pubblicazione verificata su Instagram e Facebook."
+    },
+    "hero": {
+      "title": "Tutta la tua agenzia, in un solo posto.",
+      "lead": "Clienti, team, piano editoriale, attività e pubblicazioni. Feedway mette in ordine il lavoro di ogni giorno e controlla che ogni post sia uscito.",
+      "watch": "Guarda il prodotto",
+      "stepsLabel": "Come esce un post",
+      "steps": [
+        {
+          "title": "Scrivi il post una volta",
+          "text": "File, testo e profili, con l’anteprima vera."
+        },
+        {
+          "title": "Feedway lo prepara per ogni profilo",
+          "text": "Misure e formato giusti per feed e storie."
+        },
+        {
+          "title": "Controlla che sia uscito",
+          "text": "Se Meta non lo pubblica, sai subito perché."
+        }
+      ]
+    },
+    "problem": {
+      "title": "Sei app aperte, nessuna che sappia cosa fanno le altre.",
+      "lead": "I messaggi dei clienti in chat, i file su Drive, le ore su un foglio, i post su Meta. Il cliente scrive alle 23, il file giusto è in una conversazione di tre settimane fa e nessuno sa se il post di ieri è uscito davvero.",
+      "tools": {
+        "chat": "Chat dei clienti",
+        "folders": "Cartelle dei file",
+        "hours": "Foglio delle ore",
+        "email": "Email",
+        "notes": "Note sul telefono",
+        "meta": "Un post alla volta su Meta"
+      },
+      "hub": [
+        "Clienti e messaggi",
+        "File e materiali",
+        "Ore e attività",
+        "Pubblicazione verificata"
+      ]
+    },
+    "product": {
+      "title": "Ogni cosa al suo posto. Ogni persona sa cosa fare.",
+      "lead": "Feedway non serve solo a pubblicare. Tiene insieme il piano, i file, le attività del team e i numeri di ogni cliente.",
+      "tabsLabel": "Cosa fai con Feedway",
+      "tabs": {
+        "pianifica": {
+          "label": "Pianifica",
+          "title": "Il mese, scritto come su un’agenda",
+          "text": "Decidi cosa esce e quando: il 10 il reel, il 12 il carosello del menu. Chi carica i file vede cosa manca e per quando, e con un clic il contenuto diventa un post già compilato.",
+          "alt": "Il piano editoriale di dicembre per Forno Luce.",
+          "items": [
+            "Piano editoriale",
+            "Calendario di tutti i clienti, da trascinare",
+            "Tanti post in blocco, anche da CSV o Excel",
+            "Griglia di Instagram da riordinare",
+            "Calendario su Google o Apple"
+          ]
+        },
+        "produci": {
+          "label": "Produci",
+          "title": "La libreria di ogni cliente",
+          "text": "Foto e video in cartelle, con i tag. Carichi anche una cartella intera o uno zip: Feedway prepara le copie giuste e toglie la posizione dalle foto.",
+          "alt": "La libreria con le foto dei clienti divise per cartelle.",
+          "items": [
+            "Libreria per cliente, con cartelle e tag",
+            "Shooting con invito e promemoria",
+            "Materiali caricati dal cliente"
+          ]
+        },
+        "pubblica": {
+          "label": "Pubblica e verifica",
+          "title": "Un post per più profili, con l’anteprima vera",
+          "text": "Scrivi il testo una volta e cambialo per Instagram o Facebook solo se serve. I controlli dicono cosa manca prima di programmare.",
+          "alt": "L’editor con un carosello di Forno Luce e l’anteprima del feed.",
+          "items": [
+            "Feed, caroselli, reel e storie",
+            "Controlli prima di programmare",
+            "Collaboratori su Instagram",
+            "Verifica dopo l’uscita"
+          ]
+        },
+        "coordina": {
+          "label": "Coordina il team",
+          "title": "Le attività dell’agenzia, accanto ai post",
+          "text": "Lo shooting di giovedì, i testi da scrivere, il report da mandare. Ogni attività ha una scadenza, le persone assegnate e il cliente a cui si riferisce.",
+          "alt": "L’elenco delle attività: una in ritardo, tre per oggi.",
+          "items": [
+            "Ruoli per cliente",
+            "Attività e to-do",
+            "Note, guide interne e scheda del cliente"
+          ]
+        },
+        "avvisi": {
+          "label": "Resta avvisato",
+          "title": "Se qualcosa non va, lo sai subito",
+          "text": "Un post non uscito o un profilo da ricollegare arrivano a chi deve sistemarli. Scegli tu cosa ricevere e le ore di silenzio; gli errori passano sempre.",
+          "alt": "Le notifiche: un reel non uscito, una Pagina da ricollegare.",
+          "items": [
+            "Nel pannello, per email e su Telegram",
+            "Riepilogo della giornata alle 8",
+            "Notifiche sul telefono"
+          ]
+        },
+        "misura": {
+          "label": "Misura",
+          "title": "Il report del mese, pronto da mandare",
+          "text": "Per ogni cliente i post pubblicati, le persone raggiunte, le interazioni e i post andati meglio. Lo scarichi con il tuo logo.",
+          "alt": "Le statistiche di novembre per Forno Luce.",
+          "items": [
+            "Statistiche per cliente",
+            "Report con il tuo logo",
+            "Orario migliore per pubblicare"
+          ]
+        }
+      }
+    },
+    "team": {
+      "title": "Ognuno vede quello che gli serve. Niente di più.",
+      "roles": [
+        {
+          "role": "Titolare",
+          "question": "«Come stanno i clienti, e cosa non è uscito oggi?»",
+          "where": "Tutti i clienti e il team"
+        },
+        {
+          "role": "Account manager",
+          "question": "«Cosa aspetta il cliente da noi, e cosa aspettiamo da lui?»",
+          "where": "I clienti che segue"
+        },
+        {
+          "role": "Social media manager",
+          "question": "«Cosa esce oggi, e cosa manca per domani?»",
+          "where": "Oggi e il calendario"
+        },
+        {
+          "role": "Copywriter",
+          "question": "«Quali testi devo scrivere, e per quando?»",
+          "where": "Le bozze e le sue attività"
+        },
+        {
+          "role": "Grafico",
+          "question": "«Cosa devo produrre, con quali materiali?»",
+          "where": "La libreria e le sue attività"
+        },
+        {
+          "role": "Collaboratore esterno",
+          "question": "«Cosa mi tocca, e niente altro.»",
+          "where": "Solo il cliente per cui è invitato"
+        }
+      ]
+    },
+    "client": {
+      "title": "Il tuo cliente ha il suo spazio. Con il tuo marchio.",
+      "lead": "Vede il calendario, approva, carica le foto e legge il report del mese. Le vostre conversazioni interne non le vede mai.",
+      "checks": [
+        "Un link al suo calendario, con password e scadenza",
+        "Approvazioni dal telefono, attivabili per cliente",
+        "Materiali caricati dal cliente nella sua libreria"
+      ],
+      "noticeWhen": "Adesso",
+      "notice": "Paola di Orto Vivo ha approvato il carosello del 19 ottobre.",
+      "phoneAlt": "Il calendario condiviso con il cliente, aperto sul telefono."
+    },
+    "publish": {
+      "title": "Lo sai quando un post è uscito. Davvero.",
+      "lead": "Dopo l’ora programmata Feedway chiede a Meta se il post c’è. Se manca, lo scrive con il motivo e ti dice cosa fare. Con «Riprova» pubblica solo dove non è uscito.",
+      "timelineLabel": "Il percorso di un post",
+      "timeline": [
+        {
+          "title": "Programmato",
+          "text": "Copie pronte per {'@'}fornoluce e la Pagina Forno Luce."
+        },
+        {
+          "title": "In pubblicazione",
+          "text": "Feedway manda il post a Instagram e a Facebook."
+        },
+        {
+          "title": "Verifica",
+          "text": "Chiede a Meta se il post è davvero sul profilo."
+        },
+        {
+          "title": "Pubblicato su 2 profili",
+          "text": "Con il link al post su Instagram e su Facebook."
+        }
+      ],
+      "confirmed": "Confermato",
+      "outcomes": [
+        {
+          "title": "Reel, mer 14 ottobre, 18:00",
+          "pill": "4 confermate · 1 con problema",
+          "last": "Con problema",
+          "note": "Permesso revocato su Forno Luce Lab. Ricolleghi l’account e riprovi solo lì: le altre quattro destinazioni non ricevono il post due volte."
+        },
+        {
+          "title": "Foto, mar 13 ottobre, 18:00",
+          "pill": "4 confermate · 1 da accertare",
+          "last": "Da accertare",
+          "note": "Meta non ha ancora risposto per Forno Luce Lab. Feedway lo scrive come «da accertare» e blocca un nuovo invio finché non è chiaro."
+        }
+      ]
+    },
+    "numbers": {
+      "title": "Sai quanto ti costa ogni cliente.",
+      "lead": "Ore lavorate, contratti, rinnovi e margine per cliente. A fine mese il report di cosa è uscito e come è andato, con il tuo logo.",
+      "alt": "Il report di novembre di Forno Luce con i post pubblicati e le visualizzazioni."
+    },
+    "start": {
+      "title": "Pronto in un pomeriggio.",
+      "steps": [
+        {
+          "title": "Ci sentiamo per la demo",
+          "text": "Mezz’ora in videochiamata: ci racconti come lavorate e quanti clienti seguite."
+        },
+        {
+          "title": "Prepariamo la tua agenzia",
+          "text": "Crei l’agenzia e inviti il team: ognuno riceve un’email con il suo ruolo."
+        },
+        {
+          "title": "Colleghi i profili",
+          "text": "Instagram e Pagine Facebook con le API ufficiali di Meta. Il primo lo facciamo insieme."
+        }
+      ]
+    },
+    "trust": {
+      "title": "I dati dei tuoi clienti restano tuoi.",
+      "items": [
+        "Solo le API ufficiali di Meta, senza trucchi per aggirarle",
+        "Accesso con passkey o con password e secondo fattore",
+        "Ogni azione registrata: chi ha fatto cosa e quando",
+        "Agenzie separate: nessuna vede i clienti delle altre",
+        "Nessuna password dei clienti, e i codici di Meta sono cifrati"
+      ]
+    },
+    "faq": {
+      "title": "Domande frequenti",
+      "items": [
+        {
+          "q": "Posso usarlo dal telefono?",
+          "a": "Sì. Feedway è pensato prima per il computer, ma dal telefono vedi Oggi, prepari un post, programmi e controlli l’esito."
+        },
+        {
+          "q": "Serve una Pagina Facebook?",
+          "a": "Solo per pubblicare su Facebook. Per Instagram basta un account professionale, anche senza Pagina."
+        },
+        {
+          "q": "Il cliente deve registrarsi?",
+          "a": "No. Riceve un link al suo calendario, con password e scadenza se vuoi. Il link per il cliente è tra le funzioni in arrivo."
+        },
+        {
+          "q": "Quanti clienti e quante persone posso aggiungere?",
+          "a": "Lo vediamo insieme durante la demo, in base a quanti clienti segui e a come lavora il team."
+        },
+        {
+          "q": "Che succede se un post non esce?",
+          "a": "Feedway avvisa chi l’ha programmato nel pannello, per email e su Telegram, e in Oggi trovi il motivo e cosa fare. Con «Riprova» pubblica solo dove non è uscito."
+        },
+        {
+          "q": "E se elimino una bozza per sbaglio?",
+          "a": "Finisce negli «Eliminati» del cliente: per 30 giorni la ripristini con un clic, poi si cancella da sola. Anche le bozze dimenticate ci vanno da sole, dopo i giorni che scegli tu."
+        },
+        {
+          "q": "Funziona con TikTok e LinkedIn?",
+          "a": "Non ancora. Oggi Instagram e Facebook; gli altri arrivano uno alla volta."
+        },
+        {
+          "q": "Dove stanno i dati?",
+          "a": "Su un server gestito da noi, con le agenzie separate tra loro. Cosa teniamo e per quanto è scritto nell’informativa privacy."
+        }
+      ]
+    },
+    "closing": {
+      "title": "Smetti di cercare. Inizia a lavorare.",
+      "lead": "Mezz’ora in videochiamata: ci racconti come lavorate oggi e ti mostriamo il pannello con i tuoi profili."
+    }
+  },
+  "demo": {
+    "meta": {
+      "title": "Richiedi una demo · Feedway",
+      "description": "Lascia i tuoi dati: ti scriviamo noi per mostrarti Feedway con i tuoi clienti."
+    },
+    "title": "Richiedi una demo",
+    "lead": "Ti mostriamo Feedway con i tuoi clienti, in mezz’ora di videochiamata. Lascia i tuoi dati e ti scriviamo noi, di solito entro un giorno lavorativo.",
+    "points": [
+      "Nessun account da creare e nessun pagamento.",
+      "Rispondiamo da una persona, non da un sistema automatico.",
+      "Usiamo i tuoi dati solo per risponderti."
+    ],
+    "formLabel": "I tuoi dati",
+    "labels": {
+      "name": "Nome e cognome",
+      "agency": "Agenzia",
+      "email": "Email",
+      "phone": "Telefono",
+      "clients": "Quanti clienti gestite",
+      "message": "Messaggio"
+    },
+    "optional": "facoltativo",
+    "choose": "Scegli",
+    "clientsOptions": ["da 1 a 5", "da 6 a 15", "da 16 a 40", "più di 40"],
+    "messageHint": "Per esempio come lavorate oggi, o cosa vorreste vedere.",
+    "errors": {
+      "required": "Scrivilo qui, ci serve per risponderti.",
+      "email": "Controlla l’email: manca qualcosa, per esempio la {'@'}.",
+      "tooLong": "È troppo lungo."
+    },
+    "failed": "Non siamo riusciti a inviare la richiesta. Riprova tra qualche minuto.",
+    "submit": "Invia la richiesta",
+    "sending": "Invio in corso…",
+    "privacyNote": "Usiamo questi dati solo per risponderti, come spiega l’{link}.",
+    "privacyLink": "informativa privacy",
+    "trapLabel": "Sito web",
+    "sent": {
+      "meta": "Richiesta inviata · Feedway",
+      "title": "Richiesta inviata, ti scriviamo noi",
+      "text": "Ti rispondiamo all’email che hai indicato. Se non ci senti entro due giorni lavorativi, guarda anche nella posta indesiderata.",
+      "back": "Torna alla pagina iniziale"
+    },
+    "notSent": {
+      "meta": "Richiesta non inviata · Feedway",
+      "title": "La richiesta non è partita",
+      "invalid": "Controlla nome, agenzia ed email: servono tutti e tre, e l’email deve essere valida.",
+      "back": "Torna al modulo"
+    }
+  },
+  "legal": {
+    "contents": "In questa pagina",
+    "privacy": {
+      "title": "Informativa privacy",
+      "meta": "Informativa privacy · Feedway",
+      "description": "Quali dati tratta Feedway, sul sito e nell’app collegata a Facebook e Instagram, per quanto li conserva e come chiederne la cancellazione."
+    },
+    "terms": {
+      "title": "Termini di servizio",
+      "meta": "Termini di servizio · Feedway",
+      "description": "Le condizioni d’uso di questo sito e del servizio Feedway per le agenzie di comunicazione."
+    },
+    "deletion": {
+      "title": "Cancellazione dei dati",
+      "meta": "Cancellazione dei dati · Feedway",
+      "description": "Come chiedere la cancellazione dei dati che Feedway ha ricevuto da Facebook e Instagram."
+    }
+  },
+  "notFound": {
+    "meta": "Pagina non trovata · Feedway",
+    "title": "Questa pagina non c’è",
+    "text": "Forse l’indirizzo è cambiato o c’è un errore di battitura. Da qui puoi tornare alla pagina iniziale o chiederci una demo.",
+    "home": "Torna alla pagina iniziale",
+    "errorTitle": "Qualcosa non ha funzionato",
+    "errorText": "La pagina non si è aperta. Riprova tra poco, oppure torna alla pagina iniziale."
+  }
+}

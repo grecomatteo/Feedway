@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { LEGAL } from '~/legal'
 
+const { t } = useI18n()
+
 useSeoMeta({
-  title: 'Termini di servizio · Feedway',
-  description:
-    'Le condizioni d’uso di questo sito e del servizio Feedway per le agenzie di comunicazione.',
+  title: () => t('legal.terms.meta'),
+  description: () => t('legal.terms.description'),
 })
 </script>
 
 <template>
-  <LegalPage title="Termini di servizio" :updated-on="LEGAL.updatedOn">
+  <LegalPage :title="t('legal.terms.title')" :updated-on="LEGAL.updatedOn">
     <p class="lead">
       Queste condizioni valgono per chi visita questo sito e per le agenzie che usano Feedway.
       Prezzi, durata, livelli di servizio e altre condizioni economiche stanno nel contratto che

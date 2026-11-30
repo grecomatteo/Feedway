@@ -1,5 +1,7 @@
 import { deviceLabel, DomainError, shortenIp } from '@app/domain'
 import type { Auth } from '../ports/auth.js'
+import { endAgentConnectionsOfPerson } from '../agents/index.js'
+import type { Clock } from '../ports/clock.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { auditOrigin, type RequestContext } from '../request-context.js'
 
@@ -59,11 +61,19 @@ export async function revokeMySession(
 
 /** "Esci da tutti i dispositivi", this one included. Returns how many were closed. */
 export async function revokeAllMySessions(
-  deps: { uow: UnitOfWork },
+  deps: { uow: UnitOfWork; clock: Clock },
   user: { id: string },
   request: RequestContext,
 ): Promise<number> {
   const userId = user.id
+  // the agents first: closing the sessions alone would leave their refresh tokens working
+  await endAgentConnectionsOfPerson(deps.uow, {
+    userId,
+    reason: 'signed_out_everywhere',
+    actorId: userId,
+    at: deps.clock.now(),
+    origin: auditOrigin(request),
+  })
   return deps.uow.run({ userId }, async (tx) => {
     const count = await tx.sessions.deleteAllForUser(userId)
     await tx.audit.record({

@@ -37,6 +37,13 @@ export { createPasswordHasher } from './crypto/password-hasher.js'
 export { createBetterAuth } from './auth/better-auth.js'
 export type { BetterAuthConfig, BetterAuthInstance } from './auth/better-auth.js'
 export { createAuthAdapter, createCredentialEraser } from './auth/auth-adapter.js'
+export {
+  CONNECT_AGENT_PAGE,
+  createOAuthServer,
+  oauthAuthorizationServer,
+  oauthServerMetadata,
+} from './auth/oauth-server.js'
+export type { OAuthServerConfig, OAuthServerInstance } from './auth/oauth-server.js'
 export { isSecondFactorGatedAuthPath } from './auth/auth-hooks.js'
 export { clientIp } from './auth/client-ip.js'
 export { DEVICE_COOKIE_MAX_AGE_SECONDS, isDeviceId, newDeviceId } from './auth/device-id.js'

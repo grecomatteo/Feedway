@@ -162,6 +162,20 @@ export type {
 export type { AvatarCrop, AvatarProcessor } from './ports/avatar-processor.js'
 export type { ZipEntry, ZipWriter } from './ports/zip-writer.js'
 export type { Auth, AuthSessionInfo, PasskeySummary } from './ports/auth.js'
+export type {
+  AgentAuthorizationRequest,
+  AgentAuthorizationServer,
+} from './ports/agent-authorization.js'
+export { AGENT_REVOKE_REASONS } from './ports/agent-connections.js'
+export type {
+  AgentConnectionEnd,
+  AgentConnectionFilter,
+  AgentConnectionRecord,
+  AgentConnectionsRepository,
+  AgentGrantsRepository,
+  AgentRevokeReason,
+  NewAgentConnection,
+} from './ports/agent-connections.js'
 export type { KeyRing, KeyTx, SecretBox } from './ports/key-ring.js'
 export type { PasswordHasher } from './ports/password-hasher.js'
 export type { SignedTokenPurpose, SignedTokens, TokenService } from './ports/token-service.js'
@@ -237,6 +251,7 @@ export * from './rules/index.js'
 export * from './posts/index.js'
 export * from './plan/index.js'
 export * from './sharing/index.js'
+export * from './agents/index.js'
 export * from './calendar/index.js'
 export type { PublishingHistory, PublishingHistoryQuery } from './ports/publishing-history.js'
 export {

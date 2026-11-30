@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { apiRoutes } from '@app/contracts'
 import type { ApiContract } from '@app/contracts'
@@ -56,8 +56,51 @@ async function stagedPhoto(cookie: string): Promise<{ stagingId: string; preview
   return (await r.json()) as { stagingId: string; previewUrl: string }
 }
 
+/**
+ * A connection asked by an agent, as the browser reaches «Collega un agente»: a client registered
+ * on the public address, its `/oauth2/authorize`, the signed query it sends to the panel.
+ */
+async function agentRequest(): Promise<string> {
+  const pub = (path: string, init?: RequestInit) =>
+    fetch(fx.env.web.publicUrl(`/api/auth${path}`), { redirect: 'manual', ...init })
+  const redirect = 'http://127.0.0.1:43123/callback'
+  const registered = await pub('/oauth2/register', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      client_name: 'Agente della batteria',
+      redirect_uris: [redirect],
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+    }),
+  })
+  expect(registered.status).toBe(201)
+  const { client_id: clientId } = (await registered.json()) as { client_id: string }
+  const challenge = createHash('sha256').update(randomBytes(32)).digest('base64url')
+  const query = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirect,
+    scope: 'read drafts offline_access',
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    resource: 'https://pubblico.example.test/mcp',
+  })
+  const authorized = await pub(`/oauth2/authorize?${query.toString()}`)
+  return new URL(authorized.headers.get('location') ?? '').search.slice(1)
+}
+
 /** Routes whose request needs something of the caller first (a file, a preview). */
 const PREPARED_BODY: Record<string, (cookie: string) => Promise<unknown>> = {
+  // the agents' consent (plan 10 Task M2): a real request, the caller's own agency
+  'POST /api/v1/agents/consent/read': async () => ({ oauthQuery: await agentRequest() }),
+  'POST /api/v1/agents/consent': async () => ({
+    oauthQuery: await agentRequest(),
+    accept: true,
+    organizationId: fx.b.id,
+    scopes: ['read'],
+  }),
   // a bot of the platform to link to (its token is never opened here)
   'POST /api/v1/me/telegram/links': async () => {
     await fx.env.admin.pool.query(
@@ -105,6 +148,26 @@ const OWNED_BY_ANOTHER: Record<
         const { rows } = await f.env.admin.pool.query(
           'select 1 from telegram_links where user_id = $1 and organization_id = $2',
           [userId, f.a.id],
+        )
+        expect(rows).toHaveLength(1)
+      },
+    }
+  },
+  // an agent of a person of A, revoked by a member of B: not found, still in use
+  'DELETE /api/v1/me/agents/{agentId}': async (f) => {
+    const id = randomUUID()
+    await f.env.admin.pool.query(
+      `insert into agent_connections (id, organization_id, user_id, client_id, client_name,
+                                      client_host, scopes)
+       values ($1, $2, $3, $4, 'Agente di A', 'claude.ai', array['read'])`,
+      [id, f.a.id, f.a.people.viewer.userId, `client-${id}`],
+    )
+    return {
+      values: { agentId: id },
+      async untouched() {
+        const { rows } = await f.env.admin.pool.query(
+          'select 1 from agent_connections where id = $1 and revoked_at is null',
+          [id],
         )
         expect(rows).toHaveLength(1)
       },
@@ -262,6 +325,7 @@ const noIds: SampleIds = {
   note: '',
   planItem: '',
   shareLink: '',
+  agent: '',
   bulkImport: '',
 }
 

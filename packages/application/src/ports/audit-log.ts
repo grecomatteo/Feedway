@@ -89,6 +89,10 @@ export const AUDIT_ACTIONS = [
   'share_link.updated',
   'share_link.password_changed',
   'share_link.revoked',
+  // agents (plan 10 Task M2): a consent given or renewed, a connection ended, the Owner's rules
+  'agent.connected',
+  'agent.revoked',
+  'organization.agents_changed',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]

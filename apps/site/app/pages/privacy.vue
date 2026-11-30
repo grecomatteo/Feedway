@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { LEGAL } from '~/legal'
 
+const { t } = useI18n()
+
 useSeoMeta({
-  title: 'Informativa privacy · Feedway',
-  description:
-    'Quali dati tratta Feedway, sul sito e nell’app collegata a Facebook e Instagram, per quanto li conserva e come chiederne la cancellazione.',
+  title: () => t('legal.privacy.meta'),
+  description: () => t('legal.privacy.description'),
 })
 
 // One row per Meta permission the app asks for: what Feedway does with it, nothing more.
@@ -30,23 +31,12 @@ const PERMISSIONS = [
 </script>
 
 <template>
-  <LegalPage title="Informativa privacy" :updated-on="LEGAL.updatedOn">
+  <LegalPage :title="t('legal.privacy.title')" :updated-on="LEGAL.updatedOn">
     <p class="lead">
       Questa pagina spiega quali dati personali tratta Feedway, perché, per quanto tempo e come puoi
       chiederne la cancellazione. Vale per questo sito e per l’app Feedway collegata a Facebook e
       Instagram.
     </p>
-    <nav aria-label="In questa pagina" class="legal-toc">
-      <a href="#titolare">Chi tratta i dati</a>
-      <a href="#sito">Questo sito</a>
-      <a href="#account">Chi usa Feedway</a>
-      <a href="#meta">I dati di Facebook e Instagram</a>
-      <a href="#fornitori">Fornitori e trasferimenti</a>
-      <a href="#conservazione">Per quanto li conserviamo</a>
-      <a href="#cancellazione">Cancellazione</a>
-      <a href="#diritti">I tuoi diritti</a>
-    </nav>
-
     <h2 id="titolare">Chi tratta i dati</h2>
     <p>
       Feedway è offerto da <LegalValue :value="LEGAL.controllerName" /><template

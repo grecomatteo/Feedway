@@ -5,6 +5,7 @@ import type { JobQueue, SecurityEmailKind } from '../ports/job-queue.js'
 import type { Logger } from '../ports/logger.js'
 import type { SignedTokens } from '../ports/token-service.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { endAgentConnections, endAgentConnectionsOfPerson } from '../agents/index.js'
 import { auditOrigin } from '../request-context.js'
 
 export type AuthEvent =
@@ -186,6 +187,15 @@ async function recordChange(
     })
     return (await tx.users.findById(userId))?.email ?? null
   })
+  // a new password closes every way in, the agents' too (spec agenti e MCP §8.2)
+  if (event.kind === 'password_changed' || event.kind === 'password_reset')
+    await endAgentConnectionsOfPerson(deps.uow, {
+      userId,
+      reason: 'password_changed',
+      actorId: userId,
+      at: now,
+      origin: auditOrigin({ ip }),
+    })
   // E5b goes to the address the account has now, even if the new one is confirmed first
   const warning =
     event.kind === 'email_change_requested' && currentEmail !== null && event.newEmail
@@ -300,7 +310,24 @@ export async function lockAccountFromSecurityEmail(
       })
     }
     const invitesRevoked = sent.length
-    if (!disabled && !marked && sessionsClosed === 0 && tokensRevoked === 0 && invitesRevoked === 0)
+    // and the agents it connected
+    const agentsEnded = (
+      await endAgentConnections(tx, {
+        filter: { userId },
+        reason: 'security_lock',
+        actorId: userId,
+        at: now,
+        origin: auditOrigin({ ip: input.ip }),
+      })
+    ).length
+    if (
+      !disabled &&
+      !marked &&
+      sessionsClosed === 0 &&
+      tokensRevoked === 0 &&
+      invitesRevoked === 0 &&
+      agentsEnded === 0
+    )
       return
     await tx.audit.record({
       organizationId: null,
@@ -310,7 +337,7 @@ export async function lockAccountFromSecurityEmail(
       entity: 'user',
       entityId: userId,
       workspaceId: null,
-      data: { sessionsClosed, tokensRevoked, invitesRevoked },
+      data: { sessionsClosed, tokensRevoked, invitesRevoked, agentsEnded },
     })
     // Once per lock. Queued before the commit: if it fails, nothing is locked and the person can
     // retry; the handler waits for the commit (it retries until it sees this lock).

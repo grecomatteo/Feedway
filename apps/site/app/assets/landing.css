@@ -3,21 +3,26 @@
    then edited by hand: every rule is scoped to `.landing`, so the other pages keep their style. */
 
 :root {
-  --paper: #fbfaf8;
-  --surface: #fff;
-  --sunken: #f4f2ee;
-  --ink: #242321;
-  --muted: #625e58;
-  --line: #e7e3dc;
-  --line-strong: #d5d0c7;
-  --orange: #ff762e;
-  --orange-hover: #ff8a4c;
-  --peach: #ffefe5;
-  --ok: #17693f;
-  --ok-soft: #e3f3ea;
-  --bad: #b5174b;
-  --bad-soft: #fce8ec;
-  --info: #1f5aa6;
+  /* the panel's tokens (theme.css), so the landing follows the light or dark theme */
+  --paper: var(--app-bg);
+  --surface: var(--app-surface);
+  --sunken: var(--app-surface-sunken);
+  --ink: var(--app-text);
+  --muted: var(--app-text-muted);
+  --line: var(--app-border);
+  --line-strong: var(--app-border-strong);
+  --orange: var(--app-brand);
+  --orange-hover: var(--app-brand-hover);
+  --peach: var(--app-brand-soft);
+  --ok: var(--app-success);
+  --ok-soft: var(--app-success-soft);
+  --bad: var(--app-danger);
+  --bad-soft: var(--app-danger-soft);
+  --info: var(--app-info);
+  /* the charcoal of the brand: the footer, the publishing band, the phone frame. It stays the same
+     in both themes, like the orange */
+  --carbon: #242321;
+  --carbon-raised: #3a3835;
 
   --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -115,7 +120,7 @@
 .site-footer {
   margin-top: 0;
   padding-top: 3rem;
-  background: var(--ink);
+  background: var(--carbon);
   color: #b4afa7;
   font-size: var(--t-small);
   overflow: hidden;
@@ -179,13 +184,13 @@ main:not(.landing) {
 }
 
 .btn-ink {
-  background: var(--ink);
+  background: var(--carbon);
   color: #fff;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-ink:hover {
-    background: #3a3835;
+    background: var(--carbon-raised);
   }
   .btn:hover .icon-arrow {
     transform: translateX(3px);
@@ -349,7 +354,7 @@ main:not(.landing) {
 }
 
 .landing .carbon {
-  background: var(--ink);
+  background: var(--carbon);
   color: #f4f2ee;
 }
 
@@ -416,7 +421,7 @@ main:not(.landing) {
 }
 
 .landing .timeline {
-  --line: #3a3835;
+  --line: var(--carbon-raised);
   position: relative;
   list-style: none;
   margin: 0;
@@ -457,7 +462,7 @@ main:not(.landing) {
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 50%;
-  background: var(--ink);
+  background: var(--carbon);
   box-shadow: 0 0 0 2px #5a5752;
   transition:
     box-shadow 300ms ease,
@@ -518,7 +523,7 @@ main:not(.landing) {
   width: min(19rem, 70vw);
   padding: 0.625rem;
   border-radius: 2.75rem;
-  background: var(--ink);
+  background: var(--carbon);
   box-shadow: 0 40px 80px -30px rgb(36 35 33 / 0.45);
 }
 
@@ -643,7 +648,7 @@ main:not(.landing) {
 
 .landing .steps li.on .num {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   box-shadow: none;
 }
 
@@ -1041,8 +1046,8 @@ main:not(.landing) {
 }
 
 .landing .pill.warn {
-  background: #fff4dc;
-  color: #8a5200;
+  background: var(--app-warning-soft);
+  color: var(--app-warning);
 }
 
 .landing .pill.bad {
@@ -1189,7 +1194,7 @@ main:not(.landing) {
 }
 
 .landing .st.warn {
-  color: #8a5200;
+  color: var(--app-warning);
 }
 
 .landing .row-bad {
@@ -1197,7 +1202,7 @@ main:not(.landing) {
 }
 
 .landing .row-warn {
-  background: #fff4dc;
+  background: var(--app-warning-soft);
 }
 
 .landing .outcome p {
@@ -1316,6 +1321,7 @@ main:not(.landing) {
 
 .landing .closing-orange {
   background: var(--orange);
+  color: var(--carbon);
   padding-block: clamp(4.5rem, 9vw, 7rem);
 }
 
@@ -1338,18 +1344,18 @@ main:not(.landing) {
 }
 
 .landing .btn-ink {
-  background: var(--ink);
+  background: var(--carbon);
   color: #fff;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .landing .btn-ink:hover {
-    background: #3a3835;
+    background: var(--carbon-raised);
   }
 }
 
 .landing .closing-orange :focus-visible {
-  outline-color: var(--ink);
+  outline-color: var(--carbon);
 }
 
 .landing .numbers-shot .window img {
@@ -1372,4 +1378,23 @@ main:not(.landing) {
 
 .landing .start-steps li {
   align-content: start;
+}
+
+/* ---------- dark theme: what the panel's tokens alone do not cover ---------- */
+@media (prefers-color-scheme: dark) {
+  /* the peach bands become a warm hint of the background, not a brown block */
+  .landing .peach,
+  .landing .client {
+    background: color-mix(in srgb, var(--orange) 7%, var(--paper));
+  }
+
+  .landing .soon-mark {
+    background: color-mix(in srgb, var(--orange) 16%, var(--paper));
+    color: #ffb48a;
+  }
+
+  /* on the charcoal band a dark card needs its edge */
+  .landing .outcome {
+    box-shadow: inset 0 0 0 1px var(--carbon-raised);
+  }
 }

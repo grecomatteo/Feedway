@@ -14,11 +14,11 @@ setup() {
     "$repo_root/.github/rulesets/main.json"
 }
 
-@test "ruleset requires the nine checks of the git flow" {
+@test "ruleset requires the ten checks of the git flow" {
   run jq -r '.rules[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context' \
     "$repo_root/.github/rulesets/main.json"
   [ "$status" -eq 0 ]
-  [ "$(echo "$output" | sort | tr '\n' ' ')" = "architecture commitlint e2e image install-smoke integration lint-types security unit " ]
+  [ "$(echo "$output" | sort | tr '\n' ' ')" = "architecture commitlint e2e image install-smoke integration lint-types security site unit " ]
 }
 
 @test "every required check is the name of a job in a workflow" {

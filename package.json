@@ -15,7 +15,7 @@
     "arch:check": "depcruise --config .dependency-cruiser.cjs apps packages",
     "test:unit": "vitest run --project unit",
     "test:int": "vitest run --project integration",
-    "test:auth-contract": "vitest run packages/infrastructure/src/auth/contract --project integration && pnpm --filter @app/web exec playwright test -c tests/e2e/playwright.config.ts passkey-localhost --project desktop-light",
+    "test:auth-contract": "vitest run packages/infrastructure/src/auth/contract packages/infrastructure/src/auth/agents.int.test.ts --project integration && pnpm --filter @app/web exec playwright test -c tests/e2e/playwright.config.ts passkey-localhost --project desktop-light",
     "test:e2e": "turbo run test:e2e",
     "rules:table": "RULES_TABLE_WRITE=1 vitest run --project unit apps/web/tests/rules-table.test.ts",
     "db:generate": "pnpm --filter @app/infrastructure db:generate",

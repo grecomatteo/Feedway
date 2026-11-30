@@ -1,8 +1,10 @@
 // After `nuxt generate`: writes the Cloudflare Pages `_headers` file with a CSP that allows only the
-// inline scripts Nuxt emitted (by hash), plus robots.txt and sitemap.xml. With SITE_RELEASE=1 it
-// also refuses a build whose privacy notice still has «DA COMPLETARE» in it.
+// inline scripts Nuxt emitted (by hash), plus robots.txt and sitemap.xml, and moves the generated
+// 404 page to /404.html. With SITE_RELEASE=1 it also refuses a build whose privacy notice still has
+// «DA COMPLETARE» in it; with SITE_PREVIEW=1 (the preview of a pull request) robots.txt keeps
+// every search engine out.
 import { createHash } from 'node:crypto'
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
 const out = new URL('../.output/public/', import.meta.url).pathname
@@ -22,6 +24,11 @@ async function htmlFiles(dir) {
   return files.flat()
 }
 
+// the 404 is a page so it renders without JavaScript; Pages wants it at /404.html, in place of the
+// client-only fallback Nuxt writes there
+await rename(join(out, '404/index.html'), join(out, '404.html'))
+await rm(join(out, '404'), { recursive: true })
+
 const files = await htmlFiles(out)
 const hashes = new Set()
 const pages = []
@@ -29,7 +36,8 @@ let placeholders = 0
 for (const file of files) {
   const html = await readFile(file, 'utf8')
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
-    if (/type="application\/json"/.test(m[1])) continue
+    // data, not code: the CSP does not apply to it
+    if (/type="application\/(ld\+)?json"/.test(m[1])) continue
     hashes.add(`'sha256-${createHash('sha256').update(m[2]).digest('base64')}'`)
   }
   if (html.includes('DA COMPLETARE')) placeholders++
@@ -82,12 +90,17 @@ await writeFile(
 
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
 `,
 )
 
 await writeFile(
   join(out, 'robots.txt'),
-  `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+  process.env.SITE_PREVIEW === '1'
+    ? 'User-agent: *\nDisallow: /\n'
+    : `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
 )
 await writeFile(
   join(out, 'sitemap.xml'),

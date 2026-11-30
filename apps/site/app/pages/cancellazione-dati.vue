@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { LEGAL } from '~/legal'
 
+const { t } = useI18n()
+
 useSeoMeta({
-  title: 'Cancellazione dei dati · Feedway',
-  description:
-    'Come chiedere la cancellazione dei dati che Feedway ha ricevuto da Facebook e Instagram.',
+  title: () => t('legal.deletion.meta'),
+  description: () => t('legal.deletion.description'),
 })
 </script>
 
 <template>
-  <LegalPage title="Cancellazione dei dati" :updated-on="LEGAL.updatedOn">
+  <LegalPage :title="t('legal.deletion.title')" :updated-on="LEGAL.updatedOn">
     <p class="lead">
       Puoi chiedere in qualsiasi momento la cancellazione dei dati che Feedway ha ricevuto da
       Facebook o Instagram. Ecco come.
