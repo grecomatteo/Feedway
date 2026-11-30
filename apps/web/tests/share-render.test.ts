@@ -56,10 +56,9 @@ const view = (posts: ClientViewPost[] = [post()]): ClientView => ({
   ],
 })
 
-const hashOf = (page: string, tag: 'style' | 'script') => {
-  const body = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(page)?.[1] ?? ''
-  return `'sha256-${createHash('sha256').update(body).digest('base64')}'`
-}
+/** The hash of a text the page is built from, never of the page itself. */
+const hashOf = (text: string) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`
+const BRAND_CSS = ':root{--agency:#1f5aa6;--on-agency:#ffffff}'
 
 describe('the calendar page', () => {
   test('has the posts, the plan «In preparazione», the logos it has, nothing else', () => {
@@ -94,36 +93,37 @@ describe('the calendar page', () => {
   })
 
   test('the styles and the script are the ones the policy allows, and no other', () => {
-    for (const { html, csp } of [
-      render.renderClientCalendar(view(), paths),
-      render.renderClientPost(view(), post(), paths),
-      render.renderPasswordForm(paths, 'wrong'),
-      render.renderGone(),
-    ]) {
-      const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '')
-      const hashes = styles.map(
-        (css) => `'sha256-${createHash('sha256').update(css).digest('base64')}'`,
+    for (const [{ html, csp }, styles] of [
+      [render.renderClientCalendar(view(), paths), [render.SHARE_CSS, BRAND_CSS]],
+      [render.renderClientPost(view(), post(), paths), [render.SHARE_CSS, BRAND_CSS]],
+      [render.renderPasswordForm(paths, 'wrong'), [render.SHARE_CSS]],
+      [render.renderGone(), [render.SHARE_CSS]],
+    ] as const) {
+      expect([...html.matchAll(/<style>([\s\S]*?)<\/style[^>]*>/gi)].map((m) => m[1])).toEqual(
+        styles,
       )
-      expect(csp).toContain(`style-src ${hashes.join(' ')};`)
-      expect(csp).toContain(`script-src ${hashOf(html, 'script')}`)
+      expect(csp).toContain(`style-src ${styles.map(hashOf).join(' ')};`)
+      expect(
+        [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script[^>]*>/gi)].map((m) => m[1]),
+      ).toEqual([render.PRINT_SCRIPT])
+      expect(csp).toContain(`script-src ${hashOf(render.PRINT_SCRIPT)};`)
       expect(csp).not.toContain('unsafe')
-      expect(html.match(/<script>/g)).toHaveLength(1)
       // inline attributes would need 'unsafe-hashes'
-      expect(html).not.toMatch(/\sstyle="|\son[a-z]+="/)
+      expect(html).not.toMatch(/\sstyle="|\son[a-z]+="/i)
     }
   })
 
   test('the agency’s colour paints the strip and today; a colour that is not one is left out', () => {
     const page = render.renderClientCalendar(view(), paths)
-    expect(page.html).toContain('<style>:root{--agency:#1f5aa6;--on-agency:#ffffff}</style>')
+    expect(page.html).toContain(`<style>${BRAND_CSS}</style>`)
     const odd = render.renderClientCalendar(
       { ...view(), brand: { background: 'red;}body{display:none', text: '#ffffff' } },
       paths,
     )
     expect(odd.html).not.toContain('--agency:red')
-    expect(odd.html.match(/<style>/g)).toHaveLength(1)
+    expect(odd.html.match(/<style\b/gi)).toHaveLength(1)
     // the pages before the link opens keep Feedway's orange
-    expect(render.renderGone().html.match(/<style>/g)).toHaveLength(1)
+    expect(render.renderGone().html.match(/<style\b/gi)).toHaveLength(1)
   })
 })
 

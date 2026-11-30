@@ -136,18 +136,18 @@ test('the client sees its calendar and a post, and nothing of the panel', async 
 })
 
 test('a password opens the calendar; a wrong one says so', async ({ page }, testInfo) => {
-  const { link } = await sharedClient(page, { password: 'pane-caldo-123' })
+  const { link } = await sharedClient(page, { password: 'pane caldo del forno' })
   await page.context().clearCookies()
   await page.goto(link.url)
   await expect(page.getByRole('heading', { name: 'Questo calendario è protetto' })).toBeVisible()
   await expect(page.getByText('Forno Luce')).toHaveCount(0)
   await axe(page)
   await page.screenshot({ path: testInfo.outputPath('password.png'), fullPage: true })
-  await page.getByLabel('Password').fill('pane-freddo')
+  await page.getByLabel('Password').fill('pane freddo di ieri')
   await page.getByRole('button', { name: 'Apri il calendario' }).click()
   await expect(page.getByRole('alert')).toHaveText('La password non è giusta.')
   await axe(page)
-  await page.getByLabel('Password').fill('pane-caldo-123')
+  await page.getByLabel('Password').fill('pane caldo del forno')
   await page.getByRole('button', { name: 'Apri il calendario' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Forno Luce' })).toBeVisible()
   // the cookie stays: a reload does not ask again

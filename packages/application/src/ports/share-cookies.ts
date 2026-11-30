@@ -3,7 +3,8 @@
  * bound to the link and to the version of its password, so a new password closes it.
  */
 export interface ShareCookies {
-  sign(input: { linkId: string; passwordVersion: number; expiresAt: Date }): string
-  /** Whether the cookie was signed for this link and password and has not expired. */
-  verify(cookie: string, input: { linkId: string; passwordVersion: number }, now: Date): boolean
+  /** `version`: the link's `password_version`, so a new password closes the cookie */
+  sign(input: { linkId: string; version: number; expiresAt: Date }): string
+  /** Whether the cookie was signed for this link and version and has not expired. */
+  verify(cookie: string, input: { linkId: string; version: number }, now: Date): boolean
 }

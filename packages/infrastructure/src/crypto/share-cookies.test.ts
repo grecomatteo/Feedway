@@ -6,7 +6,7 @@ const key = randomBytes(32)
 const cookies = createShareCookies(key)
 const now = new Date('2026-12-01T10:00:00Z')
 const later = new Date('2026-12-01T22:00:00Z')
-const link = { linkId: '0193a1b2-0000-7000-8000-000000000001', passwordVersion: 2 }
+const link = { linkId: '0193a1b2-0000-7000-8000-000000000001', version: 2 }
 
 describe('the cookie of a link with a password', () => {
   test('opens its link, with its password, until it expires', () => {
@@ -17,7 +17,7 @@ describe('the cookie of a link with a password', () => {
 
   test('a new password closes it; it never opens another link', () => {
     const cookie = cookies.sign({ ...link, expiresAt: later })
-    expect(cookies.verify(cookie, { ...link, passwordVersion: 3 }, now)).toBe(false)
+    expect(cookies.verify(cookie, { ...link, version: 3 }, now)).toBe(false)
     expect(
       cookies.verify(cookie, { ...link, linkId: '0193a1b2-0000-7000-8000-000000000002' }, now),
     ).toBe(false)

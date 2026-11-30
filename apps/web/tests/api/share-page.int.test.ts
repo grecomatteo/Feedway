@@ -329,7 +329,7 @@ describe('a link with a password', () => {
   test('asks for it before the calendar, a post or a file; the right one opens for 12 hours', async () => {
     const photo = await file(forno)
     const shown = await post(forno, soon(), [photo])
-    const link = await newLink({ password: 'pane-caldo-123' })
+    const link = await newLink({ password: 'pane caldo del forno' })
     const asked = await pub(link.path)
     expect(asked.status).toBe(200)
     const page = await asked.text()
@@ -338,12 +338,12 @@ describe('a link with a password', () => {
     expect((await pub(`${link.path}/f/${photo}.jpg`)).status).toBe(404)
     expect((await pub(`${link.path}/post/${shown}`)).headers.get('location')).toBe(link.path)
 
-    const wrong = await form(link.path, 'pane-freddo-000')
+    const wrong = await form(link.path, 'pane freddo di ieri')
     expect(wrong.status).toBe(401)
     expect(await wrong.text()).toContain('La password non è giusta.')
     expect(wrong.headers.getSetCookie()).toEqual([])
 
-    const right = await form(link.path, 'pane-caldo-123')
+    const right = await form(link.path, 'pane caldo del forno')
     expect(right.status).toBe(303)
     expect(right.headers.get('location')).toBe(link.path)
     const [set] = right.headers.getSetCookie()
@@ -360,24 +360,24 @@ describe('a link with a password', () => {
     )
 
     // a new password closes the browsers that knew the old one
-    expect((await patchLink(link.id, { password: 'pane-nuovo-456' })).status).toBe(200)
+    expect((await patchLink(link.id, { password: 'pane nuovo del forno' })).status).toBe(200)
     expect(await (await pub(link.path, { headers: { cookie: pass } })).text()).toContain(
       'Questo calendario è protetto',
     )
     // the cookie of one link opens no other
-    const second = await newLink({ password: 'pane-caldo-123' })
+    const second = await newLink({ password: 'pane caldo del forno' })
     expect(await (await pub(second.path, { headers: { cookie: pass } })).text()).toContain(
       'Questo calendario è protetto',
     )
   })
 
   test('10 attempts in 15 minutes, then it waits, even with the right one', async () => {
-    const link = await newLink({ password: 'pane-caldo-123' })
+    const link = await newLink({ password: 'pane caldo del forno' })
     for (let i = 0; i < 10; i += 1) {
       const r = await form(link.path, `sbagliata-${String(i)}`, `198.51.100.${String(i)}`)
       expect(r.status, String(i)).toBe(401)
     }
-    const limited = await form(link.path, 'pane-caldo-123', '198.51.100.99')
+    const limited = await form(link.path, 'pane caldo del forno', '198.51.100.99')
     expect(limited.status).toBe(429)
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0)
     expect(await limited.text()).toContain('Troppi tentativi')
@@ -385,11 +385,11 @@ describe('a link with a password', () => {
   })
 
   test('a form that is not one is refused', async () => {
-    const link = await newLink({ password: 'pane-caldo-123' })
+    const link = await newLink({ password: 'pane caldo del forno' })
     const json = await pub(link.path, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: '{"password":"pane-caldo-123"}',
+      body: '{"password":"pane caldo del forno"}',
     })
     expect(json.status).toBe(400)
     const long = await form(link.path, 'x'.repeat(5000))

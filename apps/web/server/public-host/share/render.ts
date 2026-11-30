@@ -49,7 +49,7 @@ const TYPE_ICONS: Record<keyof typeof TYPE_LABELS, string> = {
 const icon = (type: keyof typeof TYPE_LABELS) =>
   `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[type]}</svg>`
 
-const CSS = `
+export const SHARE_CSS = `
 :root{color-scheme:light dark;--agency:var(--brand);--on-agency:var(--on-brand);${vars(themes.light)}}
 @media (prefers-color-scheme:dark){:root{${vars(themes.dark)}}}
 @media print{:root{color-scheme:light;${vars(themes.light)}}}
@@ -153,7 +153,7 @@ input[type=password]{width:100%;min-height:44px;padding:0 12px;border:1px solid 
 }
 `
 
-const PRINT_SCRIPT =
+export const PRINT_SCRIPT =
   "var b=document.querySelector('[data-print]');if(b){b.hidden=false;b.addEventListener('click',function(){window.print()})}"
 
 /** A page and the policy that lets only its own styles and its one script run. */
@@ -217,7 +217,7 @@ function page(input: { title: string; body: string; brand?: ShareBrand | null })
     brand && HEX.test(brand.background) && HEX.test(brand.text)
       ? `:root{--agency:${brand.background};--on-agency:${brand.text}}`
       : null
-  const styles = brandCss ? [CSS, brandCss] : [CSS]
+  const styles = brandCss ? [SHARE_CSS, brandCss] : [SHARE_CSS]
   const html = `<!doctype html>
 <html lang="it">
 <head>

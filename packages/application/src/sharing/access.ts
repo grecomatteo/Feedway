@@ -56,13 +56,12 @@ export async function checkShareAccess(
     if (!active) return 'gone'
     const { record } = active
     if (record.passwordHash === null) return 'open'
-    const valid =
-      cookie !== null &&
-      deps.shareCookies.verify(
-        cookie,
-        { linkId: record.id, passwordVersion: record.passwordVersion },
-        now,
-      )
+    // no cookie is an empty one: it never verifies
+    const valid = deps.shareCookies.verify(
+      cookie ?? '',
+      { linkId: record.id, version: record.passwordVersion },
+      now,
+    )
     return valid ? 'open' : 'locked'
   })
 }
@@ -118,7 +117,7 @@ export async function unlockShareLink(
     kind: 'open',
     cookie: deps.shareCookies.sign({
       linkId: link.linkId,
-      passwordVersion: found.version,
+      version: found.version,
       expiresAt,
     }),
     expiresAt,

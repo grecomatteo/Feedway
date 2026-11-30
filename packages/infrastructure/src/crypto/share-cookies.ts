@@ -15,18 +15,18 @@ export function createShareCookies(masterKey: Buffer): ShareCookies {
       .update(`${linkId}:${String(version)}:${expiry}`)
       .digest()
   return {
-    sign({ linkId, passwordVersion, expiresAt }) {
+    sign({ linkId, version, expiresAt }) {
       const expiry = String(expiresAt.getTime())
-      return `${expiry}.${mac(linkId, passwordVersion, expiry).toString('base64url')}`
+      return `${expiry}.${mac(linkId, version, expiry).toString('base64url')}`
     },
-    verify(cookie, { linkId, passwordVersion }, now) {
+    verify(cookie, { linkId, version }, now) {
       const match = COOKIE.exec(cookie)
       if (!match) return false
       const [, expiry = '', signature = ''] = match
       const given = Buffer.from(signature, 'base64url')
       // canonical encoding only, so a cookie has exactly one valid form
       if (given.toString('base64url') !== signature) return false
-      const expected = mac(linkId, passwordVersion, expiry)
+      const expected = mac(linkId, version, expiry)
       if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false
       return Number(expiry) > now.getTime()
     },
