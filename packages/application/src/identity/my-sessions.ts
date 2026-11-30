@@ -1,6 +1,7 @@
 import { deviceLabel, DomainError, shortenIp } from '@app/domain'
 import type { Auth } from '../ports/auth.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const notFound = () => new DomainError('NOT_FOUND', 'Sessione non trovata')
@@ -36,7 +37,7 @@ export async function revokeMySession(
   deps: { uow: UnitOfWork },
   user: { id: string },
   sessionId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const userId = user.id
   // a malformed id is a missing session, not a database error
@@ -47,12 +48,11 @@ export async function revokeMySession(
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'session.revoked',
       entity: 'session',
       entityId: sessionId,
       workspaceId: null,
-      ip: request.ip,
     })
   })
 }
@@ -61,7 +61,7 @@ export async function revokeMySession(
 export async function revokeAllMySessions(
   deps: { uow: UnitOfWork },
   user: { id: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<number> {
   const userId = user.id
   return deps.uow.run({ userId }, async (tx) => {
@@ -69,12 +69,11 @@ export async function revokeAllMySessions(
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'session.revoked',
       entity: 'user',
       entityId: userId,
       workspaceId: null,
-      ip: request.ip,
       data: { count },
     })
     return count

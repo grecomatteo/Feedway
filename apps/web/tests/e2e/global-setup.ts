@@ -11,10 +11,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // (origin, cookies). Chromium treats localhost as secure, so the __Host- cookies are kept.
   const port = await freePort()
   const panelUrl = `http://localhost:${String(port)}`
-  // the public entry (`/share/*`, `/m/*`) on a port of its own, as Funnel would reach it
+  const encryptionKey = randomBytes(32).toString('base64')
+  // the public entry on a port and a host name of its own (127.0.0.1, not localhost: cookies
+  // ignore the port), so the client's links can be created and opened (plan 10 Task 6)
   const publicPort = await freePort()
   const publicUrl = `http://127.0.0.1:${String(publicPort)}`
-  const encryptionKey = randomBytes(32).toString('base64')
   // no test talks to the real Meta (AGENTS.md): the panel calls the fake Graph API
   const meta = await startMetaMock()
   // nor to the real Telegram: the fake Bot API

@@ -184,6 +184,8 @@ export type {
 export type { SystemScopeOptions, TxScope, UnitOfWork } from './ports/unit-of-work.js'
 export { StoreUnavailableError } from './ports/unit-of-work.js'
 export { AUDIT_ACTIONS, AUDIT_SOURCES, isPersonalAuditAction } from './ports/audit-log.js'
+export { auditOrigin } from './request-context.js'
+export type { AgentOrigin, AuditOrigin, RequestContext, RequestSource } from './request-context.js'
 export type {
   AuditAction,
   AuditEntry,
