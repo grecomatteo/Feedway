@@ -261,6 +261,7 @@ const noIds: SampleIds = {
   group: '',
   note: '',
   planItem: '',
+  shareLink: '',
   bulkImport: '',
 }
 

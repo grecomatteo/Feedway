@@ -16,6 +16,7 @@ import { planModule } from './plan/module.js'
 import { platformModule } from './platform/module.js'
 import { postsModule } from './posts/module.js'
 import { rulesModule } from './rules/module.js'
+import { sharingModule } from './sharing/module.js'
 import { workspacesModule } from './workspaces/module.js'
 
 /** Every module of the application: the only central list (docs/moduli.md). */
@@ -29,6 +30,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   rulesModule,
   postsModule,
   planModule,
+  sharingModule,
   notificationsModule,
   auditModule,
 ]

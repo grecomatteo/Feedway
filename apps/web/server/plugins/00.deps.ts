@@ -27,6 +27,7 @@ export default defineNitroPlugin((nitroApp) => {
     }
 
     const runtime = await createRuntime(config, 'web')
+    const passwords = createPasswordHasher()
     const betterAuth = createBetterAuth({
       db: runtime.db,
       config: {
@@ -37,7 +38,7 @@ export default defineNitroPlugin((nitroApp) => {
       },
       ids: runtime.ids,
       clock: runtime.clock,
-      hasher: createPasswordHasher(),
+      hasher: passwords,
       rateLimiter: runtime.rateLimiter,
       logger: runtime.logger,
       queue: runtime.queue,
@@ -77,6 +78,7 @@ export default defineNitroPlugin((nitroApp) => {
       auth,
       translate: createTranslate(it),
       avatars: createAvatarProcessor(),
+      passwords,
     }
   }).catch((error: unknown) => {
     // the container restarts; the cause is in the log

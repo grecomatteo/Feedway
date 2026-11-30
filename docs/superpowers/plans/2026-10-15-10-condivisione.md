@@ -4,7 +4,8 @@
 
 **Obiettivo:** l'agenzia manda al cliente un link e il cliente vede il suo mese, e quelli dopo, come un calendario da appendere: le miniature, gli orari, i post già usciti e i contenuti in preparazione, con i loghi del cliente e dell'agenzia. Non vede mai bozze, note, autori o problemi. Dallo stesso link, e dal calendario del cliente nel pannello, si stampa o si salva un PDF di un mese per pagina, e così anche il piano editoriale. L'agenzia mette il suo logo e il suo colore nel link, nelle email e nella stampa. Il pannello si installa sul telefono come un'app, e su Android si condivide una foto dalla galleria direttamente a Feedway. Insieme entrano:
 - gli aggiornamenti delle dipendenze rimandati dopo la tappa 9 (D-133);
-- ciò che resta del sito pubblico anticipato (D-122) e che non dipende da Matteo.
+- ciò che resta del sito pubblico anticipato (D-122) e che non dipende da Matteo;
+- **Feedway dalle chat con MCP** (D-132, Matteo 30/11): un server MCP remoto con accesso OAuth dal proprio account, così da Claude Code, da Claude e da ChatGPT si leggono il calendario, si caricano le foto, si creano e programmano i post e si carica un calendario come piano editoriale. Al primo collegamento Feedway chiede l'accesso: si sceglie l'agenzia e quali permessi dare. Va fatto in modo professionale e vendibile, come un prodotto e non come una prova. Task M1–M11, dopo il Task 10 e prima del rilascio; si prova con la 0.16.0.
 
 Requisiti: RF-46 (parte del cliente), RF-63, RF-71, RF-72, RF-73 (ciò che resta), CS6.
 
@@ -15,7 +16,9 @@ Requisiti: RF-46 (parte del cliente), RF-63, RF-71, RF-72, RF-73 (ciò che resta
 - §13 `share_links` e `branding`; §15.3–15.4 richieste e file; §16.1 host pubblico (`/m/*` e `/share/*`);
 - brief `design/brief-feedway/03-BRIEF-APP.md` (link cliente) e `04-BRIEF-LANDING.md` (sito); `DESIGN.md`, «Regole del ridisegno per ogni pagina» e «Calendario e pianificazione».
 
-**ADR:** 005 (host pubblico separato), 013 (sito statico), 017 (email), 019 (moduli). Una ADR nuova, **024 · La pagina del cliente sull'ingresso pubblico** (P1), nel Task 5.
+**ADR:** 005 (host pubblico separato), 013 (sito statico), 017 (email), 019 (moduli), 006 (API), 012 (Better Auth). ADR nuove: **024 · La pagina del cliente sull'ingresso pubblico** (P1), nel Task 5; **025 · SDK MCP** e **026 · Server di autorizzazione OAuth con Better Auth** (aggiorna la 012), nel Task M2.
+
+**Specifica dell'MCP:** [agenti e MCP](../specs/2026-11-25-agenti-mcp.md), con l'esito della prova tecnica F0 in §4.6; sostituisce §18.3 della specifica quando la tappa è fusa.
 
 **Stato di partenza** (codice di `main` al 2026-11-27, `b0341d6`, con la tappa 9 chiusa e la 0.15.0 in rilascio):
 - già fatto:
@@ -29,7 +32,7 @@ Requisiti: RF-46 (parte del cliente), RF-63, RF-71, RF-72, RF-73 (ciò che resta
   - **Dipendenze:** Renovate tiene aperte le PR 72 (minor e patch, `lint-types` rosso), 71 (Better Auth 1.7.27, integrazione rossa) e 136 (`release-please-action` v5) (D-133).
 - non c'è ancora: la tabella `share_links`, ogni rotta e pagina del link, il colore e il piè delle email dell'agenzia, la stampa, il service worker, «Condividi verso Feedway».
 
-**Dipendenze nuove:** `@vite-pwa/nuxt` (prevista da `docs/stack.md` e dalla specifica §7.4, quindi senza ADR), solo nel Task 8. Nessun'altra: la pagina del cliente e la stampa sono HTML e CSS nostri, il PDF lo fa il browser.
+**Dipendenze nuove:** `@vite-pwa/nuxt` (prevista da `docs/stack.md` e dalla specifica §7.4, quindi senza ADR), solo nel Task 8. Per l'MCP: nel Task M2 `@better-auth/oauth-provider` e `@better-auth/cimd`, alla stessa versione di `better-auth`, che deve essere **almeno la 1.7.28** (la versione provata in F0; se il Task 1 si ferma alla 1.7.27, M2 la porta alla 1.7.28 con `pnpm test:auth-contract` verde) (ADR 026); nel Task M3 `@modelcontextprotocol/server` per `apps/mcp` e `@modelcontextprotocol/client` per i test di integrazione (v2, la linea stabile della 2026-07-28; non il vecchio `@modelcontextprotocol/sdk`) (ADR 025, scritta nel Task M2 insieme alla 026). Nient'altro: la pagina del cliente e la stampa sono HTML e CSS nostri, il PDF lo fa il browser.
 
 ## Aggiornamenti rispetto alla specifica
 
@@ -92,7 +95,7 @@ Hanno la loro voce in `docs/decisioni-aperte.md`: **D-136**. **Decise da Matteo 
 
 ## Come si divide il lavoro
 
-Undici task, ognuno una PR (o più dove il task lo dice), in otto thread più la revisione di fine tappa.
+Undici task più gli undici dell'MCP (M1–M11), ognuno una PR (o più dove il task lo dice), in quattordici thread più la revisione di fine tappa.
 
 | Thread | Task | Dipende da | Perché insieme |
 |---|---|---|---|
@@ -103,11 +106,18 @@ Undici task, ognuno una PR (o più dove il task lo dice), in otto thread più la
 | E · Stampa | Task 7 · Stampa o salva PDF, del link, del cliente e del piano | il Task 5 | Un foglio di stampa e il PDF provato con Playwright |
 | F · PWA | Task 8 · App installabile e service worker; Task 9 · Condividi verso Feedway | il 9 l'8; l'8 il Task 1 | Il service worker serve a entrambi |
 | G · Sito | Task 10 · Il sito pubblico, ciò che resta | la 0.15.0 rilasciata (il thread del rilascio tocca `apps/site`) | Solo `apps/site` |
-| — | Revisione di fine tappa (thread separato, istruzioni del progetto) | A–G | |
+| I · MCP, base | Task M1 · Origine nella richiesta; Task M2 · Accesso degli agenti (OAuth, consenso, agenti collegati) | il Task 1 (lockfile) | Accesso e registro: la base di tutto il resto |
+| J · MCP, server | Task M3 · Il server `apps/mcp`; Task M4 · Strumenti di lettura | M2 | Il server e i primi strumenti, con la prova vera da Claude e ChatGPT sulla VPS |
+| K · MCP, file e post | Task M5 · File; Task M6 · Post | M4 | Il caso d'uso principale (U1): foto e caption → post programmato |
+| L · MCP, piano e in blocco | Task M7 · Piano editoriale; Task M8 · In blocco | M6 | Il caso U2 e U3, con anteprima e conferma |
+| M · MCP, API e guida | Task M9 · Token personali; Task M10 · Istruzioni, plugin di Claude Code e guida | M6 (il M9 solo M2) | Ciò che rende l'MCP un prodotto |
+| N · MCP, anteprime in chat | Task M11 · MCP Apps | M6, M8 | Interfacce dentro la chat, separate dal pannello |
+| — | Revisione di fine tappa (thread separato, istruzioni del progetto) | A–G, I–N | Con la revisione di sicurezza dedicata dell'MCP (accesso, token, superficie pubblica, file da Internet) |
 | H · Rilascio | Task 11 · Correzioni della revisione, rilascio 0.16.0 e guida della prova | revisione | |
 
-- **Prima il Task 1:** finché la PR delle dipendenze non è fusa, gli altri thread non aggiungono pacchetti (il Task 8 aggiunge `@vite-pwa/nuxt`). B, C e G possono partire insieme al Task 1 se non toccano il lockfile; D e E partono dopo il Task 4 e il Task 5.
-- **Migrazioni:** il Task 2 (`branding`) e il Task 4 (`share_links`) chiedono il numero al coordinatore prima di crearle.
+- **Prima il Task 1:** finché la PR delle dipendenze non è fusa, gli altri thread non aggiungono pacchetti (il Task 8 aggiunge `@vite-pwa/nuxt`, il Task M2 i pacchetti dell'MCP).
+- **MCP:** i thread I–N vanno in ordine tra loro; possono girare accanto ai thread B–G perché toccano parti diverse (modulo `agents`, `apps/mcp`, le rotte OAuth), tranne dove il coordinatore vede la stessa area. M1 tocca molti casi d'uso (l'origine del registro): va fatto quando nessun altro thread ha PR aperte sugli stessi file. B, C e G possono partire insieme al Task 1 se non toccano il lockfile; D e E partono dopo il Task 4 e il Task 5.
+- **Migrazioni:** il Task 2 (`branding`) e il Task 4 (`share_links`) chiedono il numero al coordinatore prima di crearle; così anche i task M2 (tabelle OAuth e `agent_connections`), M3 (`idempotency_keys`), M5 (`upload_links`), M7–M8 (`agent_previews`) e M9 (ambiti di `api_tokens`).
 - **Dentro un thread** i task vanno in ordine, una PR alla volta: si fonde la prima, poi si parte dalla `main` aggiornata. `pnpm verify:ci` una volta prima di ogni push.
 - **Se il contesto non basta**, il thread fa il suo primo task, scrive l'handoff e chiede al coordinatore un thread nuovo per il secondo.
 - **A fine thread** l'handoff in `/mnt/project-files/handoff/tappa-10/HANDOFF-thread-<lettera>.md` (fatto, PR, scelte prese, cosa resta, non verificato, cosa serve al thread dopo), poi la richiesta al coordinatore del thread successivo.
@@ -124,6 +134,10 @@ Oltre al piano generale §8:
 6. **Moduli spenti:** con `plan` spento niente «In preparazione» nel link, nella stampa e nella stampa del piano (404) (Task 5, 7).
 7. **Service worker:** nessuna risposta delle API, di `/m/*` o di una pagina con dati in cache; dopo «Esci» nessun dato della persona leggibile offline; una versione nuova non resta bloccata dalla cache (Task 8, 9).
 8. **Colore e contrasti:** un colore troppo chiaro o troppo scuro rifiutato dal server, non solo dal pannello; email e link leggibili con ogni colore ammesso (Task 2, 3, 5).
+9. **Un agente non può più della persona:** ogni strumento passa dallo stesso caso d'uso del pannello (`can()`, `uow.run`); un Viewer resta Viewer; l'ambito toglie, non aggiunge; un id di un'altra agenzia dà «non trovato» come le rotte (Task M3–M8).
+10. **Token e collegamenti:** token opachi salvati come hash, mai nei log; revoca subito (dal pannello, cambio password, «Esci da tutti i dispositivi», persona disattivata o tolta dall'agenzia); riuso di un rinnovo che revoca la famiglia; `resource` e `iss` controllati (Task M2, M3).
+11. **Niente in blocco alla cieca:** `confirm_*` accetta solo un'anteprima dello stesso collegamento, non scaduta e non usata; tetto per chiamata e per giorno; `publish` spento di base (Task M6–M8).
+12. **Superficie pubblica:** su Internet solo `/mcp`, i metadati e gli endpoint OAuth chiamati dai server dei client; il pannello resta dietro Tailscale; scaricamenti da indirizzi e documenti CIMD senza SSRF (Task M2, M3, M5).
 
 ---
 
@@ -287,15 +301,145 @@ Oltre al piano generale §8:
 
 **Fine:** controllo `site` verde; Matteo ha visto le schermate in chiaro e scuro.
 
+## Feedway dalle chat: i task MCP (M1–M11)
+
+Fonte: la [specifica agenti e MCP](../specs/2026-11-25-agenti-mcp.md) (§5–§10 per architettura, strumenti, dati e sicurezza; §4.6 per l'esito della prova F0) e le scelte di D-132. I task M corrispondono agli F della specifica: M1 = F1, M2 = F2, M3 = F3, M4 = F4, M5 = F5, M6 = F6, M7 = F7, M8 = F8, M9 = F9, M10 = F11, M11 = F10 (MCP Apps, scelta di Matteo del 30/11); F12 è il Task 11. Le scelte di D-132 sono tutte decise (30/11).
+
+**Come deve risultare, per Matteo (30/11):** fatto da professionista, vendibile. In pratica:
+- **Il primo collegamento è un consenso vero:** da Claude o ChatGPT si apre la pagina di Feedway (stile del ridisegno), si accede (con 2FA e passkey come sempre), si sceglie l'agenzia e si vedono il nome e il dominio dell'app che chiede l'accesso e i permessi in parole semplici («Vedere calendario e clienti», «Creare bozze e caricare file», «Programmare, spostare e annullare post», «Pubblicare subito»), ognuno da spuntare; «Pubblicare subito» non è mai spuntato di base. Si può dare tutto o solo una parte, e allargare dopo (il client chiede di nuovo quando serve).
+- **Si vede e si toglie tutto dal pannello:** «Impostazioni → Agenti collegati» (chi gestisce l'agenzia vede quelli di tutti) e «Il mio account → Agenti e token»: app, persona, permessi, ultimo uso, «Revoca».
+- **La guida è nel pannello** (Matteo, 30/11): in «Impostazioni → Agenti collegati» una mini guida «Collega una chat» con i passi per Claude (web, desktop e telefono), Claude Code e ChatGPT: l'indirizzo dell'MCP con «Copia», il comando di Claude Code pronto da copiare, cosa succede al primo accesso (agenzia e permessi), come togliere un collegamento e cosa fare se non funziona. Senza indirizzo pubblico configurato dice cosa manca.
+- **Anteprime dentro la chat** (MCP Apps, task M11): il post come uscirà, il calendario del mese e la tabella dell'in blocco, con i pulsanti; dove la chat non le mostra, testo e miniature.
+- **Ogni azione ha un autore:** «Matteo, con Claude» nel registro attività, nel calendario e nell'esito del post; una notifica quando un agente programma post.
+- **Gli errori parlano italiano** all'utente e danno all'agente il suggerimento per rimediare; le date tornano scritte per esteso nel fuso dell'agenzia.
+- **Documentato come un prodotto:** guida «Collega Feedway a Claude e ChatGPT» per chi usa il pannello e per la landing, istruzioni del server per il modello, plugin di Claude Code con la skill «Feedway», API REST con token personali e OpenAPI pubblica.
+
+### Task M1 · Origine nella richiesta
+
+**Obiettivo:** il registro attività sa da dove arriva ogni azione (`panel`, `api`, `mcp`) senza i `source: 'panel'` scritti a mano.
+
+**Cosa fa:** `RequestContext.source` e, per gli agenti, `{ via, connectionId }` in `data` del registro (specifica MCP §5.2); i casi d'uso leggono l'origine dal contesto; il pannello non cambia.
+
+**Test:** unit del contesto; integrazione: una voce del registro scritta da una rotta resta `panel`; nessun `source: 'panel'` letterale rimasto (test che cerca nei casi d'uso).
+
+**Fine:** `pnpm verify` verde; nessun cambiamento visibile.
+
+### Task M2 · Accesso degli agenti: OAuth, consenso, agenti collegati
+
+**Obiettivo:** un client MCP si collega a Feedway con OAuth 2.1, per una persona e un'agenzia, con i permessi scelti, e si revoca in un clic.
+
+**Cosa fa:**
+- **ADR 025** (SDK MCP v2) e **ADR 026** (server di autorizzazione: plugin `@better-auth/oauth-provider` e `@better-auth/cimd`, aggiorna la 012), con l'esito di F0; `pnpm test:auth-contract` esteso ai plugin nuovi;
+- plugin configurati in `infrastructure/src/auth/better-auth.ts`: token opachi salvati come hash, accesso 1 ora, rinnovo 30 giorni ruotato, `resource` = indirizzo pubblico di `/mcp`, ambiti `read`, `drafts`, `schedule`, `publish` più `offline_access`, CIMD con il recupero sicuro del plugin, registrazione dinamica solo per i `redirect_uri` dei client noti con un controllo nostro davanti a `POST /oauth2/register` (F0, punto 1);
+- **migrazione** (numero dal coordinatore): tabelle dei plugin (fuori da RLS, accessibili solo al ruolo dell'accesso) e `agent_connections` (RLS) come in specifica MCP §7;
+- **legame con l'agenzia:** gancio `postLogin` con la pagina «Scegli l'agenzia» (saltata se la persona ne ha una), `consentReferenceId` = agenzia, claim `org` nell'introspezione; il modulo `agents` acceso per l'agenzia e l'ambito massimo scelto dall'Owner;
+- **pagine** (design in codice con i componenti della tela nuova, Matteo vede le schermate prima della fusione): accesso con il ritorno al consenso, «Scegli l'agenzia», «Collega un agente» (consenso), «Impostazioni → Agenti collegati» con la mini guida «Collega una chat» (i testi per ogni client li completa il Task M10), la parte agenti di «Il mio account»; riautenticazione se la sessione è vecchia;
+- **impostazioni dell'agenzia per gli agenti** (Owner): modulo acceso o spento, permesso massimo concesso, **tetto di post al giorno** programmati da agenti (D-132 punto 7, valore iniziale 100);
+- **revoche:** «Revoca», cambio password, «Esci da tutti i dispositivi», blocco di sicurezza, persona disattivata o tolta dall'agenzia revocano consenso, rinnovi e accessi del collegamento (F0, punto 2); voci del registro.
+
+**Test:** OAuth come in specifica MCP §10 (PKCE, `redirect_uri`, `resource`, `iss`, codice riusato, rinnovo riusato che revoca la famiglia, CIMD non valido, persona disattivata a metà) con Postgres vero; matrice e isolamento delle rotte nuove; E2E di consenso e «Agenti collegati» a 390 e 1440, chiaro e scuro, axe.
+
+**Fine:** `pnpm verify` verde; nei test di integrazione un client OAuth fa tutto il giro (registrazione o CIMD, accesso, agenzia, consenso, token, introspezione, rinnovo, revoca) contro il server di autorizzazione vero; Matteo ha visto le schermate. Il collegamento da Claude Code arriva nel Task M3, quando c'è `apps/mcp`.
+
+### Task M3 · Il server `apps/mcp`
+
+**Obiettivo:** un servizio MCP senza stato, pronto per Internet, che sa chi chiama e cosa può fare.
+
+**Cosa fa:** `apps/mcp` con `createMcpHandler` della v2 (2026-07-28 e i client 2025 senza stato); `requireBearerAuth` con l'introspezione e `expectedResource`; metadati RFC 9728; tipo `McpTool` e registro nei moduli (specifica MCP §5.2); controllo degli ambiti, limiti di frequenza con il `RateLimiter`, idempotenza (`idempotency_keys`, migrazione dal coordinatore), traduzione degli errori; log senza token né indirizzi firmati; servizio Docker e indirizzo pubblico (D-132 punto 4) solo per `/mcp`, metadati e OAuth; `get_context` come primo strumento.
+
+**Test:** batteria di isolamento degli strumenti; ambiti mancanti; token revocato, scaduto, di un'altra risorsa; fotografia di `tools/list`; limiti; idempotenza.
+
+**Fine:** `pnpm verify` verde; **prova vera** sulla VPS con Matteo: Claude Code, Claude web e ChatGPT (il suo piano Plus) collegati, con l'esito scritto in D-132 (punto 10) e nella specifica §4.6.
+
+### Task M4 · Strumenti di lettura
+
+**Obiettivo:** «Cosa esce domani?», «Cosa è da sistemare?», «Com'è andato il reel di ieri?» rispondono da Feedway.
+
+**Cosa fa:** gli strumenti di specifica MCP §6.1, §6.2 e §6.7, ognuno sul caso d'uso del pannello, con risultati brevi e paginati, date per esteso nel fuso dell'agenzia, testi delle persone marcati come dati.
+
+**Test:** matrice ruolo × strumento; isolamento; risultati sotto i limiti; fotografia di `tools/list`.
+
+**Fine:** `pnpm verify` verde.
+
+### Task M5 · File
+
+**Obiettivo:** una foto arriva nella libreria del cliente da qualsiasi chat.
+
+**Cosa fa:** `upload_media` (ChatGPT, `openai/fileParams`), `create_upload_url` (Claude Code, `PUT` firmato), `create_upload_link` e la pagina `/carica/<link>` (Claude web e telefono), `import_media_from_url` con i controlli di specifica MCP §8.6, `search_media`, `get_media`, `wait_for_media`; `upload_links` (migrazione dal coordinatore).
+
+**Test:** SSRF (IP privati, reindirizzamenti, DNS che cambia), tipo dai byte, peso e tempo; link scaduto o di un'altra agenzia; E2E di `/carica/<link>` a 390 px.
+
+**Fine:** `pnpm verify` verde; Matteo ha visto la pagina di caricamento.
+
+### Task M6 · Post
+
+**Obiettivo:** «Questa foto per Forno Luce, giovedì alle 18 su Instagram e Facebook» diventa un post programmato, con l'anteprima.
+
+**Cosa fa:** gli strumenti di specifica MCP §6.4 sui casi d'uso dei post, con `version` e 409, annotazioni corrette (programmare, annullare ed eliminare sono distruttivi), `publish_now` e `retry_destination` solo con `publish`, tetto giornaliero scelto dall'Owner (D-132 punto 7, Task M2); segno «con Claude» nel calendario, nel post e nell'esito; notifica facoltativa.
+
+**Test:** matrice; controlli che bloccano e lasciano la bozza; conflitto di versione; tetto; isolamento; E2E del segno nel calendario.
+
+**Fine:** `pnpm verify` verde.
+
+### Task M7 · Piano editoriale
+
+**Obiettivo:** un calendario incollato in chat diventa il piano editoriale del cliente, dopo un'anteprima.
+
+**Cosa fa:** `preview_plan_import` e `confirm_plan_import` con `agent_previews` (migrazione dal coordinatore), le voci una per una, «Prepara»; il lettore CSV/Excel della tappa 9 spostato in un pacchetto comune per i file da ChatGPT.
+
+**Test:** anteprima di un altro collegamento, scaduta o già usata rifiutata; righe con problemi; modulo `plan` spento; matrice ruolo × strumento e batteria di isolamento per ogni strumento nuovo.
+
+**Fine:** `pnpm verify` verde.
+
+### Task M8 · In blocco
+
+**Obiettivo:** «Prepara i post di dicembre con queste 12 foto sulle fasce libere» con anteprima, conferma e «Annulla».
+
+**Cosa fa:** `preview_bulk_schedule`, `confirm_bulk_schedule`, `get_bulk_import`, `undo_bulk_import` sulle regole di `bulk.import` della tappa 9; tetto di 50 righe.
+
+**Test:** come M7 (anteprime, matrice, isolamento), più il tetto e l'«Annulla» nella finestra.
+
+**Fine:** `pnpm verify` verde.
+
+### Task M9 · Token personali e API
+
+**Obiettivo:** script e automazioni (n8n, Make) usano le stesse regole con un token.
+
+**Cosa fa:** `api_tokens` con gli ambiti in inglese (specifica MCP §8.3), creazione e revoca in «Il mio account» (il token si vede una volta sola), Bearer sull'API `/api/v1` e su `/mcp` (per `claude -p` e gli script), OpenAPI pubblica.
+
+**Test:** token revocato, scaduto, con ambito mancante; isolamento; E2E della pagina.
+
+**Fine:** `pnpm verify` verde; Matteo ha visto la pagina.
+
+### Task M10 · Istruzioni, plugin di Claude Code e guida
+
+**Obiettivo:** chi collega Feedway sa cosa fare, e il modello sa come usarlo bene.
+
+**Cosa fa:** istruzioni del server e prompt MCP (specifica MCP §6.9); plugin di Claude Code con la configurazione del server e la skill «Feedway»; guida «Collega Feedway a Claude e ChatGPT» (Claude Code, Claude web e telefono, ChatGPT, token): i testi definitivi della mini guida nel pannello (Task M2) e la stessa guida per la landing (Task 11); le conversazioni di esempio di specifica MCP §10, fatte girare a mano.
+
+**Test:** fotografia delle istruzioni e dei prompt; il plugin si installa in un Claude Code pulito.
+
+**Fine:** `pnpm verify` verde; Matteo ha seguito la guida una volta.
+
+### Task M11 · Anteprime dentro la chat (MCP Apps)
+
+**Obiettivo:** nelle chat che lo permettono, Feedway si vede come Feedway: il post come uscirà, il calendario e l'in blocco, con i pulsanti.
+
+**Cosa fa:** risorse `ui://` dell'estensione MCP Apps per l'anteprima del post (Instagram e Facebook, carosello, controlli, «Modifica», «Apri in Feedway», «Programma»), il calendario del mese di un cliente (post e piano editoriale, il post appena creato in evidenza), la tabella dell'anteprima in blocco (righe pronte e da sistemare, «Programma i pronti») e il caricamento dei file in chat; HTML e CSS nostri con i token del ridisegno, chiaro e scuro, senza script esterni, CSP stretta; ogni pulsante chiama lo stesso strumento che chiamerebbe l'agente, con la stessa conferma; senza MCP Apps lo stesso risultato in testo e miniature. Riferimento visivo: l'anteprima mostrata a Matteo il 30/11 (`/mnt/project-files/design-revisione/mcp-apps/`).
+
+**Test:** resa delle tre viste con dati di prova (nessun campo interno, testi delle persone come testo); axe; pulsanti che chiamano lo strumento giusto con gli ambiti; un client senza MCP Apps riceve testo e miniature.
+
+**Fine:** `pnpm verify` verde; Matteo ha visto le viste in Claude e in ChatGPT (o, dove non si vedono, è scritto «non verificato»).
+
 ## Task 11 · Correzioni della revisione, rilascio 0.16.0 e guida della prova
 
 **Obiettivo:** la 0.16.0 installata sulla VPS e provata da Matteo.
 
 **Cosa fa:**
 - le correzioni scelte da Matteo sulla revisione di fine tappa;
-- `README.md` e la landing (`apps/site`): «In arrivo» tolto dal link del cliente, dalla stampa, dall'app sul telefono e dal brand in `apps/site/app/features.ts`, testi e schermate;
+- `README.md` e la landing (`apps/site`): «In arrivo» tolto dal link del cliente, dalla stampa, dall'app sul telefono, dal brand e da «Feedway dalle chat» in `apps/site/app/features.ts`, testi e schermate;
 - la PR di rilascio 0.16.0 (release-please) e le note «Cosa provare»;
-- la guida della prova in `/mnt/project-files/handoff/tappa-10/GUIDA-prova-0.16.0.md`, con i passi sulla VPS (aggiornamento, `PUBLIC_URL`, Funnel con `/share/`, controlli) e quelli della prova: logo e colore dell'agenzia, un'email di notifica con il brand, un link con password aperto da un telefono **fuori da Tailscale** (rete cellulare), un post che esce mentre il link è aperto, «Revoca» e la pagina che si chiude, il PDF del link, del cliente e del piano, l'app installata su iPhone e su Android, una foto condivisa dalla galleria di Android, il piano con un contenuto in preparazione che compare nel link; le prove rimaste di D-82.
+- la guida della prova in `/mnt/project-files/handoff/tappa-10/GUIDA-prova-0.16.0.md`, con i passi sulla VPS (aggiornamento, `PUBLIC_URL`, Funnel con `/share/`, controlli) e quelli della prova: logo e colore dell'agenzia, un'email di notifica con il brand, un link con password aperto da un telefono **fuori da Tailscale** (rete cellulare), un post che esce mentre il link è aperto, «Revoca» e la pagina che si chiude, il PDF del link, del cliente e del piano, l'app installata su iPhone e su Android, una foto condivisa dalla galleria di Android, il piano con un contenuto in preparazione che compare nel link; le prove rimaste di D-82. Per l'MCP: l'indirizzo pubblico di `/mcp` e i segreti nuovi sulla VPS; il collegamento da Claude Code, da Claude web o telefono e da ChatGPT con il consenso (agenzia e permessi), una foto mandata dalla chat che diventa un post programmato con il segno «con Claude», un calendario incollato che diventa piano editoriale, un permesso tolto e lo strumento rifiutato, le anteprime in chat (post, calendario, in blocco), la mini guida «Collega una chat» del pannello seguita da zero, «Revoca» dal pannello e la chat che chiede di nuovo l'accesso.
 
 **Fine:** criteri del piano generale §7; il piano della tappa 11 scritto sul codice reale.
 
@@ -306,6 +450,6 @@ Oltre al piano generale §8:
 - Il logo del cliente caricato dalla sua pagina (P11).
 - Il brand della piattaforma caricato dal pannello (P8).
 - Il dominio proprio, Cloudflare Tunnel e Access per il pannello (§16.1, «Con dominio»): quando Matteo compra il dominio.
-- Feedway dalle chat con MCP (D-132): la collocazione è ancora da decidere; l'opzione (a) la mette tra questa tappa e la 11.
+- Dell'MCP: la pubblicazione nelle directory di Claude e ChatGPT (con la 2.0).
 - Le richieste di D-131 non fatte (caricamento a 2–3 pezzi in parallelo, titolo del post nel «Da sistemare» di «Oggi»).
 - La pulizia dei link scaduti e delle righe di `bulk_imports` (conservazione, tappa 11).
