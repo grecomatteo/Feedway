@@ -264,6 +264,7 @@ function cardOf(p: CalendarPost): CalendarCardInfo {
       : null,
     type: p.type,
     platforms: PLATFORMS.filter((pl) => p.accounts.some((a) => a.platform === pl)),
+    agentVia: p.agentVia,
     labels: p.labelIds
       .map((id) => labelsById.value.get(id))
       .filter((l) => l !== undefined)

@@ -72,6 +72,14 @@ const actionLabel = (item: AuditItem) =>
     when: (at) => formatShort(at),
   })
 
+/** «Matteo, con Claude»: what an agent did in the person's name (spec agenti e MCP §5) */
+const who = (item: AuditItem) => {
+  const via = item.source === 'mcp' ? item.data?.['via'] : undefined
+  return typeof via === 'string'
+    ? t('agents.byWith', { name: item.authorName, via })
+    : item.authorName
+}
+
 type Kind = 'all' | 'posts' | 'people' | 'connections'
 const KINDS: Record<Exclude<Kind, 'all'>, RegExp> = {
   posts: /^(post|media)\./,
@@ -95,7 +103,7 @@ const shown = computed(() => {
   return items.value.filter((item) => {
     if (kind.value !== 'all' && !KINDS[kind.value].test(item.action)) return false
     if (q === '') return true
-    return [item.authorName, actionLabel(item), clientOf(item) ?? ''].some((x) =>
+    return [who(item), actionLabel(item), clientOf(item) ?? ''].some((x) =>
       x.toLocaleLowerCase('it').includes(q),
     )
   })
@@ -144,10 +152,10 @@ const head = computed(() => [
           <span role="cell" class="text-(--app-text-muted) max-md:hidden">
             <time :datetime="item.createdAt">{{ formatRelative(item.createdAt) }}</time>
           </span>
-          <span role="cell" class="truncate font-medium max-md:hidden">{{ item.authorName }}</span>
+          <span role="cell" class="truncate font-medium max-md:hidden">{{ who(item) }}</span>
           <span role="cell" class="min-w-0">
             <span
-              ><span class="font-semibold md:hidden">{{ `${item.authorName} ` }}</span
+              ><span class="font-semibold md:hidden">{{ `${who(item)} ` }}</span
               >{{ actionLabel(item) }}</span
             >
             <span class="block text-detail text-(--app-text-muted) md:hidden"

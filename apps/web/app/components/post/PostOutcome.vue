@@ -246,7 +246,10 @@ const activity = computed(() =>
     key: `${a.at}-${String(i)}`,
     at: at(a.at),
     text: t(activityKey(a), {
-      name: a.actorName ?? t('posts.list.someone'),
+      // «Matteo, con Claude»: what an agent did in the person's name (spec agenti e MCP §5)
+      name: a.via
+        ? t('agents.byWith', { name: a.actorName ?? t('posts.list.someone'), via: a.via })
+        : (a.actorName ?? t('posts.list.someone')),
       account: a.accountId ? accountName(a.accountId) : '',
       platform: a.accountId ? platformName(a.accountId) : '',
     }),
@@ -527,6 +530,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
               {{ l.name }}
             </span>
             <span>{{ meta }}</span>
+            <AgentMark v-if="current.agentVia" :via="current.agentVia" class="text-detail" />
           </div>
         </section>
 

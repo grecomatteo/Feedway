@@ -439,6 +439,8 @@ export const PostOutcomeResponse = z.object({
       kind: z.enum(POST_ACTIVITY_KINDS),
       /** null: the worker */
       actorName: z.string().nullable(),
+      /** the agent they did it through («Matteo, con Claude»); null: the panel */
+      via: z.string().nullable(),
       accountId: Id.nullable(),
       errorCode: z.string().nullable(),
     }),

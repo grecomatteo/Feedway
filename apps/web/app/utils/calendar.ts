@@ -113,6 +113,8 @@ export interface CalendarCardInfo {
   type: CalendarPost['type']
   platforms: ('instagram' | 'facebook')[]
   labels: { id: string; name: string; color: LabelDto['color'] }[]
+  /** the agent that created or changed it («con Claude»); absent: the panel only */
+  agentVia?: string | null
   /** this person may move it now: dragged onto a day, «Sposta…» in its menu (plan 09 Task 4) */
   movable: boolean
   /** the post's client, for «Elimina» and «Ripristina» (plan 09 Scelta 12) */
