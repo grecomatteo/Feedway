@@ -491,7 +491,7 @@ test('settings: the owner renames the agency and names the privacy controller', 
   await page.getByLabel("Nome dell'agenzia").fill('Studio Aurora')
   await page.getByLabel('Titolare del trattamento').fill('Studio Aurora S.r.l.')
   await page.getByLabel('Email per la privacy').fill('privacy@aurora.example')
-  await page.getByRole('button', { name: 'Salva' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   await confirmWithPassword(page)
   await expect(page.getByRole('status')).toHaveText('Modifiche salvate.')
 })
