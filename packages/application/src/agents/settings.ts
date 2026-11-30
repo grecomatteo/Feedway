@@ -11,7 +11,7 @@ import {
 import type { AuthSessionInfo } from '../ports/auth.js'
 import { auditOrigin, type RequestContext } from '../request-context.js'
 import type { AgentsDeps } from './agents-deps.js'
-import { endAgentConnections } from './end-connections.js'
+import { endAgentConnections, endApiTokens } from './end-connections.js'
 
 // The agency's rules for the agents (plan 10 Task M2, D-132 point 7): on or off, the most they
 // may be given, how many posts they may schedule in a day. The Owner chooses, the Admin reads.
@@ -106,6 +106,13 @@ export async function updateAgentSettings(
           await endAgentConnections(tx, {
             ...end,
             filter: { organizationId, userId: c.userId, clientId: c.clientId },
+            reason: 'scopes_reduced',
+          })
+      for (const t of await tx.apiTokens.listActive({ organizationId }, null))
+        if (t.scopes.some((s) => !allowed.includes(s)))
+          await endApiTokens(tx, {
+            ...end,
+            filter: { organizationId, id: t.id },
             reason: 'scopes_reduced',
           })
     }

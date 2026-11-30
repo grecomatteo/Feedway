@@ -144,6 +144,8 @@ test('openapi document is valid 3.1', async () => {
   expect(Object.keys(doc.paths ?? {}).length).toBeGreaterThan(0)
 })
 
-test('the document needs a session', async () => {
-  expect((await fetch(web.url('/api/v1/openapi.json'))).status).toBe(401)
+test('the document is public (plan 10 Task M9): a script reads it before holding a token', async () => {
+  const r = await fetch(web.url('/api/v1/openapi.json'))
+  expect(r.status).toBe(200)
+  expect(r.headers.getSetCookie()).toEqual([])
 })

@@ -93,6 +93,9 @@ export const AUDIT_ACTIONS = [
   'agent.connected',
   'agent.revoked',
   'organization.agents_changed',
+  // personal tokens (plan 10 Task M9): never the token, only its name and scopes
+  'api_token.created',
+  'api_token.revoked',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]

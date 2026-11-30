@@ -1,16 +1,20 @@
 import {
+  apiTokenClientId,
   enabledModules,
   mcpToolsOf,
   MODULES,
+  resolveApiToken,
   startAgentCall,
+  startApiTokenCall,
   type AgentCall,
   type AgentTokenVerifier,
+  type TokenService,
   type Logger,
   type McpServices,
   type McpTool,
   type ModuleDefinition,
 } from '@app/application'
-import { OAUTH_SCOPES } from '@app/domain'
+import { looksLikeApiToken, OAUTH_SCOPES } from '@app/domain'
 import {
   bearerAuthChallengeResponse,
   createMcpHandler,
@@ -38,6 +42,8 @@ export interface McpAppDeps {
   /** `PUBLIC_URL`: the resource is `<it>/mcp`, the issuer `<it>/api/auth`. */
   publicUrl: URL
   verifier: AgentTokenVerifier
+  /** Hashes a personal token (plan 10 Task M9) to find it: `claude -p`, scripts. */
+  tokens: Pick<TokenService, 'hash'>
   services: McpServices
   logger: Logger
   /** The modules whose tools are served; all of them unless a test says otherwise. */
@@ -127,6 +133,7 @@ export function createMcpApp(deps: McpAppDeps) {
     const seen = { suspended: false }
     const verifier = {
       async verifyAccessToken(token: string): Promise<AuthInfo> {
+        if (looksLikeApiToken(token)) return verifyApiToken(token)
         const grant = await deps.verifier.verify(token)
         if (!grant) throw new OAuthError(OAuthErrorCode.InvalidToken, 'The token is not valid')
         // every request of a connection, tools or not, before the reads that rebuild it
@@ -142,7 +149,12 @@ export function createMcpApp(deps: McpAppDeps) {
           throw new OAuthError(OAuthErrorCode.InvalidToken, 'The connection is not active')
         }
         const call: AgentCall = started.call
-        const feedway: CallInfo = { kind: 'call', call, tokenScopes: grant.scopes }
+        const feedway: CallInfo = {
+          kind: 'call',
+          call,
+          tokenScopes: grant.scopes,
+          grant: 'oauth',
+        }
         return {
           token,
           clientId: grant.clientId,
@@ -152,6 +164,40 @@ export function createMcpApp(deps: McpAppDeps) {
           extra: { feedway },
         }
       },
+    }
+    /**
+     * A personal token (plan 10 Task M9): not bound to a resource, so it is told apart by its
+     * prefix and checked on its own row; then the same limits and checks as a connection.
+     */
+    async function verifyApiToken(token: string): Promise<AuthInfo> {
+      const found = await resolveApiToken({ ...deps.services, tokens: deps.tokens }, token)
+      if (!found) throw new OAuthError(OAuthErrorCode.InvalidToken, 'The token is not valid')
+      const rate = await deps.services.rateLimiter.hit(
+        `mcp-requests:${found.organizationId}:${found.userId}:${apiTokenClientId(found.id)}`,
+        REQUESTS_PER_MINUTE,
+        60_000,
+      )
+      if (!rate.allowed) throw new TooManyRequests(rate.retryAfterMs)
+      const started = await startApiTokenCall(deps.services, { token: found, ip, source: 'mcp' })
+      if (!started.ok) {
+        if (started.reason === 'suspended') seen.suspended = true
+        throw new OAuthError(OAuthErrorCode.InvalidToken, 'The token is not active')
+      }
+      const call: AgentCall = started.call
+      const feedway: CallInfo = {
+        kind: 'call',
+        call,
+        tokenScopes: found.scopes,
+        grant: 'api_token',
+      }
+      return {
+        token,
+        clientId: call.connection.clientId,
+        scopes: [...call.scopes],
+        ...(found.expiresAt && { expiresAt: Math.floor(found.expiresAt.getTime() / 1000) }),
+        resource: new URL(resource),
+        extra: { feedway },
+      }
     }
     try {
       return await verifyBearerToken(request.headers.get('authorization'), {

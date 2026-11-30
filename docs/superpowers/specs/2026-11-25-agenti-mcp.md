@@ -343,6 +343,8 @@ Nella tabella `api_tokens` gli ambiti si salvano con questi nomi in inglese; i n
 
 Se manca un ambito, il server risponde `insufficient_scope` e il client chiede di allargarlo (*step-up*).
 
+Un token personale (`Authorization: Bearer fwp_…`, task M9) ha gli ambiti scelti quando si crea in «Il mio account → Agenti e token», dentro il tetto dell'agenzia; il tetto vale anche dopo, a ogni chiamata. Un token vale per una sola agenzia. Sull'API REST un ambito mancante risponde 403 con `WWW-Authenticate: Bearer error="insufficient_scope", scope="…"`; su `/mcp` risponde `TOKEN_SCOPE_MISSING`, perché per allargarlo serve un token nuovo. Le rotte aperte ai token e l'ambito di ognuna sono nel documento OpenAPI (`/api/v1/openapi.json`, pubblico). Scelte di dettaglio in [decisioni aperte](../../decisioni-aperte.md), voce D-141.
+
 ### 8.4 Limiti di frequenza
 
 Con il `RateLimiter` che c'è (contatori in Postgres), per collegamento: letture 120 al minuto, scritture 30 al minuto, file 30 ogni 10 minuti e 2 GB al giorno, anteprime e conferme in blocco 10 all'ora. Risposta `RATE_LIMITED` con i secondi da aspettare, che l'agente legge.

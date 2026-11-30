@@ -44,6 +44,7 @@ export const listPlanRoute = defineContract({
   response: z.object({ timeZone: z.string(), items: z.array(PlanItemDto) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const createPlanItemRoute = defineContract({
@@ -64,6 +65,7 @@ export const createPlanItemRoute = defineContract({
   response: PlanItemDto,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const updatePlanItemRoute = defineContract({
@@ -85,6 +87,7 @@ export const updatePlanItemRoute = defineContract({
   response: PlanItemDto,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const deletePlanItemRoute = defineContract({
@@ -95,6 +98,7 @@ export const deletePlanItemRoute = defineContract({
   response: z.object({ deleted: z.literal(true) }),
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const preparePlanItemRoute = defineContract({
@@ -107,6 +111,7 @@ export const preparePlanItemRoute = defineContract({
   response: z.object({ postId: Id, created: z.boolean(), workspaceId: Id }),
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const planOfPostRoute = defineContract({
@@ -118,6 +123,7 @@ export const planOfPostRoute = defineContract({
   response: z.object({ item: PlanItemDto.nullable() }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const planRoutes = [

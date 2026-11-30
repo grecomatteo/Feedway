@@ -207,6 +207,7 @@ export const listPostsRoute = defineContract({
   response: z.object({ items: z.array(PostResponse), next: Id.nullable() }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const createPostRoute = defineContract({
@@ -217,6 +218,7 @@ export const createPostRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
   maxBodyBytes: POST_BODY_BYTES,
 })
 
@@ -228,6 +230,7 @@ export const getPostRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const updatePostRoute = defineContract({
@@ -239,6 +242,7 @@ export const updatePostRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
   maxBodyBytes: POST_BODY_BYTES,
 })
 
@@ -251,6 +255,7 @@ export const deletePostRoute = defineContract({
   response: z.object({ deleted: z.literal(true) }),
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const schedulePostRoute = defineContract({
@@ -261,6 +266,7 @@ export const schedulePostRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const unschedulePostRoute = defineContract({
@@ -271,6 +277,7 @@ export const unschedulePostRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const cancelPostRoute = defineContract({
@@ -281,6 +288,7 @@ export const cancelPostRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const publishNowRoute = defineContract({
@@ -292,6 +300,7 @@ export const publishNowRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'publish',
 })
 
 /** From 1 to 100 posts of the client, each once (plan 09 Scelta 12). */
@@ -307,6 +316,7 @@ export const trashPostsRoute = defineContract({
   response: PostBatchResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const restorePostsRoute = defineContract({
@@ -318,6 +328,7 @@ export const restorePostsRoute = defineContract({
   response: PostBatchResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const purgePostsRoute = defineContract({
@@ -456,6 +467,7 @@ export const getPostOutcomeRoute = defineContract({
   response: PostOutcomeResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 // «Aggiorna» of the invitations (plan 09 Task 15): the web asks the worker, never Meta
@@ -481,6 +493,7 @@ export const retryTargetRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'publish',
 })
 
 export const markVerifiedRoute = defineContract({
@@ -501,6 +514,7 @@ export const cancelTargetRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const ResumePostRequest = z.strictObject({
@@ -516,6 +530,7 @@ export const resumePostRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const cancelPausedRoute = defineContract({
@@ -526,6 +541,7 @@ export const cancelPausedRoute = defineContract({
   response: PostResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'schedule',
 })
 
 export const postRoutes = [

@@ -36,6 +36,7 @@ import { drizzleShareLinks } from './sharing/repositories.js'
 import { drizzleAgentConnections } from './agents/repositories.js'
 import { drizzleIdempotencyKeys } from './agents/idempotency-keys.js'
 import { drizzleAgentGrants } from './identity/agent-grants.js'
+import { drizzleApiTokens } from './platform/api-tokens.js'
 import { drizzlePosts } from './posts/repositories.js'
 import { drizzlePublishing } from './posts/publishing.js'
 import {
@@ -97,6 +98,7 @@ function buildTx(db: DbExecutor, ids: IdGenerator, ctx: TxContext, marks?: TxMar
     shareLinks: drizzleShareLinks(db),
     agentConnections: drizzleAgentConnections(db),
     agentGrants: drizzleAgentGrants(db),
+    apiTokens: drizzleApiTokens(db),
     idempotencyKeys: drizzleIdempotencyKeys(db),
     publishing: drizzlePublishing(db, ids),
     outbox: {

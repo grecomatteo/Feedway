@@ -460,13 +460,12 @@ describe('session per request', () => {
   })
 
   test('a session route answers 401 without a session and 200 with one', async () => {
-    expect(await errorOf(await call('GET', '/api/v1/openapi.json'))).toMatchObject({
+    expect(await errorOf(await call('GET', '/api/v1/me'))).toMatchObject({
       code: 'UNAUTHENTICATED',
     })
     const p = await personIn('member')
     expect(
-      (await call('GET', '/api/v1/openapi.json', undefined, { cookie: await signIn(p.email) }))
-        .status,
+      (await call('GET', '/api/v1/me', undefined, { cookie: await signIn(p.email) })).status,
     ).toBe(200)
   })
 })

@@ -8,6 +8,7 @@ import { DomainError, type DomainErrorCode } from '@app/domain'
 export type McpErrorCode =
   | DomainErrorCode
   | 'SCOPE_NOT_ALLOWED'
+  | 'TOKEN_SCOPE_MISSING'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'IDEMPOTENCY_IN_PROGRESS'
   | 'INTERNAL'
@@ -41,6 +42,8 @@ const HINTS: Readonly<Record<McpErrorCode, string>> = {
   BRAND_COLOR_LOW_CONTRAST: 'Questa azione va fatta nel pannello di Feedway.',
   SCOPE_NOT_ALLOWED:
     'L’agenzia non permette questa azione agli agenti: lo decide l’Owner in Impostazioni → Agenti collegati. Non riprovare.',
+  TOKEN_SCOPE_MISSING:
+    'Il token personale usato non ha questo permesso: la persona ne crea uno nuovo in Il mio account → Agenti e token, con il permesso che serve. Non riprovare.',
   IDEMPOTENCY_KEY_REUSED:
     'La chiave idempotencyKey è già stata usata per una richiesta diversa: generane una nuova per ogni azione distinta.',
   IDEMPOTENCY_IN_PROGRESS:
@@ -86,6 +89,7 @@ export function toolError(
 
 const MCP_REASONS: ReadonlySet<string> = new Set([
   'SCOPE_NOT_ALLOWED',
+  'TOKEN_SCOPE_MISSING',
   'IDEMPOTENCY_KEY_REUSED',
   'IDEMPOTENCY_IN_PROGRESS',
 ])

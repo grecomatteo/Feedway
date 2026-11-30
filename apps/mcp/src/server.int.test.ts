@@ -14,6 +14,7 @@ import { DomainError } from '@app/domain'
 import {
   createAgentTokenVerifier,
   createLogger,
+  createTokenService,
   systemClock,
   uuidV7Generator,
 } from '@app/infrastructure'
@@ -125,6 +126,7 @@ function appWith(modules: readonly ModuleDefinition[]): McpApp {
   return createMcpApp({
     publicUrl: new URL(PUBLIC),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),
+    tokens: createTokenService(),
     services,
     logger: createLogger({ service: 'mcp', level: 'debug', destination }),
     modules,

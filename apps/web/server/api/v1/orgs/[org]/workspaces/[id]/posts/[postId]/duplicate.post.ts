@@ -3,7 +3,7 @@ import { duplicatePostRoute } from '@app/contracts'
 
 export default defineApiRoute(
   duplicatePostRoute,
-  ({ actor, params, body, ip }) =>
+  ({ actor, params, body, request }) =>
     duplicatePost(
       useDeps(),
       actor,
@@ -13,7 +13,7 @@ export default defineApiRoute(
         dates: body.dates,
         schedule: body.schedule,
       },
-      { ip },
+      request,
     ),
   { rateLimit: POST_WRITES_RATE_LIMIT },
 )

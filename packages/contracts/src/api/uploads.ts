@@ -49,6 +49,7 @@ export const startUploadRoute = defineContract({
   response: UploadDto,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const listUploadsRoute = defineContract({
@@ -64,6 +65,7 @@ export const listUploadsRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const getUploadRoute = defineContract({
@@ -74,6 +76,7 @@ export const getUploadRoute = defineContract({
   response: UploadDto,
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const uploadPartRoute = defineContract({
@@ -93,6 +96,7 @@ export const uploadPartRoute = defineContract({
   response: UploadDto,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 /**
@@ -119,6 +123,7 @@ export const completeUploadRoute = defineContract({
   response: CompletedUploadDto,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const cancelUploadRoute = defineContract({
@@ -129,6 +134,7 @@ export const cancelUploadRoute = defineContract({
   response: z.object({ deleted: z.literal(true) }),
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const uploadRoutes = [

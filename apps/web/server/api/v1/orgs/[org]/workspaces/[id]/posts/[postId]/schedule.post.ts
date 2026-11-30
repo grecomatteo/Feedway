@@ -3,12 +3,12 @@ import { schedulePostRoute } from '@app/contracts'
 
 export default defineApiRoute(
   schedulePostRoute,
-  ({ actor, params, body, ip }) =>
+  ({ actor, params, body, request }) =>
     schedulePost(
       useDeps(),
       actor,
       { workspaceId: params.id, postId: params.postId, version: body.version },
-      { ip },
+      request,
     ),
   { rateLimit: POST_WRITES_RATE_LIMIT },
 )

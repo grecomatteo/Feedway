@@ -3,7 +3,7 @@ import { updatePostRoute } from '@app/contracts'
 
 export default defineApiRoute(
   updatePostRoute,
-  ({ actor, params, body, ip }) =>
+  ({ actor, params, body, request }) =>
     updatePost(
       useDeps(),
       actor,
@@ -14,7 +14,7 @@ export default defineApiRoute(
         workspaceId: params.id,
         version: body.version,
       },
-      { ip },
+      request,
     ),
   { rateLimit: POST_WRITES_RATE_LIMIT },
 )

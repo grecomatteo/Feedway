@@ -6,6 +6,7 @@ export type {
   ApiMethod,
   ApiRequest,
   ApiScope,
+  ApiTokenScope,
   FileAnswer,
 } from './api/define.js'
 export {

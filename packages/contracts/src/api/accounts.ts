@@ -260,6 +260,7 @@ export const workspaceProfilesRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 const CalendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)

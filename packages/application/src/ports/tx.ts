@@ -1,4 +1,5 @@
 import type { AgentConnectionsRepository, AgentGrantsRepository } from './agent-connections.js'
+import type { ApiTokensRepository } from './api-tokens.js'
 import type {
   ConnectionAttemptsRepository,
   ConnectionsRepository,
@@ -76,6 +77,7 @@ export interface Tx {
   shareLinks: ShareLinksRepository
   agentConnections: AgentConnectionsRepository
   agentGrants: AgentGrantsRepository
+  apiTokens: ApiTokensRepository
   idempotencyKeys: IdempotencyKeysRepository
   publishing: PublishingRepository
   outbox: Outbox

@@ -145,6 +145,7 @@ export const listAgencyMediaRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 const WorkspaceParams = z.strictObject({ org: OrgSlug, id: Id })
@@ -180,6 +181,7 @@ export const listMediaRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const getMediaRoute = defineContract({
@@ -190,6 +192,7 @@ export const getMediaRoute = defineContract({
   response: MediaDto,
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const deleteMediaRoute = defineContract({
@@ -226,6 +229,7 @@ export const mediaFileRoute = defineContract({
   response: FileResponse,
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 // The copy a destination published (plan 08 Task 10), for the page of the outcome: by its id,
@@ -257,6 +261,7 @@ export const updateMediaRoute = defineContract({
   response: MediaDto,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 /** A folder of the library (§11.8). */
@@ -283,6 +288,7 @@ export const listFoldersRoute = defineContract({
   response: z.object({ items: z.array(LibraryFolder) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const createFolderRoute = defineContract({
@@ -296,6 +302,7 @@ export const createFolderRoute = defineContract({
   response: LibraryFolder,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const updateFolderRoute = defineContract({
@@ -312,6 +319,7 @@ export const updateFolderRoute = defineContract({
   response: LibraryFolder,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const deleteFolderRoute = defineContract({

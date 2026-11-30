@@ -33,6 +33,7 @@ export const listLabelsRoute = defineContract({
   response: z.object({ items: z.array(LabelDto) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const createLabelRoute = defineContract({
@@ -97,6 +98,7 @@ export const listCaptionTemplatesRoute = defineContract({
   response: z.object({ items: z.array(CaptionTemplateDto) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const createCaptionTemplateRoute = defineContract({
@@ -164,6 +166,7 @@ export const listAccountGroupsRoute = defineContract({
   response: z.object({ items: z.array(AccountGroupDto) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const createAccountGroupRoute = defineContract({
@@ -228,6 +231,7 @@ export const listNotesRoute = defineContract({
   response: z.object({ items: z.array(PostNoteDto) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const addNoteRoute = defineContract({
@@ -238,6 +242,7 @@ export const addNoteRoute = defineContract({
   response: PostNoteDto,
   auth: 'session',
   scope: 'organization',
+  token: 'drafts',
 })
 
 export const deleteNoteRoute = defineContract({
@@ -267,6 +272,7 @@ export const listTimeSlotsRoute = defineContract({
   response: z.object({ items: z.array(TimeSlotDto) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const replaceTimeSlotsRoute = defineContract({
@@ -307,6 +313,7 @@ export const nextFreeSlotRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const FreeSlotDto = z.object({
@@ -333,6 +340,7 @@ export const freeSlotsRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const contentSettingsRoutes = [

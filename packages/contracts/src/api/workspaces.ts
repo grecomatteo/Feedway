@@ -56,6 +56,7 @@ export const listWorkspacesRoute = defineContract({
   }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const createWorkspaceRoute = defineContract({

@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { ConfigError, loadConfig } from '@app/config'
-import { createAgentTokenVerifier, createRuntime } from '@app/infrastructure'
+import { createAgentTokenVerifier, createRuntime, createTokenService } from '@app/infrastructure'
 import { mcpListener } from './node.js'
 import { createMcpApp } from './server.js'
 
@@ -40,6 +40,7 @@ async function main(): Promise<void> {
       clock: runtime.clock,
       resource: `${publicUrl.origin}/mcp`,
     }),
+    tokens: createTokenService(),
     services: {
       uow: runtime.uow,
       clock: runtime.clock,

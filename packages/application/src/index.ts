@@ -191,6 +191,13 @@ export type {
   AgentRevokeReason,
   NewAgentConnection,
 } from './ports/agent-connections.js'
+export type {
+  ApiTokenEnd,
+  ApiTokenFilter,
+  ApiTokenRecord,
+  ApiTokensRepository,
+  NewApiToken,
+} from './ports/api-tokens.js'
 export type { KeyRing, KeyTx, SecretBox } from './ports/key-ring.js'
 export type { PasswordHasher } from './ports/password-hasher.js'
 export type { SignedTokenPurpose, SignedTokens, TokenService } from './ports/token-service.js'

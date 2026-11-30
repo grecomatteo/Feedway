@@ -3,8 +3,8 @@ import type { IncomingMessage } from 'node:http'
 import { Readable } from 'node:stream'
 import type { H3Event } from 'h3'
 import type { z } from 'zod'
-import type { ApiContract, FileAnswer } from '@app/contracts'
-import type { ResolvedSession } from '@app/application'
+import type { ApiContract, ApiTokenScope, FileAnswer } from '@app/contracts'
+import type { RequestContext, ResolvedSession } from '@app/application'
 import type { OrgActor, PlatformActor } from '@app/domain'
 import {
   HttpProblem,
@@ -34,8 +34,12 @@ export interface ApiContext<C extends ApiContract> {
    * closed). Not narrowed by the contract: `defineContract` does not keep `binary` literal.
    */
   stream: StreamedBody | undefined
-  /** null only on a public route without a session */
-  session: C['auth'] extends 'public' ? ResolvedSession | null : ResolvedSession
+  /** null on a public route without a session, and on a route a personal token called */
+  session: C['auth'] extends 'public'
+    ? ResolvedSession | null
+    : C['token'] extends ApiTokenScope
+      ? ResolvedSession | null
+      : ResolvedSession
   actor: C['scope'] extends 'organization'
     ? OrgActor
     : C['scope'] extends 'platform'
@@ -43,6 +47,11 @@ export interface ApiContext<C extends ApiContract> {
       : null
   /** written by our proxy middleware (05.client-ip), never by the client */
   ip: string | null
+  /**
+   * Where the request comes from, for the use case: the panel (`{ ip }`), or the API with the
+   * personal token's name (plan 10 Task M9). A route open to tokens passes this, never `{ ip }`.
+   */
+  request: RequestContext
   userAgent: string | null
 }
 
@@ -235,11 +244,11 @@ async function sendFile(
 async function limit(
   event: H3Event,
   rule: NonNullable<ApiRouteOptions['rateLimit']>,
-  session: ResolvedSession | null,
+  userId: string | null,
 ) {
   const key =
-    rule.by === 'user' && session
-      ? `user:${rule.name}:${session.user.id}`
+    rule.by === 'user' && userId !== null
+      ? `user:${rule.name}:${userId}`
       : `ip:${rule.name}:${getRequestHeader(event, 'x-app-client-ip') ?? 'unknown'}`
   const hit = await useDeps().rateLimiter.hit(key, rule.limit, rule.windowMs)
   if (!hit.allowed)
@@ -285,12 +294,26 @@ export function defineApiRoute<C extends ApiContract>(
       // anonymous flood cannot use up the allowance of people behind the same address
       const isPublic = contract.auth === 'public'
       if (options.rateLimit && isPublic) await limit(event, options.rateLimit, null)
-      const session = await authorize(event, contract.auth)
-      // before the limit: someone else behind the administrator's address must not use up
-      // their allowance, nor learn from a 429 that the route exists
-      const platformActor = contract.scope === 'platform' ? platformActorOf(session) : null
-      if (options.rateLimit && !isPublic) await limit(event, options.rateLimit, session)
-      const actor = contract.scope === 'organization' ? await requireOrgActor(event) : platformActor
+      const ip = getRequestHeader(event, 'x-app-client-ip') ?? null
+      const bearer = isPublic ? undefined : bearerOf(event)
+      let session: ResolvedSession | null = null
+      let actor: OrgActor | PlatformActor | null
+      let request: RequestContext = { ip }
+      if (bearer !== undefined) {
+        // a personal token (plan 10 Task M9): the session is never read for this request
+        const granted = await authorizeApiToken(event, contract, bearer)
+        if (options.rateLimit) await limit(event, options.rateLimit, granted.actor.userId)
+        actor = granted.actor
+        request = granted.request
+      } else {
+        session = await authorize(event, contract.auth)
+        // before the limit: someone else behind the administrator's address must not use up
+        // their allowance, nor learn from a 429 that the route exists
+        const platformActor = contract.scope === 'platform' ? platformActorOf(session) : null
+        if (options.rateLimit && !isPublic)
+          await limit(event, options.rateLimit, session?.user.id ?? null)
+        actor = contract.scope === 'organization' ? await requireOrgActor(event) : platformActor
+      }
       const { params, query, body } = contract.request
       const ctx = {
         event,
@@ -303,7 +326,8 @@ export function defineApiRoute<C extends ApiContract>(
         stream: contract.binary ? streamedBody(event, contract.binary.maxBytes) : undefined,
         session,
         actor,
-        ip: getRequestHeader(event, 'x-app-client-ip') ?? null,
+        ip,
+        request,
         userAgent: getRequestHeader(event, 'user-agent') ?? null,
       } as ApiContext<C>
       const answer = contract.response.safeParse(await handler(ctx))
@@ -318,6 +342,14 @@ export function defineApiRoute<C extends ApiContract>(
     }
   })
 }
+
+/** Personal tokens made in «Il mio account»: a stolen session must not mint them in bulk. */
+export const API_TOKENS_RATE_LIMIT = {
+  name: 'api-tokens',
+  limit: 20,
+  windowMs: 60_000,
+  by: 'user',
+} as const
 
 /** The link routes together: 20 requests a minute per address (Task 12). */
 export const LINKS_RATE_LIMIT = { name: 'links', limit: 20, windowMs: 60_000 }

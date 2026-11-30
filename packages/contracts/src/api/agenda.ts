@@ -53,6 +53,7 @@ export const agendaRoute = defineContract({
   response: z.object({ items: z.array(AgendaPost) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const DraftToFinish = z.object({
@@ -83,6 +84,7 @@ export const agendaDraftsRoute = defineContract({
   response: z.object({ items: z.array(DraftToFinish), total: z.number().int() }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 /** The states of a post that needs a hand (plan 07 Scelta 8): red when not out, amber otherwise. */
@@ -146,6 +148,7 @@ export const agendaIssuesRoute = defineContract({
   response: z.object({ items: z.array(AgendaIssue) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const ClientActivity = z.object({
@@ -172,6 +175,7 @@ export const agendaClientsRoute = defineContract({
   response: z.object({ items: z.array(ClientActivity) }),
   auth: 'session',
   scope: 'organization',
+  token: 'read',
 })
 
 export const agendaRoutes = [agendaRoute, agendaDraftsRoute, agendaIssuesRoute, agendaClientsRoute]

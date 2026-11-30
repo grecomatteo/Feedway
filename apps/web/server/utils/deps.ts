@@ -1,6 +1,7 @@
 import type {
   AgentAuthorizationServer,
   AgentsDeps,
+  ApiTokensDeps,
   Auth,
   AvatarDeps,
   AvatarProcessor,
@@ -116,4 +117,10 @@ export function shareLinkDeps(): ShareLinkDeps {
 export function agentsDeps(): AgentsDeps {
   const deps = useDeps()
   return { uow: deps.uow, clock: deps.clock, ids: deps.ids, authorization: deps.agentAuthorization }
+}
+
+/** Personal tokens (plan 10 Task M9): made, listed and revoked in «Il mio account». */
+export function apiTokensDeps(): ApiTokensDeps {
+  const deps = useDeps()
+  return { uow: deps.uow, clock: deps.clock, ids: deps.ids, tokens: deps.tokens }
 }

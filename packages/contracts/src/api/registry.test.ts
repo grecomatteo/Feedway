@@ -109,3 +109,100 @@ test('the error body has the documented shape', () => {
     }),
   ).toBeTruthy()
 })
+
+describe('personal tokens (plan 10 Task M9)', () => {
+  const tokenRoutes = apiRoutes.filter((r) => r.token !== undefined)
+
+  test('open only agency routes with a session, and a read for every GET', () => {
+    for (const route of tokenRoutes) {
+      expect(route.scope).toBe('organization')
+      expect(route.auth).toBe('session')
+      if (route.method === 'GET') expect(route.token).toBe('read')
+    }
+  })
+
+  test('reach the content only: never people, settings, integrations or the agents', () => {
+    for (const route of tokenRoutes)
+      expect(route.path).not.toMatch(
+        /\/(members|invites|settings|integrations|connections|agents|branding|logo|privacy|ownership-transfer|share-links)\b/,
+      )
+  })
+
+  test('the routes a token may call, with the scope each needs', () => {
+    expect(tokenRoutes.map((r) => `${r.token ?? ''} ${r.method} ${r.path}`).sort()).toEqual(
+      [
+        'drafts DELETE /api/v1/orgs/{org}/plan/{itemId}',
+        'drafts DELETE /api/v1/orgs/{org}/workspaces/{id}/uploads/{uploadId}',
+        'drafts PATCH /api/v1/orgs/{org}/plan/{itemId}',
+        'drafts PATCH /api/v1/orgs/{org}/workspaces/{id}/folders/{folderId}',
+        'drafts PATCH /api/v1/orgs/{org}/workspaces/{id}/media/{mediaId}',
+        'drafts PATCH /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}',
+        'drafts POST /api/v1/orgs/{org}/plan',
+        'drafts POST /api/v1/orgs/{org}/plan/{itemId}/prepare',
+        'drafts POST /api/v1/orgs/{org}/workspaces/{id}/folders',
+        'drafts POST /api/v1/orgs/{org}/workspaces/{id}/posts',
+        'drafts POST /api/v1/orgs/{org}/workspaces/{id}/posts/restore',
+        'drafts POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/duplicate',
+        'drafts POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/notes',
+        'drafts POST /api/v1/orgs/{org}/workspaces/{id}/uploads',
+        'drafts POST /api/v1/orgs/{org}/workspaces/{id}/uploads/{uploadId}/complete',
+        'drafts PUT /api/v1/orgs/{org}/workspaces/{id}/uploads/{uploadId}/parts/{n}',
+        'publish POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/destinations/{accountId}/retry',
+        'publish POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/publish-now',
+        'read GET /api/v1/orgs/{org}/agenda',
+        'read GET /api/v1/orgs/{org}/agenda/clients',
+        'read GET /api/v1/orgs/{org}/agenda/drafts',
+        'read GET /api/v1/orgs/{org}/agenda/issues',
+        'read GET /api/v1/orgs/{org}/audit-log',
+        'read GET /api/v1/orgs/{org}/calendar',
+        'read GET /api/v1/orgs/{org}/calendar/drafts',
+        'read GET /api/v1/orgs/{org}/media',
+        'read GET /api/v1/orgs/{org}/plan',
+        'read GET /api/v1/orgs/{org}/workspaces',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/account-groups',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/bulk-imports/{importId}',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/caption-templates',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/folders',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/free-slots',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/labels',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/media',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/media/{mediaId}',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/media/{mediaId}/file/{variant}',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/next-free-slot',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/posts',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/notes',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/outcome',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/plan',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/profiles',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/time-slots',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/uploads',
+        'read GET /api/v1/orgs/{org}/workspaces/{id}/uploads/{uploadId}',
+        'read POST /api/v1/orgs/{org}/workspaces/{id}/post-checks',
+        'schedule DELETE /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/bulk-imports',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/bulk-imports/{importId}/undo',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/posts/trash',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/cancel',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/cancel-paused',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/destinations/{accountId}/cancel',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/resume',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/schedule',
+        'schedule POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/unschedule',
+      ].sort(),
+    )
+  })
+
+  test('the document says which scope each operation needs, and how a token is sent', () => {
+    const doc = openApiDocument()
+    for (const route of apiRoutes) {
+      const op = doc.paths[route.path]?.[route.method.toLowerCase()]
+      expect(op?.['x-feedway-token-scope']).toBe(route.token)
+      const schemes = (op?.security ?? []).flatMap((s) => Object.keys(s))
+      expect(schemes.includes('personalToken')).toBe(route.token !== undefined)
+      const header = op?.parameters?.find((p) => p.name === 'X-App-Request')
+      if (header) expect(header.required).toBe(route.token === undefined)
+    }
+    expect(doc.components.securitySchemes).toHaveProperty('personalToken.scheme', 'bearer')
+  })
+})

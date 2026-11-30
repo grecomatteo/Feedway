@@ -30,7 +30,7 @@
       "security": "Sicurezza",
       "devices": "Dispositivi",
       "privacy": "Privacy",
-      "agents": "I miei agenti"
+      "agents": "Agenti e token"
     },
     "profile": {
       "title": "Nome e soprannome",
@@ -274,7 +274,11 @@
     "target_wrong_state": "Questa destinazione non si può più cambiare così",
     "bulk_undo_closed": "Non si può più annullare: sono passati più di 10 secondi",
     "post_trashed": "Questa bozza è stata eliminata: ripristinala per modificarla",
-    "post_not_trashed": "Una bozza con qualcosa dentro va prima negli Eliminati: usa «Elimina»"
+    "post_not_trashed": "Una bozza con qualcosa dentro va prima negli Eliminati: usa «Elimina»",
+    "invalid_token": "Il token non è valido, è scaduto o è stato revocato.",
+    "token_not_allowed": "Questa operazione si fa solo dal pannello, non con un token personale.",
+    "insufficient_scope": "Questo token non ha il permesso per questa operazione: creane uno con il permesso che serve in «Il mio account → Agenti e token».",
+    "agents_off": "L’agenzia ha spento gli agenti e i token personali."
   },
   "errorDetails": {
     "csrf": "Richiesta non consentita.",
@@ -4179,7 +4183,7 @@
       "notAllowed": "Non permesso in questa agenzia",
       "accept": "Collega",
       "refuse": "Rifiuta",
-      "after": "Puoi scollegarlo quando vuoi da Impostazioni → I miei agenti.",
+      "after": "Puoi scollegarlo quando vuoi da Il mio account → Agenti e token.",
       "back": "Torniamo a {client}…",
       "refused": "Non hai collegato {client}. Torniamo alla chat…",
       "invalid": {
@@ -4240,6 +4244,48 @@
       "dailyPostLimitHint": "Quanti post programmati o pubblicati da agenti, in tutta l’agenzia, ogni giorno.",
       "save": "Salva le regole",
       "saved": "Regole salvate."
+    },
+    "tokens": {
+      "title": "Token personali",
+      "intro": "Per script e automazioni (n8n, Make, claude -p): un token lavora per te in una sola agenzia, con i permessi che scegli e le stesse regole del pannello. Si vede una volta sola, quando lo crei.",
+      "new": "Nuovo token",
+      "empty": "Nessun token personale. Creane uno solo se ti serve per uno script o un’automazione.",
+      "allOff": "Gli agenti sono spenti nelle tue agenzie: lì i token personali non funzionano. L’Owner li riaccende da Impostazioni → Agenti collegati.",
+      "noAgency": "Un token lavora sempre dentro un’agenzia. Quando ti invitano in una, potrai crearlo.",
+      "loadError": "Non siamo riusciti a caricare i token.",
+      "expires": "scade il {date}",
+      "noExpiry": "senza scadenza",
+      "revoke": "Revoca",
+      "revoked": "Il token «{name}» è revocato: non funziona più.",
+      "confirmTitle": "Revocare «{name}»?",
+      "confirmText": "Il token smette subito di funzionare. Gli script che lo usano ricevono un errore finché non metti un token nuovo.",
+      "expiry": {
+        "7": "Tra 7 giorni",
+        "30": "Tra 30 giorni",
+        "90": "Tra 90 giorni",
+        "365": "Tra un anno",
+        "never": "Nessuna scadenza"
+      },
+      "form": {
+        "title": "Nuovo token personale",
+        "name": "Nome",
+        "nameHelp": "Per riconoscerlo nell’elenco e nel registro attività: «n8n», «Script di Marco».",
+        "agency": "Agenzia",
+        "onlyAgency": "Lavorerà in {agency}, con il tuo ruolo.",
+        "expiry": "Scadenza",
+        "ends": "Smette di funzionare anche se cambi password, esci da tutti i dispositivi o l’Owner spegne gli agenti.",
+        "create": "Crea il token"
+      },
+      "created": {
+        "title": "Token creato",
+        "once": "Copialo adesso e tienilo in un posto sicuro: non lo vedrai più. Se lo perdi, revocalo e creane uno nuovo.",
+        "token": "Il token «{name}»",
+        "copied": "Token copiato.",
+        "api": "Con le API REST, per esempio:",
+        "mcp": "Con Claude Code, senza passare dal browser:",
+        "docs": "Tutte le operazioni e il permesso che serve a ognuna sono in",
+        "done": "Fatto, l’ho copiato"
+      }
     }
   }
 }

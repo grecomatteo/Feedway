@@ -14,10 +14,29 @@ export {
   type AgentConnectionDto,
   type MyAgentConnectionDto,
 } from './connections.js'
-export { endAgentConnections, endAgentConnectionsOfPerson } from './end-connections.js'
+export {
+  endAgentConnections,
+  endAgentConnectionsOfPerson,
+  endApiTokens,
+} from './end-connections.js'
 export { agentsModule } from './module.js'
 export { getAgentSettings, updateAgentSettings } from './settings.js'
-export { CONNECTION_TOUCH_EVERY_MS, startAgentCall, type AgentCallRefusal } from './agent-call.js'
+export {
+  apiTokenClientId,
+  CONNECTION_TOUCH_EVERY_MS,
+  startAgentCall,
+  startApiTokenCall,
+  type AgentCallRefusal,
+} from './agent-call.js'
+export { resolveApiToken } from './api-token-resolve.js'
+export {
+  createApiToken,
+  listMyApiTokens,
+  revokeMyApiToken,
+  type ApiTokenAgencyDto,
+  type ApiTokensDeps,
+  type MyApiTokenDto,
+} from './api-tokens.js'
 export { agentDateTime, agentLocalDateTime, zoneLabel } from './agent-dates.js'
 export {
   IDEMPOTENCY_AUTO_KEEP_MS,

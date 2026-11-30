@@ -79,10 +79,12 @@ export const idempotencyKeys = pgTable(
     organizationId: uuid('organization_id')
       .notNull()
       .references(() => organizations.id, { onDelete: 'cascade' }),
-    connectionId: uuid('connection_id')
-      .notNull()
-      // answers of a few minutes or a day: they go with what they belong to
-      .references(() => agentConnections.id, { onDelete: 'cascade' }),
+    /**
+     * The agent's connection, or the personal token used on `/mcp` (plan 10 Task M9): no foreign
+     * key, since it names one table or the other. An answer lasts a day at most and the
+     * retention removes it; a connection or token ended stops its calls before any key is read.
+     */
+    connectionId: uuid('connection_id').notNull(),
     key: text('key').notNull(),
     tool: text('tool').notNull(),
     inputHash: text('input_hash').notNull(),
