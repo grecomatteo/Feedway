@@ -15,6 +15,15 @@ export function ipRuleFor(path: string): { bucket: string; limit: number; window
     return { bucket: 'passkey-sign-in', limit: 20, windowMs: MINUTE }
   if (path === '/request-password-reset' || path.startsWith('/reset-password'))
     return { bucket: 'reset', limit: 5, windowMs: FIFTEEN_MINUTES }
+  // the agents' authorization server (plan 10 Task M2), on the public address
+  if (path === '/oauth2/register')
+    return { bucket: 'oauth-register', limit: 20, windowMs: 60 * MINUTE }
+  if (path === '/oauth2/authorize')
+    return { bucket: 'oauth-authorize', limit: 30, windowMs: MINUTE }
+  if (path === '/oauth2/token' || path === '/oauth2/revoke')
+    return { bucket: 'oauth-token', limit: 60, windowMs: MINUTE }
+  if (path === '/oauth2/introspect')
+    return { bucket: 'oauth-introspect', limit: 600, windowMs: MINUTE }
   return { bucket: 'generic', limit: 100, windowMs: 10_000 }
 }
 

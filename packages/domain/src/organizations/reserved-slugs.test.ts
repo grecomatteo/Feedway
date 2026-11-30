@@ -24,6 +24,8 @@ test('a slug is never longer than 60 characters and never ends with a dash', () 
 
 test('reserved and taken slugs get a numeric suffix', async () => {
   expect(RESERVED_SLUGS.has('profilo')).toBe(true)
+  // «Collega un agente» lives at /agenti/collega (plan 10 Task M2)
+  expect(RESERVED_SLUGS.has('agenti')).toBe(true)
   expect(await availableSlug('Profilo', () => false)).toBe('profilo-2')
   // the pages of the app on the phone
   expect(await availableSlug('Condividi', () => false)).toBe('condividi-2')

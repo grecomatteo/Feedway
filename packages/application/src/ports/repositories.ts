@@ -363,6 +363,8 @@ export interface UserOrganizationRecord extends OrgMemberRecord {
   timezone: string | null
   /** `settings.modules` as stored; `isModuleEnabled` reads it (plan 09 P2). */
   modules: unknown
+  /** `settings.agents` as stored; `storedAgentSettings` reads it (plan 10 Task M2). */
+  agents: unknown
 }
 
 export interface OrgMembersRepository {

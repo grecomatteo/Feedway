@@ -28,3 +28,5 @@ Ogni decisione importante ha una scheda: contesto, decisione, alternative scarta
 | [022](022-app-meta-in-live.md) | App Meta in Live con accesso standard; l'accesso avanzato prima del primo cliente vero (sostituisce un punto di ADR 015) | Proposta |
 | [023](023-animazioni-della-landing.md) | Animazioni della landing con GSAP e three.js, impacchettate nel sito e caricate solo sulla pagina iniziale | Proposta |
 | [024](024-pagina-del-cliente-sull-ingresso-pubblico.md) | La pagina del cliente scritta dal server sull'ingresso pubblico, con file, loghi e password sotto il token del link | Proposta |
+| [025](025-sdk-mcp-v2.md) | Server MCP con l'SDK ufficiale v2 (`@modelcontextprotocol/server`) | Proposta |
+| [026](026-server-di-autorizzazione-agenti.md) | Server di autorizzazione degli agenti con i plugin OAuth 2.1 Provider e CIMD di Better Auth (aggiorna ADR 012) | Proposta |

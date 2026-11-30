@@ -251,6 +251,7 @@ export function drizzleOrgMembers(db: DbExecutor): OrgMembersRepository {
           require2fa: sql<string | null>`${organizations.settings}->>'require2fa'`,
           timezone: sql<string | null>`${organizations.settings}->>'timezone'`,
           modules: sql<unknown>`${organizations.settings}->'modules'`,
+          agents: sql<unknown>`${organizations.settings}->'agents'`,
           logoKey: branding.logoKey,
         })
         .from(organizationMembers)

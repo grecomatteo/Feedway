@@ -29,7 +29,8 @@
       "profile": "Profilo e preferenze",
       "security": "Sicurezza",
       "devices": "Dispositivi",
-      "privacy": "Privacy"
+      "privacy": "Privacy",
+      "agents": "I miei agenti"
     },
     "profile": {
       "title": "Nome e soprannome",
@@ -1168,7 +1169,8 @@
     },
     "tabs": {
       "general": "Generali",
-      "integrations": "Integrazioni"
+      "integrations": "Integrazioni",
+      "agents": "Agenti collegati"
     },
     "storage": {
       "title": "Spazio occupato",
@@ -4132,6 +4134,103 @@
       "title": "Revocare «{label}»?",
       "text": "Chi apre il link vedrà «Questo link non è più attivo», anche le immagini. Non si può annullare: per condividere di nuovo serve un link nuovo.",
       "confirm": "Revoca il link"
+    }
+  },
+  "agents": {
+    "scopes": {
+      "read": {
+        "label": "Vedere calendario e clienti",
+        "hint": "Legge post, clienti, profili e libreria. Serve sempre."
+      },
+      "drafts": {
+        "label": "Creare bozze e caricare file",
+        "hint": "Scrive bozze e aggiunge foto e video alla libreria."
+      },
+      "schedule": {
+        "label": "Programmare, spostare e annullare post",
+        "hint": "Mette i post in calendario, con gli stessi controlli che hai tu."
+      },
+      "publish": {
+        "label": "Pubblicare subito",
+        "hint": "Pubblica sui profili senza passare dal calendario. Accendilo solo se ti serve."
+      }
+    },
+    "consent": {
+      "title": "Collega {client}",
+      "lead": "{client} chiede di lavorare su Feedway al posto tuo. Scegli in quale agenzia e cosa può fare.",
+      "from": "Richiesta da {host}",
+      "local": "Un programma su questo computer",
+      "loading": "Carichiamo la richiesta…",
+      "agency": "Agenzia",
+      "agencyHint": "L’agente lavora solo qui, con il tuo ruolo e i tuoi clienti.",
+      "agencyOff": "Agenti spenti in questa agenzia",
+      "onlyAgency": "Lavorerà in {agency}, con il tuo ruolo.",
+      "permissions": "Cosa può fare",
+      "always": "Sempre",
+      "notAllowed": "Non permesso in questa agenzia",
+      "accept": "Collega",
+      "refuse": "Rifiuta",
+      "after": "Puoi scollegarlo quando vuoi da Impostazioni → I miei agenti.",
+      "back": "Torniamo a {client}…",
+      "refused": "Non hai collegato {client}. Torniamo alla chat…",
+      "invalid": {
+        "title": "Questo collegamento non vale più",
+        "text": "La richiesta è scaduta o è già stata usata. Torna nella chat e collega Feedway di nuovo."
+      },
+      "notConfigured": {
+        "title": "Gli agenti non sono ancora attivi",
+        "text": "Questo Feedway non ha un indirizzo pubblico, che serve alle chat per collegarsi. Chi gestisce il server lo aggiunge con PUBLIC_URL."
+      },
+      "noAgencies": {
+        "title": "Non sei in nessuna agenzia",
+        "text": "Un agente lavora sempre dentro un’agenzia. Quando ti invitano in una, potrai collegarlo."
+      },
+      "allOff": {
+        "title": "Gli agenti sono spenti",
+        "text": "L’Owner li ha spenti in tutte le tue agenzie. Può riaccenderli da Impostazioni → Agenti collegati."
+      },
+      "loadError": "Non siamo riusciti a leggere la richiesta.",
+      "home": "Vai al pannello"
+    },
+    "guide": {
+      "title": "Collega una chat",
+      "text": "Claude, ChatGPT e gli altri agenti si collegano a questo indirizzo. Al primo collegamento si apre una pagina di Feedway dove scegli l’agenzia e i permessi.",
+      "url": "Indirizzo del server MCP",
+      "copied": "Indirizzo copiato.",
+      "claude": "Claude (web, computer e telefono): Impostazioni → Connettori → Aggiungi connettore personalizzato, poi incolla l’indirizzo.",
+      "claudeCode": "Claude Code, dal terminale:",
+      "chatgpt": "ChatGPT: con la modalità sviluppatore, crea un’app con questo indirizzo. Non ancora provato.",
+      "missing": "Manca l’indirizzo pubblico",
+      "missingText": "Le chat si collegano da internet: serve l’indirizzo pubblico di Feedway (PUBLIC_URL). Chi gestisce il server lo aggiunge e poi l’indirizzo compare qui."
+    },
+    "list": {
+      "everyone": "Agenti collegati nell’agenzia",
+      "mine": "I tuoi agenti",
+      "empty": "Nessun agente collegato.",
+      "emptyMine": "Non hai ancora collegato un agente. Segui la guida qui sopra.",
+      "by": "di {name}",
+      "in": "in {agency}",
+      "lastUsed": "Usato {date}",
+      "neverUsed": "Mai usato",
+      "since": "Collegato {date}",
+      "revoke": "Scollega",
+      "revokeOf": "Scollega {client}",
+      "revoked": "{client} è scollegato: il suo accesso non funziona più.",
+      "confirmTitle": "Scollegare {client}?",
+      "confirmText": "L’agente perde subito l’accesso. Per usarlo di nuovo bisogna collegarlo da capo dalla chat.",
+      "loadError": "Non siamo riusciti a caricare gli agenti."
+    },
+    "rules": {
+      "title": "Regole dell’agenzia",
+      "ownerOnly": "Solo l’Owner cambia queste regole.",
+      "enabled": "Agenti nell’agenzia",
+      "enabledHint": "Spenti, nessuno può collegarne di nuovi e quelli collegati smettono di funzionare.",
+      "maxScope": "Il massimo che possono fare",
+      "maxScopeHint": "Un collegamento non va mai oltre. Abbassarlo scollega gli agenti che hanno di più.",
+      "dailyPostLimit": "Post al giorno",
+      "dailyPostLimitHint": "Quanti post programmati o pubblicati da agenti, in tutta l’agenzia, ogni giorno.",
+      "save": "Salva le regole",
+      "saved": "Regole salvate."
     }
   }
 }

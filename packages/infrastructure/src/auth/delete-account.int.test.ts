@@ -364,8 +364,8 @@ test('an interrupted anonymization completes when run again, recording it once',
   )
   // the modules' handlers run on every run
   expect(handled).toEqual([
-    { userId: member.id, source: 'panel' },
-    { userId: member.id, source: 'panel' },
+    { userId: member.id, source: 'panel', at: expect.any(Date) as Date },
+    { userId: member.id, source: 'panel', at: expect.any(Date) as Date },
   ])
 })
 

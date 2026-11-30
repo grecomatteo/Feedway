@@ -399,7 +399,7 @@ test('the lock link disables the account, closes every session and can be repeat
   expect((await auditOf(id)).filter((r) => r.action === 'auth.security_lock')).toEqual([
     expect.objectContaining({
       ip: '93.41.12.200',
-      data: { sessionsClosed: 2, tokensRevoked: pending + 2, invitesRevoked: 0 },
+      data: { sessionsClosed: 2, tokensRevoked: pending + 2, invitesRevoked: 0, agentsEnded: 0 },
     }),
   ])
   // a disabled account cannot sign in again
@@ -424,8 +424,8 @@ test('a lock is repeatable: a later pending link is revoked too, without a secon
   expect(
     (await auditOf(id)).filter((r) => r.action === 'auth.security_lock').map((r) => r.data),
   ).toEqual([
-    { sessionsClosed: 0, tokensRevoked: 0, invitesRevoked: 0 },
-    { sessionsClosed: 0, tokensRevoked: pending, invitesRevoked: 0 },
+    { sessionsClosed: 0, tokensRevoked: 0, invitesRevoked: 0, agentsEnded: 0 },
+    { sessionsClosed: 0, tokensRevoked: pending, invitesRevoked: 0, agentsEnded: 0 },
   ])
 })
 
@@ -484,6 +484,7 @@ test('a lock revokes the invites the person sent and are still open, in each age
     sessionsClosed: 0,
     tokensRevoked: 0,
     invitesRevoked: 2,
+    agentsEnded: 0,
   })
 })
 

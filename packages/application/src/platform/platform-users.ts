@@ -1,4 +1,5 @@
 import { DomainError, normalizeEmail } from '@app/domain'
+import { endAgentConnections } from '../agents/index.js'
 import { anonymizeUser, isUuid, ownedAgencyName, type AnonymizeDeps } from '../identity/index.js'
 import type { JobQueue } from '../ports/job-queue.js'
 import type { Mailer } from '../ports/mailer.js'
@@ -115,7 +116,16 @@ export async function disableUserEverywhere(
     if (user.anonymizedAt !== null) return 'anonymized' as const
     const disabled = await tx.users.disable(userId, deps.clock.now())
     const sessionsClosed = await tx.sessions.deleteAllForUser(userId)
-    if (!disabled && sessionsClosed === 0) return 'already_disabled' as const
+    const agentsEnded = (
+      await endAgentConnections(tx, {
+        filter: { userId },
+        reason: 'member_disabled',
+        actorId: author.actorId,
+        at: deps.clock.now(),
+        origin: { source: author.source, ip: author.ip },
+      })
+    ).length
+    if (!disabled && sessionsClosed === 0 && agentsEnded === 0) return 'already_disabled' as const
     await tx.audit.record({
       organizationId: null,
       actorId: author.actorId,
@@ -125,7 +135,7 @@ export async function disableUserEverywhere(
       entityId: userId,
       workspaceId: null,
       ip: author.ip,
-      data: { scope: 'platform', sessionsClosed },
+      data: { scope: 'platform', sessionsClosed, agentsEnded },
     })
     return 'disabled' as const
   })

@@ -20,7 +20,8 @@ function olderThan(after: { position: string; id: string }): SQL[] {
 const isAgencyAction = (action: string) =>
   action.startsWith('workspace.') ||
   action.startsWith('member.') ||
-  action.startsWith('organization.')
+  action.startsWith('organization.') ||
+  action.startsWith('agent.')
 
 export function drizzleAuditLog(db: DbExecutor, ids: IdGenerator, ctx: TxContext): AuditLog {
   return {

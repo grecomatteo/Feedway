@@ -4,9 +4,12 @@ import {
   createAuthAdapter,
   createAvatarProcessor,
   createBetterAuth,
+  createOAuthServer,
   createPasswordHasher,
   createRuntime,
   createTranslate,
+  oauthAuthorizationServer,
+  oauthServerMetadata,
 } from '@app/infrastructure'
 import it from '../../i18n/locales/it.json' with { type: 'json' }
 
@@ -71,6 +74,24 @@ export default defineNitroPlugin((nitroApp) => {
       },
     })
     const auth = createAuthAdapter(betterAuth, { db: runtime.db, clock: runtime.clock })
+    // the agents connect only through a public address (spec agenti e MCP §9.4)
+    const oauthConfig = config.publicUrl
+      ? {
+          publicUrl: config.publicUrl.toString(),
+          panelUrl: config.panelUrl.toString(),
+          secret: config.betterAuth.secret,
+          secrets: config.betterAuth.secrets,
+        }
+      : null
+    const oauthServer = oauthConfig
+      ? createOAuthServer({
+          db: runtime.db,
+          config: oauthConfig,
+          ids: runtime.ids,
+          rateLimiter: runtime.rateLimiter,
+          logger: runtime.logger,
+        })
+      : null
     runtime.logger.info({}, 'web started')
     return {
       ...runtime,
@@ -79,6 +100,14 @@ export default defineNitroPlugin((nitroApp) => {
       translate: createTranslate(it),
       avatars: createAvatarProcessor(),
       passwords,
+      agentAuthorization: oauthAuthorizationServer(
+        oauthServer && oauthConfig
+          ? { db: runtime.db, config: oauthConfig, auth: oauthServer }
+          : null,
+      ),
+      oauth: oauthServer
+        ? { handler: oauthServer.handler, metadata: oauthServerMetadata(oauthServer) }
+        : null,
     }
   }).catch((error: unknown) => {
     // the container restarts; the cause is in the log

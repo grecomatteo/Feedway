@@ -1,3 +1,4 @@
+import type { AgentConnectionsRepository, AgentGrantsRepository } from './agent-connections.js'
 import type {
   ConnectionAttemptsRepository,
   ConnectionsRepository,
@@ -72,6 +73,8 @@ export interface Tx {
   posts: PostRepository
   plan: PlanRepository
   shareLinks: ShareLinksRepository
+  agentConnections: AgentConnectionsRepository
+  agentGrants: AgentGrantsRepository
   publishing: PublishingRepository
   outbox: Outbox
   notifications: NotificationsRepository

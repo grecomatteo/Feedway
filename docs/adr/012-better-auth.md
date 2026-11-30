@@ -10,7 +10,7 @@
 Servono registrazione da invito, login con password e passkey, 2FA, sessioni revocabili, reset, cambio email, limitazione dei tentativi; in futuro accesso con Google. Il progetto ha già un proprio modello di organizzazioni, ruoli per spazio e RLS.
 
 ## Decisione
-**Better Auth** per l'autenticazione (account, sessioni, 2FA, passkey, reset, cambio email, limitazione dei tentativi), dentro il pannello, sul nostro Postgres con l'adattatore Drizzle. Organizzazioni, ruoli, spazi, inviti, RLS e registro restano nostri. Plugin attivi solo `twoFactor` e `@better-auth/passkey`; non usati `organization`, `admin`, `oidcProvider`, `mcp`. Dettagli in `docs/superpowers/specs/2026-10-15-account-personale-proposta.md` §2.
+**Better Auth** per l'autenticazione (account, sessioni, 2FA, passkey, reset, cambio email, limitazione dei tentativi), dentro il pannello, sul nostro Postgres con l'adattatore Drizzle. Organizzazioni, ruoli, spazi, inviti, RLS e registro restano nostri. Plugin attivi solo `twoFactor` e `@better-auth/passkey`; non usati `organization`, `admin`, `oidcProvider`, `mcp`. **Aggiornato dall'[ADR 026](026-server-di-autorizzazione-agenti.md) (30/11/2026):** per gli agenti una seconda istanza, sull'ingresso pubblico, usa anche `@better-auth/oauth-provider` e `@better-auth/cimd`. Dettagli in `docs/superpowers/specs/2026-10-15-account-personale-proposta.md` §2.
 
 ## Alternative scartate
 - **Login scritto nel progetto su librerie standard**: più codice da scrivere e mantenere.

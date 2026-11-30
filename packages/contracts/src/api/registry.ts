@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ApiErrorBody, defineContract, type ApiContract } from './define.js'
 import { accountRoutes } from './accounts.js'
+import { agentRoutes } from './agents.js'
 import { agendaRoutes } from './agenda.js'
 import { calendarRoutes } from './calendar.js'
 import { auditRoutes } from './audit.js'
@@ -64,6 +65,7 @@ export const apiRoutes: readonly ApiContract[] = [
   ...calendarRoutes,
   ...planRoutes,
   ...sharingRoutes,
+  ...agentRoutes,
   ...contentSettingsRoutes,
   ...auditRoutes,
   ...platformRoutes,
