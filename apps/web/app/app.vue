@@ -7,5 +7,6 @@ useHtmlPalette()
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <AppUpdateNotice />
   </UApp>
 </template>

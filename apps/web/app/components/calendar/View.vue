@@ -636,6 +636,7 @@ const listedTitle = computed(() => {
     <div v-if="grid && workspace" class="flex min-w-0 flex-col gap-stack">
       <div class="flex flex-wrap items-center gap-2" data-calendar-bar>
         <span class="flex-1" />
+        <slot name="actions" />
         <UButton
           v-if="bulkTo"
           :to="bulkTo"
@@ -701,6 +702,8 @@ const listedTitle = computed(() => {
           class="flex-1"
           :class="trashView ? 'max-md:hidden' : 'max-md:h-0 max-md:basis-full'"
         />
+        <!-- the client's own actions, such as «Condividi» (plan 10 Task 6) -->
+        <slot name="actions" />
         <UButton
           v-if="bulkTo"
           :to="bulkTo"

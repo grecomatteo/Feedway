@@ -122,3 +122,5 @@ export {
   undoBulkImport,
 } from './bulk.js'
 export type { BulkImportDto, BulkImportReport, DuplicateDate } from './bulk.js'
+export { CLIENT_POSTS_MAX, listClientPosts } from './client-posts.js'
+export type { ClientPostFile, ClientPostRecord } from './client-posts.js'

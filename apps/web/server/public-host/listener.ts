@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
 import { isPublicMediaName, readPublicMediaFile } from '@app/application'
 import type { MediaFile } from '@app/application'
+import { sendMedia, text } from './respond.js'
+import { SHARE_PREFIX, serveShare } from './share/handler.js'
 import { parseByteRange } from '../utils/byte-range.js'
 import { pathForLog } from '../utils/log-path.js'
 import { isOAuthPath, serveOAuth } from './oauth.js'
@@ -13,8 +13,8 @@ import type { Deps } from '../utils/deps.js'
  * the only port Tailscale Funnel (or the tunnel) reaches. It is not the panel's app with a
  * filter in front: nothing of the panel (pages, API, static files, session, cookies) is mounted
  * here, so the entry is told by the port and the `Host` a client sends changes nothing.
- * Only `/m/{token}.{jpg|mp4}`, `/robots.txt` and the agents' OAuth endpoints answer; `/share/*`
- * comes with stage 10.
+ * Only `/m/{token}.{jpg|mp4}`, `/share/*` (the client's page, plan 10 Task 5), `/robots.txt` and
+ * the agents' OAuth endpoints (plan 10 Task M2) answer.
  */
 
 const MEDIA_PATH = /^\/m\/([^/]+)$/
@@ -35,68 +35,6 @@ function baseHeaders(res: ServerResponse, hsts: boolean) {
   res.setHeader('referrer-policy', 'no-referrer')
   res.setHeader('cross-origin-resource-policy', 'cross-origin')
   if (hsts) res.setHeader('strict-transport-security', 'max-age=31536000')
-}
-
-function text(res: ServerResponse, status: number, body: string, head: boolean) {
-  res.statusCode = status
-  res.setHeader('content-type', 'text/plain; charset=utf-8')
-  res.setHeader('content-length', Buffer.byteLength(body))
-  res.end(head ? undefined : body)
-}
-
-/**
- * A stored file stays open until its body is read or abandoned. A stream is destroyed: the
- * `return` of an iterator that never started would not close it.
- */
-function release(file: MediaFile) {
-  const body = file.object.body as AsyncIterable<Uint8Array> & { destroy?: () => void }
-  if (typeof body.destroy === 'function') body.destroy()
-  else void body[Symbol.asyncIterator]().return?.()
-}
-
-async function sendMedia(
-  req: IncomingMessage,
-  res: ServerResponse,
-  file: MediaFile,
-  head: boolean,
-): Promise<void> {
-  res.setHeader('content-type', file.contentType)
-  res.setHeader('accept-ranges', 'bytes')
-  // short, so a deleted file is soon gone also behind a CDN (spec §16.1)
-  res.setHeader('cache-control', 'public, max-age=3600')
-  const tag = `"${file.etag}"`
-  res.setHeader('etag', tag)
-  const asked = req.headers['if-none-match'] ?? ''
-  if (asked.split(',').some((t) => t.trim().replace(/^W\//, '') === tag)) {
-    release(file)
-    res.statusCode = 304
-    res.end()
-    return
-  }
-  let length = file.object.size
-  if (file.kind === 'part') {
-    const { range, size } = file.object
-    if (range === null) {
-      release(file)
-      res.statusCode = 416
-      res.setHeader('content-range', `bytes */${String(size)}`)
-      res.end()
-      return
-    }
-    res.statusCode = 206
-    res.setHeader(
-      'content-range',
-      `bytes ${String(range.start)}-${String(range.end)}/${String(size)}`,
-    )
-    length = range.end - range.start + 1
-  } else res.statusCode = 200
-  res.setHeader('content-length', length)
-  if (head) {
-    release(file)
-    res.end()
-    return
-  }
-  await pipeline(Readable.from(file.object.body), res)
 }
 
 /** The request listener of the public entry. */
@@ -163,12 +101,16 @@ export function publicHostListener(deps: Deps) {
         await sendMedia(req, res, file, head)
         return
       }
+      if (path.startsWith(SHARE_PREFIX)) {
+        await serveShare(req, res, deps, { path, method, secure: hsts })
+        return
+      }
       // the agents' authorization server (plan 10 Task M2)
       if (isOAuthPath(path)) {
         await serveOAuth(deps.oauth, publicOrigin, req, res, path)
         return
       }
-      // anything else, the panel's paths and /share/ included, is not here
+      // anything else, the panel's paths included, is not here
       if (method !== 'GET' && !head) {
         res.setHeader('allow', 'GET, HEAD')
         text(res, 405, 'Method Not Allowed', false)

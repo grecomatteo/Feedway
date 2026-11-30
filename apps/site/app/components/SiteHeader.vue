@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { SITE } from '~/legal'
 
+const { t } = useI18n()
+const localePath = useLocalePath()
+
 // one orange button per page: on the form page the form's own button is the one
 const route = useRoute()
-const onHome = computed(() => route.path === '/')
-const onDemo = computed(() => route.path.startsWith('/richiedi-una-demo'))
+const onHome = computed(() => route.path === localePath('/'))
+const onDemo = computed(() => route.path.startsWith(localePath('/richiedi-una-demo')))
 
-const ANCHORS = [
-  ['prodotto', 'Prodotto'],
-  ['pubblicazione', 'Pubblicazione'],
-  ['cliente', 'Clienti'],
-  ['domande', 'Domande'],
-] as const
+const ANCHORS = ['prodotto', 'pubblicazione', 'cliente', 'domande'] as const
 
 const scrolled = ref(false)
 const current = ref('')
@@ -35,7 +33,7 @@ function watchSections() {
     },
     { rootMargin: '-50% 0px -50% 0px' },
   )
-  for (const [id] of ANCHORS) {
+  for (const id of ANCHORS) {
     const el = document.getElementById(id)
     if (el) observer.observe(el)
   }
@@ -56,23 +54,25 @@ onBeforeUnmount(() => {
 <template>
   <header class="site-header" :class="{ scrolled, 'on-home': onHome }">
     <div class="wrap bar">
-      <NuxtLink to="/" class="logo" aria-label="Feedway, pagina iniziale">
-        <img src="/brand/feedway-horizontal-carbone.svg" alt="" width="124" height="36" />
+      <NuxtLink :to="localePath('/')" class="logo" :aria-label="t('common.homeLink')">
+        <BrandLogo />
       </NuxtLink>
-      <nav v-if="onHome" aria-label="Sezioni" class="anchors">
+      <nav v-if="onHome" :aria-label="t('header.sections')" class="anchors">
         <a
-          v-for="[id, label] in ANCHORS"
+          v-for="id in ANCHORS"
           :key="id"
           :href="`#${id}`"
           :aria-current="current === id ? 'true' : undefined"
-          >{{ label }}</a
+          >{{ t(`header.anchors.${id}`) }}</a
         >
       </nav>
       <div class="actions">
-        <a v-if="SITE.signInUrl" :href="SITE.signInUrl" class="btn btn-outline">Accedi</a>
-        <NuxtLink v-if="!onDemo" to="/richiedi-una-demo" class="btn btn-primary"
-          >Richiedi una demo</NuxtLink
-        >
+        <a v-if="SITE.signInUrl" :href="SITE.signInUrl" class="btn btn-outline">{{
+          t('common.signIn')
+        }}</a>
+        <NuxtLink v-if="!onDemo" :to="localePath('/richiedi-una-demo')" class="btn btn-primary">{{
+          t('common.requestDemo')
+        }}</NuxtLink>
       </div>
     </div>
   </header>

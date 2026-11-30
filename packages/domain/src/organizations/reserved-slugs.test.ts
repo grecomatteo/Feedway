@@ -27,6 +27,8 @@ test('reserved and taken slugs get a numeric suffix', async () => {
   // «Collega un agente» lives at /agenti/collega (plan 10 Task M2)
   expect(RESERVED_SLUGS.has('agenti')).toBe(true)
   expect(await availableSlug('Profilo', () => false)).toBe('profilo-2')
+  // the pages of the app on the phone
+  expect(await availableSlug('Condividi', () => false)).toBe('condividi-2')
   const taken = new Set(['agenzia-bianchi', 'agenzia-bianchi-2'])
   expect(await availableSlug('Agenzia Bianchi', (s) => taken.has(s))).toBe('agenzia-bianchi-3')
   expect(await availableSlug('Agenzia Rossi', (s) => taken.has(s))).toBe('agenzia-rossi')

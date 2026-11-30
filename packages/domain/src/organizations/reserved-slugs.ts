@@ -18,6 +18,11 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'assets',
   'health',
   'ready',
+  // the app on the phone (plan 10, Tasks 8 and 9): its pages and the service worker's prefixes
+  'condividi',
+  'installa',
+  'brand',
+  'fonts',
 ])
 
 const MAX_SLUG_LENGTH = 60

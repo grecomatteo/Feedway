@@ -50,6 +50,7 @@ export { DEVICE_COOKIE_MAX_AGE_SECONDS, isDeviceId, newDeviceId } from './auth/d
 export { DEVICE_COOKIE, PANEL_COOKIES, SESSION_COOKIE } from './auth/cookie-names.js'
 export { createSignedTokens } from './crypto/signed-tokens.js'
 export { createGridPictureTokens } from './crypto/grid-pictures.js'
+export { createShareCookies } from './crypto/share-cookies.js'
 export { createMemoryMailer } from './mail/memory-mailer.js'
 export { createFileMailer, readFileMailbox } from './mail/file-mailer.js'
 export { notConfiguredMailer } from './mail/not-configured-mailer.js'

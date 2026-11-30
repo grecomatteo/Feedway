@@ -17,7 +17,7 @@ test.use({ baseURL: process.env.E2E_BASE_URL })
 
 test.beforeEach(({ baseURL }) => {
   test.skip(
-    !baseURL || !process.env.E2E_DATABASE_URL || !process.env.E2E_PUBLIC_BASE,
+    !baseURL || !process.env.E2E_DATABASE_URL || !process.env.E2E_PUBLIC_URL,
     'e2e server not available',
   )
 })
@@ -31,9 +31,11 @@ const shot = (page: Page, name: string) =>
     ? page.screenshot({ path: `${shots}/${test.info().project.name}-${name}.png`, fullPage: true })
     : Promise.resolve()
 
+/** The public address, where the chats find the authorization server. */
+const PUBLIC = process.env.E2E_PUBLIC_URL ?? ''
 const CALLBACK = 'http://127.0.0.1:43123/callback'
 const pub = (path: string, init?: RequestInit) =>
-  fetch(`${process.env.E2E_PUBLIC_BASE ?? ''}${path}`, { redirect: 'manual', ...init })
+  fetch(`${PUBLIC}${path}`, { redirect: 'manual', ...init })
 
 /** What a chat does before the browser opens: registers, then asks to be authorized. */
 async function consentAddress(clientName: string): Promise<string> {
@@ -58,7 +60,7 @@ async function consentAddress(clientName: string): Promise<string> {
     state: 'stato',
     code_challenge: createHash('sha256').update(randomBytes(32)).digest('base64url'),
     code_challenge_method: 'S256',
-    resource: 'https://mcp.example.test/mcp',
+    resource: `${PUBLIC}/mcp`,
   })
   const r = await pub(`/api/auth/oauth2/authorize?${query.toString()}`)
   expect(r.status).toBe(302)
@@ -106,11 +108,11 @@ test('a member connects a chat, chooses what it may do, and finds it in «I miei
   await page.waitForURL(`${CALLBACK}**`)
   const back = new URL(page.url())
   expect(back.searchParams.get('code')).toBeTruthy()
-  expect(back.searchParams.get('iss')).toBe('https://mcp.example.test/api/auth')
+  expect(back.searchParams.get('iss')).toBe(`${PUBLIC}/api/auth`)
 
   await page.goto('/account/agenti')
   await expect(page.getByRole('textbox', { name: 'Indirizzo del server MCP' })).toHaveValue(
-    'https://mcp.example.test/mcp',
+    `${PUBLIC}/mcp`,
   )
   const row = page.locator('[data-agent-row]')
   await expect(row).toHaveCount(1)
@@ -205,7 +207,7 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
   await page.goto(`/${owner.organizationSlug}/impostazioni/agenti`)
   await expect(page.getByRole('heading', { name: 'Collega una chat' })).toBeVisible()
   await expect(
-    page.getByText('claude mcp add --transport http feedway https://mcp.example.test/mcp'),
+    page.getByText(`claude mcp add --transport http feedway ${PUBLIC}/mcp`),
   ).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Agenti collegati nell’agenzia' })).toBeVisible()
   await expect(page.getByText('Nessun agente collegato.')).toBeVisible()
