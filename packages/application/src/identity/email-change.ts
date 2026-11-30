@@ -16,6 +16,7 @@ import {
 } from '../mail/index.js'
 import { readableDevice } from './auth-events.js'
 import { isUuid } from './member-rules.js'
+import { auditOrigin } from '../request-context.js'
 
 /** How long the link to the new address works; the job holding it is kept as long. */
 export const EMAIL_CHANGE_TTL_MS = 3600_000
@@ -113,12 +114,11 @@ export async function confirmEmailChange(
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin({ ip: input.ip }),
       action: 'auth.email_changed',
       entity: 'user',
       entityId: userId,
       workspaceId: null,
-      ip: input.ip,
     })
     return { previous: user.email, to: pending.to }
   })

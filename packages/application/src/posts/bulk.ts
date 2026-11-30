@@ -28,6 +28,7 @@ import {
 } from './common.js'
 import { createScheduled, mayImportInBulk, type CreatedPost } from './create-scheduled.js'
 import { NOTHING_AFTER, sendAfterSchedule, type AfterSchedule } from './schedule.js'
+import type { RequestContext } from '../request-context.js'
 
 // Programming in bulk and «Duplica» (spec §11.6, plan 09 Task 10, P5). The table lives in the
 // panel until «Programma»: then the rows are kept in `bulk_imports` and `bulk.import` creates the
@@ -354,7 +355,7 @@ export async function undoBulkImport(
   deps: Pick<PostsDeps, 'uow' | 'clock'>,
   actor: OrgActor,
   input: { workspaceId: string; importId: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<BulkImportDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -387,7 +388,7 @@ export async function undoBulkImport(
             (outcome.status === 'draft' || mayPublish(current, post))
           if (allowed && (await untouched(tx, post, outcome.version))) {
             if (!(await tx.posts.delete(scope, post.id))) throw postNotFound()
-            await recordPost(tx, current, 'post.deleted', post, request.ip)
+            await recordPost(tx, current, 'post.deleted', post, request)
           } else undo = 'kept'
         }
         rows.push({ ...row, outcome: { ...outcome, undo } })
@@ -421,7 +422,7 @@ export async function duplicatePost(
   deps: PostsDeps,
   actor: OrgActor,
   input: { workspaceId: string; postId: string; dates: DuplicateDate[]; schedule: boolean },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<BulkImportDto> {
   const keys = new Set(input.dates.map((d) => `${d.localDate} ${d.localTime}`))
   if (
@@ -467,7 +468,7 @@ export async function duplicatePost(
           ...row,
           workspaceId: scope.workspaceId,
           schedule: input.schedule,
-          ip: request.ip,
+          request,
         })
         rows.push({ input: row, outcome: post })
         afters.push(after)

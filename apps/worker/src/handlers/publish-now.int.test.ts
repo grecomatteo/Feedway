@@ -182,6 +182,28 @@ test('«Pubblica subito» from a draft with no date: scheduled now, prepared at 
   expect(outcome.activity.find((a) => a.kind === 'post.created')?.actorName).toBeTruthy()
 })
 
+test("an agent's post is logged with its origin, the panel's as the panel (plan 10 Task M1)", async () => {
+  const world = await publishingWorld(tdb, runtime)
+  const photo = await readyPhoto(tdb, runtime, admin, world)
+  const panel = await draftOf(world, [photo])
+  const connectionId = '0193a0f1-0000-7000-8000-0000000000aa'
+  const agent = await createPost(
+    postsDeps(runtime),
+    world.actor,
+    { workspaceId: world.workspaceId, type: 'photo', mediaIds: [photo] },
+    { ip: '203.0.113.9', source: 'mcp', agent: { via: 'Claude', connectionId } },
+  )
+  const { rows } = await admin.query<{ entity_id: string; source: string; data: unknown }>(
+    `select entity_id, source, data from audit_log
+     where action = 'post.created' and entity_id = any($1::uuid[]) order by created_at`,
+    [[panel.id, agent.id]],
+  )
+  expect(rows).toEqual([
+    { entity_id: panel.id, source: 'panel', data: {} },
+    { entity_id: agent.id, source: 'mcp', data: { via: 'Claude', connectionId } },
+  ])
+})
+
 test('«Pubblica subito» with a date in the past is not refused for the date', async () => {
   const world = await publishingWorld(tdb, runtime)
   const photo = await readyPhoto(tdb, runtime, admin, world)

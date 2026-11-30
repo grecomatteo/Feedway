@@ -1,3 +1,5 @@
+import type { AgentOrigin } from '../request-context.js'
+
 export const AUDIT_ACTIONS = [
   'auth.login',
   'auth.login_failed',
@@ -40,6 +42,7 @@ export const AUDIT_ACTIONS = [
   'organization.limits_changed',
   'organization.settings_changed',
   'organization.logo_changed',
+  'organization.branding_changed',
   'organization.ownership_transferred',
   'workspace.created',
   'workspace.renamed',
@@ -105,6 +108,8 @@ export interface AuditEntry {
   workspaceId: string | null
   ip: string | null
   data?: Record<string, unknown>
+  /** An agent's action: written into `data` as `{ via, connectionId }` («Matteo, con Claude»). */
+  agent?: AgentOrigin
 }
 
 /** About the person, not an agency: always recorded with `organizationId: null`. */

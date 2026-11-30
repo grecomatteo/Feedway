@@ -1,4 +1,4 @@
-export { contrastRatio, perceptualDistance } from './contrast.js'
+export { contrastRatio, perceptualDistance } from '@app/domain/color'
 export { generateTokensCss } from './generate-css.js'
 export {
   DEFAULT_PALETTE,

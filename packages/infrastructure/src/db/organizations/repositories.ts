@@ -192,6 +192,37 @@ export function drizzleBranding(db: DbExecutor, ctx: TxContext): BrandingReposit
           set: { logoKey: change.logoKey, updatedBy: change.updatedBy, updatedAt: sql`now()` },
         })
     },
+    async read(organizationId) {
+      const none = { logoKey: null, primaryColor: null, onPrimary: null, emailFooter: null }
+      if (!inScope(organizationId)) return none
+      const [row] = await db
+        .select({
+          logoKey: branding.logoKey,
+          primaryColor: branding.primaryColor,
+          onPrimary: branding.onPrimary,
+          emailFooter: branding.emailFooter,
+        })
+        .from(branding)
+        .where(eq(branding.organizationId, organizationId))
+      if (!row) return none
+      return { ...row, onPrimary: row.onPrimary as 'light' | 'dark' | null }
+    },
+    async setLook(organizationId, change) {
+      if (!inScope(organizationId)) throw new Error('an agency changes only its own look')
+      const look = {
+        primaryColor: change.primaryColor,
+        onPrimary: change.onPrimary,
+        emailFooter: change.emailFooter,
+        updatedBy: change.updatedBy,
+      }
+      await db
+        .insert(branding)
+        .values({ organizationId, ...look })
+        .onConflictDoUpdate({
+          target: branding.organizationId,
+          set: { ...look, updatedAt: sql`now()` },
+        })
+    },
   }
 }
 

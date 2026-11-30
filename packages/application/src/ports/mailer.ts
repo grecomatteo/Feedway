@@ -5,6 +5,15 @@
  */
 export const EMAIL_LOGO_CID = 'logo@feedway'
 
+/** The agency's logo on its own emails (plan 10, choice 9), attached as the Feedway one. */
+export const AGENCY_LOGO_CID = 'agency-logo@feedway'
+
+/** An image inside the message, shown by its Content-ID: only PNG, the one format mail reads. */
+export interface MailImage {
+  cid: string
+  content: Buffer
+}
+
 export interface MailMessage {
   to: string
   subject: string
@@ -12,6 +21,8 @@ export interface MailMessage {
   html: string
   /** A single plain address for replies (an invite: whoever invites). */
   replyTo?: string
+  /** Images besides Feedway's logo, attached when the HTML shows them (the agency's logo). */
+  images?: readonly MailImage[]
 }
 
 /**

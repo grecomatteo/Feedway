@@ -922,6 +922,19 @@ Esiti della prova del 19 novembre 2026 sulla VPS (nelle consegne della tappa 6, 
       - una foto di un post uscito che non arriva lascia il posto con un segno, senza messaggio; se i pubblicati non si leggono, una riga dice perché (collegamento, accesso rifiutato, Instagram che non risponde, con «Riprova») e i programmati si vedono lo stesso.
 - **Stato:** i punti 1, 3, 5, 11, 15 e 16 sono **decisi da Matteo** (24/11, schede di scelta); il 27/11 Matteo ha chiuso il punto 1 e deciso il 28 («Annulla»); gli altri restano scelte provvisorie consigliate, che Matteo può cambiare prima del task che le usa. Il piano è approvato da Matteo (24/11, «ok»).
 
+### D-140 · Colore e piè delle email dell'agenzia: scelte provvisorie
+
+- **Origine:** Task 2 della tappa 10 (thread B, brand), scelte 7 e 9 di D-136.
+- **Scelte provvisorie, da vedere con le schermate del Task 3:**
+  1. La tavolozza ha 12 colori: l'arancio di Feedway (#ff762e, il predefinito), rosso #c62828, magenta #ad1457, viola #6a1b9a, indaco #3949ab, blu #1565c0, azzurro #4fc3f7, petrolio #00796b, verde #2e7d32, lime #9ccc65, giallo #fbc02d, marrone #6d4c41. Un test controlla che ognuno arrivi a 4,5:1 con il suo testo.
+  2. Il testo sopra il colore è il bianco o il carbone del marchio (#242321), quello con il contrasto più alto; sotto 4,5:1 con entrambi il server risponde 422 `BRAND_COLOR_LOW_CONTRAST` (codice d'errore nuovo). Si accettano `#rrggbb`, `rrggbb` e `#rgb`; si salva `#rrggbb` minuscolo.
+  3. Il piè delle email: testo semplice fino a 300 caratteri; spazi in testa e in coda tolti riga per riga, al massimo una riga vuota di fila, caratteri di controllo e di direzione tolti, l'HTML resta come caratteri. Vuoto vale «nessun piè».
+  4. Il registro attività scrive solo quali campi sono cambiati (`organization.branding_changed`), mai il colore o il testo del piè.
+  5. Il piè lo scrive l'Owner e va nelle email ai membri, sotto il nome dell'agenzia: potrebbe usarlo per testi ingannevoli (un finto «scrivi qui la tua password»). È testo semplice, senza link cliccabili, e sotto c'è sempre «Inviato con Feedway»; nessun filtro sulle parole. Le email di sicurezza dell'account non hanno il piè.
+  6. Se l'agenzia è sospesa, o il suo brand non si legge, le notifiche escono con il look di Feedway; l'invito anche (con un avviso nel log), la notifica invece ritenta.
+- **Opzioni:** confermarle; cambiare i colori della tavolozza (restano soggetti al test del contrasto).
+- **Stato:** aperta; Matteo ha visto le schermate del Task 3 il 30/11 («ok»): restano provvisorie finché non conferma i singoli punti.
+
 ### D-137 · Un post del piano negli «Eliminati» e il suo ripristino
 
 - **Origine:** difetto trovato prima del rilascio della 0.15.0 (PR della correzione, `statuses` esclude i post negli «Eliminati», §11.9).

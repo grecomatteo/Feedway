@@ -46,7 +46,11 @@ export function drizzleAuditLog(db: DbExecutor, ids: IdGenerator, ctx: TxContext
         entityId: entry.entityId,
         workspaceId: entry.workspaceId,
         ip: entry.ip,
-        data: entry.data ?? {},
+        // an agent's action says which agent did it («Matteo, con Claude»)
+        data:
+          entry.agent === undefined
+            ? (entry.data ?? {})
+            : { ...entry.data, via: entry.agent.via, connectionId: entry.agent.connectionId },
       })
     },
     async exists(q) {

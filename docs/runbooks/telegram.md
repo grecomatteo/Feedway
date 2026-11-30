@@ -33,6 +33,18 @@ Da Owner dell'agenzia: **Impostazioni → Integrazioni → Bot Telegram**, stess
 
 Ogni bot serve un posto solo: il bot della piattaforma non si usa anche per un'agenzia, né lo stesso bot per due agenzie. Il pannello rifiuta il token con «Questo bot è già usato altrove»: crea un altro bot con @BotFather.
 
+### Il logo dell'agenzia sul bot
+
+Telegram non permette di mettere un'immagine diversa a ogni messaggio: il logo dell'agenzia si vede come **foto del bot**, e la mette l'Owner una volta da @BotFather. Ogni messaggio dice già di quale agenzia è, in corsivo sotto il titolo.
+
+1. Prepara il logo quadrato, almeno 512×512 px (JPEG o PNG). Il file che hai caricato in **Impostazioni → Agenzia → Brand** va bene.
+2. Su Telegram apri **@BotFather** e scrivi `/setuserpic`.
+3. Scegli il bot dell'agenzia dall'elenco.
+4. Manda il logo **come foto** (non come file).
+5. @BotFather risponde «Success! Profile photo updated.». Le chat già aperte mostrano la foto nuova dopo qualche minuto.
+
+Allo stesso modo `/setname` cambia il nome che si vede in chat e `/setdescription` il testo che compare prima di avviare il bot. Il bot della piattaforma resta con la foto di Feedway.
+
 ## 4. Collegare il proprio Telegram
 
 Ognuno, da **Profilo e preferenze** → **Telegram**: una riga per ogni bot che gli scrive (quello della piattaforma per le agenzie senza un bot proprio, e quello di ogni agenzia che ne ha uno).

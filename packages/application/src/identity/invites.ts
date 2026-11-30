@@ -22,7 +22,16 @@ import { existingAccountFor } from './activation.js'
 import { activationUrl, type IdentityDeps } from './identity-deps.js'
 import { assertActorSession, assertOneOf, isUuid } from './member-rules.js'
 import { assertRecentReauth } from './reauth.js'
-import { dayAndTime, emailFrame, oneLine, renderEmail, usableTimeZone } from '../mail/index.js'
+import {
+  dayAndTime,
+  emailFrame,
+  oneLine,
+  renderEmail,
+  usableTimeZone,
+  type AgencyEmail,
+  type AgencyEmailOf,
+} from '../mail/index.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 /**
  * Inviting sends the link to the invited mailbox and nowhere else (decision of 26/10): the link
@@ -37,6 +46,8 @@ export interface InviteDeps extends Pick<
   translate: Translate
   logger: Logger
   productName: string
+  /** The inviting agency's look on the invite (plan 10, choice 9); absent: Feedway's. */
+  agencyEmail?: AgencyEmailOf
   /**
    * The expiry is written in this time zone: the invited person may have no account yet, and
    * agencies have no time zone of their own (yet).
@@ -155,6 +166,7 @@ interface InviteMail {
 function inviteMessage(
   deps: Pick<InviteDeps, 'translate' | 'productName' | 'defaultTimezone' | 'config'>,
   mail: InviteMail,
+  agency: AgencyEmail | null = null,
 ): MailMessage {
   const t = deps.translate
   const timeZone = usableTimeZone(deps.defaultTimezone, 'Europe/Rome')
@@ -186,6 +198,7 @@ function inviteMessage(
       { kind: 'paragraph', text: t('email.invite.ignore', values), tone: 'muted' },
     ],
     footerReason: t('email.invite.footer', values),
+    ...(agency && { brand: agency.brand }),
   })
   return {
     to: mail.to,
@@ -194,12 +207,28 @@ function inviteMessage(
     html,
     // sent by the platform in the product's name (ADR 017); answers reach whoever invites
     ...(mail.inviterEmail !== null && { replyTo: mail.inviterEmail }),
+    ...(agency && agency.images.length > 0 && { images: agency.images }),
+  }
+}
+
+/** The agency's look, or Feedway's when it cannot be read: the invite leaves either way. */
+async function agencyOf(deps: InviteDeps, organizationId: string): Promise<AgencyEmail | null> {
+  if (!deps.agencyEmail) return null
+  try {
+    return await deps.agencyEmail(organizationId)
+  } catch (error) {
+    deps.logger.warn({ organizationId, failure: failureOf(error) }, 'invite without agency look')
+    return null
   }
 }
 
 /** After the commit: the token lives only in this message, never in a queue or a table. */
-function sendInviteMail(deps: InviteDeps, mail: InviteMail): Promise<'sent' | 'not_configured'> {
-  return deps.mailer.send(inviteMessage(deps, mail))
+async function sendInviteMail(
+  deps: InviteDeps,
+  mail: InviteMail,
+  organizationId: string,
+): Promise<'sent' | 'not_configured'> {
+  return deps.mailer.send(inviteMessage(deps, mail, await agencyOf(deps, organizationId)))
 }
 
 /** Never the message of the error: a mail server may echo the address or the link. */
@@ -218,7 +247,7 @@ export async function inviteUser(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: InviteInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ inviteId: string; expiresAt: Date }> {
   assertActorSession(actor, session)
   assertOneOf(input.orgRole, ['member', 'admin'] as const, 'orgRole')
@@ -304,12 +333,11 @@ export async function inviteUser(
     await tx.audit.record({
       organizationId,
       actorId: actor.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'user.invited',
       entity: 'invite',
       entityId: id,
       workspaceId: null,
-      ip: request.ip,
       data: {
         orgRole: input.orgRole,
         // not whether the email has an account: that would tell this agency about others
@@ -329,7 +357,7 @@ export async function inviteUser(
 
   let result: 'sent' | 'not_configured'
   try {
-    result = await sendInviteMail(deps, mail)
+    result = await sendInviteMail(deps, mail, organizationId)
   } catch (error) {
     deps.logger.error({ inviteId: mail.inviteId, failure: failureOf(error) }, 'invite email failed')
     await cancelUnsent(deps, actor, mail.inviteId, request)
@@ -349,7 +377,7 @@ async function cancelUnsent(
   deps: InviteDeps,
   actor: OrgActor,
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const { organizationId } = actor
   try {
@@ -370,18 +398,17 @@ function recordInvite(
   actor: OrgActor,
   action: 'user.invite_resent' | 'user.invite_revoked',
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
   data?: Record<string, unknown>,
 ) {
   return tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'invite',
     entityId: inviteId,
     workspaceId: null,
-    ip: request.ip,
     ...(data === undefined ? {} : { data }),
   })
 }
@@ -497,7 +524,7 @@ export async function resendInvite(
   actor: OrgActor,
   session: AuthSessionInfo,
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ inviteId: string; expiresAt: Date }> {
   assertActorSession(actor, session)
   if (!isUuid(inviteId)) throw inviteNotFound()
@@ -534,7 +561,7 @@ export async function resendInvite(
 
   let result: 'sent' | 'not_configured'
   try {
-    result = await sendInviteMail(deps, mail)
+    result = await sendInviteMail(deps, mail, organizationId)
   } catch (error) {
     deps.logger.error({ inviteId: mail.inviteId, failure: failureOf(error) }, 'invite email failed')
     throw mailSendFailed()
@@ -556,7 +583,7 @@ export async function revokeInvite(
   actor: OrgActor,
   session: AuthSessionInfo,
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ revoked: true }> {
   assertActorSession(actor, session)
   if (!isUuid(inviteId)) throw inviteNotFound()

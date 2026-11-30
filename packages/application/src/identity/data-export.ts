@@ -10,6 +10,7 @@ import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { assertRecentReauth } from './reauth.js'
 import type { ZipEntry, ZipWriter } from '../ports/zip-writer.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 export interface DataExportDto {
   id: string
@@ -71,7 +72,7 @@ export async function requestDataExport(
   deps: { uow: UnitOfWork; queue: Pick<JobQueue, 'send'>; clock: Clock; ids: IdGenerator },
   user: { id: string },
   session: AuthSessionInfo,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<DataExportDto> {
   const now = deps.clock.now()
   assertRecentReauth(session, now)
@@ -283,12 +284,11 @@ export async function buildDataExport(
       await tx.audit.record({
         organizationId: null,
         actorId: userId,
-        source: 'panel',
+        ...auditOrigin({ ip: data.ip }),
         action: 'user.data_exported',
         entity: 'user',
         entityId: userId,
         workspaceId: null,
-        ip: data.ip,
       })
       // only the newest archive stays: an older one is shown as expired and its file goes
       for (const older of await tx.dataExports.listRecent(userId, LISTED))

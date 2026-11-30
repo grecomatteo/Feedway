@@ -17,6 +17,7 @@ import {
   usableTimeZone,
 } from '../mail/index.js'
 import type { Clock } from '../ports/clock.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 /**
  * A reset link for a person of this agency, to copy from the panel (spec §10.4). Only for
@@ -29,7 +30,7 @@ export async function createPasswordResetLink(
   actor: OrgActor,
   session: AuthSessionInfo,
   userId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ url: string }> {
   assertActorSession(actor, session)
   assertManagesUsers(actor)
@@ -63,12 +64,11 @@ export async function createPasswordResetLink(
     await tx.audit.record({
       organizationId,
       actorId: actor.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'user.password_reset_link',
       entity: 'user',
       entityId: userId,
       workspaceId: null,
-      ip: request.ip,
     })
     return { url }
   })

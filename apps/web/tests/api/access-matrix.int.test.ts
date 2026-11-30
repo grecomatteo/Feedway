@@ -451,6 +451,11 @@ const RULES: Record<string, readonly Rule[]> = {
     { permission: 'organization.settings.manage', level: 'organization' },
   ],
   'GET /api/v1/orgs/{org}/logo/{size}': [{ permission: 'workspace.view', level: 'organization' }],
+  // the colour and the footer of the emails (plan 10 Task 2): every member sees them, as the logo
+  'GET /api/v1/orgs/{org}/branding': [{ permission: 'workspace.view', level: 'organization' }],
+  'PATCH /api/v1/orgs/{org}/branding': [
+    { permission: 'organization.settings.manage', level: 'organization' },
+  ],
   // users.manage (Owner, Admin) or, inside a workspace, workspace.members.manage
   'POST /api/v1/orgs/{org}/invites': [
     { permission: 'workspace.members.manage', level: 'workspace' },
@@ -1116,6 +1121,8 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   'organization.limits_changed': LIMITS.map((k) => `limits.${k}`),
   'organization.settings_changed': ['fields[]', 'require2fa.from', 'require2fa.to'],
   'organization.logo_changed': ['removed'],
+  // the names of the fields only: never the colour or the footer's text
+  'organization.branding_changed': ['fields[]'],
   'organization.ownership_transferred': ['from', 'to'],
   'workspace.created': [],
   'workspace.renamed': [],

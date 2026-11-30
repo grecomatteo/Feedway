@@ -36,6 +36,7 @@ import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { queueAccountAvatars } from './avatar.js'
 import { queueHealth } from './health.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // Connections and their import (spec §8.1 steps 4–5, §8.2, plan 03 Task 6). The platform is
 // never called inside a transaction: read and open the token, close, call, then write over what
@@ -230,7 +231,7 @@ export async function connectWithToken(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: { kind: ConnectionKind; token: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<ConnectWithTokenResult> {
   if (session.userId !== actor.userId)
     throw new DomainError('UNAUTHENTICATED', 'Sessione scaduta: accedi di nuovo')
@@ -330,12 +331,11 @@ export async function connectWithToken(
     await tx.audit.record({
       organizationId,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: existing === null ? 'connection.created' : 'connection.token_replaced',
       entity: 'connection',
       entityId: connection.id,
       workspaceId: null,
-      ip: request.ip,
       data: { kind: input.kind },
     })
     return {
@@ -523,7 +523,7 @@ export async function importAccounts(
   deps: ConnectionsDeps,
   actor: OrgActor,
   input: ImportInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<ImportResult> {
   const chosenIds = [...new Set(input.externalIds)]
   if (chosenIds.length === 0 || chosenIds.length > MAX_IMPORT)
@@ -633,12 +633,11 @@ export async function importAccounts(
     await tx.audit.record({
       organizationId,
       actorId: userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'accounts.imported',
       entity: 'connection',
       entityId: connection.id,
       workspaceId: null,
-      ip: request.ip,
       data: { count: imported.length },
     })
     const byExternal = new Map(imported.map((a) => [a.externalId, a.id]))
@@ -653,14 +652,7 @@ export async function importAccounts(
         throw new DomainError('CONFLICT', 'Lo spazio è archiviato: non si può modificare')
       for (const accountId of idsOf(target.externalIds))
         if (await tx.workspaceAccounts.assign(organizationId, workspace.id, accountId)) {
-          await recordAssignment(
-            tx,
-            current,
-            'account.assigned',
-            workspace.id,
-            accountId,
-            request.ip,
-          )
+          await recordAssignment(tx, current, 'account.assigned', workspace.id, accountId, request)
           undo.assignments.push({ workspaceId: workspace.id, accountId })
         }
     }
@@ -671,7 +663,7 @@ export async function importAccounts(
       undo.workspaceIds.push(workspace.id)
       for (const accountId of idsOf(client.externalIds)) {
         await tx.workspaceAccounts.assign(organizationId, workspace.id, accountId)
-        await recordAssignment(tx, current, 'account.assigned', workspace.id, accountId, request.ip)
+        await recordAssignment(tx, current, 'account.assigned', workspace.id, accountId, request)
         undo.assignments.push({ workspaceId: workspace.id, accountId })
       }
     }

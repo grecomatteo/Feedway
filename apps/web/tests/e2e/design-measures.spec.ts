@@ -140,7 +140,10 @@ const oranges = (page: Page) =>
     probe.remove()
     return [...document.querySelectorAll<HTMLElement>('body *')].filter(
       (el) =>
-        !el.closest('[data-swatch], [data-count], [data-accent]') &&
+        // the agency's colour in «Brand» is a sample of what goes out, not an action
+        !el.closest(
+          '[data-swatch], [data-count], [data-accent], [data-brand-swatch], [data-brand-preview]',
+        ) &&
         el.checkVisibility() &&
         getComputedStyle(el).backgroundColor === brand,
     ).length

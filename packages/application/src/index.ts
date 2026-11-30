@@ -24,8 +24,13 @@ export type {
   SecurityEmailData,
   SecurityEmailKind,
 } from './ports/job-queue.js'
-export { EMAIL_LOGO_CID, MAIL_FAILURE_KINDS, MailSendError } from './ports/mailer.js'
-export type { MailFailureKind, Mailer, MailMessage } from './ports/mailer.js'
+export {
+  AGENCY_LOGO_CID,
+  EMAIL_LOGO_CID,
+  MAIL_FAILURE_KINDS,
+  MailSendError,
+} from './ports/mailer.js'
+export type { MailFailureKind, MailImage, Mailer, MailMessage } from './ports/mailer.js'
 export { TELEGRAM_FAILURE_KINDS, TelegramApiError } from './ports/telegram-bot-api.js'
 export type {
   TelegramBotApi,
@@ -178,6 +183,8 @@ export type {
 export type { SystemScopeOptions, TxScope, UnitOfWork } from './ports/unit-of-work.js'
 export { StoreUnavailableError } from './ports/unit-of-work.js'
 export { AUDIT_ACTIONS, AUDIT_SOURCES, isPersonalAuditAction } from './ports/audit-log.js'
+export { auditOrigin } from './request-context.js'
+export type { AgentOrigin, AuditOrigin, RequestContext, RequestSource } from './request-context.js'
 export type {
   AuditAction,
   AuditEntry,

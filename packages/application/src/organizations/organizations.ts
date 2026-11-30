@@ -18,6 +18,7 @@ import { assertRecentReauth } from '../identity/index.js'
 import type { AuthSessionInfo } from '../ports/auth.js'
 import type { Clock } from '../ports/clock.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 export interface OrganizationsDeps {
   uow: UnitOfWork
@@ -154,7 +155,7 @@ export async function updateOrganizationSettings(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: OrganizationSettingsInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   if (session.userId !== actor.userId)
     throw new DomainError('UNAUTHENTICATED', 'Sessione scaduta: accedi di nuovo')
@@ -242,12 +243,11 @@ export async function updateOrganizationSettings(
     await tx.audit.record({
       organizationId,
       actorId: actor.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'organization.settings_changed',
       entity: 'organization',
       entityId: organizationId,
       workspaceId: null,
-      ip: request.ip,
       // which fields, never the name itself
       data: { fields, ...(policyChanged ? { require2fa: { from: current, to: require2fa } } : {}) },
     })

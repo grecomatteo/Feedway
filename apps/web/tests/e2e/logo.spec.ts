@@ -31,7 +31,8 @@ async function shownLogo(page: Page, org: string) {
     .locator(
       phone(page)
         ? `[data-testid="logo-drop"] ${img}`
-        : `${img}:not([data-testid="logo-drop"] img)`,
+        : // not the previews of the «Brand» group either: the one of the sidebar
+          `${img}:not([data-testid="logo-drop"] img):not([data-brand-preview] img)`,
     )
     .locator('visible=true')
   await expect(logo).toBeVisible()
