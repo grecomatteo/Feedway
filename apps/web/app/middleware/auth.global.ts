@@ -9,6 +9,7 @@ const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   '/sicurezza/non-sono-stato-io',
   '/account-eliminato',
   '/privacy',
+  '/installa',
 ])
 const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith('/attiva/')
 

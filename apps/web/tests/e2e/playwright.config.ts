@@ -9,7 +9,10 @@ const project = (
   colorScheme: 'light' | 'dark',
 ) => ({
   name,
-  use: { ...device, colorScheme, launchOptions },
+  // the panel's service worker (plan 10, Task 8) stays out of the way of every other test: it
+  // would download the whole build in each new context and answer navigations past page.route.
+  // pwa.spec.ts turns it back on.
+  use: { ...device, colorScheme, launchOptions, serviceWorkers: 'block' as const },
 })
 
 export default defineConfig({

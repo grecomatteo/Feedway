@@ -5,8 +5,9 @@ import type { RouteLocationRaw } from 'vue-router'
 /**
  * The content of the person's menu (D-81, screen 06), the same in the sidebar's popover and in the
  * phone's sheet: who is signed in, the agency's pages the phone's bar has no room for (Libreria,
- * Utenti), «Impostazioni», «Cambia agenzia», and «Esci» with the theme beside it (Matteo, 13/11:
- * «Automatico» stays in «Impostazioni»).
+ * Utenti), «Impostazioni», «Cambia agenzia», «Installa l'app» on a phone that can (plan 10,
+ * Task 8), and «Esci» with the theme beside it (Matteo, 13/11: «Automatico» stays in
+ * «Impostazioni»).
  */
 const props = defineProps<{
   me: Me
@@ -16,8 +17,10 @@ const props = defineProps<{
   leaving: boolean
   leaveFailed: boolean
   phone?: boolean
+  /** `prompt`: the browser's own install; `steps`: the page with the steps (iPhone) */
+  install?: 'prompt' | 'steps' | null
 }>()
-const emit = defineEmits<{ toggleTheme: []; navigate: []; signOut: [] }>()
+const emit = defineEmits<{ toggleTheme: []; navigate: []; signOut: []; install: [] }>()
 
 const entry = computed(() => [
   'flex w-full items-center gap-2.5 rounded-md px-2 text-start outline-none transition-colors duration-150 hover:bg-(--app-nav-hover) focus-visible:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-(--app-focus)',
@@ -93,6 +96,28 @@ const icon = 'size-4 shrink-0 text-(--app-text-muted)'
       >
         <UIcon name="i-lucide-plug" :class="icon" aria-hidden="true" />
         {{ $t('nav.platformIntegrations') }}
+      </NuxtLink>
+      <button
+        v-if="install === 'prompt'"
+        type="button"
+        role="menuitem"
+        tabindex="-1"
+        :class="entry"
+        @click="emit('install')"
+      >
+        <UIcon name="i-lucide-smartphone" :class="icon" aria-hidden="true" />
+        {{ $t('userMenu.install') }}
+      </button>
+      <NuxtLink
+        v-else-if="install === 'steps'"
+        to="/installa"
+        role="menuitem"
+        tabindex="-1"
+        :class="entry"
+        @click="emit('navigate')"
+      >
+        <UIcon name="i-lucide-smartphone" :class="icon" aria-hidden="true" />
+        {{ $t('userMenu.install') }}
       </NuxtLink>
 
       <div role="separator" class="-mx-1.5 my-1.5 h-px bg-(--app-border)" />

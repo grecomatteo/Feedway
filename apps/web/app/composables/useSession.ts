@@ -174,6 +174,7 @@ export function useSession() {
     dropPendingColours()
     forgetAgency()
     resetUploadStores()
+    await dropAppCaches()
     const keep = opts.stay?.keep
     if (keep === undefined) {
       clearNuxtData()
@@ -189,6 +190,7 @@ export function useSession() {
     dropPendingColours()
     forgetAgency()
     resetUploadStores()
+    void dropAppCaches()
     clearNuxtData()
   }
 
