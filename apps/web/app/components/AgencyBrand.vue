@@ -63,7 +63,6 @@ const customProblem = computed(() => {
   if (!customHex.value) return t('brand.notAColor')
   return onColor.value ? undefined : t('brand.lowContrast')
 })
-const footerLength = computed(() => Array.from(form.footer).length)
 
 const state = reactive({ sending: false, problem: null as string | null, done: false })
 async function save() {
@@ -103,7 +102,7 @@ const footerLines = computed(() => form.footer.trim())
 <template>
   <SettingsGroup :title="$t('brand.title')">
     <template #aside>
-      <p class="text-detail text-(--app-text-muted)">{{ $t('brand.where') }}</p>
+      <p class="w-full text-detail text-(--app-text-muted) sm:w-auto">{{ $t('brand.where') }}</p>
     </template>
     <SettingsRow v-if="canEdit && org.organization.value" :label="$t('logo.label')" inline>
       <AvatarUploader
@@ -174,7 +173,7 @@ const footerLines = computed(() => form.footer.trim())
           >
             <UInput
               v-model="form.custom"
-              placeholder="#1565C0"
+              placeholder="#RRGGBB"
               autocomplete="off"
               spellcheck="false"
               maxlength="7"
@@ -195,12 +194,7 @@ const footerLines = computed(() => form.footer.trim())
       </SettingsRow>
 
       <SettingsRow :label="$t('brand.footer')" :hint="$t('brand.footerHint')" for="brand-footer">
-        <UFormField
-          name="emailFooter"
-          class="w-full"
-          :help="$t('brand.footerHelp')"
-          :hint="$t('brand.footerCount', { n: footerLength })"
-        >
+        <UFormField name="emailFooter" class="w-full" :help="$t('brand.footerHelp')">
           <UTextarea
             id="brand-footer"
             v-model="form.footer"
@@ -216,7 +210,7 @@ const footerLines = computed(() => form.footer.trim())
 
       <SettingsRow :label="$t('brand.preview')" :hint="$t('brand.previewHint')">
         <!-- always light, as the email and a printed page; the colour is the one being chosen -->
-        <div class="grid gap-3 sm:grid-cols-2" data-brand-preview>
+        <div class="grid w-full gap-3 sm:grid-cols-2" data-brand-preview>
           <figure class="min-w-0 overflow-hidden rounded-[10px] border border-(--app-border)">
             <div
               class="flex items-center gap-2.5 px-3 py-2.5"

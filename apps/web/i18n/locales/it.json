@@ -1481,7 +1481,6 @@
     "footer": "Piè delle email",
     "footerHint": "Sotto ogni email dell'agenzia, prima di «Inviato con Feedway».",
     "footerHelp": "Testo semplice, fino a 300 caratteri: ragione sociale, indirizzo, partita IVA.",
-    "footerCount": "{n} di 300",
     "preview": "Anteprima",
     "previewHint": "Come la vedono i clienti e chi riceve le email.",
     "previewLink": "Link del cliente",
