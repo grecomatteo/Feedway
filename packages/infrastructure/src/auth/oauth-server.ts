@@ -199,8 +199,13 @@ export function oauthServerMetadata(
 
 const oneConsentAtATime = oneAtATime()
 
-const toBase64Url = (value: string) =>
-  value.replace(/ /g, '+').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const toBase64Url = (value: string) => {
+  const url = value.replace(/ /g, '+').replace(/\+/g, '-').replace(/\//g, '_')
+  // the padding, without a regular expression that a long run of '=' would slow down
+  let end = url.length
+  while (end > 0 && url[end - 1] === '=') end--
+  return url.slice(0, end)
+}
 
 /** The library's own check of a signed query (`verifyOAuthQueryParams`), with its secret. */
 async function verifySignedQuery(query: string, secret: string): Promise<boolean> {

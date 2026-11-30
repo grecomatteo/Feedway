@@ -18,7 +18,7 @@ const METADATA_PATHS: ReadonlySet<string> = new Set([
 /** A registration or a token request is a few hundred bytes. */
 const MAX_BODY_BYTES = 16 * 1024
 
-export function isOAuthPath(path: string): boolean {
+export function isAgentAccessPath(path: string): boolean {
   return OAUTH_PATH.test(path) || METADATA_PATHS.has(path)
 }
 
@@ -76,8 +76,8 @@ async function send(res: ServerResponse, answer: Response, head: boolean): Promi
   res.end(head ? undefined : body)
 }
 
-/** Serves one OAuth request of the public entry; the caller checked `isOAuthPath`. */
-export async function serveOAuth(
+/** Serves one OAuth request of the public entry; the caller checked `isAgentAccessPath`. */
+export async function serveAgentAccess(
   oauth: OAuthHttp | null,
   publicOrigin: string,
   req: IncomingMessage,

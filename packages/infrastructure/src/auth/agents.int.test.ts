@@ -224,7 +224,8 @@ async function authorize(
   })
   const res = await publicCall(`/oauth2/authorize?${query.toString()}`)
   const location = res.headers.get('location')
-  const oauthQuery = location?.startsWith(PANEL) ? new URL(location).search.slice(1) : ''
+  const onPanel = location !== null && new URL(location).origin === PANEL
+  const oauthQuery = onPanel ? new URL(location).search.slice(1) : ''
   return { status: res.status, location, oauthQuery }
 }
 
@@ -656,7 +657,7 @@ describe('the protocol’s defenses', () => {
     const res = await authorize(body.client_id ?? '', pkce().challenge, {
       redirect_uri: 'http://127.0.0.1:43123/altro',
     })
-    expect(res.location?.startsWith(PANEL) ?? false).toBe(false)
+    expect(res.location !== null && new URL(res.location).origin === PANEL).toBe(false)
   })
 
   test('a code used twice is refused and its tokens revoked', async () => {

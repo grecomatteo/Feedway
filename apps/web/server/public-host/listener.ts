@@ -5,7 +5,7 @@ import { sendMedia, text } from './respond.js'
 import { SHARE_PREFIX, serveShare } from './share/handler.js'
 import { parseByteRange } from '../utils/byte-range.js'
 import { pathForLog } from '../utils/log-path.js'
-import { isOAuthPath, serveOAuth } from './oauth.js'
+import { isAgentAccessPath, serveAgentAccess } from './oauth.js'
 import type { Deps } from '../utils/deps.js'
 
 /**
@@ -106,8 +106,8 @@ export function publicHostListener(deps: Deps) {
         return
       }
       // the agents' authorization server (plan 10 Task M2)
-      if (isOAuthPath(path)) {
-        await serveOAuth(deps.oauth, publicOrigin, req, res, path)
+      if (isAgentAccessPath(path)) {
+        await serveAgentAccess(deps.oauth, publicOrigin, req, res, path)
         return
       }
       // anything else, the panel's paths included, is not here
