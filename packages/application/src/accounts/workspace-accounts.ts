@@ -410,3 +410,20 @@ export async function getClientProfiles(
     )
   return profiles
 }
+
+/**
+ * The client's logo in its link and its print (plan 10 P11): the picture of its first profile
+ * (the first with Instagram, else the first), as copied into the storage (`<key>.webp`). null:
+ * no active profile with a picture; the link shows the client's name. Read without a person,
+ * inside the caller's transaction scoped to the agency.
+ */
+export async function getClientLogoKey(
+  tx: Tx,
+  scope: { organizationId: string; workspaceId: string },
+): Promise<string | null> {
+  const accounts = (
+    await tx.accounts.list(scope.organizationId, { workspaceIds: [scope.workspaceId] })
+  ).filter((a) => a.active)
+  const first = accounts.find((a) => a.platform === 'instagram') ?? accounts[0]
+  return first?.avatarKey ?? null
+}

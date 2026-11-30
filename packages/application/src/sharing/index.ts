@@ -9,3 +9,21 @@ export type { CreatedShareLinkDto, ShareLinkDeps, ShareLinkDto } from './links.j
 export { recordShareView, resolveShareToken } from './resolve.js'
 export type { ResolveShareDeps, ResolvedShareLink, ResolvedShareState } from './resolve.js'
 export { sharingModule } from './module.js'
+export { getClientView, toClientViewPlanItem, toClientViewPost } from './view.js'
+export type {
+  ClientView,
+  ClientViewFile,
+  ClientViewMonth,
+  ClientViewPlanItem,
+  ClientViewPost,
+} from './view.js'
+export {
+  SHARE_PASSWORD_LIMITS,
+  SHARE_SESSION_MS,
+  checkShareAccess,
+  getClientViewPost,
+  readShareFile,
+  readShareLogo,
+  unlockShareLink,
+} from './access.js'
+export type { ShareAccess, ShareAccessDeps, ShareFileDeps, ShareUnlock } from './access.js'

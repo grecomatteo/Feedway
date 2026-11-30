@@ -12,7 +12,8 @@ import {
 
 // The client's links in the panel (plan 10 Task 6, Scelta 2): «Condividi» in the client's
 // calendar, the list, «Nuovo link» with its options, the address shown once to copy, «Revoca».
-// The public page the link opens is the public host's (Task 5), with its own tests.
+// The public page the link opens is the public host's (Task 5): here only that it opens, and
+// that it closes with the revocation.
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -86,6 +87,11 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
   await expect(panel(page).getByText('Link copiato.')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
   expect((await axe(page)).violations).toEqual([])
+  // the address opens the public page, which asks for the password first
+  const opened = await context.newPage()
+  await opened.goto(url)
+  await expect(opened.getByRole('heading', { name: 'Questo calendario è protetto' })).toBeVisible()
+  await opened.close()
   await panel(page).getByRole('button', { name: 'Fatto' }).click()
 
   // the list: the token is not there any more, only the hash in the database
@@ -122,7 +128,12 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
     "select revoked_at is not null as revoked from share_links where label = 'Per Marco e Anna'",
   )
   expect(stored?.revoked).toBe(true)
-  // the page «non più attivo» the address opens after the revocation is the public host's (Task 5)
+  // the same address now says the link is no longer active
+  const after = await context.newPage()
+  const answer = await after.goto(url)
+  expect(answer?.status()).toBe(404)
+  await expect(after.getByRole('heading', { name: 'Questo link non è più attivo' })).toBeVisible()
+  await after.close()
 })
 
 test('fits a phone of 390 and a computer of 1440', async ({ page }) => {

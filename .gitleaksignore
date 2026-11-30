@@ -17,3 +17,11 @@ b9e65b9d992db46cd780e7781fdde5db2af00c77:docs/superpowers/plans/2026-10-15-02-id
 8ca99fbf16cbc0b29b2ba456bfdfb552c3e0913e:docs/superpowers/plans/2026-10-15-02-identita.md:generic-api-key:458
 # A made-up public token in a unit test of the first commit of PR #201 (replaced in the second)
 467cecb2a4f866af312b000ce19944de40c9b2b8:packages/application/src/media/public-file.test.ts:generic-api-key:7
+# Passwords of the test links of the client's page (plan 10 Task 5) in an earlier commit of its
+# branch; the branch now uses plain test phrases. None is a credential.
+619711229254b30b475f7f7dea971c94d75c2f16:apps/web/tests/e2e/share-page.spec.ts:generic-api-key:136
+619711229254b30b475f7f7dea971c94d75c2f16:apps/web/tests/api/share-page.int.test.ts:generic-api-key:332
+619711229254b30b475f7f7dea971c94d75c2f16:apps/web/tests/api/share-page.int.test.ts:generic-api-key:368
+619711229254b30b475f7f7dea971c94d75c2f16:apps/web/tests/api/share-page.int.test.ts:generic-api-key:375
+619711229254b30b475f7f7dea971c94d75c2f16:apps/web/tests/api/share-page.int.test.ts:generic-api-key:388
+619711229254b30b475f7f7dea971c94d75c2f16:apps/web/tests/api/share-page.int.test.ts:generic-api-key:392
