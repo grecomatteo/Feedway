@@ -1,6 +1,8 @@
 import type { AgentScope, OrgActor } from '@app/domain'
 import type { z } from 'zod'
-import type { Platform, PlatformRules } from '@app/domain'
+import type { OutboxEventType, Platform, PlatformRules } from '@app/domain'
+import type { CalendarModule } from './calendar-entry.js'
+import type { NotificationKind } from './notifications/message.js'
 import type { PublishingHistory } from './ports/publishing-history.js'
 import type { Translate } from './ports/translator.js'
 import type { Clock } from './ports/clock.js'
@@ -53,9 +55,13 @@ export interface McpServices {
   rateLimiter: RateLimiter
   /** The panel's address: links the agent gives back to the person («apri nel pannello»). */
   panelUrl: URL
+  /** The modules that put entries on the calendar (`MODULES`): what `get_calendar` shows. */
+  calendarModules: readonly CalendarModule[]
   /** DEFAULT_TIMEZONE: the zone of a notification without an agency. */
   defaultTimezone: string
   logger: Logger
+  /** The modules' kinds of notification (`notificationKinds()`), to word them as the panel. */
+  notificationKinds: ReadonlyMap<OutboxEventType, NotificationKind>
   /** The checks of the platforms (ADR 019), for a post's outcome as the panel shows it. */
   platformRules: ReadonlyMap<Platform, PlatformRules>
   publishingHistory: PublishingHistory

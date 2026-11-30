@@ -5,6 +5,7 @@ import { z } from 'zod'
 import {
   defineMcpTool,
   MODULES,
+  notificationKinds,
   revokeAgentConnection,
   type McpServices,
   type ModuleDefinition,
@@ -126,8 +127,10 @@ function appWith(modules: readonly ModuleDefinition[]): McpApp {
     ids: uuidV7Generator,
     rateLimiter: harness.rateLimiter,
     panelUrl: new URL('https://pannello.feedway.test'),
+    calendarModules: MODULES,
     defaultTimezone: 'Europe/Rome',
     logger,
+    notificationKinds: notificationKinds(),
     platformRules: PLATFORM_RULES,
     publishingHistory: postgresPublishingHistory,
     translate: createTranslate(it),
@@ -616,7 +619,28 @@ describe('the tools of the modules', () => {
   test('every tool of the modules has its isolation probe (spec §10)', () => {
     // A tool that takes ids is called with another agency's ones and must answer NOT_FOUND
     // (task M4 onwards); a tool without ids is listed here with null.
-    const probes: Record<string, null> = { get_context: null }
+    const probes: Record<string, string | null> = {
+      get_context: null,
+      // plan 10 Task M4: probed in read-tools.int.test.ts
+      ...Object.fromEntries(
+        [
+          'find_client',
+          'list_clients',
+          'get_client',
+          'list_accounts',
+          'list_posts',
+          'get_post',
+          'get_post_outcome',
+          'list_issues',
+          'next_free_slot',
+          'get_today',
+          'get_calendar',
+          'list_notifications',
+          'mark_notifications_read',
+          'get_activity',
+        ].map((name) => [name, 'read-tools.int.test.ts']),
+      ),
+    }
     const names = MODULES.flatMap((m) => m.mcpTools ?? []).map((t) => t.name)
     expect(names.sort()).toEqual(Object.keys(probes).sort())
   })

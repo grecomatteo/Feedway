@@ -290,3 +290,22 @@ export async function markAllMyNotificationsRead(
     return tx.notifications.markRead(userId, viewer.filter, 'all', deps.clock.now())
   })
 }
+
+/**
+ * «Segna lette» for an agent (spec agenti e MCP §6.2): only the notifications of the agency its
+ * connection works in, the ones given or all of them; any other is left as it is. Returns how
+ * many changed.
+ */
+export async function markAgencyNotificationsRead(
+  deps: Pick<CentreDeps, 'uow' | 'clock'>,
+  input: { userId: string; organizationId: string; ids: readonly string[] | 'all' },
+): Promise<number> {
+  const { userId, organizationId } = input
+  const ids = input.ids === 'all' ? 'all' : input.ids.filter(isUuid)
+  if (ids !== 'all' && ids.length === 0) return 0
+  return deps.uow.run({ userId }, async (tx) => {
+    const viewer = await viewerOf(tx, userId, { organizationId })
+    if (!viewer.organizations.has(organizationId)) return 0
+    return tx.notifications.markRead(userId, viewer.filter, ids, deps.clock.now())
+  })
+}

@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { MODULES, notificationKinds } from '@app/application'
 import { ConfigError, loadConfig } from '@app/config'
 import { createAgentTokenVerifier, createRuntime, createTranslate } from '@app/infrastructure'
 // bundled by esbuild: the image holds only dist/
@@ -48,8 +49,10 @@ async function main(): Promise<void> {
       ids: runtime.ids,
       rateLimiter: runtime.rateLimiter,
       panelUrl: config.panelUrl,
+      calendarModules: MODULES,
       defaultTimezone: config.defaultTimezone,
       logger,
+      notificationKinds: notificationKinds(),
       platformRules: runtime.platformRules,
       publishingHistory: runtime.publishingHistory,
       translate: createTranslate(it),
