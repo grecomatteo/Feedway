@@ -2,7 +2,7 @@
 
 Studio e proposta del 25 novembre 2026, su richiesta di Matteo: «parlare con Feedway da una chat (Claude, ChatGPT o un altro agente), mettere la foto e la caption, dire quando esce, e il post si programma da solo; incollare il calendario di un cliente e farlo diventare il suo piano editoriale».
 
-Stato: **proposta, da approvare da Matteo**. Collocazione decisa da Matteo il 30/11: in fondo alla tappa 10, provata con la 0.16.0 (task M1–M10 del [piano della tappa 10](../plans/2026-10-15-10-condivisione.md)). La prova tecnica F0 è fatta: esito in §4.6. Le scelte aperte sono in [decisioni aperte](../../decisioni-aperte.md), voce D-132. Nessuna riga di codice è stata scritta. Sostituisce, quando approvata, la predisposizione di §18.3 della [specifica](2026-10-15-feedway-design.md).
+Stato: **proposta, da approvare da Matteo**. Collocazione decisa da Matteo il 30/11: in fondo alla tappa 10, provata con la 0.16.0 (task M1–M11 del [piano della tappa 10](../plans/2026-10-15-10-condivisione.md)). La prova tecnica F0 è fatta: esito in §4.6. Le scelte aperte sono in [decisioni aperte](../../decisioni-aperte.md), voce D-132. Nessuna riga di codice è stata scritta. Sostituisce, quando approvata, la predisposizione di §18.3 della [specifica](2026-10-15-feedway-design.md).
 
 Ciò che viene da documentazione di terzi è scritto con la fonte; ciò che non è stato provato su Claude o ChatGPT veri è segnato **non verificato** e va provato nel primo task (§12, F0); ciò che F0 non ha potuto provare passa al task M3 e alla prova della 0.16.0 (§4.6).
 
@@ -425,7 +425,7 @@ Il MCP Inspector ufficiale si usa a mano durante lo sviluppo.
 | (b) Subito dopo la tappa 9 | Matteo lo usa prima | Esce prima della revisione di sicurezza della tappa 11; ritarda condivisione e brand |
 | (c) Versione 1.4, come in §18.2 | Nessun ritardo per la 1.0 | Mesi di attesa per la funzione che Matteo vuole di più |
 
-**Scelta di Matteo (30/11): in fondo alla tappa 10**, prima del rilascio, provata con la 0.16.0; la revisione di sicurezza dedicata della tappa e quella della tappa 11 la coprono. Il piano eseguibile sono i task M1–M10 del [piano della tappa 10](../plans/2026-10-15-10-condivisione.md).
+**Scelta di Matteo (30/11): in fondo alla tappa 10**, prima del rilascio, provata con la 0.16.0; la revisione di sicurezza dedicata della tappa e quella della tappa 11 la coprono. Il piano eseguibile sono i task M1–M11 del [piano della tappa 10](../plans/2026-10-15-10-condivisione.md).
 
 ### 12.2 Task proposti
 
