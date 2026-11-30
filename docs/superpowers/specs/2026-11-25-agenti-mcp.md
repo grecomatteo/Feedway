@@ -2,7 +2,7 @@
 
 Studio e proposta del 25 novembre 2026, su richiesta di Matteo: «parlare con Feedway da una chat (Claude, ChatGPT o un altro agente), mettere la foto e la caption, dire quando esce, e il post si programma da solo; incollare il calendario di un cliente e farlo diventare il suo piano editoriale».
 
-Stato: **proposta, da approvare da Matteo**. Le scelte aperte sono in [decisioni aperte](../../decisioni-aperte.md), voce D-132. Nessuna riga di codice è stata scritta. Sostituisce, quando approvata, la predisposizione di §18.3 della [specifica](2026-10-15-feedway-design.md).
+Stato: **proposta, da approvare da Matteo**. Collocazione decisa da Matteo il 30/11: in fondo alla tappa 10, provata con la 0.16.0 (task M1–M10 del [piano della tappa 10](../plans/2026-10-15-10-condivisione.md)). La prova tecnica F0 è fatta: esito in §4.6. Le scelte aperte sono in [decisioni aperte](../../decisioni-aperte.md), voce D-132. Nessuna riga di codice è stata scritta. Sostituisce, quando approvata, la predisposizione di §18.3 della [specifica](2026-10-15-feedway-design.md).
 
 Ciò che viene da documentazione di terzi è scritto con la fonte; ciò che non è stato provato su Claude o ChatGPT veri è segnato **non verificato** e va provato nel primo task (§12, F0).
 
@@ -93,6 +93,29 @@ Matteo userà soprattutto **Claude Code** e la modalità **Work di ChatGPT** (25
 - **Quindi:** con un piano personale (Plus o Pro) ChatGPT Work potrà **leggere** Feedway ma non programmare, a meno che l'app non sia pubblicata nella directory dei plugin (revisione di OpenAI, informativa, account di prova: da valutare con la 2.0). Con un piano Business funziona tutto. D-132 punto 10.
 - **Non verificato:** se Work usa i server MCP personalizzati come la chat normale (una fonte di terzi dice che Agent Mode non li usava); se passa a uno strumento le foto caricate con `openai/fileParams`; se dal desktop può aprire il link di caricamento e caricare i file da sé.
 
+### 4.6 Esito della prova tecnica F0 (30/11/2026)
+
+Prova fatta in un ambiente a parte (fuori dal repository, nessun pacchetto aggiunto a Feedway), con un server di autorizzazione Better Auth 1.7.28 e un server MCP finto con tre strumenti (`get_context`, `create_post_draft`, `publish_now`). Client: **Claude Code 2.1.332 vero** e un client scritto apposta con Playwright per i casi di sicurezza.
+
+**Verificato:**
+- **SDK MCP:** la linea stabile è la **v2** (`@modelcontextprotocol/server` 2.4.0), che implementa la 2026-07-28. `createMcpHandler` è senza stato: un server per richiesta, nessuna sessione in memoria, e di base risponde anche ai client 2025 in modo senza stato. Ha già `requireBearerAuth` con il controllo della risorsa (`expectedResource`) e la risposta 401 con `WWW-Authenticate` e `resource_metadata`. Il vecchio pacchetto `@modelcontextprotocol/sdk` (1.32) non va usato. Claude Code parla la 2026-07-28.
+- **Server di autorizzazione:** i plugin `@better-auth/oauth-provider` e `@better-auth/cimd` (stessa versione di `better-auth`) fanno ciò che serve: metadati RFC 8414 con `authorization_response_iss_parameter_supported`, `iss` nel ritorno, PKCE S256 obbligatorio, `resource` (RFC 8707) con l'audience nel token, token opachi salvati come hash (`storeTokens: 'hashed'`) e controllati a ogni chiamata con l'introspezione (RFC 7662), rinnovo ruotato a ogni uso.
+- **Claude Code usa CIMD:** il suo `client_id` è `https://claude.ai/oauth/claude-code-client-metadata`, il plugin CIMD lo scarica e crea il client «Claude Code» da solo, senza registrazione dinamica. Claude Code chiede tutti gli ambiti pubblicati, manda `resource` e `prompt=consent`, e si collega con `claude mcp add --transport http …` più `claude mcp login`.
+- **Il consenso come lo vuole Matteo:** dopo l'accesso la pagina «Scegli l'agenzia» (gancio `postLogin` del plugin) e poi la pagina di consenso con i permessi da spuntare. Togliere `publish` alla conferma ha dato un token senza `publish`, e Claude Code ha ricevuto `INSUFFICIENT_SCOPE` chiamando `publish_now`. L'agenzia scelta finisce nel consenso e nei token (`referenceId`) ed esce dall'introspezione come claim (`customAccessTokenClaims`), così `apps/mcp` sa sempre in quale agenzia lavora.
+- **Sicurezza, con il client di prova:** PKCE sbagliato rifiutato; codice usato due volte rifiutato **e** token già dati revocati; token chiesto per un'altra risorsa rifiutato; rinnovo vecchio riusato rifiutato **e** famiglia revocata (anche il token di accesso più nuovo smette di valere); `redirect_uri` di un dominio non ammesso rifiutato all'autorizzazione.
+
+**Da sapere per il disegno (cambia il piano):**
+1. **La registrazione dinamica non controlla il dominio del `redirect_uri`:** `validateRedirectUri` vale all'autorizzazione, non alla registrazione, quindi chiunque può registrare un client. Non è un buco (all'autorizzazione è rifiutato), ma per la regola di §8.7 serve un controllo nostro davanti a `POST /oauth2/register`. Con Claude Code su CIMD, la registrazione dinamica serve solo ai client che non hanno CIMD (da vedere con ChatGPT).
+2. **I token sono legati alla sessione del pannello:** quando la sessione finisce, i token di accesso del collegamento sono revocati; i token di rinnovo con `offline_access` restano, per scelta della libreria (OIDC Back-Channel Logout §2.7), così il collegamento sopravvive alla sessione del browser (12 ore senza uso in Feedway). «Esci da tutti i dispositivi», cambio password e blocco di sicurezza devono quindi revocare **apposta** anche i collegamenti degli agenti (task M2). Il caso con Postgres e le chiavi esterne vere va provato nei test del task M2.
+3. **Un client di servizio per l'introspezione:** `apps/mcp` chiama `/oauth2/introspect` con un client riservato suo (`client_credentials`), creato all'avvio. In alternativa legge il database con una funzione `SECURITY DEFINER`; si decide nel task M3 (l'introspezione è più semplice e già provata).
+4. **`application_type: native`** per i client con `redirect_uri` su `localhost` registrati con DCR, come vuole la libreria.
+5. **Il recupero del documento CIMD** va fatto con il `fetchClientMetadataResource` del plugin (DNS una volta, indirizzi privati rifiutati, niente reindirizzamenti), lo stesso di §8.6.
+
+**Ancora non verificato** (serve un indirizzo pubblico e gli account di Matteo; si prova appena `apps/mcp` è sulla VPS, task M3, e in ogni caso nella prova della 0.16.0):
+- **ChatGPT Plus:** se permette strumenti di scrittura con un server personalizzato. Le fonti di novembre 2026 non mettono Plus tra i piani con la scrittura (solo Business ed Enterprise/Edu, Pro in sola lettura); una fonte la dice «ambigua» e la pagina ufficiale non era leggibile. Se ChatGPT usa CIMD o DCR; se passa i file con `openai/fileParams`.
+- Claude web e telefono come connettore personalizzato (stesso OAuth di Claude Code, callback `https://claude.ai/api/mcp/auth_callback`).
+- Se Claude passa un allegato della chat a un connettore; supporto della elicitation; i limiti di risposta e di tempo.
+
 ### 4.5 Altri
 
 Cursor, VS Code, Le Chat di Mistral, Gemini CLI e gli SDK di agenti (Claude Agent SDK, OpenAI Agents SDK) parlano MCP remoto con OAuth. Un server fatto bene per Claude e ChatGPT funziona anche con loro.
@@ -120,7 +143,7 @@ Cursor, VS Code, Le Chat di Mistral, Gemini CLI e gli SDK di agenti (Claude Agen
    PostgreSQL con RLS  ◀─────────────────────────────────┘
 ```
 
-- **`apps/mcp`** (come già previsto in §7 della specifica): un processo Node a sé, nella stessa immagine Docker, un servizio in più nel Compose. Non ha cookie, CSRF né pagine: solo `POST /mcp` con token, i metadati RFC 9728 e il controllo di salute. Separarlo dal pannello tiene piccola la superficie esposta a Internet. Usa l'SDK ufficiale TypeScript di MCP (dipendenza nuova: ADR 024).
+- **`apps/mcp`** (come già previsto in §7 della specifica): un processo Node a sé, nella stessa immagine Docker, un servizio in più nel Compose. Non ha cookie, CSRF né pagine: solo `POST /mcp` con token, i metadati RFC 9728 e il controllo di salute. Separarlo dal pannello tiene piccola la superficie esposta a Internet. Usa l'SDK ufficiale TypeScript di MCP (dipendenza nuova: ADR 025; la 024 è della pagina del cliente della tappa 10).
 - **Il server di autorizzazione sta in `apps/web`**, perché l'accesso (password, passkey, 2FA) e la pagina di conferma sono del pannello. Proposta: i plugin **OAuth 2.1 Provider** e **CIMD** di Better Auth ([documentazione](https://www.better-auth.com/docs/plugins/oauth-provider), [CIMD](https://better-auth.com/docs/plugins/cimd)), già sulla nostra libreria e sul nostro database. L'ADR 012 oggi li esclude (elenca come non usati `oidcProvider` e `mcp`; il plugin OAuth 2.1 Provider e CIMD non sono nominati): va aggiornata con un'ADR nuova dopo la prova del task F0 (supporto di `resource`, rotazione dei refresh token, `iss`, legame con l'agenzia). Alternativa se la prova non va: `oidc-provider` di panva (certificato OpenID, molto maturo) dentro `apps/web`. Scrivere un server di autorizzazione da zero è sconsigliato. D-132 punto 2.
 - **Ricerca del token.** Le tabelle dei token hanno RLS forzata e l'agenzia si conosce solo dopo aver trovato il token. La ricerca passa quindi da una funzione `SECURITY DEFINER` stretta, che riceve l'hash e restituisce solo agenzia, persona, ambiti e scadenza (come le funzioni `SECURITY DEFINER` della migrazione 0002), oppure da `runAsSystem` nel solo modulo `agents`, aggiunto a `RUN_AS_SYSTEM_ALLOWED` con un'ADR. Tutto il resto della richiesta lavora in `uow.run({ organizationId, userId })`. La batteria di isolamento prova anche questa ricerca.
 - **Token opachi**, non JWT: stringhe casuali di 256 bit con prefisso (`fwa_` accesso, `fwr_` rinnovo), salvate come hash. `apps/mcp` li cerca nel database a ogni richiesta: revoca immediata, nessuna chiave da ruotare, nessuna cache in memoria. Accesso 1 ora; rinnovo 30 giorni, ruotato a ogni uso, con il riuso di un token vecchio che revoca tutta la famiglia.
@@ -409,7 +432,7 @@ La tappa ha la sua minor e la sua prova; il piano eseguibile si scrive mentre si
 
 | # | Task | Dipende da |
 |---|---|---|
-| F0 | **Prova tecnica (spike)**: server MCP «ciao» con l'SDK, OAuth con i plugin di Better Auth, collegato prima di tutto a **Claude Code** e a **ChatGPT Work** (poi Claude web) dietro un tunnel di prova; verifica di tutti i punti «non verificato» di §4; ADR 024 (SDK MCP) e ADR 025 (server di autorizzazione) | — |
+| F0 | **Prova tecnica (spike)**: server MCP «ciao» con l'SDK, OAuth con i plugin di Better Auth, collegato prima di tutto a **Claude Code** e a **ChatGPT Work** (poi Claude web) dietro un tunnel di prova; verifica di tutti i punti «non verificato» di §4; ADR 025 (SDK MCP) e ADR 026 (server di autorizzazione) | — |
 | F1 | Origine nella richiesta (`panel` / `api` / `mcp`) al posto dei `source: 'panel'` scritti a mano | — |
 | F2 | Server di autorizzazione, `agent_connections`, pagina di conferma, Impostazioni → Agenti collegati, revoche | F0 |
 | F3 | `apps/mcp`: trasporto senza stato, token, ambiti, limiti, idempotenza, errori, tipo `McpTool` e registro nei moduli, batteria di isolamento degli strumenti, servizio Docker e indirizzo pubblico | F1, F2 |
