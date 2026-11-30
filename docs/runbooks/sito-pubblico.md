@@ -74,7 +74,7 @@ Il resto del passaggio a Live è nella guida [Portare l'app Meta in Live](meta-a
 
 ## 6. Anteprime delle PR e controllo obbligatorio
 
-- **Anteprima:** ogni PR che tocca il sito (stesso repository, non bozza) viene pubblicata su `https://pr-<numero>.<progetto>.pages.dev` dal job `preview` del workflow «Sito pubblico», con gli stessi segreti del passo 2. Il link arriva in un commento della PR, aggiornato a ogni push. L'anteprima non si indicizza (`robots.txt` chiuso e `X-Robots-Tag: noindex`). Le anteprime vecchie si tolgono da **Workers e Pages → feedway → Distribuzioni** se servono pulizie. **(non verificato fino alla prima PR con i segreti)**
+- **Anteprima:** ogni PR che tocca il sito (stesso repository, non bozza) viene pubblicata su `https://pr-<numero>.<progetto>.pages.dev` dal job `preview` del workflow «Sito pubblico», con gli stessi segreti del passo 2. Il link arriva in un commento della PR, aggiornato a ogni push. L'anteprima non si indicizza (`robots.txt` chiuso e `X-Robots-Tag: noindex`). Le anteprime vecchie si tolgono da **Workers e Pages → feedway → Distribuzioni** se servono pulizie. Provato sulla PR #401.
 - **Controllo `site` obbligatorio:** è in `.github/rulesets/main.json`. Per applicarlo su GitHub, da un computer con `gh` collegato come amministratore del repository: `./scripts/github/apply-rulesets.sh grecomatteo/Feedway`. Da quel momento una PR non si fonde se il controllo `site` è rosso.
 - **Immagine per i social:** `apps/site/public/brand/og-feedway.png` (1200×630). Se cambia il motto: `PLAYWRIGHT_CHROMIUM_PATH=<chromium> pnpm --filter @app/site og-image`, poi il Debugger di condivisione di Meta con «Recupera di nuovo».
 
