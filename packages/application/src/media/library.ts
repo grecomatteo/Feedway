@@ -27,6 +27,7 @@ import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { assertActiveOrganization, currentActor, workspaceNotFound } from '../workspaces/index.js'
 import { PUBLISH_PURPOSES } from './publish-copies.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // The files of a workspace (spec §11.1, §11.8; plan 04 Task 8). Using the library takes
 // `media.upload`, Editor and above (§10.2): for a Viewer, as for someone without a role in the
@@ -350,7 +351,7 @@ export async function deleteMedia(
   deps: DeleteMediaDeps,
   actor: OrgActor,
   input: { workspaceId: string; mediaId: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const { organizationId } = actor
   const mediaId = await deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
@@ -371,12 +372,11 @@ export async function deleteMedia(
     await tx.audit.record({
       organizationId,
       actorId: current.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'media.deleted',
       entity: 'media',
       entityId: found.id,
       workspaceId: workspace.id,
-      ip: request.ip,
     })
     return found.id
   })
@@ -421,7 +421,7 @@ export async function retryMedia(
   deps: DeleteMediaDeps,
   actor: OrgActor,
   input: { workspaceId: string; mediaId: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<MediaDto> {
   const { organizationId } = actor
   const mediaId = await deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
@@ -438,12 +438,11 @@ export async function retryMedia(
     await tx.audit.record({
       organizationId,
       actorId: current.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'media.retried',
       entity: 'media',
       entityId: found.id,
       workspaceId: workspace.id,
-      ip: request.ip,
     })
     return found.id
   })

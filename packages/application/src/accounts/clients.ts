@@ -14,6 +14,7 @@ import {
 } from '../workspaces/index.js'
 import type { ClientImportUndo } from './connections.js'
 import type { ClientProfile } from './workspace-accounts.js'
+import type { RequestContext } from '../request-context.js'
 
 // Clients born from their profiles (spec §14.7, plan 04 Task 5c): «Sistemali» and the «Annulla»
 // of «Crea N clienti». The import itself is in connections.ts, the new client in workspaces.
@@ -112,7 +113,7 @@ export async function undoClientImport(
   deps: { uow: UnitOfWork; clock: Clock },
   actor: OrgActor,
   input: ClientImportUndo,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const { organizationId } = actor
   const workspaceIds = [...new Set(input.workspaceIds)]
@@ -169,12 +170,12 @@ export async function undoClientImport(
       if (locked.get(workspaceId)?.archived) continue
       if (!(await mine(workspaceId, accountId, 'account.assigned'))) throw undoExpired()
       if (await tx.workspaceAccounts.unassign(organizationId, workspaceId, accountId))
-        await recordAssignment(tx, fresh, 'account.unassigned', workspaceId, accountId, request.ip)
+        await recordAssignment(tx, fresh, 'account.unassigned', workspaceId, accountId, request)
     }
     for (const id of workspaceIds) {
       if (locked.get(id)?.archived) continue
       if (await tx.workspaces.archive(organizationId, id, deps.clock.now()))
-        await recordWorkspace(tx, fresh, 'workspace.archived', id, request.ip)
+        await recordWorkspace(tx, fresh, 'workspace.archived', id, request)
     }
   })
 }

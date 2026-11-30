@@ -24,6 +24,7 @@ import {
   recordAssignment,
   workspaceNotFound,
 } from '../workspaces/index.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // «Account social» (spec §14.4) and the profiles of a workspace (§3), plan 03 Task 9. Owner and
 // Admin see every account with its connection; everyone else only the accounts of the
@@ -188,7 +189,7 @@ async function changeAssignment(
   ids: { workspaceId: string; accountId: string },
   change: (tx: Tx, current: OrgActor, account: SocialAccountRecord) => Promise<boolean>,
   action: AuditAction,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const { organizationId } = actor
   if (!can(actor, 'workspace.accounts.assign', { organizationId })) throw cannotAssign()
@@ -208,12 +209,11 @@ async function changeAssignment(
     await tx.audit.record({
       organizationId,
       actorId: current.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action,
       entity: 'account',
       entityId: account.id,
       workspaceId: workspace.id,
-      ip: request.ip,
     })
   })
 }
@@ -223,7 +223,7 @@ export async function assignAccount(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; accountId: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   await changeAssignment(
     deps,
@@ -243,7 +243,7 @@ export async function unassignAccount(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; accountId: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   await changeAssignment(
     deps,
@@ -270,7 +270,7 @@ export async function replaceClientAccounts(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
   input: { workspaceId: string; remove: string[]; add: string[] },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ removed: number; added: number }> {
   const { organizationId } = actor
   if (!can(actor, 'workspace.accounts.assign', { organizationId })) throw cannotAssign()
@@ -295,13 +295,13 @@ export async function replaceClientAccounts(
     let removed = 0
     for (const id of remove)
       if (await tx.workspaceAccounts.unassign(organizationId, workspace.id, id)) {
-        await recordAssignment(tx, current, 'account.unassigned', workspace.id, id, request.ip)
+        await recordAssignment(tx, current, 'account.unassigned', workspace.id, id, request)
         removed += 1
       }
     let added = 0
     for (const id of add)
       if (await tx.workspaceAccounts.assign(organizationId, workspace.id, id)) {
-        await recordAssignment(tx, current, 'account.assigned', workspace.id, id, request.ip)
+        await recordAssignment(tx, current, 'account.assigned', workspace.id, id, request)
         added += 1
       }
     return { removed, added }

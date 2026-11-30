@@ -23,6 +23,7 @@ import {
   type DraftMissing,
 } from './agenda.js'
 import { openPosts, mayEditContent, recordPost } from './common.js'
+import type { RequestContext } from '../request-context.js'
 
 // The posts of the calendar and of its list (spec §11.4, plan 09 Task 2), for the `calendar`
 // module: every filter in SQL, the rows as the panel draws them, the days in the agency's zone.
@@ -234,7 +235,7 @@ export const EMPTY_DRAFTS_MAX = 500
 export async function deleteEmptyDrafts(
   tx: Tx,
   actor: OrgActor,
-  input: { workspaceIds: readonly string[]; all: boolean; ip: string | null },
+  input: { workspaceIds: readonly string[]; all: boolean; request: RequestContext },
 ): Promise<{ deleted: number }> {
   const { organizationId } = actor
   const candidates = (
@@ -265,7 +266,7 @@ export async function deleteEmptyDrafts(
       if (!post || post.trashedAt !== null || !isEmptyDraft(post) || !mayEditContent(current, post))
         continue
       if (!(await tx.posts.delete(scope, post.id))) continue
-      await recordPost(tx, current, 'post.deleted', post, input.ip)
+      await recordPost(tx, current, 'post.deleted', post, input.request)
       deleted++
     }
   }

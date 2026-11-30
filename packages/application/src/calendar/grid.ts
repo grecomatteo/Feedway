@@ -25,6 +25,7 @@ import {
 } from '../posts/index.js'
 import { currentActor, workspaceNotFound } from '../workspaces/index.js'
 import type { Tx } from '../ports/tx.js'
+import type { RequestContext } from '../request-context.js'
 
 // Instagram's grid (spec §11.5, plan 09 Task 12, P4): one Instagram account of a client, its
 // scheduled posts of the next 30 days above the last 30 out. The posts out are read from the
@@ -265,7 +266,7 @@ export async function swapGridPosts(
   deps: PostsDeps,
   actor: OrgActor,
   input: GridSwapInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ posts: { id: string; version: number; scheduledAt: string }[] }> {
   const { posts, after } = await deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -275,7 +276,7 @@ export async function swapGridPosts(
         accountId: input.accountId,
         a: input.a,
         b: input.b,
-        ip: request.ip,
+        request,
       }),
   )
   for (const one of after) await sendAfterSchedule(deps, actor.organizationId, one)

@@ -25,6 +25,7 @@ import {
   openLibrary,
   usesOf,
 } from './library.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // The folders and the tags of a workspace's library (spec §11.8, plan 04 Task 12). Whoever may
 // use the library (`media.upload`, Editor and above) arranges it; for anyone else it does not
@@ -214,7 +215,7 @@ export async function deleteFolder(
   deps: DeleteMediaDeps,
   actor: OrgActor,
   input: { workspaceId: string; folderId: string; confirm: boolean },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const { organizationId } = actor
   const deleted = await deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
@@ -251,12 +252,11 @@ export async function deleteFolder(
       await tx.audit.record({
         organizationId,
         actorId: current.userId,
-        source: 'panel',
+        ...auditOrigin(request),
         action: 'media.deleted',
         entity: 'media',
         entityId: mediaId,
         workspaceId: workspace.id,
-        ip: request.ip,
       })
     }
     await tx.media.deleteFolders(organizationId, workspace.id, tree)

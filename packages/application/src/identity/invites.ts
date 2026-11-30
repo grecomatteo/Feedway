@@ -31,6 +31,7 @@ import {
   type AgencyEmail,
   type AgencyEmailOf,
 } from '../mail/index.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 /**
  * Inviting sends the link to the invited mailbox and nowhere else (decision of 26/10): the link
@@ -246,7 +247,7 @@ export async function inviteUser(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: InviteInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ inviteId: string; expiresAt: Date }> {
   assertActorSession(actor, session)
   assertOneOf(input.orgRole, ['member', 'admin'] as const, 'orgRole')
@@ -332,12 +333,11 @@ export async function inviteUser(
     await tx.audit.record({
       organizationId,
       actorId: actor.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'user.invited',
       entity: 'invite',
       entityId: id,
       workspaceId: null,
-      ip: request.ip,
       data: {
         orgRole: input.orgRole,
         // not whether the email has an account: that would tell this agency about others
@@ -377,7 +377,7 @@ async function cancelUnsent(
   deps: InviteDeps,
   actor: OrgActor,
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   const { organizationId } = actor
   try {
@@ -398,18 +398,17 @@ function recordInvite(
   actor: OrgActor,
   action: 'user.invite_resent' | 'user.invite_revoked',
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
   data?: Record<string, unknown>,
 ) {
   return tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'invite',
     entityId: inviteId,
     workspaceId: null,
-    ip: request.ip,
     ...(data === undefined ? {} : { data }),
   })
 }
@@ -525,7 +524,7 @@ export async function resendInvite(
   actor: OrgActor,
   session: AuthSessionInfo,
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ inviteId: string; expiresAt: Date }> {
   assertActorSession(actor, session)
   if (!isUuid(inviteId)) throw inviteNotFound()
@@ -584,7 +583,7 @@ export async function revokeInvite(
   actor: OrgActor,
   session: AuthSessionInfo,
   inviteId: string,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ revoked: true }> {
   assertActorSession(actor, session)
   if (!isUuid(inviteId)) throw inviteNotFound()

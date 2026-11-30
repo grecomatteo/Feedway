@@ -20,6 +20,7 @@ import {
   workspaceNotFound,
   type WorkspacesDeps,
 } from './workspaces.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // Adding, changing or removing a workspace role is a privilege change: it signs the person out
 // everywhere (spec §10.3, §15.2), as in the agency's user list (Task 15): inside the
@@ -167,19 +168,18 @@ function mayActOn(scope: Scope, assignRole?: WorkspaceRole): boolean {
 function record(
   scope: Scope,
   action: AuditAction,
-  ip: string | null,
+  request: RequestContext,
   data: Record<string, unknown>,
 ) {
   const { tx, actor, workspace, target } = scope
   return tx.audit.record({
     organizationId: actor.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action,
     entity: 'user',
     entityId: target.member.userId,
     workspaceId: workspace.id,
-    ip,
     data,
   })
 }
@@ -194,7 +194,7 @@ export async function addWorkspaceMember(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: WorkspaceMemberInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   assertOneOf(input.role, WORKSPACE_ROLES, 'role')
   const { role } = input
@@ -220,7 +220,7 @@ export async function addWorkspaceMember(
       role,
     })
     if (!added) throw new DomainError('CONFLICT', 'Il ruolo è appena cambiato: ricarica e riprova')
-    await record(scope, 'member.added', request.ip, { role })
+    await record(scope, 'member.added', request, { role })
     return [target.member.userId]
   })
 }
@@ -231,7 +231,7 @@ export async function changeWorkspaceMemberRole(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: WorkspaceMemberInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   assertOneOf(input.role, WORKSPACE_ROLES, 'role')
   const { role } = input
@@ -253,7 +253,7 @@ export async function changeWorkspaceMemberRole(
     )
     if (!changed)
       throw new DomainError('CONFLICT', 'Il ruolo è appena cambiato: ricarica e riprova')
-    await record(scope, 'member.role_changed', request.ip, { from: target.role, to: role })
+    await record(scope, 'member.role_changed', request, { from: target.role, to: role })
     return [target.member.userId]
   })
 }
@@ -267,7 +267,7 @@ export async function removeWorkspaceMember(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: { workspaceId: string; userId: string },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   await changeMember(deps, actor, session, input, async (scope) => {
     const { tx, actor: current, workspace, target } = scope
@@ -296,7 +296,7 @@ export async function removeWorkspaceMember(
       ))
     )
       throw notInWorkspace()
-    await record(scope, 'member.removed', request.ip, { role: target.role })
+    await record(scope, 'member.removed', request, { role: target.role })
     return [target.member.userId]
   })
 }

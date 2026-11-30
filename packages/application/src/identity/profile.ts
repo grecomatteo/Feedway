@@ -4,6 +4,7 @@ import type { ProfileFields } from '../ports/repositories.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { NAME_MAX_LENGTH } from './activation.js'
 import type { SessionUser } from './sessions.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 export interface ProfileInput {
   name?: string
@@ -68,7 +69,7 @@ export async function updateProfile(
   deps: { uow: UnitOfWork },
   user: SessionUser,
   input: ProfileInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<SessionUser> {
   const fields = checked(input)
   const changed = (Object.keys(fields) as (keyof ProfileFields)[]).filter(
@@ -81,12 +82,11 @@ export async function updateProfile(
     await tx.audit.record({
       organizationId: null,
       actorId: user.id,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'user.profile_updated',
       entity: 'user',
       entityId: user.id,
       workspaceId: null,
-      ip: request.ip,
       data: { fields: changed.sort() },
     })
   })

@@ -33,6 +33,7 @@ import {
 } from './common.js'
 import { readPost, type PostDto } from './read.js'
 import { noDate, toCheckInput } from './to-check-input.js'
+import type { RequestContext } from '../request-context.js'
 
 // Scheduling (spec §11.2 point 8, §11.9; plan 06 Task 4). The checks run again on the saved
 // post, inside the transaction that writes it: the panel is not the only defence. Scheduling,
@@ -151,7 +152,7 @@ export async function schedulePost(
   deps: PostsDeps,
   actor: OrgActor,
   input: { workspaceId: string; postId: string; version: number },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   const { dto, after } = await deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -184,7 +185,7 @@ export async function schedulePost(
       )
       if (version === null) throw versionConflict()
       const after = await scheduleSaved(tx, deps, current, organization, scope, post.id, null)
-      await recordPost(tx, current, 'post.scheduled', post, request.ip)
+      await recordPost(tx, current, 'post.scheduled', post, request)
       return { dto: await readPost(tx, current, scope, post.id), after }
     },
   )
@@ -202,7 +203,7 @@ export async function publishNow(
   deps: PostsDeps,
   actor: OrgActor,
   input: { workspaceId: string; postId: string; version: number },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<PostDto> {
   const { dto, after } = await deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -236,7 +237,7 @@ export async function publishNow(
       const after = await scheduleSaved(tx, deps, current, organization, scope, post.id, null, {
         now: true,
       })
-      await recordPost(tx, current, 'post.published_now', post, request.ip)
+      await recordPost(tx, current, 'post.published_now', post, request)
       return { dto: await readPost(tx, current, scope, post.id), after }
     },
   )
@@ -295,7 +296,7 @@ async function moveScheduled(
   actor: OrgActor,
   input: { workspaceId: string; postId: string; version: number },
   to: 'draft' | 'cancelled',
-  ip: string | null,
+  request: RequestContext,
 ): Promise<PostDto> {
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -329,7 +330,7 @@ async function moveScheduled(
         current,
         to === 'draft' ? 'post.unscheduled' : 'post.cancelled',
         post,
-        ip,
+        request,
       )
       return readPost(tx, current, scope, post.id)
     },
@@ -341,13 +342,13 @@ export const unschedulePost = (
   deps: Pick<PostsDeps, 'uow'>,
   actor: OrgActor,
   input: { workspaceId: string; postId: string; version: number },
-  request: { ip: string | null },
-) => moveScheduled(deps, actor, input, 'draft', request.ip)
+  request: RequestContext,
+) => moveScheduled(deps, actor, input, 'draft', request)
 
 /** «Annulla»: the post goes out on no account; it can then be deleted. */
 export const cancelPost = (
   deps: Pick<PostsDeps, 'uow'>,
   actor: OrgActor,
   input: { workspaceId: string; postId: string; version: number },
-  request: { ip: string | null },
-) => moveScheduled(deps, actor, input, 'cancelled', request.ip)
+  request: RequestContext,
+) => moveScheduled(deps, actor, input, 'cancelled', request)
