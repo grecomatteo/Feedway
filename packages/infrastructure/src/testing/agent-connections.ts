@@ -223,8 +223,8 @@ export function startAgentHarness(
         }).toString()}`,
         {},
       )
-      const location = authorize.headers.get('location') ?? ''
-      const oauthQuery = location.startsWith(PANEL) ? new URL(location).search.slice(1) : ''
+      const location = new URL(authorize.headers.get('location') ?? '/', origin)
+      const oauthQuery = location.origin === PANEL ? location.search.slice(1) : ''
       const { redirectUrl } = await answerConsent(
         agents,
         signed.session.session,
