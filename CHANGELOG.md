@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.15.2](https://github.com/grecomatteo/Feedway/compare/v0.15.1...v0.15.2) (2026-11-30)
+
+
+### Correzioni
+
+* **scheduling:** «Annulla» dell'In blocco di nuovo per 10 secondi ([#387](https://github.com/grecomatteo/Feedway/issues/387)) ([165e249](https://github.com/grecomatteo/Feedway/commit/165e249b14f2dd6324f56c62e7d70852d1e067c1))
+
+
+### Documentazione
+
+* chiusa D-135 dopo la prova della 0.15.0 e il rilascio della 0.15.1 ([#385](https://github.com/grecomatteo/Feedway/issues/385)) ([cd68069](https://github.com/grecomatteo/Feedway/commit/cd6806900d5c6f9a7b1beacb06d2fb28aa954330))
+* scelte di Matteo sul piano della tappa 10 ([#388](https://github.com/grecomatteo/Feedway/issues/388)) ([99e38bb](https://github.com/grecomatteo/Feedway/commit/99e38bb79c09aeedf4791234395dd9ed41efa290))
+
 ## [0.15.1](https://github.com/grecomatteo/Feedway/compare/v0.15.0...v0.15.1) (2026-11-29)
 
 
