@@ -13,6 +13,10 @@ const ofRef = (ref: IdempotencyKeyRef) =>
     eq(idempotencyKeys.key, ref.key),
   )
 
+/** Still the running claim taken at `claimedAt`, not one a later call took after it expired. */
+const ownClaim = (claimedAt: Date) =>
+  and(eq(idempotencyKeys.status, 'running'), eq(idempotencyKeys.createdAt, claimedAt))
+
 export function drizzleIdempotencyKeys(db: DbExecutor): IdempotencyKeysRepository {
   return {
     async claim(ref, call) {
@@ -48,14 +52,14 @@ export function drizzleIdempotencyKeys(db: DbExecutor): IdempotencyKeysRepositor
         ? { state: 'done', tool: held.tool, inputHash: held.inputHash, response: held.response }
         : { state: 'running', tool: held.tool, inputHash: held.inputHash }
     },
-    async complete(ref, response, expiresAt) {
+    async complete(ref, claimedAt, response, expiresAt) {
       await db
         .update(idempotencyKeys)
         .set({ status: 'done', response, expiresAt })
-        .where(ofRef(ref))
+        .where(and(ofRef(ref), ownClaim(claimedAt)))
     },
-    async release(ref) {
-      await db.delete(idempotencyKeys).where(and(ofRef(ref), eq(idempotencyKeys.status, 'running')))
+    async release(ref, claimedAt) {
+      await db.delete(idempotencyKeys).where(and(ofRef(ref), ownClaim(claimedAt)))
     },
     async deleteExpired(before) {
       const rows = await db

@@ -50,6 +50,21 @@ export interface McpAppDeps {
 const INVALID_TOKEN: string = OAuthErrorCode.InvalidToken
 
 export const BAD_TOKENS_PER_MINUTE = 20
+/** Requests of one connection, tool calls or not; the tools have their own, lower limits. */
+export const REQUESTS_PER_MINUTE = 300
+
+class TooManyRequests extends Error {
+  constructor(readonly retryAfterMs: number) {
+    super('too many requests')
+  }
+}
+
+const tooMany = (retryAfterMs: number, description: string) =>
+  json(
+    429,
+    { error: 'rate_limited', error_description: description },
+    { 'retry-after': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) },
+  )
 /** A request of an agent is a few kilobytes; files travel by address, never in the body. */
 export const MAX_BODY_BYTES = 1024 * 1024
 
@@ -114,6 +129,13 @@ export function createMcpApp(deps: McpAppDeps) {
       async verifyAccessToken(token: string): Promise<AuthInfo> {
         const grant = await deps.verifier.verify(token)
         if (!grant) throw new OAuthError(OAuthErrorCode.InvalidToken, 'The token is not valid')
+        // every request of a connection, tools or not, before the reads that rebuild it
+        const rate = await deps.services.rateLimiter.hit(
+          `mcp-requests:${grant.organizationId}:${grant.userId}:${grant.clientId}`,
+          REQUESTS_PER_MINUTE,
+          60_000,
+        )
+        if (!rate.allowed) throw new TooManyRequests(rate.retryAfterMs)
         const started = await startAgentCall(deps.services, { token: grant, ip })
         if (!started.ok) {
           if (started.reason === 'suspended') seen.suspended = true
@@ -144,14 +166,6 @@ export function createMcpApp(deps: McpAppDeps) {
   }
 
   async function serveMcp(request: Request, ip: string | null): Promise<Response> {
-    const badTokens = `mcp-bad-token:${ip ?? 'unknown'}`
-    const peek = await deps.services.rateLimiter.peek(badTokens, BAD_TOKENS_PER_MINUTE, 60_000)
-    if (!peek.allowed)
-      return json(
-        429,
-        { error: 'rate_limited', error_description: 'Too many invalid tokens' },
-        { 'retry-after': String(Math.max(1, Math.ceil(peek.retryAfterMs / 1000))) },
-      )
     let authInfo: AuthInfo
     try {
       authInfo = await authenticate(request, ip)
@@ -161,9 +175,22 @@ export function createMcpApp(deps: McpAppDeps) {
           error: 'access_denied',
           error_description: 'Questa agenzia è sospesa: Feedway non è utilizzabile.',
         })
-      if (error instanceof OAuthError && error.code === INVALID_TOKEN)
-        await deps.services.rateLimiter.hit(badTokens, BAD_TOKENS_PER_MINUTE, 60_000)
-      else if (!(error instanceof OAuthError)) log.error({ err: error }, 'token check failed')
+      if (error instanceof TooManyRequests) return tooMany(error.retryAfterMs, 'Too many requests')
+      if (
+        error instanceof OAuthError &&
+        error.code === INVALID_TOKEN &&
+        // a request without a token is how every client discovers the metadata: not a bad token
+        request.headers.has('authorization')
+      ) {
+        // counted only when the token fails: an address over the limit (all of Funnel, if it
+        // ever hid the client's) never stops a valid token
+        const rate = await deps.services.rateLimiter.hit(
+          `mcp-bad-token:${ip ?? 'unknown'}`,
+          BAD_TOKENS_PER_MINUTE,
+          60_000,
+        )
+        if (!rate.allowed) return tooMany(rate.retryAfterMs, 'Too many invalid tokens')
+      } else if (!(error instanceof OAuthError)) log.error({ err: error }, 'token check failed')
       return bearerAuthChallengeResponse(error, { resourceMetadataUrl })
     }
     return handler.fetch(request, { authInfo })

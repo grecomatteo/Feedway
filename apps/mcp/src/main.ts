@@ -60,9 +60,21 @@ async function main(): Promise<void> {
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'stopping mcp server')
-    server.close()
-    app
-      .close()
+    // the calls under way finish before the pool closes; one stuck past 10 s is cut
+    const closed = new Promise<void>((resolve) => {
+      server.close(() => {
+        resolve()
+      })
+    })
+    server.closeIdleConnections()
+    const cut = setTimeout(() => {
+      server.closeAllConnections()
+    }, 10_000)
+    closed
+      .then(() => {
+        clearTimeout(cut)
+        return app.close()
+      })
       .then(() => runtime.queue.stop({ graceful: true, timeoutMs: 10_000 }))
       .then(() => runtime.close())
       .then(

@@ -34,16 +34,25 @@ export function inputSchemaOf(tool: McpTool): z.ZodObject {
   return isWrite(tool) ? input.extend({ idempotencyKey: idempotencyKeyField }) : input
 }
 
-/** A canonical JSON of the input (keys in order), so the same input always hashes the same. */
-function canonical(value: unknown): unknown {
+/**
+ * A canonical JSON of the input (keys in order), so the same input always hashes the same and two
+ * different inputs never do. A date is its instant; any other object that is not plain (a Map, a
+ * Set, a class) would lose its content in JSON, so it is refused instead of hashed as `{}`.
+ */
+export function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical)
-  if (value !== null && typeof value === 'object')
+  if (value instanceof Date) return { $date: value.toISOString() }
+  if (value !== null && typeof value === 'object') {
+    const proto: unknown = Object.getPrototypeOf(value)
+    if (proto !== Object.prototype && proto !== null)
+      throw new TypeError('an idempotent input must be plain data')
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
         .filter(([, v]) => v !== undefined)
         .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
         .map(([k, v]) => [k, canonical(v)]),
     )
+  }
   return value
 }
 
@@ -156,7 +165,7 @@ export function registerTools(
           }
           const result = isWrite(tool)
             ? await runIdempotent(
-                deps.services,
+                { ...deps.services, logger: log },
                 call,
                 {
                   tool: tool.name,

@@ -94,16 +94,26 @@ public_entry() {
 check "public entry serves only the public host" public_entry
 
 # The MCP server (plan 10 Task M3): its metadata names the public address, a call without a
-# token is refused with the way to the metadata, and nothing else answers.
+# token is refused with the way to the metadata, and nothing else answers. Asked from inside its
+# container: its networks are internal, so no port of the host reaches it.
+mcp_get() { # mcp_get <path> [method]: status, a newline, the www-authenticate header, the body
+  dc exec -T mcp node -e "
+    const [path, method] = process.argv.slice(1)
+    fetch('http://127.0.0.1:3100' + path, method === 'POST'
+      ? { method, headers: { 'content-type': 'application/json' }, body: '{}' } : {})
+      .then(async (r) => console.log(r.status + '\\n' + (r.headers.get('www-authenticate') ?? '') + '\\n' + (await r.text())))
+      .catch(() => process.exit(1))" "$1" "${2:-GET}"
+}
 mcp_entry() {
-  local meta headers
-  meta="$(curl -fsS http://127.0.0.1:3100/.well-known/oauth-protected-resource/mcp)" &&
+  local meta call other
+  meta="$(mcp_get /.well-known/oauth-protected-resource/mcp)" &&
+    [ "$(head -n 1 <<<"$meta")" = 200 ] &&
     grep -q '"resource":"http://media.localhost:3001/mcp"' <<<"$meta" &&
-    headers="$(curl -s -D - -o /dev/null -X POST -H 'content-type: application/json' \
-      -d '{}' http://127.0.0.1:3100/mcp)" &&
-    grep -q '^HTTP/1.1 401' <<<"$headers" &&
-    grep -qi '^www-authenticate: Bearer .*resource_metadata=' <<<"$headers" &&
-    [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/ready)" = 404 ]
+    call="$(mcp_get /mcp POST)" &&
+    [ "$(head -n 1 <<<"$call")" = 401 ] &&
+    grep -q '^Bearer .*resource_metadata=' <<<"$call" &&
+    other="$(mcp_get /api/ready)" &&
+    [ "$(head -n 1 <<<"$other")" = 404 ]
 }
 check "MCP server answers only for agents" mcp_entry
 
@@ -124,7 +134,9 @@ check "worker has no access to edge" worker_without_edge
 mcp_without_edge() {
   local nets
   nets="$(docker inspect --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$(dc ps -q mcp)")" || return 1
-  case "$nets" in *edge* | *egress*) return 1 ;; esac
+  case "$nets" in *edge* | *egress* | *public*) return 1 ;; esac
+  # no way out: the same request the worker makes to Meta fails here
+  ! dc exec -T mcp node -e "fetch('https://graph.facebook.com', { signal: AbortSignal.timeout(5000) }).then(() => process.exit(0), () => process.exit(1))" 2>/dev/null
 }
 check "MCP server has no access to edge or internet" mcp_without_edge
 

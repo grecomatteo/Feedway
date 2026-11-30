@@ -23,6 +23,7 @@ export {
   IDEMPOTENCY_AUTO_KEEP_MS,
   IDEMPOTENCY_KEY_KEEP_MS,
   IDEMPOTENCY_RUNNING_MS,
+  deleteExpiredIdempotencyKeys,
   runIdempotent,
   type IdempotentCall,
 } from './idempotency.js'

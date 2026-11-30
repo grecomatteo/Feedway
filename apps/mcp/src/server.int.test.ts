@@ -8,6 +8,7 @@ import {
   revokeAgentConnection,
   type McpServices,
   type ModuleDefinition,
+  type Tx,
 } from '@app/application'
 import { DomainError } from '@app/domain'
 import {
@@ -229,7 +230,8 @@ describe('the public surface', () => {
     )
   })
 
-  test('an address that keeps sending bad tokens waits', async () => {
+  test('an address that keeps sending bad tokens waits, a valid token from it does not', async () => {
+    const agent = await harness.connect({ organizationId: await agency() })
     const ip = nextIp()
     const bad = () =>
       raw(
@@ -241,6 +243,12 @@ describe('the public surface', () => {
     const stopped = await bad()
     expect(stopped.status).toBe(429)
     expect(Number(stopped.headers.get('retry-after'))).toBeGreaterThan(0)
+    const valid = await raw(
+      '/mcp',
+      { method: 'POST', headers: { authorization: `Bearer ${agent.accessToken}` }, body: '{}' },
+      ip,
+    )
+    expect([401, 429]).not.toContain(valid.status)
   })
 
   test('a client of the 2025 protocol, without sessions, is served too', async () => {
@@ -486,6 +494,59 @@ describe('writes, limits, errors', () => {
       'chiave-0002',
     ])
     expect(rows).toHaveLength(0)
+  })
+
+  test('a call that outlives its claim never overwrites the claim taken after it', async () => {
+    const orgId = await agency()
+    const agent = await harness.connect({ organizationId: orgId })
+    const [row] = (
+      await admin.query<{ id: string }>('select id from agent_connections where user_id = $1', [
+        agent.userId,
+      ])
+    ).rows
+    const ref = { organizationId: orgId, connectionId: row?.id ?? '', key: 'chiave-lenta' }
+    const keys = <T>(fn: (tx: Tx) => Promise<T>) =>
+      harness.uow.run({ organizationId: orgId, userId: agent.userId }, fn)
+    const call = { tool: 'test_write_note', inputHash: 'h' }
+    const a = new Date('2026-11-30T10:00:00.000Z')
+    const b = new Date('2026-11-30T10:06:00.000Z')
+    expect(
+      await keys((tx) =>
+        tx.idempotencyKeys.claim(ref, {
+          ...call,
+          now: a,
+          expiresAt: new Date(a.getTime() + 300_000),
+        }),
+      ),
+    ).toEqual({ state: 'claimed' })
+    // A ran past its five minutes: B takes the key
+    expect(
+      await keys((tx) =>
+        tx.idempotencyKeys.claim(ref, {
+          ...call,
+          now: b,
+          expiresAt: new Date(b.getTime() + 300_000),
+        }),
+      ),
+    ).toEqual({ state: 'claimed' })
+    // A ends now: neither its answer nor its failure touches B's claim
+    await keys((tx) =>
+      tx.idempotencyKeys.complete(ref, a, { from: 'a' }, new Date(b.getTime() + 60_000)),
+    )
+    await keys((tx) => tx.idempotencyKeys.release(ref, a))
+    const { rows } = await admin.query<{ status: string; created_at: Date }>(
+      'select status, created_at from idempotency_keys where key = $1',
+      ['chiave-lenta'],
+    )
+    expect(rows).toEqual([{ status: 'running', created_at: b }])
+    await keys((tx) =>
+      tx.idempotencyKeys.complete(ref, b, { from: 'b' }, new Date(b.getTime() + 60_000)),
+    )
+    const done = await admin.query<{ response: unknown }>(
+      'select response from idempotency_keys where key = $1',
+      ['chiave-lenta'],
+    )
+    expect(done.rows).toEqual([{ response: { from: 'b' } }])
   })
 
   test('a connection over its limit waits the seconds it is told', async () => {

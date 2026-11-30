@@ -24,10 +24,18 @@ export interface IdempotencyKeysRepository {
     ref: IdempotencyKeyRef,
     call: { tool: string; inputHash: string; now: Date; expiresAt: Date },
   ): Promise<IdempotencyClaim>
-  /** Keeps the answer until `expiresAt`. */
-  complete(ref: IdempotencyKeyRef, response: unknown, expiresAt: Date): Promise<void>
-  /** Frees the key of a call that failed: the agent may try again. */
-  release(ref: IdempotencyKeyRef): Promise<void>
+  /**
+   * Keeps the answer until `expiresAt`. `claimedAt` is the `now` of the claim: a call that ran past
+   * its claim, whose key another call has taken since, changes nothing.
+   */
+  complete(
+    ref: IdempotencyKeyRef,
+    claimedAt: Date,
+    response: unknown,
+    expiresAt: Date,
+  ): Promise<void>
+  /** Frees the key of a call that failed, if the claim is still its own: the agent may try again. */
+  release(ref: IdempotencyKeyRef, claimedAt: Date): Promise<void>
   /** System scope only (retention): every row expired before `before`; how many went. */
   deleteExpired(before: Date): Promise<number>
 }

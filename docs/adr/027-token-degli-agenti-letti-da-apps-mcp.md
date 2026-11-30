@@ -33,6 +33,6 @@ La lettura sta in `infrastructure/src/auth/`, l'unico posto dove le regole dell'
 - **JWT firmati verificati in locale:** ADR 026 ha scelto token opachi proprio per avere la revoca immediata senza chiavi da ruotare.
 
 ## Conseguenze
-- Il contenitore `mcp` ha solo `database_url` e la chiave di cifratura; non vede il segreto di Better Auth e non esce su internet.
+- Il contenitore `mcp` ha solo `database_url` e la chiave di cifratura; non vede il segreto di Better Auth. Sta solo su reti interne (`internal` e `agents`, quest'ultima condivisa con il nodo pubblico), quindi non esce su internet: la prova della pila lo controlla.
 - Una query indicizzata (sull'unicità di `token`) per chiamata, nella stessa connessione del resto: niente HTTP in più.
 - Chi aggiorna `better-auth` o `@better-auth/oauth-provider` deve far girare `pnpm test:auth-contract`; la CI lo fa già.

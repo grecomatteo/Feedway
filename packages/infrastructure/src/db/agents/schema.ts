@@ -78,10 +78,11 @@ export const idempotencyKeys = pgTable(
   {
     organizationId: uuid('organization_id')
       .notNull()
-      .references(() => organizations.id),
+      .references(() => organizations.id, { onDelete: 'cascade' }),
     connectionId: uuid('connection_id')
       .notNull()
-      .references(() => agentConnections.id),
+      // answers of a few minutes or a day: they go with what they belong to
+      .references(() => agentConnections.id, { onDelete: 'cascade' }),
     key: text('key').notNull(),
     tool: text('tool').notNull(),
     inputHash: text('input_hash').notNull(),

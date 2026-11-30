@@ -208,6 +208,35 @@ test('rate limit counters idle for two days are removed, with their IPs and emai
   expect(rows.map((r) => r.key)).toEqual(['hits:ip:retention-new'])
 })
 
+test("the agents' answers past their time are removed, the others stay", async () => {
+  const orgId = await seed(tdb.runtimeUrl, (s) => s.organization())
+  const userId = await seed(tdb.runtimeUrl, (s) => s.user())
+  const connectionId = randomUUID()
+  await admin.query(
+    `insert into agent_connections (id, organization_id, user_id, client_id, client_name, client_host, scopes)
+     values ($1, $2, $3, 'client-retention', 'Claude', 'claude.ai', array['read'])`,
+    [connectionId, orgId, userId],
+  )
+  await admin.query(
+    `insert into idempotency_keys (organization_id, connection_id, key, tool, input_hash, status, response, expires_at)
+     values ($1, $2, 'retention-old', 't', 'h', 'done', '{}', $3),
+            ($1, $2, 'retention-new', 't', 'h', 'done', '{}', $4)`,
+    [
+      orgId,
+      connectionId,
+      new Date(clock.now().getTime() - 60_000),
+      new Date(clock.now().getTime() + 60_000),
+    ],
+  )
+  const report = await runRetention(deps())
+  expect(report.idempotencyKeys).toBeGreaterThanOrEqual(1)
+  const { rows } = await admin.query<{ key: string }>(
+    'select key from idempotency_keys where connection_id = $1',
+    [connectionId],
+  )
+  expect(rows.map((r) => r.key)).toEqual(['retention-new'])
+})
+
 test('known devices unused for 12 months are removed', async () => {
   const userId = await seed(tdb.runtimeUrl, (s) => s.user())
   await admin.query(
@@ -409,6 +438,7 @@ test('running twice the same day changes nothing more', async () => {
     auditIps: 0,
     verifications: 0,
     rateLimitCounters: 0,
+    idempotencyKeys: 0,
     exportsExpired: 0,
     exportsFailed: 0,
     avatarPreviews: 0,

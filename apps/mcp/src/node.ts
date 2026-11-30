@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { clientIp } from '@app/infrastructure'
 import type { Logger } from '@app/application'
 import type { McpApp } from './server.js'
@@ -56,10 +57,8 @@ export function mcpListener(app: McpApp, deps: { logger: Logger; origin: string 
           res.end()
           return
         }
-        for await (const chunk of answer.body as unknown as AsyncIterable<Uint8Array>) {
-          if (!res.write(chunk)) await new Promise((r) => res.once('drain', r))
-        }
-        res.end()
+        // backpressure, and the answer cancelled when the client goes away (then aborted: quiet)
+        await pipeline(Readable.fromWeb(answer.body), res)
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return

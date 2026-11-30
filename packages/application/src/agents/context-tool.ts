@@ -1,4 +1,9 @@
-import { AGENT_SCOPES, isModuleEnabled, TOGGLEABLE_MODULES } from '@app/domain'
+import {
+  AGENT_SCOPES,
+  isModuleEnabled,
+  TOGGLEABLE_MODULES,
+  type ToggleableModule,
+} from '@app/domain'
 import { z } from 'zod'
 import { defineMcpTool } from '../mcp-tool.js'
 import { agentDateTime, agentLocalDateTime } from './agent-dates.js'
@@ -19,7 +24,13 @@ const output = z.strictObject({
     scopes: z.array(scope),
     maxScope: scope,
   }),
-  modules: z.strictObject({ plan: z.boolean() }),
+  // one flag per optional module: a new module shows up here without touching the tool
+  modules: z.strictObject(
+    Object.fromEntries(TOGGLEABLE_MODULES.map((name) => [name, z.boolean()])) as Record<
+      ToggleableModule,
+      z.ZodBoolean
+    >,
+  ),
   now: z.strictObject({
     iso: z.string(),
     localDate: z.string(),
@@ -50,7 +61,11 @@ export const getContextTool = defineMcpTool({
   output,
   run({ call, services, now }) {
     const { organization, connection } = call
-    const panelUrl = new URL(`/${organization.slug}`, services.panelUrl).toString()
+    // under the panel's own path, if it has one
+    const base = services.panelUrl.href.endsWith('/')
+      ? services.panelUrl.href
+      : `${services.panelUrl.href}/`
+    const panelUrl = new URL(organization.slug, base).toString()
     return Promise.resolve({
       person: { id: call.person.id, name: call.person.displayName },
       role: call.actor.orgRole,
@@ -63,7 +78,7 @@ export const getContextTool = defineMcpTool({
       connection: { app: connection.clientName, scopes: [...call.scopes], maxScope: call.maxScope },
       modules: Object.fromEntries(
         TOGGLEABLE_MODULES.map((name) => [name, isModuleEnabled(organization.settings, name)]),
-      ) as { plan: boolean },
+      ) as Record<ToggleableModule, boolean>,
       now: {
         iso: now.toISOString(),
         ...agentLocalDateTime(now, organization.timeZone),

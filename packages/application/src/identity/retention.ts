@@ -9,6 +9,7 @@ import type { Storage } from '../ports/storage.js'
 import type { Translate } from '../ports/translator.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { deleteExpiredIdempotencyKeys } from '../agents/index.js'
 import { dayAndTime, emailFrame, oneLine, renderEmail, usableTimeZone } from '../mail/index.js'
 import { anonymizeUser } from './delete-account.js'
 import { scheduledAnonymization } from './members.js'
@@ -34,6 +35,8 @@ export interface RetentionReport {
   auditIps: number
   verifications: number
   rateLimitCounters: number
+  /** The agents' answers kept for their retries, past their time (plan 10 Task M3). */
+  idempotencyKeys: number
   exportsExpired: number
   exportsFailed: number
   avatarPreviews: number
@@ -71,6 +74,9 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionReport
     tx.credentials.deleteExpiredVerifications(now),
   )
   const rateLimitCounters = await deps.rateLimiter.deleteIdleBefore(cut.rateLimitCountersBefore)
+  const idempotencyKeys = await system('expired idempotency keys', (tx) =>
+    deleteExpiredIdempotencyKeys(tx, now),
+  )
 
   // the file goes first: a row marked expired with its file still there would never be retried
   let failed = 0
@@ -118,6 +124,7 @@ export async function runRetention(deps: RetentionDeps): Promise<RetentionReport
     auditIps,
     verifications,
     rateLimitCounters,
+    idempotencyKeys,
     exportsExpired,
     exportsFailed,
     avatarPreviews,
