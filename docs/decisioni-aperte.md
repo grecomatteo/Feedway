@@ -1461,6 +1461,20 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Task M3 (30/11):** il server MCP (`apps/mcp`, [ADR 027](adr/027-token-degli-agenti-letti-da-apps-mcp.md)) è provato in locale con un client MCP vero e il flusso OAuth vero su Postgres. Sulla VPS restano da provare con Matteo: i percorsi di Tailscale Funnel per `/mcp`, i metadati e OAuth (`docker/tailscale-public/serve.json`), che Funnel metta sempre `X-Forwarded-For`, Claude Code, Claude web e ChatGPT Plus (esito nel punto 10 e nella specifica §4.6).
 - **Stato:** tutti i punti decisi da Matteo il 30/11. Resta aperto solo ciò che è «non verificato», da provare nel task M3 e nella prova della 0.16.0: la voce si chiude con la PR di rilascio della 0.16.0.
 
+### D-142 · Strumenti di lettura e dei file per gli agenti: scelte provvisorie (task M4–M5)
+
+- **Origine:** task M4 e M5 del [piano della tappa 10](superpowers/plans/2026-10-15-10-condivisione.md), [specifica agenti e MCP](superpowers/specs/2026-11-25-agenti-mcp.md) §6.1–§6.3, §8.4, §8.6.
+- **Scelte provvisorie:**
+  1. **`get_instagram_grid` non c'è:** il server MCP non ha uscita verso Internet (reti `internal` e `agents`), quindi non legge da Meta i post già pubblicati. Opzioni: (a) lasciarlo fuori, la griglia si vede nel pannello (provvisoria); (b) dare all'MCP l'uscita verso Meta; (c) chiedere la griglia al web; (d) mostrare solo la parte programmata.
+  2. **Gli scaricamenti li fa il worker:** `import_media_from_url` e `upload_media` (ChatGPT) creano un link e un lavoro `media.import_url`; il worker scarica con i controlli di §8.6 (https, DNS una volta, indirizzi privati rifiutati anche dopo i reindirizzamenti, al massimo 3, peso e 10 minuti di tempo, tipo dai byte). Lo strumento aspetta fino a 20 secondi, poi risponde «in arrivo» e l'agente segue con `get_upload_link_status`. L'indirizzo resta nei dati del lavoro al massimo un'ora, mai nei log.
+  3. **La pagina `/carica/<token>` e il `PUT` sono sull'host pubblico** (porta 3001, percorso `/carica/` in `docker/tailscale-public/serve.json`), come chiede il punto 4 di D-132 per chi carica senza Tailscale. Ogni file rilegge la persona, il ruolo, l'agenzia, gli agenti dell'agenzia e il collegamento dell'agente: se uno non va più, il link dà «non più attivo».
+  4. **Limiti dei file:** 30 file ogni 10 minuti per collegamento (§8.4): un `PUT` o uno scaricamento conta quando l'agente lo chiede, i file della pagina uno per uno quando arrivano. In più 120 `PUT` e 300 aperture della pagina ogni 10 minuti per indirizzo IP, e un file alla volta per link (contato nel processo web, che è uno solo), così richieste in parallelo non riempiono il disco prima che il link le rifiuti. Un file iniziato prima della scadenza del link entra anche se finisce dopo. **Non fatto:** il tetto di 2 GB al giorno per collegamento di §8.4; opzioni: (a) contarlo sui byte dei file arrivati dai link; (b) lasciarlo al tetto di spazio dell'agenzia che c'è già (provvisoria).
+  5. **`upload_media` prende un file per chiamata** (`openai/fileParams: ["file"]`): non è documentato se ChatGPT passa un array di file.
+  6. **Un `PUT` si usa una volta anche se il file è rifiutato** (peso diverso dal dichiarato, tipo non accettato): l'agente chiede un indirizzo nuovo.
+  7. **`create_upload_link` e `create_upload_url` non prendono `idempotencyKey`:** la risposta contiene il token del link, che non va salvato tra le risposte da ripetere (§8.5); chiamati due volte fanno due link, entrambi dentro il limite dei file.
+- **Non verificato:** ChatGPT vero con `openai/fileParams` (forma del campo, durata e peso dei `download_url`); se Tailscale Funnel lascia passare un `PUT` di centinaia di MB; i link condivisi di Google Drive per file grandi (Drive chiede una conferma per i file oltre 100 MB, che oggi risulta «non è una foto o un video»).
+- **Stato:** provvisorie; si rivedono con la prova della 0.16.0.
+
 ### D-143 · Strumenti dei post, del piano e in blocco per gli agenti: scelte provvisorie (task M6–M8)
 
 - **Origine:** tappa 10, task M6, M7 e M8 (30/11), [specifica agenti e MCP](superpowers/specs/2026-11-25-agenti-mcp.md) §6.4–6.6.
@@ -1474,5 +1488,4 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   7. **In blocco:** le righe senza giorno prendono le fasce libere del cliente dopo `after` (o da adesso); una riga con un file che non c'è, un account o un'etichetta di un altro cliente, o senza fasce libere, non si crea e lo dice nell'anteprima; una riga con un controllo che blocca diventa bozza, come nel pannello. «Annulla» ha la finestra di 10 secondi del pannello.
   8. **Anteprime per connessione:** una connessione tiene le sue 5 anteprime più recenti; le più vecchie si tolgono a ogni anteprima nuova (revisione di sicurezza: le anteprime sono di sola lettura e non devono riempire il disco).
   9. **Connessione revocata:** le righe di un'importazione confermata da un agente che non sono ancora fatte non si creano più se la connessione è stata revocata o gli agenti sono stati spenti (`agent_revoked`).
-  10. **Riga a piè della descrizione della PR:** l'ambiente aggiunge da solo «Generated by …» alla fine della descrizione della PR, anche dopo averla tolta: va tolta a mano o la regola va rivista con Matteo.
 - **Stato:** scelte provvisorie; il punto 4 è aperto.

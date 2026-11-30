@@ -24,6 +24,7 @@ import { accountsHealth } from './accounts-health.js'
 import { accountsSync } from './accounts-sync.js'
 import { bulkImport } from './bulk-import.js'
 import { mediaDeleteFiles } from './media-delete-files.js'
+import { mediaImportUrl } from './media-import-url.js'
 import { mediaProcess } from './media-process.js'
 import { mediaPublishCopies } from './media-publish-copies.js'
 import { notifyDeliver, notifyDeliverPlatform, notifyDispatch, telegramPoll } from './notify.js'
@@ -131,6 +132,45 @@ async function deletedMedia(of: Agency): Promise<string> {
     [of.organizationId, mediaId, key],
   )
   return mediaId
+}
+
+/** A download asked by an agent of the agency: the link it fills (plan 10 Task M5). */
+async function urlLink(of: Agency): Promise<string> {
+  const workspaceId = await seed(tdb.runtimeUrl, (s) => s.workspace(of.organizationId))
+  const link = await runtime.uow.run(
+    { organizationId: of.organizationId, userId: of.ownerId },
+    (tx) =>
+      tx.uploadLinks.create({
+        id: runtime.ids.newId(),
+        organizationId: of.organizationId,
+        workspaceId,
+        folderId: null,
+        createdBy: of.ownerId,
+        connectionId: null,
+        clientName: 'Claude',
+        kind: 'url',
+        tokenHash: null,
+        maxFiles: 1,
+        declared: null,
+        expiresAt: new Date(Date.now() + 30 * 60_000),
+      }),
+  )
+  return link.id
+}
+
+/** The download of A's link is tried (and refused: no address answers in the test). */
+async function importWorld(): Promise<World> {
+  const a = await agency(tdb, runtime)
+  const b = await agency(tdb, runtime)
+  const ofA = await urlLink(a)
+  const ofB = await urlLink(b)
+  const url = 'https://example.com/foto.jpg'
+  return {
+    a,
+    b,
+    ofA: { organizationId: a.organizationId, linkId: ofA, url },
+    crossing: { organizationId: a.organizationId, linkId: ofB, url },
+  }
 }
 
 async function mediaWorld(): Promise<World> {
@@ -413,6 +453,7 @@ const CASES: { [N in OrganizationQueue]: IsolationCase<N> } = {
   'media.delete_files': { handler: mediaDeleteFiles, world: mediaWorld },
   'media.process': { handler: mediaProcess, world: processingWorld },
   'media.publish_copies': { handler: mediaPublishCopies, world: copiesWorld },
+  'media.import_url': { handler: mediaImportUrl, world: importWorld },
   'target.prepare': { handler: targetPrepare, world: () => targetsWorld('scheduled') },
   'target.publish': { handler: targetPublish, world: () => targetsWorld('ready') },
   'target.reconcile': { handler: targetReconcile, world: () => targetsWorld('unknown') },
@@ -437,6 +478,7 @@ const SNAPSHOT_QUERIES = [
   'select * from notifications where organization_id = $1 order by id',
   'select * from notification_deliveries where organization_id = $1 order by id',
   'select * from bulk_imports where organization_id = $1 order by id',
+  'select * from upload_links where organization_id = $1 order by id',
 ]
 
 async function snapshot(of: Agency): Promise<unknown[]> {

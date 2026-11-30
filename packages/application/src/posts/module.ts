@@ -2,7 +2,9 @@ import { postsDigestSections } from './digest.js'
 import { bulkKind, postKind } from './notification-messages.js'
 import type { ModuleDefinition } from '../module-definition.js'
 import { bulkTools } from './bulk-tools.js'
+import { clientTools } from './client-tools.js'
 import { postTools } from './post-tools.js'
+import { postReadTools } from './read-tools.js'
 
 /**
  * The posts of the workspaces: drafts, scheduling, back to draft, cancelling (spec §9.1,
@@ -74,6 +76,7 @@ export const postsModule: ModuleDefinition = {
   ],
   // §12.4: the morning digest (plan 08 Task 8)
   digestSections: postsDigestSections,
-  // what agents do with the posts (plan 10 Tasks M6 and M8)
-  mcpTools: [...postTools, ...bulkTools],
+  // spec agenti e MCP §6.1–§6.2: the clients and the reads of the posts (plan 10 Task M4); what
+  // agents do with the posts, one by one and in bulk (Tasks M6 and M8)
+  mcpTools: [...clientTools, ...postReadTools, ...postTools, ...bulkTools],
 }

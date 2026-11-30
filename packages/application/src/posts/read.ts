@@ -176,7 +176,14 @@ const MAX_PAGE = 100
 export async function listPosts(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
-  input: { workspaceId: string; status?: PostStatus; before?: string; limit?: number },
+  input: {
+    workspaceId: string
+    status?: PostStatus
+    before?: string
+    /** words of the caption */
+    text?: string
+    limit?: number
+  },
 ): Promise<{ items: PostDto[]; next: string | null }> {
   if (input.before !== undefined && !isUuid(input.before))
     throw new DomainError('VALIDATION', 'Pagina non valida', { field: 'before' })
@@ -189,6 +196,9 @@ export async function listPosts(
       const page = await tx.posts.listByWorkspace(scope, {
         ...(input.status === undefined ? {} : { status: input.status }),
         ...(input.before === undefined ? {} : { before: input.before }),
+        ...(input.text === undefined || input.text.trim() === ''
+          ? {}
+          : { text: input.text.trim() }),
         limit: limit + 1,
       })
       const items = page.slice(0, limit)

@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { MODULES, notificationKinds } from '@app/application'
 import { ConfigError, loadConfig } from '@app/config'
 import { createAgentTokenVerifier, createRuntime, createTranslate } from '@app/infrastructure'
 // bundled by esbuild: the image holds only dist/
@@ -48,13 +49,23 @@ async function main(): Promise<void> {
       ids: runtime.ids,
       rateLimiter: runtime.rateLimiter,
       panelUrl: config.panelUrl,
+      calendarModules: MODULES,
       defaultTimezone: config.defaultTimezone,
       logger,
+      mediaLimits: {
+        maxImageBytes: config.media.maxImageBytes,
+        maxVideoBytes: config.media.maxVideoBytes,
+        workspaceMaxBytes: config.media.workspaceMaxBytes,
+      },
+      notificationKinds: notificationKinds(),
       platformRules: runtime.platformRules,
+      publicUrl,
       publishingHistory: runtime.publishingHistory,
-      translate: createTranslate(it),
       newPublicToken: runtime.newPublicToken,
       queue: runtime.queue,
+      storage: runtime.storage,
+      tokens: runtime.tokens,
+      translate: createTranslate(it),
     },
     logger,
     version: process.env['APP_VERSION'] ?? 'dev',

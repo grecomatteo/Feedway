@@ -1,6 +1,7 @@
 import { accountsModule } from './accounts/module.js'
 import { agentsModule } from './agents/module.js'
 import { auditModule } from './audit/module.js'
+import { calendarModule } from './calendar/module.js'
 import { identityModule } from './identity/module.js'
 import { mediaModule } from './media/module.js'
 import { notificationsModule } from './notifications/module.js'
@@ -31,6 +32,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   mediaModule,
   rulesModule,
   postsModule,
+  calendarModule,
   planModule,
   sharingModule,
   agentsModule,

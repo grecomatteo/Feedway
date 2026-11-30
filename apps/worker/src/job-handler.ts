@@ -5,6 +5,7 @@ import type {
   ConnectionTokens,
   ExclusiveLock,
   MediaProcessDeps,
+  NewSha256,
   IdGenerator,
   IntegrationStore,
   JobQueue,
@@ -23,6 +24,7 @@ import type {
   Translate,
   UnitOfWork,
   UploadParts,
+  UrlDownloader,
   ZipWriter,
 } from '@app/application'
 import type { Platform, PlatformRules } from '@app/domain'
@@ -86,7 +88,11 @@ export interface JobHandlerDeps {
   media: Pick<
     MediaProcessDeps,
     'lock' | 'scratch' | 'probe' | 'transformer' | 'newPublicToken' | 'limits'
-  >
+  > & {
+    /** The downloads from an address (plan 10 Task M5, spec agenti e MCP §8.6). */
+    downloader: UrlDownloader
+    sha256: NewSha256
+  }
 }
 
 export type JobHandler<N extends QueueName> = (

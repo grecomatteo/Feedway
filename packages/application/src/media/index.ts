@@ -77,3 +77,29 @@ export type {
   PublishCopiesCleanupDeps,
   PublishCopiesCleanupReport,
 } from './publish-copies-cleanup.js'
+export {
+  UPLOAD_LINK_PATH,
+  createUploadLink,
+  getUploadLinkStatus,
+  importIntoLibrary,
+  importMediaFromUrl,
+  openUploadPage,
+  receiveUploadLinkFile,
+  runUrlImport,
+} from './upload-links.js'
+export type {
+  CreateUploadLinkInput,
+  CreatedUploadLink,
+  ImportDeps,
+  ImportFromUrlInput,
+  LibraryImportInput,
+  ImportLimits,
+  LinkAgent,
+  MediaImportUrlJob,
+  ReceivedLinkFile,
+  UploadDeclaration,
+  UploadLinkDeps,
+  UploadLinkStatus,
+  UploadPageView,
+} from './upload-links.js'
+export { AGENT_FILE_LIMIT, mediaTools } from './tools.js'

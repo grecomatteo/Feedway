@@ -12,6 +12,7 @@ test.each([
   [`/%6D/${TOKEN}.jpg`, '/m/…'],
   [`http://media.example/m/${TOKEN}.jpg`, '/m/…'],
   [`/share/${TOKEN}`, '/share/…'],
+  [`/carica/${TOKEN}/file`, '/carica/…'],
   ['/m', '/m/…'],
 ])('%s is logged as %s', (url, logged) => {
   expect(pathForLog(url)).toBe(logged)

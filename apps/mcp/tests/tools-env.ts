@@ -1,17 +1,11 @@
 import { randomBytes } from 'node:crypto'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import pg from 'pg'
 import { MODULES, type McpServices } from '@app/application'
 import type { AgentScope, WorkspaceRole } from '@app/domain'
-import {
-  createAgentTokenVerifier,
-  createLogger,
-  createTranslate,
-  newPublicToken,
-  PLATFORM_RULES,
-  postgresPublishingHistory,
-  systemClock,
-  uuidV7Generator,
-} from '@app/infrastructure'
+import { createAgentTokenVerifier, createLogger, systemClock } from '@app/infrastructure'
 import {
   seed,
   startAgentHarness,
@@ -20,8 +14,8 @@ import {
   type TestDatabase,
 } from '@app/infrastructure/testing'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
-import it from '../../web/i18n/locales/it.json' with { type: 'json' }
 import { createMcpApp, type McpApp } from '../src/server.js'
+import { testServices } from './services.js'
 
 // What the tests of the tools of tasks M6–M8 share: the MCP server of the modules over real
 // tokens and Postgres, a queue that keeps what it was sent, and an agency with a client, its
@@ -69,25 +63,18 @@ export async function startToolsEnv(): Promise<ToolsEnv> {
   const harness = await startAgentHarness(tdb, { publicUrl: PUBLIC })
   const sent: SentJob[] = []
   const logger = createLogger({ service: 'mcp', level: 'error' })
-  const services: McpServices = {
-    uow: harness.uow,
-    clock: systemClock,
-    ids: uuidV7Generator,
-    rateLimiter: harness.rateLimiter,
-    panelUrl: new URL(PANEL),
-    defaultTimezone: 'Europe/Rome',
+  const mediaRoot = await mkdtemp(join(tmpdir(), 'mcp-tools-'))
+  const services = testServices(harness, {
     logger,
-    platformRules: PLATFORM_RULES,
-    publishingHistory: postgresPublishingHistory,
-    translate: createTranslate(it),
-    newPublicToken,
+    publicUrl: PUBLIC,
+    mediaRoot,
     queue: {
       send: (name, data) => {
         sent.push({ name, data })
         return Promise.resolve(null)
       },
     },
-  }
+  })
   const app = createMcpApp({
     publicUrl: new URL(PUBLIC),
     verifier: createAgentTokenVerifier({
@@ -112,6 +99,7 @@ export async function startToolsEnv(): Promise<ToolsEnv> {
       await harness.close()
       await admin.end()
       await tdb.stop()
+      await rm(mediaRoot, { recursive: true, force: true })
     },
   }
 }

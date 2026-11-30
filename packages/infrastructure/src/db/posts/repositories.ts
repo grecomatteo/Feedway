@@ -69,6 +69,9 @@ const postColumns = {
   updatedAt: posts.updatedAt,
 }
 
+/** A text searched with ILIKE, its wildcards taken literally. */
+const likeLiteral = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`)
+
 /**
  * The one predicate of «Eliminati» (plan 09 Scelta 12): every read of the posts but
  * «Eliminati» itself and the library's uses leaves them out.
@@ -342,6 +345,11 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
             inScope(scope),
             notTrashed,
             page.status === undefined ? undefined : eq(posts.status, page.status),
+            page.text === undefined
+              ? undefined
+              : sql`(${posts.caption} ilike ${`%${likeLiteral(page.text)}%`}
+                     or exists (select 1 from jsonb_each_text(${posts.captionByPlatform}) c
+                                where c.value ilike ${`%${likeLiteral(page.text)}%`}))`,
             page.before === undefined
               ? undefined
               : sql`(${posts.createdAt}, ${posts.id}) < (select b.created_at, b.id from ${posts} b

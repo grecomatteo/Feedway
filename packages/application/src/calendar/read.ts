@@ -5,6 +5,7 @@ import {
   can,
   dayBounds,
   daysBetween,
+  isModuleEnabled,
   isLocalDate,
   localDateOf,
   quickFilter,
@@ -15,8 +16,7 @@ import {
   type OrgActor,
 } from '@app/domain'
 import { isUuid } from '../identity/index.js'
-import type { CalendarEntry, ModuleDefinition } from '../module-definition.js'
-import { MODULES, calendarEntrySources, enabledModules } from '../modules.js'
+import type { CalendarEntry, CalendarEntrySource, CalendarModule } from '../calendar-entry.js'
 import type { Clock } from '../ports/clock.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
@@ -44,8 +44,8 @@ export const UNDATED_DRAFTS_MAX = 200
 export interface CalendarDeps {
   uow: UnitOfWork
   clock: Clock
-  /** the modules that may add entries; all of them outside the tests */
-  modules?: readonly ModuleDefinition[]
+  /** the modules that may add entries: `MODULES` outside the tests */
+  modules: readonly CalendarModule[]
 }
 
 export type CalendarPost = CalendarPostDto & {
@@ -117,11 +117,17 @@ async function clientsOf(
 }
 
 /** The agency's zone and the modules it uses, read in the transaction. */
-async function agencyOf(tx: Tx, organizationId: string, modules: readonly ModuleDefinition[]) {
+async function agencyOf(tx: Tx, organizationId: string, modules: readonly CalendarModule[]) {
   const organization = await tx.organizations.findById(organizationId)
   const settings = organization?.settings ?? {}
-  return { timeZone: storedTimeZone(settings), modules: enabledModules(settings, modules) }
+  return {
+    timeZone: storedTimeZone(settings),
+    modules: modules.filter((m) => isModuleEnabled(settings, m.name)),
+  }
 }
+
+const calendarEntrySources = (modules: readonly CalendarModule[]): CalendarEntrySource[] =>
+  modules.flatMap((m) => (m.calendarEntries ? [m.calendarEntries] : []))
 
 const filtersOf = (input: Partial<CalendarFilters> | undefined): CalendarFilters => ({
   ...EMPTY_CALENDAR_FILTERS,
@@ -164,7 +170,7 @@ export async function getCalendar(
   const { organizationId } = actor
   return deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
     const { current, ids } = await clientsOf(tx, actor, input.workspaceId, filters.workspaceIds)
-    const agency = await agencyOf(tx, organizationId, deps.modules ?? MODULES)
+    const agency = await agencyOf(tx, organizationId, deps.modules)
     const week = weekOf(localDateOf(deps.clock.now(), agency.timeZone))
     const period = periodOf(input.from ?? week[0] ?? '', input.to ?? input.from ?? week[6] ?? '')
     const empty: CalendarDto = {

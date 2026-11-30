@@ -24,6 +24,7 @@ import type {
 } from './notifications.js'
 import type { Outbox, PublishingRepository } from './publishing.js'
 import type { UploadSessionsRepository } from './uploads.js'
+import type { UploadLinksRepository } from './upload-links.js'
 import type {
   BrandingRepository,
   CredentialsRepository,
@@ -75,6 +76,7 @@ export interface Tx {
   posts: PostRepository
   plan: PlanRepository
   shareLinks: ShareLinksRepository
+  uploadLinks: UploadLinksRepository
   agentConnections: AgentConnectionsRepository
   agentGrants: AgentGrantsRepository
   idempotencyKeys: IdempotencyKeysRepository
