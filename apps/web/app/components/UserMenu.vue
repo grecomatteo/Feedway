@@ -35,6 +35,13 @@ const otherAgencies = computed(() => (me.value?.organizations.length ?? 0) > 1)
 const nav = useAgencyNav()
 const pages = computed(() => (org.active.value ? nav.value.filter((item) => item.phoneMenu) : []))
 const dark = computed(() => colorMode.value === 'dark')
+// only in the phone's menu: the app is for the phone (plan 10, choice 11)
+const installApp = useInstallApp()
+
+async function install() {
+  open.value = false
+  await installApp.install()
+}
 
 /** Light ↔ dark at once, without closing the menu; the profile keeps it. */
 function toggleTheme() {
@@ -164,6 +171,7 @@ const close = () => (open.value = false)
             phone
             :me="me"
             :pages="pages"
+            :install="installApp.offer.value"
             :dark="dark"
             :other-agencies="otherAgencies"
             :leaving="leaving"
@@ -171,6 +179,7 @@ const close = () => (open.value = false)
             @toggle-theme="toggleTheme"
             @navigate="close"
             @sign-out="signOut"
+            @install="install"
           />
         </div>
       </template>

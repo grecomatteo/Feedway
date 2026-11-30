@@ -1575,7 +1575,8 @@
     "you": "Tu",
     "otherAgency": "Cambia agenzia",
     "toDark": "Passa al tema scuro",
-    "toLight": "Passa al tema chiaro"
+    "toLight": "Passa al tema chiaro",
+    "install": "Installa l'app"
   },
   "settings": {
     "title": "Impostazioni",
@@ -4006,6 +4007,51 @@
     "emptyTitle": "Svuotare gli Eliminati?",
     "emptyText": "I post negli Eliminati che puoi eliminare si cancellano per sempre. I loro file restano nella libreria.",
     "keep": "Annulla"
+  },
+  "app": {
+    "updateReady": "C'è una versione nuova",
+    "reload": "Ricarica",
+    "install": {
+      "title": "Feedway sul telefono",
+      "intro": "Aggiungi Feedway alla schermata Home: si apre a tutto schermo, come un'app.",
+      "iphoneTitle": "Su iPhone e iPad",
+      "iphoneSteps": [
+        "Apri Feedway in Safari.",
+        "Tocca «Condividi», il quadrato con la freccia verso l'alto.",
+        "Scegli «Aggiungi alla schermata Home», poi «Aggiungi»."
+      ],
+      "androidTitle": "Su Android",
+      "androidSteps": [
+        "Apri Feedway in Chrome.",
+        "Tocca il menu ⋮ in alto a destra.",
+        "Scegli «Installa app» oppure «Aggiungi a schermata Home»."
+      ],
+      "back": "Torna a Feedway",
+      "iphoneNoShare": "Su iPhone «Condividi verso Feedway» dalla galleria non c'è: le foto si caricano dalla libreria del cliente."
+    },
+    "share": {
+      "title": "Carica in Feedway",
+      "chooseAgency": "In quale agenzia carichi i file?",
+      "files": "Nessun file da caricare | 1 file da caricare | {n} file da caricare",
+      "dropped": "Nessun file lasciato fuori | 1 file non è una foto o un video, o è oltre i 20: resta fuori. | {n} file non sono foto o video, o sono oltre i 20: restano fuori.",
+      "client": "Cliente",
+      "clientPlaceholder": "Scegli il cliente",
+      "upload": "Carica nella libreria",
+      "uploadTo": "I file vanno nella cartella principale della libreria del cliente.",
+      "progress": "Caricamento nella libreria di {client}",
+      "done": "Nella libreria di {client}",
+      "useInPost": "Usa in un post",
+      "postLimit": "Un post tiene al massimo 10 file: l'editor parte dai primi 10.",
+      "openLibrary": "Apri la libreria",
+      "emptyTitle": "Niente da caricare",
+      "emptyText": "I file condivisi dalla galleria restano qui per 30 minuti. Condividili di nuovo.",
+      "noClientsTitle": "Non c'è un cliente in cui puoi caricare file",
+      "noClientsText": "Chi gestisce il cliente può darti un ruolo che carica file.",
+      "loading": "Un momento…",
+      "preview": "Anteprima di {name}",
+      "loadFailed": "Non è stato possibile leggere i clienti."
+    },
+    "later": "Chiudi, ricarico più tardi"
   },
   "share": {
     "button": "Condividi",

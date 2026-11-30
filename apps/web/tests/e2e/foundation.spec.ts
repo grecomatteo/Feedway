@@ -75,7 +75,7 @@ test('the tab shows the Feedway icon, from the brand kit', async ({ page, reques
     '/brand/favicon.ico',
     '/brand/favicon.svg',
     '/brand/apple-touch-icon.png',
-    '/brand/site.webmanifest',
+    '/manifest.webmanifest',
     '/brand/icon-192.png',
   ]) {
     const r = await request.get(href)
