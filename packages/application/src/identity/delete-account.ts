@@ -7,6 +7,7 @@ import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import type { AnonymizationSource, UserAnonymizedHandler } from './module.js'
 import { assertRecentReauth } from './reauth.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 export interface AnonymizeDeps {
   uow: UnitOfWork
@@ -74,11 +75,14 @@ export async function deleteMyAccount(
   deps: AnonymizeDeps,
   user: { id: string },
   session: AuthSessionInfo,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   if (session.userId !== user.id) throw new DomainError('UNAUTHENTICATED', 'Sessione non valida')
   assertRecentReauth(session, deps.clock.now())
-  await anonymizeUser(deps, { userId: user.id, source: 'panel', ip: request.ip })
+  const { source, ip } = auditOrigin(request)
+  // the account is the person's own, never an agent's: it is deleted from the panel only
+  if (source !== 'panel') throw new DomainError('FORBIDDEN', 'Si fa solo dal pannello')
+  await anonymizeUser(deps, { userId: user.id, source, ip })
 }
 
 /**

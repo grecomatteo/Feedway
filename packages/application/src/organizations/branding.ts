@@ -17,6 +17,7 @@ import type { Clock } from '../ports/clock.js'
 import type { Storage } from '../ports/storage.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 import { assertCanChange, emailLogoFileOf, fileOf, lockForChange, readAll } from './logo.js'
 
 export interface BrandingDeps {
@@ -81,7 +82,7 @@ export async function updateBranding(
   actor: OrgActor,
   session: AuthSessionInfo,
   input: BrandingInput,
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<void> {
   assertCanChange(deps, actor, session)
   const color =
@@ -108,12 +109,11 @@ export async function updateBranding(
     await tx.audit.record({
       organizationId,
       actorId: actor.userId,
-      source: 'panel',
+      ...auditOrigin(request),
       action: 'organization.branding_changed',
       entity: 'organization',
       entityId: organizationId,
       workspaceId: null,
-      ip: request.ip,
       // the names only: the footer is the agency's text, the log keeps no copy of it
       data: { fields },
     })

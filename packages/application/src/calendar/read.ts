@@ -27,6 +27,7 @@ import {
   type PostRangeFilters,
 } from '../posts/index.js'
 import { currentActor, workspaceNotFound } from '../workspaces/index.js'
+import type { RequestContext } from '../request-context.js'
 
 // The calendar (spec §11.4, plan 09 Task 2, P1): one read gives what a period shows, the posts
 // of the clients the person sees and the entries of the modules the agency uses, with the days
@@ -292,7 +293,7 @@ export async function removeEmptyDrafts(
   deps: Pick<CalendarDeps, 'uow'>,
   actor: OrgActor,
   input: { workspaceId?: string; all?: boolean },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ deleted: number }> {
   const { organizationId } = actor
   return deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
@@ -303,7 +304,7 @@ export async function removeEmptyDrafts(
     return deleteEmptyDrafts(tx, current, {
       workspaceIds: ids,
       all: input.all ?? false,
-      ip: request.ip,
+      request,
     })
   })
 }

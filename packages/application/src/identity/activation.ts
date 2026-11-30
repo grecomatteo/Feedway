@@ -9,6 +9,7 @@ import type { InvitePurpose, InviteRecord } from '../ports/repositories.js'
 import type { Tx } from '../ports/tx.js'
 import { DEFAULT_ORGANIZATION_NAME } from './bootstrap.js'
 import type { IdentityDeps } from './identity-deps.js'
+import { auditOrigin } from '../request-context.js'
 
 // Better Auth writes users and sessions with its own connection, outside our transactions: each
 // step below commits on its own and a retry with the same link picks up where the last one
@@ -265,12 +266,11 @@ function recordActivated(
   return tx.audit.record({
     organizationId,
     actorId: userId,
-    source: 'panel',
+    ...auditOrigin({ ip }),
     action: 'user.activated',
     entity: 'user',
     entityId: userId,
     workspaceId: null,
-    ip,
     data: { purpose: invite.purpose, role: roleOf(invite) },
   })
 }

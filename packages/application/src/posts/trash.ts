@@ -14,6 +14,7 @@ import {
   wrongState,
   type PostsDeps,
 } from './common.js'
+import type { RequestContext } from '../request-context.js'
 
 // «Eliminati» (plan 09 Scelta 12, D-124): «Elimina» of a draft or a cancelled post sends it to
 // the client's «Eliminati», where it waits 30 days; «Ripristina» gives it back as it was (its
@@ -65,7 +66,7 @@ export async function trashPosts(
   deps: Deps,
   actor: OrgActor,
   input: { workspaceId: string; postIds: readonly string[] },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ postIds: string[] }> {
   const ids = batchOf(input.postIds)
   return deps.uow.run(
@@ -83,7 +84,7 @@ export async function trashPosts(
           !(await tx.posts.setTrashed(scope, post.id, { at, by: current.userId }, current.userId))
         )
           throw postNotFound()
-        await recordPost(tx, current, 'post.trashed', post, request.ip)
+        await recordPost(tx, current, 'post.trashed', post, request)
         moved.push(post.id)
       }
       return { postIds: moved }
@@ -96,7 +97,7 @@ export async function restorePosts(
   deps: Pick<PostsDeps, 'uow'>,
   actor: OrgActor,
   input: { workspaceId: string; postIds: readonly string[] },
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ postIds: string[] }> {
   const ids = batchOf(input.postIds)
   return deps.uow.run(
@@ -107,7 +108,7 @@ export async function restorePosts(
       const restored: string[] = []
       for (const post of posts.filter((p) => p.trashedAt !== null)) {
         if (!(await tx.posts.setTrashed(scope, post.id, null, current.userId))) throw postNotFound()
-        await recordPost(tx, current, 'post.restored', post, request.ip)
+        await recordPost(tx, current, 'post.restored', post, request)
         restored.push(post.id)
       }
       return { postIds: restored }
@@ -128,7 +129,7 @@ export async function purgePosts(
   deps: Pick<PostsDeps, 'uow'>,
   actor: OrgActor,
   input: { workspaceId: string } & ({ postIds: readonly string[] } | { all: true }),
-  request: { ip: string | null },
+  request: RequestContext,
 ): Promise<{ deleted: number }> {
   const ids = 'postIds' in input ? batchOf(input.postIds) : null
   return deps.uow.run(
@@ -140,7 +141,7 @@ export async function purgePosts(
         if (posts.some((p) => p.trashedAt === null)) throw notTrashed()
         for (const post of posts) {
           if (!(await tx.posts.delete(scope, post.id))) throw postNotFound()
-          await recordPost(tx, current, 'post.deleted', post, request.ip)
+          await recordPost(tx, current, 'post.deleted', post, request)
         }
         return { deleted: posts.length }
       }
@@ -159,7 +160,7 @@ export async function purgePosts(
         const post = await tx.posts.findForUpdate(scope, candidate.id)
         if (!post || post.trashedAt === null || !mayEditContent(current, post)) continue
         if (!(await tx.posts.delete(scope, post.id))) continue
-        await recordPost(tx, current, 'post.deleted', post, request.ip)
+        await recordPost(tx, current, 'post.deleted', post, request)
         deleted++
       }
       return { deleted }

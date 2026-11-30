@@ -4052,5 +4052,86 @@
       "loadFailed": "Non è stato possibile leggere i clienti."
     },
     "later": "Chiudi, ricarico più tardi"
+  },
+  "share": {
+    "button": "Condividi",
+    "title": "Link per il cliente",
+    "intro": "Chi ha il link vede il calendario di {client}: i post programmati e quelli usciti, senza bozze, note né problemi.",
+    "noPublicUrl": {
+      "title": "Manca l'indirizzo pubblico",
+      "text": "Feedway non ha un indirizzo pubblico (PUBLIC_URL), quindi un link non si aprirebbe. Va acceso sul server: guida «Host pubblico dei media», sezione «Accenderlo» (docs/runbooks/media.md)."
+    },
+    "failed": "Non riesco a leggere i link.",
+    "empty": "Ancora nessun link. Creane uno e mandalo al cliente: vedrà il suo calendario, anche dal telefono.",
+    "active": "Attivi · {n}",
+    "stopped": "Non più attivi",
+    "archived": "Il cliente è archiviato: i suoi link si possono solo revocare.",
+    "full": "Questo cliente ha già {n} link attivi, il massimo: revocane uno per crearne un altro.",
+    "new": "Nuovo link",
+    "close": "Chiudi",
+    "edit": "Modifica",
+    "revoke": "Revoca",
+    "saved": "Link salvato",
+    "revoked": "Link «{label}» revocato",
+    "summary": {
+      "caption": "Testo",
+      "previews": "Anteprime",
+      "published": "Pubblicati",
+      "plan": "In preparazione",
+      "onlyScheduled": "Solo i programmati",
+      "nextDays": "Prossimi {n} giorni",
+      "locked": "Con password",
+      "expires": "Scade il {day}",
+      "expired": "Scaduto il {day}",
+      "revoked": "Revocato il {day}"
+    },
+    "views": {
+      "never": "Mai aperto",
+      "once": "Aperto una volta, {when}",
+      "many": "Aperto {n} volte, l'ultima {when}"
+    },
+    "form": {
+      "newTitle": "Nuovo link",
+      "editTitle": "Modifica il link",
+      "label": "Nome del link",
+      "labelHelp": "Serve a te per riconoscerlo, il cliente non lo vede. Per esempio «Per Marco».",
+      "shows": "Cosa vede il cliente",
+      "caption": "Il testo dei post",
+      "previews": "Le anteprime di foto e video",
+      "published": "I post già pubblicati, con il link",
+      "plan": "I contenuti in preparazione",
+      "limitDays": "Solo i prossimi giorni",
+      "days": "{n} giorni",
+      "access": "Chi può aprirlo",
+      "password": "Chiedi una password",
+      "passwordField": "Password",
+      "passwordHelp": "Almeno 8 caratteri. Mandala al cliente a parte, non insieme al link.",
+      "hasPassword": "Il link ha già una password.",
+      "changePassword": "Cambiala",
+      "expires": "Ha una scadenza",
+      "expiresOn": "Ultimo giorno",
+      "expiresHelp": "Il link si chiude alla fine di questo giorno.",
+      "create": "Crea il link",
+      "save": "Salva",
+      "errors": {
+        "label": "Dai al link un nome da 1 a 60 caratteri, come «Per Marco»",
+        "password": "La password va da 8 a 128 caratteri",
+        "day": "Scegli l'ultimo giorno del link",
+        "past": "La scadenza va da oggi in poi"
+      }
+    },
+    "created": {
+      "title": "Il link è pronto",
+      "once": "Copialo adesso: per sicurezza Feedway non lo mostra più. Se lo perdi, crea un link nuovo e revoca questo.",
+      "field": "Link per il cliente",
+      "openAsClient": "Apri come il cliente",
+      "password": "Ricorda di mandare la password al cliente a parte.",
+      "done": "Fatto"
+    },
+    "revokeConfirm": {
+      "title": "Revocare «{label}»?",
+      "text": "Chi apre il link vedrà «Questo link non è più attivo», anche le immagini. Non si può annullare: per condividere di nuovo serve un link nuovo.",
+      "confirm": "Revoca il link"
+    }
   }
 }

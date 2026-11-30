@@ -3,6 +3,7 @@ import { isUuid } from '../identity/index.js'
 import type { PostScope } from '../ports/posts.js'
 import type { Tx } from '../ports/tx.js'
 import { openPosts } from './common.js'
+import { auditOrigin, type RequestContext } from '../request-context.js'
 
 // What labels, caption templates and account groups share (spec §11.7, plan 06 Task 7): every
 // member of the workspace reads them (`workspace.view`, the editor uses them), only who manages
@@ -50,17 +51,16 @@ export function recordContentSetting(
   entity: 'label' | 'caption_template' | 'account_group' | 'time_slots',
   entityId: string,
   change: 'created' | 'updated' | 'deleted',
-  ip: string | null,
+  request: RequestContext,
 ) {
   return tx.audit.record({
     organizationId: scope.organizationId,
     actorId: actor.userId,
-    source: 'panel',
+    ...auditOrigin(request),
     action: 'workspace.settings_changed',
     entity,
     entityId,
     workspaceId: scope.workspaceId,
-    ip,
     data: { change },
   })
 }
