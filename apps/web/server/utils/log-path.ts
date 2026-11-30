@@ -1,11 +1,11 @@
-const PUBLIC_PREFIX = /^\/+(m|share)(\/|$)/i
+const PUBLIC_PREFIX = /^\/+(m|share|carica)(\/|$)/i
 // as long as a public token (32 characters) or longer: never in a log line
 const TOKEN_LIKE = /[A-Za-z0-9_-]{32,}/g
 
 /**
  * The path of a request as the log writes it: whoever reads the log must not be able to fetch a
- * public file (plan 04 Task 11). `/m/*` and `/share/*` lose everything after their prefix,
- * however they are written; anything as long as a token is cut out of any other path.
+ * public file (plan 04 Task 11). `/m/*`, `/share/*` and `/carica/*` lose everything after their
+ * prefix, however they are written; anything as long as a token is cut out of any other path.
  */
 export function pathForLog(rawUrl: string): string {
   let path = rawUrl.split('?')[0] ?? '/'

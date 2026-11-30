@@ -1,22 +1,12 @@
 import { randomUUID } from 'node:crypto'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import {
-  createPost,
-  MODULES,
-  notificationKinds,
-  type McpServices,
-  type OrgActor,
-} from '@app/application'
-import {
-  createAgentTokenVerifier,
-  createLogger,
-  createTranslate,
-  PLATFORM_RULES,
-  postgresPublishingHistory,
-  systemClock,
-  uuidV7Generator,
-} from '@app/infrastructure'
+import { createPost } from '@app/application'
+import type { OrgActor } from '@app/domain'
+import { createAgentTokenVerifier, createLogger, systemClock } from '@app/infrastructure'
 import {
   seed,
   startAgentHarness,
@@ -25,7 +15,7 @@ import {
   type TestDatabase,
 } from '@app/infrastructure/testing'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
-import it from '../../web/i18n/locales/it.json' with { type: 'json' }
+import { testServices } from '../tests/services.js'
 import { createMcpApp, type McpApp } from './server.js'
 
 // The reading tools (plan 10 Task M4, spec agenti e MCP §6.1, §6.2, §6.7) end to end: real
@@ -45,20 +35,11 @@ beforeAll(async () => {
   admin = new pg.Client({ connectionString: tdb.adminUrl })
   await admin.connect()
   harness = await startAgentHarness(tdb, { publicUrl: PUBLIC })
-  const services: McpServices = {
-    uow: harness.uow,
-    clock: systemClock,
-    ids: uuidV7Generator,
-    rateLimiter: harness.rateLimiter,
-    panelUrl: new URL('https://pannello.feedway.test'),
-    calendarModules: MODULES,
-    defaultTimezone: 'Europe/Rome',
-    logger: createLogger({ service: 'mcp', level: 'silent' }),
-    notificationKinds: notificationKinds(),
-    platformRules: PLATFORM_RULES,
-    publishingHistory: postgresPublishingHistory,
-    translate: createTranslate(it),
-  }
+  const services = testServices(harness, {
+    logger: createLogger({ service: 'mcp', level: 'error' }),
+    publicUrl: PUBLIC,
+    mediaRoot: await mkdtemp(join(tmpdir(), 'mcp-read-')),
+  })
   app = createMcpApp({
     publicUrl: new URL(PUBLIC),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),

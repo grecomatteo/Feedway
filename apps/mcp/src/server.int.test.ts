@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Writable } from 'node:stream'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
@@ -5,23 +8,13 @@ import { z } from 'zod'
 import {
   defineMcpTool,
   MODULES,
-  notificationKinds,
   revokeAgentConnection,
   type McpServices,
   type ModuleDefinition,
   type Tx,
 } from '@app/application'
 import { DomainError } from '@app/domain'
-import it from '../../web/i18n/locales/it.json' with { type: 'json' }
-import {
-  createAgentTokenVerifier,
-  createLogger,
-  createTranslate,
-  PLATFORM_RULES,
-  postgresPublishingHistory,
-  systemClock,
-  uuidV7Generator,
-} from '@app/infrastructure'
+import { createAgentTokenVerifier, createLogger, systemClock } from '@app/infrastructure'
 import {
   seed,
   startAgentHarness,
@@ -35,6 +28,7 @@ import {
   InsufficientScopeError,
   StreamableHTTPClientTransport,
 } from '@modelcontextprotocol/client'
+import { testServices } from '../tests/services.js'
 import { BAD_TOKENS_PER_MINUTE, createMcpApp, type McpApp } from './server.js'
 
 // The MCP server end to end (plan 10 Task M3, spec agenti e MCP §10): real tokens from the real
@@ -113,6 +107,8 @@ const testModule: ModuleDefinition = {
   ],
 }
 
+const mediaRoot = mkdtempSync(join(tmpdir(), 'mcp-server-'))
+
 function appWith(modules: readonly ModuleDefinition[]): McpApp {
   const destination = new Writable({
     write(chunk: Buffer, _enc, cb) {
@@ -121,20 +117,7 @@ function appWith(modules: readonly ModuleDefinition[]): McpApp {
     },
   })
   const logger = createLogger({ service: 'mcp', level: 'debug', destination })
-  const services: McpServices = {
-    uow: harness.uow,
-    clock: systemClock,
-    ids: uuidV7Generator,
-    rateLimiter: harness.rateLimiter,
-    panelUrl: new URL('https://pannello.feedway.test'),
-    calendarModules: MODULES,
-    defaultTimezone: 'Europe/Rome',
-    logger,
-    notificationKinds: notificationKinds(),
-    platformRules: PLATFORM_RULES,
-    publishingHistory: postgresPublishingHistory,
-    translate: createTranslate(it),
-  }
+  const services: McpServices = testServices(harness, { logger, publicUrl: PUBLIC, mediaRoot })
   return createMcpApp({
     publicUrl: new URL(PUBLIC),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),
@@ -639,6 +622,21 @@ describe('the tools of the modules', () => {
           'mark_notifications_read',
           'get_activity',
         ].map((name) => [name, 'read-tools.int.test.ts']),
+      ),
+      // plan 10 Task M5: probed in media-tools.int.test.ts
+      ...Object.fromEntries(
+        [
+          'search_media',
+          'get_media',
+          'wait_for_media',
+          'list_folders',
+          'create_folder',
+          'create_upload_link',
+          'create_upload_url',
+          'get_upload_link_status',
+          'import_media_from_url',
+          'upload_media',
+        ].map((name) => [name, 'media-tools.int.test.ts']),
       ),
     }
     const names = MODULES.flatMap((m) => m.mcpTools ?? []).map((t) => t.name)

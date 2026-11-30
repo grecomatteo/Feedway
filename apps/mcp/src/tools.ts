@@ -158,8 +158,18 @@ export function registerTools(
               input,
             )
             const parsed = tool.output.parse(output)
+            const images =
+              tool.images && !isWrite(tool)
+                ? await tool.images(
+                    { call, services: deps.services, now: deps.services.clock.now() },
+                    parsed,
+                  )
+                : []
             return {
-              content: [{ type: 'text' as const, text: JSON.stringify(parsed) }],
+              content: [
+                { type: 'text' as const, text: JSON.stringify(parsed) },
+                ...images.map((i) => ({ type: 'image' as const, ...i })),
+              ],
               structuredContent: structured(parsed),
             }
           }

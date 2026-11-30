@@ -7,7 +7,11 @@ import type { PublishingHistory } from './ports/publishing-history.js'
 import type { Translate } from './ports/translator.js'
 import type { Clock } from './ports/clock.js'
 import type { IdGenerator } from './ports/id-generator.js'
+import type { JobQueue } from './ports/job-queue.js'
 import type { Logger } from './ports/logger.js'
+import type { Storage } from './ports/storage.js'
+import type { TokenService } from './ports/token-service.js'
+import type { ImportLimits } from './media/upload-links.js'
 import type { RateLimiter } from './ports/rate-limiter.js'
 import type { UnitOfWork } from './ports/unit-of-work.js'
 import type { RequestContext } from './request-context.js'
@@ -60,11 +64,21 @@ export interface McpServices {
   /** DEFAULT_TIMEZONE: the zone of a notification without an agency. */
   defaultTimezone: string
   logger: Logger
+  /** MEDIA_MAX_* and MEDIA_WORKSPACE_MAX_BYTES: what a file brought by an agent may weigh. */
+  mediaLimits: ImportLimits
   /** The modules' kinds of notification (`notificationKinds()`), to word them as the panel. */
   notificationKinds: ReadonlyMap<OutboxEventType, NotificationKind>
   /** The checks of the platforms (ADR 019), for a post's outcome as the panel shows it. */
   platformRules: ReadonlyMap<Platform, PlatformRules>
   publishingHistory: PublishingHistory
+  /** PUBLIC_URL: where the upload links answer (`/carica/…`). */
+  publicUrl: URL
+  /** The jobs the tools ask the worker for: a download into the library (`media.import_url`). */
+  queue: Pick<JobQueue, 'send'>
+  /** The library's files, read only: a thumbnail the model sees (`get_media`). */
+  storage: Storage
+  /** The tokens of the upload links: only their hash is stored. */
+  tokens: Pick<TokenService, 'generate'>
   /** The panel's texts: the notifications read as the panel words them. */
   translate: Translate
 }
@@ -74,6 +88,13 @@ export interface McpToolContext {
   services: McpServices
   /** The instant of the call: «adesso» for every date the tool writes. */
   now: Date
+}
+
+/** A picture in a tool's answer, as MCP carries it. */
+export interface McpImage {
+  /** base64 */
+  data: string
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp'
 }
 
 export interface McpToolAnnotations {
@@ -100,6 +121,11 @@ export interface McpTool<I extends z.ZodType = z.ZodType, O extends z.ZodType = 
   output: O
   /** Fields that carry a file (ChatGPT's `openai/fileParams`, task M5). */
   fileParams?: readonly string[]
+  /**
+   * Pictures for the model to see next to the answer (a file's thumbnail, §6.3): small, never
+   * the original. Only for a read: a write's answer is kept for its idempotency key.
+   */
+  images?(ctx: McpToolContext, output: z.output<O>): Promise<McpImage[]>
   /** The modules it belongs to are on for the agency (§5.2): checked by the server. */
   run(ctx: McpToolContext, input: z.output<I>): Promise<z.input<O>>
 }
