@@ -23,6 +23,7 @@ export {
   accountsOfWorkspace,
   assignAccount,
   clientProfiles,
+  getClientLogoKey,
   getClientProfiles,
   listAccounts,
   listProfiles,
