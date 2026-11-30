@@ -22,6 +22,10 @@ const profile = computed(() => {
   return profiles.data.value?.items.find((p) => p.accounts.some((a) => a.id === id)) ?? null
 })
 const profileAccountIds = computed(() => profile.value?.accounts.map((a) => a.id) ?? null)
+// `share_link.manage` (spec §10.2): Owner, Admin and the client's Manager; the server checks again
+const managesClient = computed(
+  () => client.value !== null && ['owner', 'admin', 'manager'].includes(client.value.myRole),
+)
 // the client first; a profile asked for waits for the client's profiles
 const ready = computed(
   () =>
@@ -40,6 +44,11 @@ const ready = computed(
       :profile-account-ids="profileAccountIds"
       :profiles="profiles.data.value?.items ?? []"
       :ready="ready"
-    />
+    >
+      <!-- the client's links, for who manages the client (plan 10 Task 6, Scelta 2) -->
+      <template v-if="client && managesClient" #actions>
+        <ShareLinks :client="client" />
+      </template>
+    </CalendarView>
   </ClientOnly>
 </template>
