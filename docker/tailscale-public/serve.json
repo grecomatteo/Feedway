@@ -5,7 +5,21 @@
       "Handlers": {
         "/m/": { "Proxy": "http://web:3001/m" },
         "/share/": { "Proxy": "http://web:3001/share" },
-        "/robots.txt": { "Proxy": "http://web:3001/robots.txt" }
+        "/robots.txt": { "Proxy": "http://web:3001/robots.txt" },
+        "/api/auth/oauth2/": { "Proxy": "http://web:3001/api/auth/oauth2" },
+        "/.well-known/oauth-authorization-server": {
+          "Proxy": "http://web:3001/.well-known/oauth-authorization-server"
+        },
+        "/.well-known/oauth-authorization-server/": {
+          "Proxy": "http://web:3001/.well-known/oauth-authorization-server"
+        },
+        "/mcp": { "Proxy": "http://mcp:3100/mcp" },
+        "/.well-known/oauth-protected-resource": {
+          "Proxy": "http://mcp:3100/.well-known/oauth-protected-resource"
+        },
+        "/.well-known/oauth-protected-resource/": {
+          "Proxy": "http://mcp:3100/.well-known/oauth-protected-resource"
+        }
       }
     }
   },

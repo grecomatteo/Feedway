@@ -1,8 +1,20 @@
-import { ALL_PERMISSIONS, OUTBOX_EVENT_TYPES, PLATFORM_PERMISSIONS } from '@app/domain'
-import { expect, test } from 'vitest'
+import {
+  AGENT_SCOPES,
+  ALL_PERMISSIONS,
+  OUTBOX_EVENT_TYPES,
+  PLATFORM_PERMISSIONS,
+} from '@app/domain'
+import { describe, expect, test } from 'vitest'
+import { z } from 'zod'
 import type { QueueName } from './ports/job-queue.js'
 import type { ModuleDefinition } from './module-definition.js'
-import { MODULES, calendarEntrySources, enabledModules, userAnonymizedHandlers } from './modules.js'
+import {
+  MODULES,
+  calendarEntrySources,
+  enabledModules,
+  mcpToolsOf,
+  userAnonymizedHandlers,
+} from './modules.js'
 
 // Permissions of modules not written yet: listed so a new one is never forgotten.
 const FUTURE_PERMISSIONS: readonly string[] = []
@@ -92,4 +104,45 @@ test('a module that can be turned off is on until the agency settings say false 
   expect(enabledModules({ modules: { posts: false } }, modules)).toEqual(modules)
   expect(calendarEntrySources(enabledModules({}, modules))).toEqual([source])
   expect(calendarEntrySources(enabledModules({ modules: { plan: false } }, modules))).toEqual([])
+})
+
+describe('the MCP tools of the modules (spec agenti e MCP §5.2)', () => {
+  const tools = mcpToolsOf(MODULES)
+
+  test('each has a unique name in snake_case, a title for the person and a description', () => {
+    const names = tools.map((t) => t.name)
+    expect(new Set(names).size).toBe(names.length)
+    for (const tool of tools) {
+      expect(tool.name).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/)
+      expect(tool.title.trim()).not.toBe('')
+      expect(tool.title).not.toMatch(/[_.]/)
+      expect(tool.description.length).toBeGreaterThan(40)
+      expect(tool.description.length).toBeLessThan(2000)
+    }
+  })
+
+  test('a read-only tool needs only reading, and only a tool that changes something is destructive', () => {
+    for (const tool of tools) {
+      expect(AGENT_SCOPES).toContain(tool.scope)
+      if (tool.annotations.readOnly) {
+        expect(tool.scope, tool.name).toBe('read')
+        expect(tool.annotations.destructive, tool.name).toBe(false)
+      }
+    }
+  })
+
+  test('every input is a strict object, without the key the server adds to the writes', () => {
+    for (const tool of tools) {
+      expect(tool.input, tool.name).toBeInstanceOf(z.ZodObject)
+      const shape = (tool.input as z.ZodObject).shape
+      expect(Object.keys(shape), tool.name).not.toContain('idempotencyKey')
+      // strict: an unknown field fails instead of being dropped
+      expect(tool.input.safeParse({ unknownField: 1 }).success, tool.name).toBe(false)
+      expect(tool.output, tool.name).toBeInstanceOf(z.ZodObject)
+    }
+  })
+
+  test('get_context is there, as the first thing an agent reads', () => {
+    expect(tools.map((t) => t.name)).toContain('get_context')
+  })
 })

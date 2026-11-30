@@ -99,3 +99,15 @@ test('child logger keeps service and bindings', () => {
   })
   expect(JSON.parse(out)).toMatchObject({ service: 'web', requestId: 'r1', msg: 'hi' })
 })
+
+test('redacts what an agent sends: refresh tokens and the signed addresses of its files', () => {
+  const out = captureLog((l) => {
+    l.info({
+      refresh_token: 'rt-secret',
+      input: { photo: { download_url: 'https://files.example/signed?sig=1', file_id: 'f1' } },
+      downloadUrl: 'https://files.example/x?sig=2',
+    })
+  })
+  for (const v of ['rt-secret', 'sig=1', 'sig=2']) expect(out).not.toContain(v)
+  expect(out).toContain('f1')
+})

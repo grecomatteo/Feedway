@@ -5,6 +5,8 @@ import {
   checkAgentSettings,
   checkConsentScopes,
   DEFAULT_AGENT_MAX_SCOPE,
+  agentCallLimit,
+  effectiveAgentScopes,
   isKnownAgentRedirectUri,
   scopesUpTo,
   storedAgentSettings,
@@ -135,5 +137,27 @@ describe('clients', () => {
       'evil.example',
     )
     expect(agentClientName('x'.repeat(200), 'http://localhost:1/cb')).toHaveLength(60)
+  })
+})
+
+describe('the scopes of a call', () => {
+  test('only what the token, the connection and the agency all allow', () => {
+    expect(
+      effectiveAgentScopes(
+        ['offline_access', 'read', 'drafts', 'schedule', 'publish'],
+        ['read', 'drafts', 'publish'],
+        'schedule',
+      ),
+    ).toEqual(['read', 'drafts'])
+    // a scope the connection lost (reduced at a new consent) stops working at once
+    expect(effectiveAgentScopes(['read', 'drafts'], ['read'], 'publish')).toEqual(['read'])
+    expect(effectiveAgentScopes(['read', 'bogus'], ['read'], 'publish')).toEqual(['read'])
+  })
+
+  test('the limits of a connection: reads, writes and the rest per minute', () => {
+    expect(agentCallLimit('read')).toEqual({ limit: 120, windowMs: 60_000 })
+    expect(agentCallLimit('drafts')).toEqual({ limit: 30, windowMs: 60_000 })
+    expect(agentCallLimit('schedule')).toEqual({ limit: 30, windowMs: 60_000 })
+    expect(agentCallLimit('publish')).toEqual({ limit: 30, windowMs: 60_000 })
   })
 })

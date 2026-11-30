@@ -14,3 +14,4 @@ packages/infrastructure/src/db/migrations
 docs
 packages/ui/tokens.css
 apps/site/app/assets/theme.css
+__snapshots__

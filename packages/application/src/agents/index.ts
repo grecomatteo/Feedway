@@ -17,3 +17,13 @@ export {
 export { endAgentConnections, endAgentConnectionsOfPerson } from './end-connections.js'
 export { agentsModule } from './module.js'
 export { getAgentSettings, updateAgentSettings } from './settings.js'
+export { CONNECTION_TOUCH_EVERY_MS, startAgentCall, type AgentCallRefusal } from './agent-call.js'
+export { agentDateTime, agentLocalDateTime, zoneLabel } from './agent-dates.js'
+export {
+  IDEMPOTENCY_AUTO_KEEP_MS,
+  IDEMPOTENCY_KEY_KEEP_MS,
+  IDEMPOTENCY_RUNNING_MS,
+  deleteExpiredIdempotencyKeys,
+  runIdempotent,
+  type IdempotentCall,
+} from './idempotency.js'

@@ -13,16 +13,17 @@ FROM base AS fetch
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm fetch
 
-# 2) offline install, build, and production-only copy of the worker
+# 2) offline install, build, and production-only copies of the worker and the MCP server
 FROM fetch AS build
 COPY . .
 # `pnpm fetch` already checked the lockfile against the supply-chain policies online; offline
 # that check would need the registry metadata, which fetch does not keep.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --offline --frozen-lockfile --ignore-scripts --trust-lockfile
-RUN pnpm exec turbo run build --filter=@app/web --filter=@app/worker
+RUN pnpm exec turbo run build --filter=@app/web --filter=@app/worker --filter=@app/mcp
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @app/worker --config.node-linker=hoisted deploy --prod --legacy /out/worker
+    pnpm --filter @app/worker --config.node-linker=hoisted deploy --prod --legacy /out/worker \
+    && pnpm --filter @app/mcp --config.node-linker=hoisted deploy --prod --legacy /out/mcp
 
 # 3) ffmpeg of the image: the CI runs the media integration tests with this same stage
 #    (scripts/ci/media-tools.sh), so they test the version the worker uses (plan 04 Task 10)
@@ -47,6 +48,9 @@ WORKDIR /app
 COPY --from=build /out/worker/node_modules ./apps/worker/node_modules
 COPY --from=build /repo/apps/worker/dist ./apps/worker/dist
 COPY --from=build /repo/apps/worker/package.json ./apps/worker/package.json
+COPY --from=build /out/mcp/node_modules ./apps/mcp/node_modules
+COPY --from=build /repo/apps/mcp/dist ./apps/mcp/dist
+COPY --from=build /repo/apps/mcp/package.json ./apps/mcp/package.json
 COPY --from=build /repo/apps/web/.output ./apps/web/.output
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 USER 10001:10001

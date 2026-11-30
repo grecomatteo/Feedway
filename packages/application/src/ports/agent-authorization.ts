@@ -38,3 +38,24 @@ export interface AgentAuthorizationServer {
     scopes: readonly string[]
   }): Promise<{ redirectUrl: string }>
 }
+
+/**
+ * An access token of an agent as the authorization server issued it, read back for the MCP
+ * server (plan 10 Task M3, ADR 027): active, for this server's resource, of a client not
+ * disabled, its session not ended. Who and which agency it names is checked again on the
+ * connection, at every call.
+ */
+export interface AgentAccessToken {
+  userId: string
+  /** The agency chosen at the consent (the `org` claim of the introspection). */
+  organizationId: string
+  clientId: string
+  /** As granted, `offline_access` included. */
+  scopes: string[]
+  expiresAt: Date
+}
+
+export interface AgentTokenVerifier {
+  /** The token's grant, or null for one unknown, expired, revoked or for another resource. */
+  verify(token: string): Promise<AgentAccessToken | null>
+}

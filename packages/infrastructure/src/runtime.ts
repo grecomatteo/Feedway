@@ -61,7 +61,8 @@ import { systemClock } from './system/clock.js'
 import { postgresPublishingHistory } from './system/publishing-history.js'
 import { uuidV7Generator } from './system/id-generator.js'
 
-export type RuntimeRole = 'web' | 'worker'
+/** The MCP server (`apps/mcp`, plan 10 Task M3) only sends jobs, like the web. */
+export type RuntimeRole = 'web' | 'worker' | 'mcp'
 
 /** The settings the runtime reads; web and worker configs both carry them. */
 export type RuntimeConfig = Pick<
@@ -142,7 +143,7 @@ export interface Runtime {
 /** Like the connectors, the platforms' rules are gathered here only (ADR 019). */
 export const PLATFORM_RULES = platformRulesMap(META_RULES)
 
-const POOL_SIZE: Record<RuntimeRole, number> = { web: 10, worker: 5 }
+const POOL_SIZE: Record<RuntimeRole, number> = { web: 10, worker: 5, mcp: 5 }
 
 /** Without its settings the process has no way to Meta: a call is a bug, never a silent no. */
 const META_NOT_CONFIGURED: Runtime['meta'] = {

@@ -5,6 +5,7 @@ export type {
   BetterAuthSecrets,
   ConfigIssue,
   ConfigRole,
+  McpConfig,
   MigrateConfig,
   StorageConfig,
   WebConfig,

@@ -28,6 +28,7 @@ export interface AgentConnectionRecord {
   createdAt: Date
   updatedAt: Date
   lastUsedAt: Date | null
+  lastIp: string | null
   revokedAt: Date | null
   revokedReason: AgentRevokeReason | null
 }
@@ -64,6 +65,14 @@ export interface AgentConnectionsRepository {
     userId: string,
     clientId: string,
   ): Promise<AgentConnectionRecord | null>
+  /** The connection in use for this client, person and agency, without a lock: every call. */
+  findActive(
+    organizationId: string,
+    userId: string,
+    clientId: string,
+  ): Promise<AgentConnectionRecord | null>
+  /** When and from where it was last used (the panel's «ultimo uso»). */
+  touch(organizationId: string, id: string, use: { at: Date; ip: string | null }): Promise<void>
   findById(organizationId: string, id: string): Promise<AgentConnectionRecord | null>
   create(connection: NewAgentConnection): Promise<void>
   /** A new consent of a connection still in use: name, address and scopes as given now. */

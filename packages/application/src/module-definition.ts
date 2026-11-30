@@ -1,4 +1,5 @@
 import type { LocalDate, NotificationKindRule, Permission, PlatformPermission } from '@app/domain'
+import type { McpTool } from './mcp-tool.js'
 import type { MessageContext, NotifiedEvent } from './notifications/message.js'
 import type { IntegrationStore } from './ports/integration-store.js'
 import type { QueueName } from './ports/job-queue.js'
@@ -131,8 +132,8 @@ export interface CalendarEntrySource {
 
 /**
  * What a module registers (docs/moduli.md): the permissions and queues it owns, its kinds of
- * notification and digest sections, its calendar entries and the hooks it answers. Menu entries
- * and MCP tools join here when the stages that need them arrive.
+ * notification and digest sections, its calendar entries, its MCP tools and the hooks it answers.
+ * Menu entries join here when the stages that need them arrive.
  */
 export interface ModuleDefinition {
   name: string
@@ -143,6 +144,11 @@ export interface ModuleDefinition {
   digestSections?: readonly DigestSection[]
   /** What it shows in the calendar (plan 09 P1); only for the agencies that use it (P2). */
   calendarEntries?: CalendarEntrySource
+  /**
+   * What an agent can do through the MCP server (spec agenti e MCP §5.2, plan 10 Task M3); listed
+   * only for the agencies that use the module.
+   */
+  mcpTools?: readonly McpTool[]
   /** Removes the module's own personal data of an anonymized person; must be repeatable. */
   onUserAnonymized?: UserAnonymizedHandler
 }

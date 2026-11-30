@@ -40,5 +40,5 @@ Un agente (Claude, ChatGPT, Claude Code) entra in Feedway con OAuth 2.1: registr
 - Comportamenti della libreria da sapere: `/oauth2/authorize` risponde JSON a una richiesta con `Sec-Fetch-Mode: cors`, quindi l'ingresso pubblico toglie quell'intestazione e risponde sempre con un reindirizzamento; lo scambio del codice vuole che la sessione del pannello esista ancora, quindi chiudere le sessioni annulla anche i codici in sospeso.
 - `apps/mcp` autorizza ogni chiamata dalla riga di `agent_connections` (persona, agenzia, client, ambiti), non solo dal claim `org` e dagli ambiti del token: un collegamento chiuso o ridotto vale subito.
 - I consensi di una stessa sessione passano uno alla volta, perché l'agenzia viaggia sulla riga della sessione che il plugin rilegge. L'attesa è nel processo del web, che è uno solo: con più processi web servirà un lock in Postgres preso prima della transazione del caso d'uso.
-- Il client di servizio con cui `apps/mcp` fa l'introspezione si decide nel task M3.
+- Come `apps/mcp` controlla i token l'ha deciso il task M3: li legge dalle tabelle del plugin, senza client di servizio ([ADR 027](027-token-degli-agenti-letti-da-apps-mcp.md)).
 - ChatGPT e Claude web: **non verificati** finché `apps/mcp` non è sulla VPS (task M3).

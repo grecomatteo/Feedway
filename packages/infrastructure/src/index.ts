@@ -44,6 +44,7 @@ export {
   oauthServerMetadata,
 } from './auth/oauth-server.js'
 export type { OAuthServerConfig, OAuthServerInstance } from './auth/oauth-server.js'
+export { createAgentTokenVerifier, hashAgentToken } from './auth/agent-tokens.js'
 export { isSecondFactorGatedAuthPath } from './auth/auth-hooks.js'
 export { clientIp } from './auth/client-ip.js'
 export { DEVICE_COOKIE_MAX_AGE_SECONDS, isDeviceId, newDeviceId } from './auth/device-id.js'

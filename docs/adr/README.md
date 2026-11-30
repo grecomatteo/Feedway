@@ -30,3 +30,4 @@ Ogni decisione importante ha una scheda: contesto, decisione, alternative scarta
 | [024](024-pagina-del-cliente-sull-ingresso-pubblico.md) | La pagina del cliente scritta dal server sull'ingresso pubblico, con file, loghi e password sotto il token del link | Proposta |
 | [025](025-sdk-mcp-v2.md) | Server MCP con l'SDK ufficiale v2 (`@modelcontextprotocol/server`) | Proposta |
 | [026](026-server-di-autorizzazione-agenti.md) | Server di autorizzazione degli agenti con i plugin OAuth 2.1 Provider e CIMD di Better Auth (aggiorna ADR 012) | Proposta |
+| [027](027-token-degli-agenti-letti-da-apps-mcp.md) | `apps/mcp` controlla i token degli agenti leggendo le tabelle del plugin OAuth, senza client di servizio (completa ADR 026) | Proposta |

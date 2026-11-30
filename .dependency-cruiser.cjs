@@ -183,6 +183,8 @@ module.exports = {
           'vitest\\.config',
           '\\.config\\.(ts|mjs|cjs)$',
           '(^|/)main\\.ts$',
+          // run by the container's health check, nothing imports it
+          '(^|/)apps/mcp/src/healthcheck\\.ts$',
           // Nuxt loads these by convention, nothing imports them
           '(^|/)apps/web/(app|server)/',
           // the public site: Nuxt pages and components, and the Cloudflare Pages functions

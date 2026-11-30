@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, type SQL } from 'drizzle-orm'
+import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm'
 import type {
   AgentConnectionFilter,
   AgentConnectionRecord,
@@ -23,6 +23,7 @@ const columns = {
   createdAt: agentConnections.createdAt,
   updatedAt: agentConnections.updatedAt,
   lastUsedAt: agentConnections.lastUsedAt,
+  lastIp: agentConnections.lastIp,
   revokedAt: agentConnections.revokedAt,
   revokedReason: agentConnections.revokedReason,
 }
@@ -58,6 +59,26 @@ export function drizzleAgentConnections(db: DbExecutor): AgentConnectionsReposit
       ...(filter.clientId === undefined ? [] : [eq(agentConnections.clientId, filter.clientId)]),
     )
   return {
+    async findActive(organizationId, userId, clientId) {
+      const [row] = await db
+        .select(columns)
+        .from(agentConnections)
+        .where(
+          active(
+            organizationId,
+            eq(agentConnections.userId, userId),
+            eq(agentConnections.clientId, clientId),
+          ),
+        )
+      return row ? toRecord(row) : null
+    },
+    async touch(organizationId, id, use) {
+      await db
+        .update(agentConnections)
+        // `updated_at` stays: it tells when the consent last changed, not when it was used
+        .set({ lastUsedAt: use.at, lastIp: use.ip, updatedAt: sql`${agentConnections.updatedAt}` })
+        .where(active(organizationId, eq(agentConnections.id, id)))
+    },
     async findActiveForUpdate(organizationId, userId, clientId) {
       const [row] = await db
         .select(columns)

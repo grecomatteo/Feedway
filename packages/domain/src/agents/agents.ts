@@ -28,6 +28,29 @@ export function scopesUpTo(max: AgentScope): AgentScope[] {
   return AGENT_SCOPES.slice(0, AGENT_SCOPES.indexOf(max) + 1)
 }
 
+/**
+ * What a call of an agent may do: the scopes of its token, still granted by its connection (a
+ * new consent can take some away) and within the agency's ceiling (the Owner can lower it).
+ */
+export function effectiveAgentScopes(
+  token: readonly string[],
+  connection: readonly AgentScope[],
+  max: AgentScope,
+): AgentScope[] {
+  const allowed = scopesUpTo(max)
+  return AGENT_SCOPES.filter(
+    (s) => token.includes(s) && connection.includes(s) && allowed.includes(s),
+  )
+}
+
+/**
+ * Calls a connection may make (spec agenti e MCP §8.4): reads 120 a minute, anything that
+ * changes something 30 a minute. Files and the bulk previews add their own (tasks M5, M8).
+ */
+export function agentCallLimit(scope: AgentScope): { limit: number; windowMs: number } {
+  return { limit: scope === 'read' ? 120 : 30, windowMs: 60_000 }
+}
+
 export type ConsentScopesRefusal = 'READ_REQUIRED' | 'NOT_REQUESTED' | 'ABOVE_MAX' | 'UNKNOWN'
 
 /**

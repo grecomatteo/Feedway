@@ -440,3 +440,14 @@ test('s3 secret missing alone, blank keys and a non-http endpoint are rejected',
   expect(err.issues.map((i) => i.variable).sort()).toEqual(['S3_ACCESS_KEY_ID', 'S3_ENDPOINT'])
   expect(err.message).not.toContain('segreto-di-prova')
 })
+
+test('the MCP server listens on 3100 unless MCP_PORT says otherwise, and holds no auth secret', () => {
+  const env = { ...validWebEnv, PUBLIC_URL: 'https://pubblico.example.it' }
+  expect(loadConfig('mcp', env).mcpPort).toBe(3100)
+  expect(loadConfig('mcp', env).betterAuth).not.toBeNull()
+  expect(loadConfig('mcp', { ...env, BETTER_AUTH_SECRET: undefined }).betterAuth).toBeNull()
+  expect(loadConfig('mcp', { ...env, MCP_PORT: '4100' }).mcpPort).toBe(4100)
+  expect(
+    catchConfigError(() => loadConfig('mcp', { ...env, MCP_PORT: 'zero' })).issues,
+  ).toContainEqual(expect.objectContaining({ variable: 'MCP_PORT' }))
+})
