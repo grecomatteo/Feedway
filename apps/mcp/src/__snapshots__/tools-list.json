@@ -1,0 +1,154 @@
+[
+  {
+    "name": "get_context",
+    "title": "Chi sono e dove lavoro",
+    "description": "Restituisce chi sta usando Feedway (persona e ruolo), l’agenzia in cui lavora, il fuso orario dell’agenzia, cosa questo collegamento può fare (ambiti) e la data e l’ora di adesso. Chiamalo all’inizio di ogni conversazione, prima di qualsiasi altro strumento, e usa la data di `now` per capire «domani» o «giovedì»: le date di Feedway sono sempre nel fuso dell’agenzia. Gli ambiti: read (vedere), drafts (bozze e file), schedule (programmare, spostare, annullare), publish (pubblicare subito).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "person": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "admin",
+            "member"
+          ]
+        },
+        "agency": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "timeZone": {
+              "type": "string"
+            },
+            "panelUrl": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "timeZone",
+            "panelUrl"
+          ],
+          "additionalProperties": false
+        },
+        "connection": {
+          "type": "object",
+          "properties": {
+            "app": {
+              "type": "string"
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "read",
+                  "drafts",
+                  "schedule",
+                  "publish"
+                ]
+              }
+            },
+            "maxScope": {
+              "type": "string",
+              "enum": [
+                "read",
+                "drafts",
+                "schedule",
+                "publish"
+              ]
+            }
+          },
+          "required": [
+            "app",
+            "scopes",
+            "maxScope"
+          ],
+          "additionalProperties": false
+        },
+        "modules": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "plan"
+          ],
+          "additionalProperties": false
+        },
+        "now": {
+          "type": "object",
+          "properties": {
+            "iso": {
+              "type": "string"
+            },
+            "localDate": {
+              "type": "string"
+            },
+            "localTime": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "iso",
+            "localDate",
+            "localTime",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "person",
+        "role",
+        "agency",
+        "connection",
+        "modules",
+        "now"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "title": "Chi sono e dove lavoro",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]

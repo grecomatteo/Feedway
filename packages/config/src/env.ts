@@ -3,7 +3,7 @@ import { posix } from 'node:path'
 import { IANAZone } from 'luxon'
 import { z } from 'zod'
 
-export type ConfigRole = 'web' | 'worker' | 'migrate'
+export type ConfigRole = 'web' | 'worker' | 'mcp' | 'migrate'
 
 export interface ConfigIssue {
   variable: string
@@ -80,6 +80,7 @@ const RESOLVABLE = [
   'PANEL_URL',
   'PUBLIC_URL',
   'PUBLIC_PORT',
+  'MCP_PORT',
   'META_GRAPH_VERSION',
   'META_GRAPH_VERSION_SUNSET',
   'META_MODE',
@@ -195,6 +196,11 @@ const appSchema = z
     PUBLIC_PORT: withDefault(
       positiveInt.max(65_535, { error: 'deve essere una porta tra 1 e 65535' }),
       3001,
+    ),
+    // the MCP server's own port (plan 10 Task M3), reached only by the public node
+    MCP_PORT: withDefault(
+      positiveInt.max(65_535, { error: 'deve essere una porta tra 1 e 65535' }),
+      3100,
     ),
     META_GRAPH_VERSION: withDefault(
       z.string().regex(/^v\d+\.\d+$/, { error: 'deve avere la forma v25.0' }),
@@ -327,6 +333,8 @@ export interface AppConfig {
    * (or the tunnel) reaches only this one. Used only when `publicUrl` is set.
    */
   publicPort: number
+  /** The port of the MCP server (`apps/mcp`); its `/mcp` answers at `<PUBLIC_URL>/mcp`. */
+  mcpPort: number
   metaGraphVersion: string
   /** Retirement date of `metaGraphVersion` (YYYY-MM-DD): the panel warns 90 days before. */
   metaGraphVersionSunset: string
@@ -385,6 +393,7 @@ export type StorageConfig =
 
 export type WebConfig = AppConfig & { betterAuth: BetterAuthSecrets }
 export type WorkerConfig = AppConfig
+export type McpConfig = AppConfig
 
 export interface MigrateConfig {
   nodeEnv: 'development' | 'test' | 'production'
@@ -396,6 +405,7 @@ export interface MigrateConfig {
 export interface ConfigByRole {
   web: WebConfig
   worker: WorkerConfig
+  mcp: McpConfig
   migrate: MigrateConfig
 }
 
@@ -517,6 +527,7 @@ export function loadConfig(
     publicUrl: v.PUBLIC_URL ? new URL(v.PUBLIC_URL) : null,
     publicHost: v.PUBLIC_URL ? new URL(v.PUBLIC_URL).hostname : null,
     publicPort: v.PUBLIC_PORT,
+    mcpPort: v.MCP_PORT,
     metaGraphVersion: v.META_GRAPH_VERSION,
     metaGraphVersionSunset,
     metaMode: v.META_MODE,

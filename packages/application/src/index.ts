@@ -163,9 +163,24 @@ export type { AvatarCrop, AvatarProcessor } from './ports/avatar-processor.js'
 export type { ZipEntry, ZipWriter } from './ports/zip-writer.js'
 export type { Auth, AuthSessionInfo, PasskeySummary } from './ports/auth.js'
 export type {
+  AgentAccessToken,
   AgentAuthorizationRequest,
   AgentAuthorizationServer,
+  AgentTokenVerifier,
 } from './ports/agent-authorization.js'
+export type {
+  IdempotencyClaim,
+  IdempotencyKeyRef,
+  IdempotencyKeysRepository,
+} from './ports/idempotency-keys.js'
+export { defineMcpTool } from './mcp-tool.js'
+export type {
+  AgentCall,
+  McpServices,
+  McpTool,
+  McpToolAnnotations,
+  McpToolContext,
+} from './mcp-tool.js'
 export { AGENT_REVOKE_REASONS } from './ports/agent-connections.js'
 export type {
   AgentConnectionEnd,
@@ -259,6 +274,7 @@ export {
   calendarEntrySources,
   digestSections,
   enabledModules,
+  mcpToolsOf,
   notificationKinds,
   userAnonymizedHandlers,
 } from './modules.js'

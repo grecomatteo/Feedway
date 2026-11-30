@@ -1,0 +1,94 @@
+import type { AgentScope, OrgActor } from '@app/domain'
+import type { z } from 'zod'
+import type { Clock } from './ports/clock.js'
+import type { IdGenerator } from './ports/id-generator.js'
+import type { RateLimiter } from './ports/rate-limiter.js'
+import type { UnitOfWork } from './ports/unit-of-work.js'
+import type { RequestContext } from './request-context.js'
+
+// The tools an agent calls through the MCP server (spec agenti e MCP §5.2, plan 10 Task M3).
+// Each module registers its own in `module.ts`, next to its use cases; `apps/mcp` turns them into
+// MCP tools. Nothing here knows the MCP SDK: a tool is a schema, a scope and a call of the same
+// use case the panel's route calls.
+
+/**
+ * Who calls and with what: rebuilt at every call from the agent's connection (ADR 026), so a
+ * connection revoked or reduced, a person disabled or an agency suspended count at once.
+ */
+export interface AgentCall {
+  /** The person, as the panel's routes see them: every use case checks `can()` on it. */
+  actor: OrgActor
+  person: { id: string; displayName: string }
+  organization: {
+    id: string
+    name: string
+    slug: string
+    /** IANA: the agency's zone, where every date of a tool is read and written (D-58). */
+    timeZone: string
+    settings: Record<string, unknown>
+  }
+  connection: {
+    id: string
+    clientId: string
+    /** «Claude Code», «ChatGPT»: «Matteo, con Claude Code» in the activity log */
+    clientName: string
+  }
+  /** What this call may do: the token's, still granted, within the agency's ceiling. */
+  scopes: AgentScope[]
+  /** The ceiling the Owner allows (`settings.agents.maxScope`). */
+  maxScope: AgentScope
+  /** The origin of every log entry the call writes: `mcp`, with the agent. */
+  request: RequestContext
+}
+
+/** The services a tool's use cases need; it grows with the tools of tasks M4–M8. */
+export interface McpServices {
+  uow: UnitOfWork
+  clock: Clock
+  ids: IdGenerator
+  rateLimiter: RateLimiter
+  /** The panel's address: links the agent gives back to the person («apri nel pannello»). */
+  panelUrl: URL
+}
+
+export interface McpToolContext {
+  call: AgentCall
+  services: McpServices
+  /** The instant of the call: «adesso» for every date the tool writes. */
+  now: Date
+}
+
+export interface McpToolAnnotations {
+  /** Changes nothing the person sees (spec §8.3: previews and idempotency keys aside). */
+  readOnly: boolean
+  /** Schedules, cancels or deletes: the chat asks the person before calling it. */
+  destructive: boolean
+  /** Calling it twice with the same input changes nothing more. */
+  idempotent: boolean
+}
+
+export interface McpTool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.ZodType> {
+  /** `snake_case`, in English, unique (D-132 point 8): `schedule_post` */
+  name: string
+  /** For the person, in Italian: «Programma un post» */
+  title: string
+  /** For the model: what it does, when to use it, with an example; in Italian */
+  description: string
+  /** The scope the call needs; a read-only tool needs `read`. */
+  scope: AgentScope
+  annotations: McpToolAnnotations
+  /** A `z.strictObject`: an unknown field is an error, never ignored. */
+  input: I
+  output: O
+  /** Fields that carry a file (ChatGPT's `openai/fileParams`, task M5). */
+  fileParams?: readonly string[]
+  /** The modules it belongs to are on for the agency (§5.2): checked by the server. */
+  run(ctx: McpToolContext, input: z.output<I>): Promise<z.input<O>>
+}
+
+/** Keeps the schemas' types while the tool is written, and erases them in the registry. */
+export function defineMcpTool<I extends z.ZodType, O extends z.ZodType>(
+  tool: McpTool<I, O>,
+): McpTool {
+  return tool
+}

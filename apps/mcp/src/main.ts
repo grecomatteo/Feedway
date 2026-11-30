@@ -1,0 +1,84 @@
+import { createServer } from 'node:http'
+import { ConfigError, loadConfig } from '@app/config'
+import { createAgentTokenVerifier, createRuntime } from '@app/infrastructure'
+import { mcpListener } from './node.js'
+import { createMcpApp } from './server.js'
+
+const EXIT_CONFIG = 78
+
+async function main(): Promise<void> {
+  let config
+  try {
+    config = loadConfig('mcp', process.env)
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      // the message lists variables and problems, never values
+      console.error(error.message)
+      process.exit(EXIT_CONFIG)
+    }
+    throw error
+  }
+  const runtime = await createRuntime(config, 'mcp')
+  const { logger } = runtime
+  const port = config.mcpPort
+  if (config.publicUrl === null) {
+    // Without a public address no agent can reach Feedway (nor get a token): the server stays up
+    // for its health check and says so, rather than restarting in a loop
+    logger.warn({}, 'PUBLIC_URL is empty: the MCP server answers nothing until it is set')
+    createServer((req, res) => {
+      const health = (req.url ?? '/').split('?')[0] === '/health'
+      res.writeHead(health ? 200 : 503, { 'content-type': 'text/plain' })
+      res.end(health ? 'ok' : 'PUBLIC_URL non impostato')
+    }).listen(port, '0.0.0.0')
+    return
+  }
+  const publicUrl = config.publicUrl
+  const app = createMcpApp({
+    publicUrl,
+    verifier: createAgentTokenVerifier({
+      db: runtime.db,
+      clock: runtime.clock,
+      resource: `${publicUrl.origin}/mcp`,
+    }),
+    services: {
+      uow: runtime.uow,
+      clock: runtime.clock,
+      ids: runtime.ids,
+      rateLimiter: runtime.rateLimiter,
+      panelUrl: config.panelUrl,
+    },
+    logger,
+    version: process.env['APP_VERSION'] ?? 'dev',
+  })
+  const server = createServer(mcpListener(app, { logger, origin: publicUrl.origin }))
+  // a slow client never holds a connection for ever; an answer may take a while (a file)
+  server.requestTimeout = 120_000
+  server.headersTimeout = 20_000
+  server.listen(port, '0.0.0.0', () => {
+    logger.info({ port, resource: app.resource }, 'mcp server started')
+  })
+
+  const shutdown = (signal: string) => {
+    logger.info({ signal }, 'stopping mcp server')
+    server.close()
+    app
+      .close()
+      .then(() => runtime.queue.stop({ graceful: true, timeoutMs: 10_000 }))
+      .then(() => runtime.close())
+      .then(
+        () => process.exit(0),
+        (error: unknown) => {
+          logger.error({ err: error }, 'mcp server did not stop cleanly')
+          process.exit(1)
+        },
+      )
+  }
+  process.once('SIGTERM', () => {
+    shutdown('SIGTERM')
+  })
+  process.once('SIGINT', () => {
+    shutdown('SIGINT')
+  })
+}
+
+await main()

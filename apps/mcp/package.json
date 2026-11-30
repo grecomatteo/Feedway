@@ -1,0 +1,24 @@
+{
+  "name": "@app/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@app/application": "workspace:*",
+    "@app/config": "workspace:*",
+    "@app/domain": "workspace:*",
+    "@app/infrastructure": "workspace:*",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "pg": "8.23.1"
+  }
+}

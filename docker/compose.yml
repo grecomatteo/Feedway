@@ -145,6 +145,30 @@ services:
     cpus: 1.5
     pids_limit: 200
 
+  # The agents' MCP server (plan 10 Task M3, spec agenti e MCP §5.1, ADR 027): reached only by
+  # tailscale-public, at /mcp and its metadata. It reads the agents' tokens from the database, so
+  # it never sees the panel's secret and needs no egress.
+  mcp:
+    <<: *hardened
+    image: *image
+    command: [mcp]
+    environment:
+      <<: *app-env
+      MCP_PORT: 3100
+    secrets: [database_url, app_encryption_key]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, node, apps/mcp/dist/healthcheck.js]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    networks: [internal, public]
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 200
+
   tailscale:
     image: tailscale/tailscale@sha256:b11583ad2e93e4671128538c88cf11f460444a5d7e449311dd1933a400ab849d
     hostname: ${TS_HOSTNAME:-feedway}
@@ -165,10 +189,11 @@ services:
     mem_limit: 256m
 
   # The public host (spec §16.1, ADR 005): a second node with its own name, which Tailscale
-  # Funnel opens to internet only for /m/, /share/ and /robots.txt, towards the web's public
-  # entry (port 3001, docker/tailscale-public/serve.json). It shares only the `public` network
-  # with the web, never `edge`; the web's panel port still listens there, so serve.json is what
-  # keeps the panel out. Off unless COMPOSE_PROFILES has `public` (install.sh asks).
+  # Funnel opens to internet only for /m/, /share/, /robots.txt and the agents' OAuth paths,
+  # towards the web's public entry (port 3001), and for /mcp and its metadata, towards the MCP
+  # server (docker/tailscale-public/serve.json). It shares only the `public` network with the
+  # web and the MCP server, never `edge`; the web's panel port still listens there, so
+  # serve.json is what keeps the panel out. Off unless COMPOSE_PROFILES has `public` (install.sh asks).
   tailscale-public:
     image: tailscale/tailscale@sha256:b11583ad2e93e4671128538c88cf11f460444a5d7e449311dd1933a400ab849d
     profiles: [public]
@@ -194,7 +219,7 @@ networks:
     internal: true
   edge: {}
   egress: {}
-  # the public host's node and the web only (plan 04 Task 11)
+  # the public host's node, the web and the MCP server only (plan 04 Task 11, plan 10 Task M3)
   public: {}
 
 volumes:

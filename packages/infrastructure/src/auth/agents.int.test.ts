@@ -14,6 +14,7 @@ import {
   revokeAllMySessions,
   updateAgentSettings,
   type AgentsDeps,
+  type AgentTokenVerifier,
   type Auth,
   type AuthSessionInfo,
   type JobQueue,
@@ -32,6 +33,7 @@ import { uuidV7Generator } from '../system/id-generator.js'
 import { seed, startTestDatabase, type TestDatabase } from '../testing/index.js'
 import { createAuthAdapter } from './auth-adapter.js'
 import { createBetterAuth, type BetterAuthInstance } from './better-auth.js'
+import { createAgentTokenVerifier } from './agent-tokens.js'
 import {
   createOAuthServer,
   oauthAuthorizationServer,
@@ -61,6 +63,7 @@ let panel: BetterAuthInstance
 let oauth: OAuthServerInstance
 let auth: Auth
 let deps: AgentsDeps
+let tokenVerifier: AgentTokenVerifier
 const logger = createLogger({ service: 'web', level: 'error' })
 /** What the metadata document of `CIMD_ID` says; a test can change it. */
 let cimdDocument: unknown = {}
@@ -109,6 +112,7 @@ beforeAll(async () => {
       resolveSessionUser({ uow, config: { require2fa: 'admins' } }, session),
   })
   auth = createAuthAdapter(panel, { db, clock: systemClock })
+  tokenVerifier = createAgentTokenVerifier({ db, clock: systemClock, resource: RESOURCE })
   const config = { publicUrl: PUBLIC, panelUrl: PANEL, secret, secrets }
   oauth = createOAuthServer({
     db,
@@ -303,7 +307,21 @@ async function introspect(token: string) {
     form: { token, token_type_hint: 'access_token' },
     basic: introspectionBasic,
   })
-  return (await res.json()) as Record<string, unknown>
+  const answer = (await res.json()) as Record<string, unknown>
+  // The MCP server reads the tokens from the tables (ADR 027): in every case of this file it must
+  // see what the library's own introspection sees, or an update of the plugin broke the reading
+  const read = await tokenVerifier.verify(token)
+  expect(read !== null, 'the MCP server and the introspection disagree').toBe(
+    answer['active'] === true,
+  )
+  if (read) {
+    expect(read.organizationId).toBe(answer['org'])
+    expect(read.userId).toBe(answer['sub'])
+    expect(read.clientId).toBe(answer['client_id'])
+    expect(read.scopes.join(' ')).toBe(answer['scope'])
+    expect(Math.floor(read.expiresAt.getTime() / 1000)).toBe(answer['exp'])
+  }
+  return answer
 }
 
 /** An agency, a member signed in, a registered client: all a connection needs. */
@@ -639,6 +657,19 @@ describe('the protocol’s defenses', () => {
       who,
     }
   }
+
+  test('the MCP server reads a token only for its own resource, never a refresh token', async () => {
+    const c = await connected()
+    expect(await tokenVerifier.verify(c.access)).not.toBeNull()
+    const elsewhere = createAgentTokenVerifier({
+      db,
+      clock: systemClock,
+      resource: 'https://altro.example/mcp',
+    })
+    expect(await elsewhere.verify(c.access)).toBeNull()
+    expect(await tokenVerifier.verify(c.refreshToken)).toBeNull()
+    expect(await tokenVerifier.verify(`${c.access}x`)).toBeNull()
+  })
 
   test('a wrong PKCE verifier is refused', async () => {
     const { clientId, code } = await codeFor()

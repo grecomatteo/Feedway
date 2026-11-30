@@ -1,6 +1,16 @@
 import { AGENT_CLIENT_NAME_MAX_LENGTH, AGENT_SCOPES } from '@app/domain'
 import { sql } from 'drizzle-orm'
-import { check, index, inet, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import {
+  check,
+  index,
+  inet,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { createdAt, tz, updatedAt } from '../columns.js'
 import { users } from '../identity/schema.js'
 import { organizations } from '../organizations/schema.js'
@@ -55,5 +65,36 @@ export const agentConnections = pgTable(
       'agent_connections_revoked',
       sql`(${t.revokedAt} is null) = (${t.revokedReason} is null)`,
     ),
+  ],
+)
+
+// The answers given to an agent's write calls (spec agenti e MCP §8.5, plan 10 Task M3): a call
+// repeated with the same key answers the same, without doing it twice. A row is `running` while
+// the call runs and `done` with its answer after; it expires (a day with the agent's key, two
+// minutes without, five while running) and the retention removes it.
+
+export const idempotencyKeys = pgTable(
+  'idempotency_keys',
+  {
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => agentConnections.id),
+    key: text('key').notNull(),
+    tool: text('tool').notNull(),
+    inputHash: text('input_hash').notNull(),
+    status: text('status').notNull(),
+    response: jsonb('response'),
+    createdAt: createdAt(),
+    expiresAt: tz('expires_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.organizationId, t.connectionId, t.key] }),
+    index('idempotency_keys_expires_idx').on(t.expiresAt),
+    check('idempotency_keys_key', sql`char_length(${t.key}) between 1 and 200`),
+    check('idempotency_keys_status', sql`${t.status} in ('running', 'done')`),
+    check('idempotency_keys_response', sql`(${t.status} = 'done') = (${t.response} is not null)`),
   ],
 )

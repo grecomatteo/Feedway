@@ -61,7 +61,7 @@ fi
 
 not_root() {
   local uid
-  for svc in web worker; do
+  for svc in web worker mcp; do
     uid="$(dc exec -T "$svc" id -u)" || return 1
     [ "$uid" != "0" ] || return 1
   done
@@ -93,6 +93,20 @@ public_entry() {
 }
 check "public entry serves only the public host" public_entry
 
+# The MCP server (plan 10 Task M3): its metadata names the public address, a call without a
+# token is refused with the way to the metadata, and nothing else answers.
+mcp_entry() {
+  local meta headers
+  meta="$(curl -fsS http://127.0.0.1:3100/.well-known/oauth-protected-resource/mcp)" &&
+    grep -q '"resource":"http://media.localhost:3001/mcp"' <<<"$meta" &&
+    headers="$(curl -s -D - -o /dev/null -X POST -H 'content-type: application/json' \
+      -d '{}' http://127.0.0.1:3100/mcp)" &&
+    grep -q '^HTTP/1.1 401' <<<"$headers" &&
+    grep -qi '^www-authenticate: Bearer .*resource_metadata=' <<<"$headers" &&
+    [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/api/ready)" = 404 ]
+}
+check "MCP server answers only for agents" mcp_entry
+
 edge_net="${project}_edge"
 no_postgres_from_edge() {
   ! docker run --rm --network "$edge_net" --entrypoint getent "${IMAGE}:${IMAGE_TAG}" hosts postgres >/dev/null 2>&1
@@ -106,6 +120,13 @@ worker_without_edge() {
   ! dc exec -T worker node -e "require('dns').lookup('tailscale', (e) => process.exit(e ? 1 : 0))" 2>/dev/null
 }
 check "worker has no access to edge" worker_without_edge
+
+mcp_without_edge() {
+  local nets
+  nets="$(docker inspect --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$(dc ps -q mcp)")" || return 1
+  case "$nets" in *edge* | *egress*) return 1 ;; esac
+}
+check "MCP server has no access to edge or internet" mcp_without_edge
 
 failed_migration_keeps_web() {
   local before after secret="$work/secrets/database_migrator_url" backup

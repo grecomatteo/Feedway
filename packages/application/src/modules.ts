@@ -4,6 +4,7 @@ import { auditModule } from './audit/module.js'
 import { identityModule } from './identity/module.js'
 import { mediaModule } from './media/module.js'
 import { notificationsModule } from './notifications/module.js'
+import type { McpTool } from './mcp-tool.js'
 import type {
   CalendarEntrySource,
   DigestSection,
@@ -71,4 +72,9 @@ export function calendarEntrySources(
   modules: readonly ModuleDefinition[],
 ): readonly CalendarEntrySource[] {
   return modules.flatMap((m) => (m.calendarEntries ? [m.calendarEntries] : []))
+}
+
+/** The MCP tools of the modules given, in their order (spec agenti e MCP §5.2). */
+export function mcpToolsOf(modules: readonly ModuleDefinition[]): readonly McpTool[] {
+  return modules.flatMap((m) => m.mcpTools ?? [])
 }

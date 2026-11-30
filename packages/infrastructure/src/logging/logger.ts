@@ -8,6 +8,9 @@ const SECRET_KEYS = [
   'token',
   'accessToken',
   'access_token',
+  'refresh_token',
+  'download_url',
+  'downloadUrl',
   'secret',
   'appSecret',
   'apiKey',
@@ -25,7 +28,7 @@ const REDACT_PATHS = SECRET_KEYS.flatMap((key) => {
 })
 
 export interface LoggerOptions {
-  service: 'web' | 'worker' | 'migrate' | 'cli'
+  service: 'web' | 'worker' | 'mcp' | 'migrate' | 'cli'
   level: LogLevel
   destination?: NodeJS.WritableStream
 }
