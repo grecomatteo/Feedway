@@ -100,7 +100,7 @@ export const DuplicatePostRequest = z.strictObject({
     .refine(
       (dates) => new Set(dates.map((d) => `${d.localDate} ${d.localTime}`)).size === dates.length,
       {
-        message: 'each date once',
+        error: 'each date once',
       },
     ),
   /** «Duplica e programma»: the copies whose checks pass are scheduled */

@@ -88,8 +88,7 @@ const cookies = computed(() =>
       <p>{{ $t('privacyNotice.cookiesIntro') }}</p>
       <ul class="space-y-2">
         <li v-for="c in cookies" :key="c.name">
-          <code class="break-all">{{ c.name }}</code
-          >: {{ c.purpose }} ({{ c.duration }})
+          <code class="break-all">{{ c.name }}</code>: {{ c.purpose }} ({{ c.duration }})
         </li>
       </ul>
     </section>

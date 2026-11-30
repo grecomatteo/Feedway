@@ -18,6 +18,7 @@ import type {
   PublishingHistory,
   RateLimiter,
   SignedTokens,
+  RandomSource,
   TokenService,
   TelegramBotApi,
   Storage,
@@ -52,6 +53,7 @@ import { createLocalDiskStorage } from './storage/local-disk-storage.js'
 import { createS3Storage } from './storage/s3-storage.js'
 import { createLogger } from './logging/logger.js'
 import { newPublicToken } from './media/public-token.js'
+import { systemRandom } from './system/random.js'
 import { createPgBossQueue } from './queue/pg-boss-queue.js'
 import { systemClock } from './system/clock.js'
 import { postgresPublishingHistory } from './system/publishing-history.js'
@@ -107,6 +109,8 @@ export interface Runtime {
   gridPictures: GridPictureTokens
   /** Random single-use tokens of our links (invites, activation). */
   tokens: TokenService
+  /** The system's secure random bytes: the tokens of the client's links (plan 10 Task 4). */
+  random: RandomSource
   /** The platform integrations (SMTP), secrets sealed; used inside `runAsSystem`. */
   integrations: IntegrationStore
   /** A file mailbox in tests; elsewhere SMTP with the settings read at every send. */
@@ -266,6 +270,7 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
       signedTokens,
       gridPictures: createGridPictureTokens(config.encryptionKey),
       tokens: createTokenService(),
+      random: systemRandom,
       integrations,
       mailer,
       ...createMeta(config, { clock, logger, integrations }),

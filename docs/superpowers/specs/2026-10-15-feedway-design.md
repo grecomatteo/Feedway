@@ -1209,8 +1209,13 @@ telegram_links      organization_id (null = bot della piattaforma), user_id, cha
                     linked_at, link_code_hash, link_code_expires_at
                     -- notifiche, consegne e collegamenti: con l'ambito della persona solo le
                     -- sue righe delle agenzie in cui è membro attiva (piano 08, P6)
-share_links         id, workspace_id, token_hash, label, created_by, options (jsonb),
-                    password_hash, expires_at, revoked_at, last_viewed_at, view_count
+share_links         id, organization_id, workspace_id, token_hash (SHA-256 di un token
+                    di 32 caratteri base62, unico), label, created_by, options (jsonb),
+                    password_hash (argon2id), password_version, expires_at, revoked_at,
+                    last_viewed_at, view_count, created_at, updated_at
+                    -- piano 10 P4 e P13: RLS con org_isolation; il token si cerca solo
+                    -- nell'ambito di sistema (sharing/resolve.ts); al massimo 20 link attivi
+                    -- per cliente; la versione della password sale a ogni cambio
 
 -- Sistema
 integrations        organization_id (null = predefinita della piattaforma; smtp solo

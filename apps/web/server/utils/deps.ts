@@ -3,6 +3,8 @@ import type {
   AvatarDeps,
   AvatarProcessor,
   LogoDeps,
+  PasswordHasher,
+  ShareLinkDeps,
   Translate,
   UploadDeps,
 } from '@app/application'
@@ -16,6 +18,8 @@ export interface Deps extends Runtime {
   translate: Translate
   /** Profile photos: at most two at once in this process (memory), more wait or are refused. */
   avatars: AvatarProcessor
+  /** argon2id, for the passwords of the client's links (plan 10 Task 4). */
+  passwords: PasswordHasher
 }
 
 let deps: Deps | undefined
@@ -78,5 +82,19 @@ export function uploadDeps(): UploadDeps {
       maxVideoBytes: deps.config.media.maxVideoBytes,
       workspaceMaxBytes: deps.config.media.workspaceMaxBytes,
     },
+  }
+}
+
+/** The client's links (plan 10 Task 4): the address they open on is PUBLIC_URL. */
+export function shareLinkDeps(): ShareLinkDeps {
+  const deps = useDeps()
+  return {
+    uow: deps.uow,
+    clock: deps.clock,
+    ids: deps.ids,
+    tokens: deps.tokens,
+    random: deps.random,
+    passwords: deps.passwords,
+    publicUrl: deps.config.publicUrl,
   }
 }

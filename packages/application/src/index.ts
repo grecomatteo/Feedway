@@ -102,6 +102,15 @@ export type {
   PlanScope,
 } from './ports/plan.js'
 export type {
+  NewShareLink,
+  ShareLinkChange,
+  ShareLinkLocation,
+  ShareLinkRecord,
+  ShareLinkScope,
+  ShareLinksRepository,
+} from './ports/share-links.js'
+export type { RandomSource } from './ports/random.js'
+export type {
   DueTarget,
   NewTargetAttempt,
   Outbox,
@@ -219,6 +228,7 @@ export * from './media/index.js'
 export * from './rules/index.js'
 export * from './posts/index.js'
 export * from './plan/index.js'
+export * from './sharing/index.js'
 export * from './calendar/index.js'
 export type { PublishingHistory, PublishingHistoryQuery } from './ports/publishing-history.js'
 export {

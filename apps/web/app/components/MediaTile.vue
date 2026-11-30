@@ -130,8 +130,9 @@ function dragStart(event: DragEvent) {
         :title="file.originalName"
         @click="emit('open')"
       >
-        <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span
-        >{{ file.originalName }}
+        <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span>{{
+          file.originalName
+        }}
       </button>
       <span class="truncate text-xs text-(--app-text-muted) max-md:hidden" data-meta>
         <template v-if="state"
@@ -201,8 +202,9 @@ function dragStart(event: DragEvent) {
           :title="file.originalName"
           @click="emit('open')"
         >
-          <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span
-          >{{ file.originalName }}
+          <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span>{{
+            file.originalName
+          }}
         </button>
         <p
           class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-[0.8125rem] text-(--app-text-muted)"

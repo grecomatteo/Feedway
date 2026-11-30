@@ -12,6 +12,7 @@ import type { MediaRepository } from './media.js'
 import type { ContentSettingsRepository } from './content-settings.js'
 import type { PlanRepository } from './plan.js'
 import type { PostRepository } from './posts.js'
+import type { ShareLinksRepository } from './share-links.js'
 import type { TimeSlotsRepository } from './time-slots.js'
 import type {
   NotificationPrefsRepository,
@@ -70,6 +71,7 @@ export interface Tx {
   uploads: UploadSessionsRepository
   posts: PostRepository
   plan: PlanRepository
+  shareLinks: ShareLinksRepository
   publishing: PublishingRepository
   outbox: Outbox
   notifications: NotificationsRepository

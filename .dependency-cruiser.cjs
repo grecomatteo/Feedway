@@ -162,6 +162,14 @@ module.exports = {
       from: { path: '(^|/)packages/(domain|application|infrastructure)/src/(db/)?posts/' },
       to: { path: '(^|/)packages/(domain|application|infrastructure)/src/(db/)?plan/' },
     },
+    {
+      name: 'posts-and-plan-know-no-sharing',
+      comment:
+        "plan 10, «Moduli»: the client's links read the posts and the plan, never the other way round",
+      severity: 'error',
+      from: { path: '(^|/)packages/(domain|application|infrastructure)/src/(db/)?(posts|plan)/' },
+      to: { path: '(^|/)packages/(domain|application|infrastructure)/src/(db/)?sharing/' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
     {
       name: 'no-orphans',
