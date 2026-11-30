@@ -4,7 +4,7 @@
 |---|---|
 | **Stato** | Proposta |
 | **Data** | 2026-11-30 |
-| **Specifica** | [Agenti e MCP](../superpowers/specs/2026-11-25-agenti-mcp.md) §4.6, §7, §8; D-132 punto 2 |
+| **Specifica** | [Agenti e MCP](../superpowers/specs/2026-11-25-agenti-mcp.md) §4.6, §7, §8; D-132 punto 2; ex D-141 |
 | **Modifica** | [ADR 012](012-better-auth.md) (plugin attivi) |
 
 ## Contesto
@@ -20,6 +20,15 @@ Un agente (Claude, ChatGPT, Claude Code) entra in Feedway con OAuth 2.1: registr
 - **Registrazione:** CIMD preferito (Claude Code); la registrazione dinamica resta, con un controllo nostro davanti che ammette solo `redirect_uri` di client noti o su `localhost`. Limiti di frequenza per percorso.
 - **Collegamenti nostri:** la tabella `agent_connections` (migrazione 0037, con RLS) tiene chi ha collegato cosa, in quale agenzia e con quali ambiti; la revoca chiude insieme collegamento, consenso, token e codici in sospeso, e scrive nel registro attività.
 - **Revoche automatiche:** cambio password, «Esci da tutti i dispositivi», blocco di sicurezza, persona sospesa o eliminata, agenti spenti dall'Owner, permesso massimo abbassato.
+
+## Scelte confermate da Matteo (30/11/2026, ex D-141)
+1. Una seconda istanza di Better Auth solo per gli agenti, sull'ingresso pubblico.
+2. Agenti accesi di base in ogni agenzia; l'interruttore è nelle regole dell'Owner (`settings.agents`), non tra i moduli facoltativi. Ogni collegamento chiede il consenso di una persona.
+3. Permesso massimo di base: programmare. «Pubblicare subito» va permesso dall'Owner e poi spuntato da chi collega.
+4. Owner e Admin vedono e scollegano i collegamenti di tutti in «Agenti collegati»; ognuno vede i suoi in «I miei agenti».
+5. Conferma dell'identità al consenso se la sessione ha più di 10 minuti e non c'è una conferma recente; per le regole dell'agenzia sempre.
+6. Persona sospesa: i collegamenti si chiudono subito dopo la sospensione, in una transazione a parte.
+7. Agenzia e permessi su una sola pagina di consenso (l'agenzia saltata se è una), non una pagina «Scegli l'agenzia» prima come nella prova F0.
 
 ## Alternative scartate
 - **`oidc-provider` di panva:** completo e maturo, ma un secondo sistema di sessioni e utenti da tenere allineato con Better Auth.

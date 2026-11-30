@@ -1455,20 +1455,6 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Non verificato:** se ChatGPT (Plus, modalità Work compresa) usa i server MCP personalizzati con la scrittura e passa loro i file; durata e peso massimo dei `download_url` di ChatGPT; Claude web e telefono come connettore; se Claude passa in qualche modo un allegato della chat a un connettore remoto; supporto della elicitation nei client; i limiti di Claude (150.000 caratteri, 240 s). Serve un indirizzo pubblico: si prova nel task M3 sulla VPS e nella prova della 0.16.0.
 - **Stato:** tutti i punti decisi da Matteo il 30/11. Resta aperto solo ciò che è «non verificato», da provare nel task M3 e nella prova della 0.16.0: la voce si chiude con la PR di rilascio della 0.16.0.
 
-### D-141 · Agenti: scelte provvisorie dell'accesso (task M2)
-
-- **Origine:** task M2 del [piano della tappa 10](superpowers/plans/2026-10-15-10-condivisione.md), [ADR 026](adr/026-server-di-autorizzazione-agenti.md). Scelte fatte per non fermare il lavoro; ognuna si cambia senza toccare il resto.
-- **Scelte provvisorie:**
-  1. **Seconda istanza di Better Auth** solo per gli agenti, sull'ingresso pubblico, invece dei plugin nell'istanza del pannello: così le rotte OAuth non stanno dietro Tailscale e l'`issuer` è l'indirizzo pubblico. Alternativa: una sola istanza con le rotte OAuth filtrate per host.
-  2. **Agenti accesi di base** in ogni agenzia, con l'interruttore nelle regole dell'Owner (`settings.agents`), non tra i moduli facoltativi (`settings.modules`). Ogni collegamento chiede comunque il consenso di una persona. Alternativa: spenti finché l'Owner non li accende.
-  3. **Permesso massimo di base: programmare**; «Pubblicare subito» va permesso dall'Owner e poi spuntato da chi collega. Alternativa: massimo «pubblicare», con la sola spunta della persona.
-  4. **Chi vede i collegamenti:** chi gestisce gli utenti (Owner e Admin) vede e scollega quelli di tutti in «Agenti collegati»; ognuno vede i suoi in «I miei agenti».
-  5. **Conferma dell'identità al consenso:** chiesta se la sessione ha più di 10 minuti e non c'è stata una conferma recente; le regole dell'agenzia la chiedono sempre.
-  6. **Persona sospesa:** i collegamenti si chiudono subito dopo il salvataggio della sospensione, in una transazione a parte (nella stessa le chiavi esterne del plugin bloccavano le sessioni).
-  7. **Agenzia scelta sulla pagina di consenso**, non in una pagina «Scegli l'agenzia» prima (il gancio `postLogin` del plugin, come nella prova F0 e nella specifica §4.6): una pagina sola con agenzia e permessi insieme, l'agenzia saltata se è una. Alternativa: due pagine, come nella prova.
-- **Non verificato:** ChatGPT (CIMD o registrazione dinamica, scrittura con Plus), Claude web e telefono; si prova nel task M3 sulla VPS.
-- **Stato:** provvisorie, da confermare con Matteo; la voce si chiude con la PR che le conferma o le cambia.
-
 ## Dipendenze
 
 ### D-133 · Aggiornamenti delle dipendenze rimandati a dopo la tappa 9
