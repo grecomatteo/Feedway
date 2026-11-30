@@ -45,6 +45,9 @@ async function draftOn(
  * without the moves Chromium needs to start a drag of a link.
  */
 async function dragOnto(page: Page, from: Locator, to: Locator) {
+  // the mouse only reaches what is on screen: where the calendar's bar takes two lines (a wider
+  // system font, as on the CI's Linux) the fourth week of the month is below the fold
+  await to.scrollIntoViewIfNeeded()
   const a = await from.boundingBox()
   const b = await to.boundingBox()
   if (!a || !b) throw new Error('not on screen')
