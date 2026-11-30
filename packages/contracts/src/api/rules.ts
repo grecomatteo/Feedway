@@ -50,7 +50,7 @@ export const Caption = z
   .string()
   .max(POST_CHECK_LIMITS.captionCharacters * 2)
   .refine((text) => Array.from(text).length <= POST_CHECK_LIMITS.captionCharacters, {
-    message: `at most ${String(POST_CHECK_LIMITS.captionCharacters)} characters`,
+    error: `at most ${String(POST_CHECK_LIMITS.captionCharacters)} characters`,
   })
 
 /** A whole day of the calendar and a time of it, as Rome's clock shows them. */

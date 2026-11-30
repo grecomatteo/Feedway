@@ -91,7 +91,7 @@ const WorkspaceChange = z
   .refine(
     (b) =>
       [b.name, b.defaultPostTime, b.draftRetentionDays].filter((v) => v !== undefined).length === 1,
-    { message: 'Un campo alla volta: name, defaultPostTime oppure draftRetentionDays' },
+    { error: 'Un campo alla volta: name, defaultPostTime oppure draftRetentionDays' },
   )
 
 export const renameWorkspaceRoute = defineContract({

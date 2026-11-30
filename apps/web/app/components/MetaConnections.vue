@@ -492,8 +492,9 @@ watch(
                   <!-- only a working system user can find it again from «Aggiungi account» -->
                   <template v-if="reactivable(a)">
                     {{ $t('socialAccounts.inactiveWhy') }}
-                    <NuxtLink :to="addTo" class="underline">{{ $t('addAccount.search') }}</NuxtLink
-                    >.
+                    <NuxtLink :to="addTo" class="underline">{{
+                      $t('addAccount.search')
+                    }}</NuxtLink>.
                   </template>
                   <template v-else>{{ $t('socialAccounts.inactiveOther') }}</template>
                 </span>
