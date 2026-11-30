@@ -12,6 +12,7 @@ import {
   type ShareLinkOptions,
 } from '@app/domain'
 import { getClientLogoKey } from '../accounts/index.js'
+import { getBranding } from '../organizations/index.js'
 import { clientPlanEntries, type ClientPlanEntry } from '../plan/index.js'
 import type { Clock } from '../ports/clock.js'
 import type { Tx } from '../ports/tx.js'
@@ -73,6 +74,8 @@ export interface ClientView {
   agencyName: string
   /** which logos the page can ask for; without one it shows the name */
   logos: { agency: boolean; client: boolean }
+  /** the agency's colour and the text on it (plan 10 P7); Feedway's orange by default */
+  brand: { background: string; text: string }
   timeZone: string
   /** the agency's day at the read */
   today: string
@@ -147,11 +150,13 @@ export async function getClientView(
       now,
       withPlan,
     })
+    const branding = await getBranding(tx, organizationId)
     return {
       clientName: workspace.name,
       agencyName: organization.name,
+      brand: { background: branding.color.background, text: branding.color.text },
       logos: {
-        agency: (await tx.branding.logoKey(organizationId)) !== null,
+        agency: branding.logoKey !== null,
         client: (await getClientLogoKey(tx, scope)) !== null,
       },
       timeZone,

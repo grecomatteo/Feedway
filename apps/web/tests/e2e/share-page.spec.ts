@@ -117,7 +117,10 @@ test('the client sees its calendar and a post, and nothing of the panel', async 
   // the thumbnails load under the link's token
   const thumb = page.locator('img[src*="/f/"]:visible').first()
   await expect(thumb).toBeVisible()
-  expect(await thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  // the picture may still be loading when it shows
+  await expect
+    .poll(() => thumb.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
+    .toBeGreaterThan(0)
   await axe(page)
   await page.screenshot({ path: testInfo.outputPath('calendario.png'), fullPage: true })
 

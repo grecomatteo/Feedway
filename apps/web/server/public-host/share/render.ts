@@ -50,7 +50,7 @@ const icon = (type: keyof typeof TYPE_LABELS) =>
   `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${TYPE_ICONS[type]}</svg>`
 
 const CSS = `
-:root{color-scheme:light dark;${vars(themes.light)}}
+:root{color-scheme:light dark;--agency:var(--brand);--on-agency:var(--on-brand);${vars(themes.light)}}
 @media (prefers-color-scheme:dark){:root{${vars(themes.dark)}}}
 @media print{:root{color-scheme:light;${vars(themes.light)}}}
 *{box-sizing:border-box}
@@ -62,7 +62,7 @@ h1,h2{font-weight:650;letter-spacing:-.02em;margin:0}
 h1{font-size:26px;line-height:1.2}
 h2{font-size:19px}
 p{margin:0;max-width:75ch}
-.bar{height:4px;background:var(--brand)}
+.bar{height:4px;background:var(--agency)}
 .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
 @media (min-width:640px){.wrap{padding:0 24px}}
 @media (min-width:768px){.wrap{padding:0 32px}}
@@ -89,7 +89,7 @@ main{padding-top:32px;padding-bottom:48px;display:grid;gap:40px}
 .grid td:first-child{border-left:0}
 .grid td.out{background:var(--surface-sunken)}
 .num{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;font-size:13px;font-weight:600;color:var(--text-muted)}
-.today .num{background:var(--brand);color:var(--on-brand);border-radius:12px;padding:0 6px}
+.today .num{background:var(--agency);color:var(--on-agency);border-radius:12px;padding:0 6px}
 .cards{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
 .card{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);text-decoration:none;font-size:12px;min-width:0}
 .card:hover{background:var(--nav-hover)}
@@ -156,17 +156,33 @@ input[type=password]{width:100%;min-height:44px;padding:0 12px;border:1px solid 
 const PRINT_SCRIPT =
   "var b=document.querySelector('[data-print]');if(b){b.hidden=false;b.addEventListener('click',function(){window.print()})}"
 
-/** The policy of every page: only this CSS and this script, files only from this host. */
-export const SHARE_PAGE_CSP = [
-  "default-src 'none'",
-  "img-src 'self'",
-  "media-src 'self'",
-  `style-src ${sha256(CSS)}`,
-  `script-src ${sha256(PRINT_SCRIPT)}`,
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'none'",
-].join('; ')
+/** A page and the policy that lets only its own styles and its one script run. */
+export interface SharePage {
+  html: string
+  csp: string
+}
+
+/** The agency's colour (plan 10 P7): the strip on top and the mark of today. */
+export interface ShareBrand {
+  background: string
+  text: string
+}
+
+const HEX = /^#[0-9a-f]{6}$/i
+
+/** Only files from this host; the styles and the script by their hash. */
+function cspFor(styles: string[]): string {
+  return [
+    "default-src 'none'",
+    "img-src 'self'",
+    "media-src 'self'",
+    `style-src ${styles.map(sha256).join(' ')}`,
+    `script-src ${sha256(PRINT_SCRIPT)}`,
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+  ].join('; ')
+}
 
 const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom']
 const utc = (date: string) => new Date(`${date}T00:00:00Z`)
@@ -194,8 +210,15 @@ const fileUrl = (paths: SharePaths, mediaId: string, ext: 'jpg' | 'mp4') =>
 const postUrl = (paths: SharePaths, postId: string) => `${paths.base}/post/${postId}`
 const safeLink = (url: string) => /^https:\/\//i.test(url) && URL.canParse(url)
 
-function page(input: { title: string; body: string }): string {
-  return `<!doctype html>
+function page(input: { title: string; body: string; brand?: ShareBrand | null }): SharePage {
+  const { brand } = input
+  // a colour from the database, checked again: it goes into a style
+  const brandCss =
+    brand && HEX.test(brand.background) && HEX.test(brand.text)
+      ? `:root{--agency:${brand.background};--on-agency:${brand.text}}`
+      : null
+  const styles = brandCss ? [CSS, brandCss] : [CSS]
+  const html = `<!doctype html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -203,7 +226,7 @@ function page(input: { title: string; body: string }): string {
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>${esc(input.title)}</title>
-<style>${CSS}</style>
+${styles.map((css) => `<style>${css}</style>`).join('\n')}
 </head>
 <body>
 <div class="bar"></div>
@@ -211,6 +234,7 @@ ${input.body}
 <script>${PRINT_SCRIPT}</script>
 </body>
 </html>`
+  return { html, csp: cspFor(styles) }
 }
 
 /** The platform's mark on one side, the agency that manages the client on the other (§11.10). */
@@ -316,7 +340,7 @@ function list(month: ClientViewMonth, view: ClientView, paths: SharePaths): stri
 }
 
 /** The calendar of the client: the months of the view, a grid on a computer, a list on a phone. */
-export function renderClientCalendar(view: ClientView, paths: SharePaths): string {
+export function renderClientCalendar(view: ClientView, paths: SharePaths): SharePage {
   const clientLogo = view.logos.client
     ? `<img class="logo" src="${paths.base}/logo/cliente.webp" alt="">`
     : ''
@@ -335,7 +359,7 @@ export function renderClientCalendar(view: ClientView, paths: SharePaths): strin
 <main class="wrap"><section class="intro">${clientLogo}<div><h1>${esc(view.clientName)}</h1><p class="muted">Calendario dei contenuti condiviso da ${esc(
     view.agencyName,
   )}</p></div></section>${months}</main>`
-  return page({ title: `${view.clientName} · Calendario`, body })
+  return page({ title: `${view.clientName} · Calendario`, body, brand: view.brand })
 }
 
 /** One post, on a page of its own: the files, the text and the links the link shows. */
@@ -343,7 +367,7 @@ export function renderClientPost(
   view: ClientView,
   post: ClientViewPost,
   paths: SharePaths,
-): string {
+): SharePage {
   const files = post.files
     .map((f) =>
       f.playable
@@ -368,11 +392,14 @@ export function renderClientPost(
   }</div></div>${files ? `<div class="files">${files}</div>` : ''}${
     post.caption ? `<p class="caption">${esc(post.caption)}</p>` : ''
   }${links ? `<div class="links">${links}</div>` : ''}</div></main>`
-  return page({ title: `${view.clientName} · ${TYPE_LABELS[post.type]}`, body })
+  return page({ title: `${view.clientName} · ${TYPE_LABELS[post.type]}`, body, brand: view.brand })
 }
 
 /** The form of a link with a password; `error` after a wrong one or too many. */
-export function renderPasswordForm(paths: SharePaths, error: 'wrong' | 'limited' | null): string {
+export function renderPasswordForm(
+  paths: SharePaths,
+  error: 'wrong' | 'limited' | null,
+): SharePage {
   const message =
     error === 'wrong'
       ? '<p class="error" id="pw-error" role="alert">La password non è giusta.</p>'
@@ -385,7 +412,7 @@ export function renderPasswordForm(paths: SharePaths, error: 'wrong' | 'limited'
 }
 
 /** The same page for an unknown, revoked or expired link, an archived client, a suspended agency. */
-export function renderGone(): string {
+export function renderGone(): SharePage {
   const body = `${header(null, { base: '' }, false)}<main class="center"><div class="panel"><h1>Questo link non è più attivo</h1><p class="muted">Chiedi all'agenzia che te l'ha mandato un link nuovo.</p></div></main>`
   return page({ title: 'Link non più attivo', body })
 }

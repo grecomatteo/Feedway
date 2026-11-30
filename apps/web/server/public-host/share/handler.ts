@@ -18,13 +18,8 @@ import { parseByteRange } from '../../utils/byte-range.js'
 import type { Deps } from '../../utils/deps.js'
 import { sendMedia, text } from '../respond.js'
 import { FEEDWAY_MARK_SVG } from './feedway-mark.js'
-import {
-  SHARE_PAGE_CSP,
-  renderClientCalendar,
-  renderClientPost,
-  renderGone,
-  renderPasswordForm,
-} from './render.js'
+import { renderClientCalendar, renderClientPost, renderGone, renderPasswordForm } from './render.js'
+import type { SharePage } from './render.js'
 
 // `/share/*` on the public entry (plan 10 Task 5, P1–P3, ADR 024): the client's page, its
 // password, its files and logos, always under the token of the link and checked again at every
@@ -62,10 +57,11 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T | 'busy'> {
   }
 }
 
-function html(res: ServerResponse, status: number, body: string, head: boolean) {
+function html(res: ServerResponse, status: number, page: SharePage, head: boolean) {
+  const body = page.html
   res.statusCode = status
   res.setHeader('content-type', 'text/html; charset=utf-8')
-  res.setHeader('content-security-policy', SHARE_PAGE_CSP)
+  res.setHeader('content-security-policy', page.csp)
   res.setHeader('cache-control', 'no-store')
   res.setHeader('content-length', Buffer.byteLength(body))
   res.end(head ? undefined : body)

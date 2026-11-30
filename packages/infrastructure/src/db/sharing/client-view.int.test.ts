@@ -155,6 +155,8 @@ describe('the posts of the link', () => {
     expect(view).toMatchObject({
       clientName: 'Forno Luce',
       logos: { agency: false, client: true },
+      // no colour chosen: Feedway's orange with charcoal text
+      brand: { background: '#ff762e', text: '#242321' },
       timeZone: 'Europe/Rome',
       today: '2026-10-10',
     })

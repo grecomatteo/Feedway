@@ -3,13 +3,14 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import type { ClientView, ClientViewPost } from '@app/application'
 import { FEEDWAY_MARK_SVG } from '../server/public-host/share/feedway-mark.js'
-import {
-  SHARE_PAGE_CSP,
-  renderClientCalendar,
-  renderClientPost,
-  renderGone,
-  renderPasswordForm,
-} from '../server/public-host/share/render.js'
+import * as render from '../server/public-host/share/render.js'
+
+const renderClientCalendar = (...a: Parameters<typeof render.renderClientCalendar>) =>
+  render.renderClientCalendar(...a).html
+const renderClientPost = (...a: Parameters<typeof render.renderClientPost>) =>
+  render.renderClientPost(...a).html
+const renderPasswordForm = (...a: Parameters<typeof render.renderPasswordForm>) =>
+  render.renderPasswordForm(...a).html
 
 // The client's page as HTML (plan 10 Task 5, P1): only the fields of the view, every text
 // escaped, links only to https, the one style and the one script allowed by their hash.
@@ -33,6 +34,7 @@ const view = (posts: ClientViewPost[] = [post()]): ClientView => ({
   clientName: 'Forno Luce',
   agencyName: 'Studio Riva',
   logos: { agency: true, client: false },
+  brand: { background: '#1f5aa6', text: '#ffffff' },
   timeZone: 'Europe/Rome',
   today: '2026-12-01',
   months: [
@@ -91,20 +93,37 @@ describe('the calendar page', () => {
     expect(renderClientCalendar(empty, paths)).toContain('Per ora non ci sono contenuti')
   })
 
-  test('the style and the script are the ones the policy allows, and no other', () => {
-    for (const page of [
-      renderClientCalendar(view(), paths),
-      renderClientPost(view(), post(), paths),
-      renderPasswordForm(paths, 'wrong'),
-      renderGone(),
+  test('the styles and the script are the ones the policy allows, and no other', () => {
+    for (const { html, csp } of [
+      render.renderClientCalendar(view(), paths),
+      render.renderClientPost(view(), post(), paths),
+      render.renderPasswordForm(paths, 'wrong'),
+      render.renderGone(),
     ]) {
-      expect(SHARE_PAGE_CSP).toContain(`style-src ${hashOf(page, 'style')}`)
-      expect(SHARE_PAGE_CSP).toContain(`script-src ${hashOf(page, 'script')}`)
-      expect(page.match(/<style>/g)).toHaveLength(1)
-      expect(page.match(/<script>/g)).toHaveLength(1)
+      const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '')
+      const hashes = styles.map(
+        (css) => `'sha256-${createHash('sha256').update(css).digest('base64')}'`,
+      )
+      expect(csp).toContain(`style-src ${hashes.join(' ')};`)
+      expect(csp).toContain(`script-src ${hashOf(html, 'script')}`)
+      expect(csp).not.toContain('unsafe')
+      expect(html.match(/<script>/g)).toHaveLength(1)
       // inline attributes would need 'unsafe-hashes'
-      expect(page).not.toMatch(/\sstyle="|\son[a-z]+="/)
+      expect(html).not.toMatch(/\sstyle="|\son[a-z]+="/)
     }
+  })
+
+  test('the agency’s colour paints the strip and today; a colour that is not one is left out', () => {
+    const page = render.renderClientCalendar(view(), paths)
+    expect(page.html).toContain('<style>:root{--agency:#1f5aa6;--on-agency:#ffffff}</style>')
+    const odd = render.renderClientCalendar(
+      { ...view(), brand: { background: 'red;}body{display:none', text: '#ffffff' } },
+      paths,
+    )
+    expect(odd.html).not.toContain('--agency:red')
+    expect(odd.html.match(/<style>/g)).toHaveLength(1)
+    // the pages before the link opens keep Feedway's orange
+    expect(render.renderGone().html.match(/<style>/g)).toHaveLength(1)
   })
 })
 
