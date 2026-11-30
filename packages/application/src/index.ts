@@ -110,6 +110,7 @@ export type {
   ShareLinksRepository,
 } from './ports/share-links.js'
 export type { RandomSource } from './ports/random.js'
+export type { ShareCookies } from './ports/share-cookies.js'
 export type {
   DueTarget,
   NewTargetAttempt,

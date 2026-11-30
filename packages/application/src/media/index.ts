@@ -7,6 +7,7 @@ export {
   mediaNotFound,
   openLibrary,
   readMediaCopy,
+  readCopy,
   readMediaFile,
 } from './library.js'
 export type {

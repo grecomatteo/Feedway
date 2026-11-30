@@ -922,14 +922,18 @@ Un Manager o Admin crea dallo spazio un **link di condivisione**:
 Il cliente **vede soltanto**: il calendario del solo suo spazio, anteprime, orari e link ai post pubblicati. Nella 1.0: nessun commento, nessuna approvazione, nessun dato di altri clienti o del team, nessuna nota interna. Sola lettura. Dalla 1.1 l'agenzia può attivare l'**approvazione** per un singolo cliente (§18.7); il resto non cambia.
 
 **Come si presenta**:
-- **Intestazione**: da un lato il logo della piattaforma (il brand della piattaforma, oggi Feedway, nome da `PRODUCT_NAME`), dall'altro il logo del cliente e "gestito da" con il logo dell'agenzia (§14.3); senza logo, il nome. Il colore è quello dell'agenzia. I loghi arrivano sull'host pubblico con gli stessi token dedicati delle miniature del link, mai con indirizzi del pannello.
+- **Intestazione**: da un lato il logo della piattaforma (il brand della piattaforma, oggi Feedway, nome da `PRODUCT_NAME`), dall'altro il logo del cliente e "gestito da" con il logo dell'agenzia (§14.3); senza logo, il nome. Il colore è quello dell'agenzia. Il logo del cliente è la foto del suo primo profilo (il primo con Instagram, altrimenti il primo). I loghi, le miniature (copia `thumbnail`) e i video da guardare (copia `preview`) arrivano sull'host pubblico **sotto il token del link** (`/share/<token>/f/…`, `/share/<token>/logo/…`), ricontrollato a ogni richiesta: la revoca li chiude subito, e mai con indirizzi del pannello (ADR 024).
 - **Calendario a mesi completi** in scorrimento verticale: il mese corrente come griglia intera (lunedì–domenica), poi i mesi successivi sotto, finché ci sono contenuti o fino al limite "solo i prossimi N giorni". È la vista "da lontano": in ogni giorno miniature piccole con ora e tipo; un clic apre l'anteprima del post. Sul telefono ogni mese diventa un elenco per giorno, perché sette colonne a 390 px non si leggono.
-- **Post mostrati**: solo da "programmato" in poi (programmati, in pubblicazione, pubblicati); mai bozze, annullati o in pausa.
+- **Post mostrati**: solo da "programmato" in poi, con tre stati per il cliente: **"Programmato"** (ora futura), **"In uscita"** (l'ora è passata e il post non è ancora uscito del tutto: in pubblicazione, in verifica, non riuscito su una destinazione) e **"Pubblicato"** (con i link dei post usciti, se l'opzione è accesa). Mai l'errore; mai bozze, annullati, in pausa o in «Eliminati».
 - **Contenuti in preparazione** (§11.12): compaiono come "In preparazione" con tipo, titolo e ora, se l'opzione del link "Mostra i contenuti in preparazione" è attiva (predefinita: sì) e il modulo del piano è attivo. Un contenuto resta "In preparazione" finché il suo post non è programmato (anche se esiste già la bozza o se il post è stato annullato), così non sparisce dalla vista del cliente. Mai la scritta "In ritardo": per il cliente è sempre "In preparazione".
 
 **"Stampa o salva PDF"**: un pulsante prepara la stampa della pagina con il foglio di stile di stampa del browser, da cui si stampa o si salva in PDF (nessun generatore di PDF sul server, nessuna dipendenza in più). Formato **A4 orizzontale, un mese per pagina**, con la stessa intestazione; contiene **solo le pubblicazioni da oggi in poi** (data del fuso dell'agenzia al momento della richiesta) e i contenuti in preparazione se mostrati; mai note interne. Stesso pulsante anche nel calendario del pannello, nel contesto di un cliente, per chi può creare link cliente: stampa **la vista del cliente** con gli stessi campi dichiarati del link, mai la vista del pannello (autori, etichette, bozze, stati interni).
 
-Sicurezza: host pubblico senza cookie del pannello, miniature dedicate con token propri, limitazione delle richieste, `noindex`, ogni creazione e revoca nel registro attività.
+**Password**: la pagina la chiede con un modulo; quella giusta dà un cookie solo di quel link (`fw_share`, 12 ore), firmato con una chiave del server e legato alla versione della password, così cambiarla chiude i browser aperti. Tentativi limitati per link e per indirizzo.
+
+**Pagina**: HTML scritto dal server sull'host pubblico, con il CSS in linea e un solo script ("Stampa"), entrambi permessi dal loro hash nella CSP; funziona senza JavaScript, e l'anteprima di un post è una pagina sua (ADR 024). Un link sconosciuto, revocato o scaduto, un cliente archiviato e un'agenzia sospesa danno la stessa pagina "Questo link non è più attivo" (404).
+
+Sicurezza: host pubblico senza cookie del pannello, file e loghi solo sotto il token del link, limitazione delle richieste, `noindex`, ogni creazione, modifica, cambio della password e revoca nel registro attività.
 
 ### 11.11 Uso da telefono
 
@@ -1430,7 +1434,7 @@ Deciso da Matteo il 14/11 (proposta P, `design/reviews/2026-11-13-clienti-e-prof
 
 ### 16.1 Esposizione su internet
 
-Il pannello deve essere privato; i media devono essere pubblici perché li scarica Meta; il sito pubblico deve essere trovato dai motori di ricerca. Il server distingue gli host: su `PUBLIC_HOST` risponde solo a `/m/*` e `/share/*`; sull'host del pannello a tutto il resto, e a quei percorsi no. Il sito non passa dalla VPS.
+Il pannello deve essere privato; i media devono essere pubblici perché li scarica Meta; il sito pubblico deve essere trovato dai motori di ricerca. Il server distingue gli host: su `PUBLIC_HOST` risponde solo a `/m/*` e `/share/*`; sull'host del pannello a tutto il resto, e a quei percorsi no. L'host pubblico è un listener a sé (ADR 005): `/share/*` è HTML scritto dal server su quel listener, senza niente del pannello (ADR 024). Il sito non passa dalla VPS.
 
 | Fase | Sito pubblico | Pannello | Host pubblico | Dominio |
 |---|---|---|---|---|

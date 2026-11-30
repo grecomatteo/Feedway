@@ -315,9 +315,14 @@ describe('what the public entry never serves', () => {
     }
   })
 
-  test('/share/ answers nothing until the client link of stage 10', async () => {
-    await notFound('/share/')
-    await notFound(`/share/${newToken()}`)
+  test('/share/ with no link answers the page of a link no longer active (plan 10 Task 5)', async () => {
+    for (const path of ['/share/', `/share/${newToken()}`]) {
+      const r = await pub(path, { headers: { cookie } })
+      expect(r.status, path).toBe(404)
+      expect(r.headers.getSetCookie(), path).toEqual([])
+      expect(r.headers.get('content-type'), path).toBe('text/html; charset=utf-8')
+      expect(await r.text(), path).toContain('Questo link non è più attivo')
+    }
   })
 
   test('robots.txt keeps everything out of the search engines', async () => {

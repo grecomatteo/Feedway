@@ -17,3 +17,13 @@ export type {
   ClientViewPlanItem,
   ClientViewPost,
 } from './view.js'
+export {
+  SHARE_PASSWORD_LIMITS,
+  SHARE_SESSION_MS,
+  checkShareAccess,
+  getClientViewPost,
+  readShareFile,
+  readShareLogo,
+  unlockShareLink,
+} from './access.js'
+export type { ShareAccess, ShareAccessDeps, ShareFileDeps, ShareUnlock } from './access.js'

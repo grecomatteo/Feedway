@@ -11,6 +11,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // (origin, cookies). Chromium treats localhost as secure, so the __Host- cookies are kept.
   const port = await freePort()
   const panelUrl = `http://localhost:${String(port)}`
+  // the public entry (`/share/*`, `/m/*`) on a port of its own, as Funnel would reach it
+  const publicPort = await freePort()
+  const publicUrl = `http://127.0.0.1:${String(publicPort)}`
   const encryptionKey = randomBytes(32).toString('base64')
   // no test talks to the real Meta (AGENTS.md): the panel calls the fake Graph API
   const meta = await startMetaMock()
@@ -22,6 +25,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       APP_ENCRYPTION_KEY: encryptionKey,
       BETTER_AUTH_SECRET: randomBytes(32).toString('base64'),
       PANEL_URL: panelUrl,
+      PUBLIC_URL: publicUrl,
+      PUBLIC_PORT: String(publicPort),
       APP_VERSION: '0.0.0-e2e',
       META_MODE: 'mock',
       META_MOCK_URL: meta.url,
@@ -30,6 +35,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     { port },
   )
   process.env.E2E_BASE_URL = `${panelUrl}/`
+  process.env.E2E_PUBLIC_URL = publicUrl
   process.env.E2E_ADMIN_URL = tdb.adminUrl
   process.env.E2E_DATABASE_URL = tdb.runtimeUrl
   // the worker does not run here: tests that need a job run it on these files themselves

@@ -4,7 +4,6 @@ import {
   dayBounds,
   instantToZoned,
   isModuleEnabled,
-  shareLinkState,
   storedTimeZone,
   type ClientPostState,
   type Platform,
@@ -18,6 +17,7 @@ import type { Clock } from '../ports/clock.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { listClientPosts, type ClientPostRecord } from '../posts/index.js'
+import { activeShareLink } from './active.js'
 import type { ResolvedShareLink } from './resolve.js'
 
 // What the client sees through its link (spec §11.10, plan 10 Task 5): closed types built field
@@ -133,18 +133,9 @@ export async function getClientView(
   const scope = { organizationId, workspaceId }
   return deps.uow.run({ organizationId, userId: null }, async (tx) => {
     const now = deps.clock.now()
-    const record = await tx.shareLinks.find(scope, link.linkId)
-    const organization = await tx.organizations.findById(organizationId)
-    const workspace = await tx.workspaces.findById(organizationId, workspaceId)
-    // revoked, expired, archived or suspended since the token was resolved
-    if (
-      !record ||
-      shareLinkState(record, now) !== 'active' ||
-      organization?.status !== 'active' ||
-      !workspace ||
-      workspace.archivedAt !== null
-    )
-      return null
+    const active = await activeShareLink(tx, link, now)
+    if (!active) return null
+    const { record, organization, workspace } = active
     const timeZone = storedTimeZone(organization.settings)
     const today = instantToZoned(now, timeZone).localDate
     const withPlan = record.options.plan && isModuleEnabled(organization.settings, 'plan')
