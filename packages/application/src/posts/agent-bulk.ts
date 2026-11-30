@@ -254,13 +254,8 @@ export async function confirmBulkSchedule(
         throw new DomainError('VALIDATION', 'Nessuna riga da programmare in questa anteprima', {
           field: 'rows',
         })
-      // the rows that pass their checks are those the import schedules
-      await assertAgentPostRoom(
-        tx,
-        call.organization,
-        now,
-        wanted.filter((r) => r.status === 'ready').length,
-      )
+      // every row may be scheduled: the worker checks the drafts again, and one may pass by then
+      await assertAgentPostRoom(tx, call.organization, now, wanted.length)
       return beginBulkImport(tx, deps, actor, {
         workspaceId: preview.workspaceId,
         source: 'agent',

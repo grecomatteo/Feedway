@@ -186,6 +186,12 @@ export default tseslint.config(
               message:
                 'I moduli testing servono solo ai test: non importarli nel codice del prodotto.',
             },
+            // the shared helpers of an app's tests set the system scope (apps/*/tests/**)
+            {
+              group: ['**/tests/*', '**/tests/**'],
+              message:
+                'Gli aiuti dei test servono solo ai test: non importarli nel codice del prodotto.',
+            },
           ],
         },
       ],

@@ -152,6 +152,23 @@ describe('a calendar from the chat', () => {
     expect(unknown.body).toMatchObject({ code: 'PREVIEW_NOT_FOUND' })
   })
 
+  test('a connection keeps its newest 5 previews: the oldest go', async () => {
+    const agency = await agencyWithClient(env)
+    const agent = await agentOf(env, agency)
+    const ids: unknown[] = []
+    for (let i = 0; i < 6; i += 1)
+      ids.push((await call(agent.client, 'preview_plan_import', rows(agency))).body['previewId'])
+    const { rows: kept } = await env.admin.query(
+      'select 1 from agent_previews where connection_id = (select connection_id from agent_previews where id = $1)',
+      [ids[5]],
+    )
+    expect(kept).toHaveLength(5)
+    const oldest = await call(agent.client, 'confirm_plan_import', { previewId: ids[0] })
+    expect(oldest.body).toMatchObject({ code: 'PREVIEW_NOT_FOUND' })
+    const newest = await call(agent.client, 'confirm_plan_import', { previewId: ids[5] })
+    expect(newest.isError, newest.text).toBe(false)
+  })
+
   test('what changed since the preview asks for a new one, nothing half done', async () => {
     const agency = await agencyWithClient(env)
     const agent = await agentOf(env, agency)

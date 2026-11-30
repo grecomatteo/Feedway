@@ -1,4 +1,9 @@
-import { PLAN_ITEM_TYPES, zonedToInstant, type PlanItemState } from '@app/domain'
+import {
+  PLAN_ITEM_TYPES,
+  PLAN_TITLE_MAX_LENGTH,
+  zonedToInstant,
+  type PlanItemState,
+} from '@app/domain'
 import { z } from 'zod'
 import type { AgentCall, McpServices } from '../mcp-tool.js'
 import { defineMcpTool } from '../mcp-tool.js'
@@ -42,8 +47,8 @@ const type = z
 const title = z
   .string()
   .min(1)
-  .max(200)
-  .describe('Il titolo breve del contenuto (fino a 80 caratteri).')
+  .max(PLAN_TITLE_MAX_LENGTH)
+  .describe(`Il titolo breve del contenuto (fino a ${String(PLAN_TITLE_MAX_LENGTH)} caratteri).`)
 const note = z
   .string()
   .max(4_000)

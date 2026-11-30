@@ -172,6 +172,33 @@ describe('changes, with the version read', () => {
     expect(stale.body).toMatchObject({ code: 'CONFLICT' })
   })
 
+  test('a text for one platform leaves the others as they were', async () => {
+    const { agency, agent, video } = await world()
+    const draft = await call(agent.client, 'create_post_draft', {
+      ...reel(agency, video),
+      captionByPlatform: { instagram: 'Solo per Instagram' },
+    })
+    const ref = { clientId: agency.workspaceId, postId: draft.body['postId'] }
+    const facebook = await call(agent.client, 'update_post_draft', {
+      ...ref,
+      version: 1,
+      captionByPlatform: { facebook: 'Solo per Facebook' },
+    })
+    expect(facebook.body).toMatchObject({
+      caption: 'Il pane di oggi',
+      captionByPlatform: { instagram: 'Solo per Instagram', facebook: 'Solo per Facebook' },
+    })
+    const common = await call(agent.client, 'update_post_draft', {
+      ...ref,
+      version: 2,
+      caption: 'Il pane di domani',
+    })
+    expect(common.body).toMatchObject({
+      caption: 'Il pane di domani',
+      captionByPlatform: { instagram: 'Solo per Instagram', facebook: 'Solo per Facebook' },
+    })
+  })
+
   test('a scheduled post moves, goes back to draft, or is cancelled; never changed as a draft', async () => {
     const { agency, agent, video } = await world()
     const done = await call(agent.client, 'schedule_post', { newPost: reel(agency, video) })

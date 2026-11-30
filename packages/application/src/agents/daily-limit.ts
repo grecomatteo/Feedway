@@ -29,33 +29,94 @@ function dayOf(now: Date, timeZone: string) {
   }
 }
 
-/** How many more posts agents may schedule today in the agency, and the limit. */
+/** The posts agents scheduled today in the agency, from the log. */
+const doneToday = (
+  tx: Tx,
+  organization: { id: string; settings: Record<string, unknown> },
+  now: Date,
+) =>
+  tx.audit.countByAgents({
+    organizationId: organization.id,
+    actions: AGENT_SCHEDULE_ACTIONS,
+    ...dayOf(now, storedTimeZone(organization.settings)),
+  })
+
+const limitReached = (used: number, limit: number, adding: number) =>
+  new DomainError(
+    'LIMIT_REACHED',
+    `Oggi gli agenti hanno già programmato ${String(used)} post su ${String(limit)}, il massimo scelto dall’Owner: ${adding > 1 ? `questi ${String(adding)} post` : 'questo post'} si programma${adding > 1 ? 'no' : ''} dal pannello.`,
+    { limit, used },
+  )
+
+/**
+ * How many more posts agents may schedule today in the agency, and the limit. The rows of an
+ * agent's import still on their way count as scheduled: the worker writes the log row by row,
+ * after the confirmation.
+ */
 export async function agentPostRoom(
   tx: Tx,
   organization: { id: string; settings: Record<string, unknown> },
   now: Date,
 ): Promise<{ limit: number; used: number; left: number }> {
   const { dailyPostLimit: limit } = storedAgentSettings(organization.settings)
-  const used = await tx.audit.countByAgents({
-    organizationId: organization.id,
-    actions: AGENT_SCHEDULE_ACTIONS,
-    ...dayOf(now, storedTimeZone(organization.settings)),
-  })
+  const used =
+    (await doneToday(tx, organization, now)) + (await tx.bulkImports.agentRowsToDo(organization.id))
   return { limit, used, left: Math.max(0, limit - used) }
 }
 
-/** Refuses when `adding` posts would go past the Owner's limit for today. */
+/**
+ * Refuses when `adding` posts would go past the Owner's limit for today: the early answer of a
+ * tool, under the agency's scheduling lock so two confirmations count one after the other.
+ */
 export async function assertAgentPostRoom(
   tx: Tx,
   organization: { id: string; settings: Record<string, unknown> },
   now: Date,
   adding: number,
 ): Promise<void> {
+  await tx.posts.lockSchedule(organization.id)
   const room = await agentPostRoom(tx, organization, now)
   if (adding <= room.left) return
-  throw new DomainError(
-    'LIMIT_REACHED',
-    `Oggi gli agenti hanno già programmato ${String(room.used)} post su ${String(room.limit)}, il massimo scelto dall’Owner: ${adding > 1 ? `questi ${String(adding)} post` : 'questo post'} si programma${adding > 1 ? 'no' : ''} dal pannello.`,
-    { limit: room.limit, used: room.used },
+  throw limitReached(room.used, room.limit, adding)
+}
+
+/**
+ * The limit where a post is scheduled, under the agency's scheduling lock the caller holds: an
+ * agent's call (`source: 'mcp'`) past it is refused, whatever the tool said before. Only the log
+ * counts here: the import being run is already among the rows still to do.
+ */
+export async function assertAgentScheduling(
+  tx: Tx,
+  organization: { id: string; settings: Record<string, unknown> },
+  now: Date,
+  request: { source?: string | undefined } | undefined,
+): Promise<void> {
+  if (request?.source !== 'mcp') return
+  const { dailyPostLimit: limit } = storedAgentSettings(organization.settings)
+  const done = await doneToday(tx, organization, now)
+  if (done < limit) return
+  throw limitReached(done, limit, 1)
+}
+
+/**
+ * What an agent confirmed still runs only while its connection is in use and the agency keeps
+ * agents on: a revoke, or agents turned off, stops the rows of an import not yet done (security
+ * review of plan 10 Task M8).
+ */
+export async function assertAgentStillConnected(
+  tx: Tx,
+  organizationId: string,
+  connectionId: string,
+): Promise<void> {
+  const connection = await tx.agentConnections.findById(organizationId, connectionId)
+  const organization = await tx.organizations.findById(organizationId)
+  if (
+    connection?.revokedAt === null &&
+    organization &&
+    storedAgentSettings(organization.settings).enabled
   )
+    return
+  throw new DomainError('FORBIDDEN', 'Il collegamento dell’agente non è più attivo', {
+    reason: 'agent_revoked',
+  })
 }

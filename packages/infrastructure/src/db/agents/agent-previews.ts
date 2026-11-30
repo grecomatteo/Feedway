@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte } from 'drizzle-orm'
+import { and, desc, eq, isNull, lte, notInArray, or } from 'drizzle-orm'
 import type { AgentPreviewKind, AgentPreviewsRepository } from '@app/application'
 import type { DbExecutor } from '../client.js'
 import { agentPreviews } from './schema.js'
@@ -37,6 +37,30 @@ export function drizzleAgentPreviews(db: DbExecutor): AgentPreviewsRepository {
         )
         .returning({ id: agentPreviews.id })
       return rows.length > 0
+    },
+    async pruneForConnection(organizationId, connectionId, keep, now) {
+      const ofConnection = and(
+        eq(agentPreviews.organizationId, organizationId),
+        eq(agentPreviews.connectionId, connectionId),
+      )
+      const newest = (
+        await db
+          .select({ id: agentPreviews.id })
+          .from(agentPreviews)
+          .where(ofConnection)
+          .orderBy(desc(agentPreviews.createdAt), desc(agentPreviews.id))
+          .limit(keep)
+      ).map((r) => r.id)
+      await db
+        .delete(agentPreviews)
+        .where(
+          and(
+            ofConnection,
+            newest.length === 0
+              ? undefined
+              : or(lte(agentPreviews.expiresAt, now), notInArray(agentPreviews.id, newest)),
+          ),
+        )
     },
     async deleteExpired(before) {
       const rows = await db

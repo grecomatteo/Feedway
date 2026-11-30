@@ -26,6 +26,16 @@ export interface AgentPreviewsRepository {
   findForUpdate(organizationId: string, id: string): Promise<AgentPreviewRecord | null>
   /** False when it was used already. */
   markUsed(organizationId: string, id: string, at: Date): Promise<boolean>
+  /**
+   * Keeps only the connection's `keep` newest previews that have not expired: a connection holds a
+   * few at a time, however many it asks (security review of plan 10 Tasks M7–M8).
+   */
+  pruneForConnection(
+    organizationId: string,
+    connectionId: string,
+    keep: number,
+    now: Date,
+  ): Promise<void>
   /** The retention: previews expired before the instant, of every agency (system scope). */
   deleteExpired(before: Date): Promise<number>
 }

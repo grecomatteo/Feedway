@@ -4515,7 +4515,7 @@
         "title": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 200,
+          "maxLength": 80,
           "description": "Il titolo breve del contenuto (fino a 80 caratteri)."
         },
         "note": {
@@ -4650,7 +4650,7 @@
         "title": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 200,
+          "maxLength": 80,
           "description": "Il titolo breve del contenuto (fino a 80 caratteri)."
         },
         "note": {

@@ -12,6 +12,7 @@ import {
   type BulkSummary,
   type OrgActor,
 } from '@app/domain'
+import { assertAgentStillConnected } from '../agents/index.js'
 import { getAccountsForRules } from '../accounts/index.js'
 import { isUuid } from '../identity/index.js'
 import type { BulkImportRecord, BulkRow, BulkRowInput } from '../ports/bulk-imports.js'
@@ -275,6 +276,9 @@ export async function runBulkImport(
     try {
       written = await deps.uow.run(scope, (tx) =>
         writeRow(tx, actor, bulkImportId, index, async (record, input) => {
+          // an agent's import: only while its connection is still in use
+          if (record.agent)
+            await assertAgentStillConnected(tx, organizationId, record.agent.connectionId)
           const { post, after: next } = await createScheduled(tx, deps, actor, {
             ...input,
             workspaceId: record.workspaceId,

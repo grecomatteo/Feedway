@@ -211,7 +211,20 @@ export const updatePostDraftTool = defineMcpTool({
         'Il post non è una bozza: per spostarlo usa reschedule_post, per cambiarlo riportalo in bozza con unschedule_post',
       )
     const accountIds = await resolveAccounts(ctx.services, ctx.call, input.clientId, input)
-    const content = contentOf(input, accountIds)
+    // only the texts given change: the others stay as they were read
+    const content = contentOf(
+      input.caption === undefined && input.captionByPlatform === undefined
+        ? input
+        : {
+            ...input,
+            caption: input.caption ?? read.caption.common,
+            captionByPlatform: {
+              instagram: input.captionByPlatform?.instagram ?? read.caption.instagram,
+              facebook: input.captionByPlatform?.facebook ?? read.caption.facebook,
+            },
+          },
+      accountIds,
+    )
     const dto = await updatePost(
       postsDeps(ctx.services),
       actor,

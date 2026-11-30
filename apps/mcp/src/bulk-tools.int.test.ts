@@ -59,6 +59,15 @@ async function runWorker(importId: unknown) {
   )
 }
 
+/** The connection an agent's import was confirmed through. */
+async function connectionOf(importId: string) {
+  const { rows } = await env.admin.query<{ id: string }>(
+    "select agent->>'connectionId' as id from bulk_imports where id = $1",
+    [importId],
+  )
+  return rows[0]?.id
+}
+
 const plan = (agency: Agency, videos: string[], extra: Body = {}): Body => ({
   clientId: agency.workspaceId,
   accounts: ['@forno.luce'],
@@ -242,6 +251,78 @@ describe('limits and permissions', () => {
     })
     expect(one.isError, one.text).toBe(false)
     expect(one.body).toMatchObject({ total: 1 })
+  })
+
+  test('the imports still on their way count: a second confirmation past the limit is refused', async () => {
+    const { agency, agent, videos } = await world()
+    await wednesdaySlot(agency)
+    await asSystem(
+      env,
+      `update organizations set settings = jsonb_set(settings, '{agents}',
+         coalesce(settings->'agents', '{}'::jsonb) || '{"dailyPostLimit": 2}'::jsonb) where id = $1`,
+      [agency.organizationId],
+    )
+    const first = await call(agent.client, 'preview_bulk_schedule', plan(agency, videos))
+    const second = await call(
+      agent.client,
+      'preview_bulk_schedule',
+      plan(agency, videos, { rows: [{ mediaIds: [videos[2]], ...WHEN }] }),
+    )
+    const confirmed = await call(agent.client, 'confirm_bulk_schedule', {
+      previewId: first.body['previewId'],
+    })
+    expect(confirmed.isError, confirmed.text).toBe(false)
+    // the worker has not run yet: its two rows count all the same
+    const refused = await call(agent.client, 'confirm_bulk_schedule', {
+      previewId: second.body['previewId'],
+    })
+    expect(refused.body).toMatchObject({ code: 'LIMIT_REACHED' })
+  })
+
+  test('the limit holds where the worker schedules, and a revoked connection stops its rows', async () => {
+    const { agency, agent, videos } = await world()
+    await wednesdaySlot(agency)
+    const limit = (n: number) =>
+      asSystem(
+        env,
+        `update organizations set settings = jsonb_set(settings, '{agents}',
+           coalesce(settings->'agents', '{}'::jsonb) || jsonb_build_object('dailyPostLimit', $2::int)) where id = $1`,
+        [agency.organizationId, n],
+      )
+    const preview = await call(agent.client, 'preview_bulk_schedule', plan(agency, videos))
+    const confirmed = await call(agent.client, 'confirm_bulk_schedule', {
+      previewId: preview.body['previewId'],
+    })
+    // the Owner lowers the limit before the worker runs: one row goes, the other stays a draft
+    await limit(1)
+    await runWorker(confirmed.body['importId'])
+    const read = await call(agent.client, 'get_bulk_import', {
+      clientId: agency.workspaceId,
+      importId: confirmed.body['importId'],
+    })
+    expect(read.body).toMatchObject({
+      summary: { scheduled: 1, drafts: 1 },
+      rows: [{ status: 'scheduled' }, { status: 'draft', reason: 'limit_reached' }],
+    })
+
+    await limit(100)
+    const next = await call(agent.client, 'preview_bulk_schedule', plan(agency, videos))
+    const started = await call(agent.client, 'confirm_bulk_schedule', {
+      previewId: next.body['previewId'],
+    })
+    await env.admin.query(
+      "update agent_connections set revoked_at = now(), revoked_reason = 'panel' where id = $1",
+      [await connectionOf(String(started.body['importId']))],
+    )
+    await runWorker(started.body['importId'])
+    const { rows } = await env.admin.query<{ rows: { outcome: Body | null }[] }>(
+      'select rows from bulk_imports where id = $1',
+      [started.body['importId']],
+    )
+    expect(rows[0]?.rows.map((r) => r.outcome)).toEqual([
+      { status: 'failed', code: 'agent_revoked' },
+      { status: 'failed', code: 'agent_revoked' },
+    ])
   })
 
   test('an Editor may not schedule in bulk, as in the panel', async () => {

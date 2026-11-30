@@ -8,6 +8,9 @@ import type { Tx } from '../ports/tx.js'
 // connection and person, of the same kind, not expired and not used. The rows confirmed are
 // those saved, never new ones from the agent.
 
+/** How many previews a connection keeps at a time: the newest. */
+export const AGENT_PREVIEWS_KEPT = 5
+
 /** A preview lives this long: the person reads it, says yes, the agent confirms. */
 export const AGENT_PREVIEW_TTL_MS = 30 * 60_000
 
@@ -21,6 +24,14 @@ export async function savePreview(
   input: { id: string; kind: AgentPreviewKind; workspaceId: string; rows: unknown[]; now: Date },
 ): Promise<{ previewId: string; expiresAt: Date }> {
   const expiresAt = new Date(input.now.getTime() + AGENT_PREVIEW_TTL_MS)
+  // a connection keeps a few previews at a time: the oldest go, so asking without end fills
+  // nothing (security review of M7–M8)
+  await tx.agentPreviews.pruneForConnection(
+    call.organization.id,
+    call.connection.id,
+    AGENT_PREVIEWS_KEPT - 1,
+    input.now,
+  )
   await tx.agentPreviews.insert({
     id: input.id,
     organizationId: call.organization.id,

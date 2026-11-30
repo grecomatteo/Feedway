@@ -67,6 +67,8 @@ export interface BulkImportsRepository {
    */
   findForUpdate(organizationId: string, id: string): Promise<BulkImportRecord | null>
   update(organizationId: string, id: string, change: BulkImportChange): Promise<void>
+  /** The rows of the agency's agent imports still to do (`pending` or `running`). */
+  agentRowsToDo(organizationId: string): Promise<number>
   /** An import whose job could not be sent: only while it is still `pending`. */
   /** Removes an import still `pending`; false when a job already took it. */
   deletePending(organizationId: string, id: string): Promise<boolean>

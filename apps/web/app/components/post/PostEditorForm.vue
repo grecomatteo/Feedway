@@ -359,7 +359,7 @@ const confirmText = computed(() => {
       >
         {{ title }}
       </h1>
-      <AgentMark v-if="e.post.value?.agentVia" :via="e.post.value.agentVia" class="max-md:hidden" />
+      <AgentMark v-if="e.post.value?.agentVia" :via="e.post.value.agentVia" :compact="!desktop" />
       <PostActionBar
         v-if="desktop && e.loadState.value === 'ready'"
         placement="top"
