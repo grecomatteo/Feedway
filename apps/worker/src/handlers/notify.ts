@@ -11,16 +11,11 @@ import {
   notificationKinds,
   type DispatchDeps,
 } from '@app/application'
-import { createAvatarProcessor } from '@app/infrastructure'
 import type { JobHandler, JobHandlerDeps } from '../job-handler.js'
 
 // The notifications' jobs (plan 08 Task 5): the dispatcher of the outbox and the deliveries.
 
 const KINDS = notificationKinds()
-
-// only to give an agency's logo of before stage 10 its PNG copy, once (plan 10, choice 9)
-let images: ReturnType<typeof createAvatarProcessor> | undefined
-const logoImages = () => (images ??= createAvatarProcessor())
 
 export function notifyDeps(deps: JobHandlerDeps): DispatchDeps {
   const t = deps.translate
@@ -42,8 +37,8 @@ export function notifyDeps(deps: JobHandlerDeps): DispatchDeps {
         agencyEmail: agencyEmailOf({
           uow: deps.uow,
           storage: deps.storage,
-          // lazily: most sends find the PNG already there
-          images: { toPng: (webp) => logoImages().toPng(webp) },
+          images: deps.images,
+          logger: deps.logger,
           t,
           productName: deps.panel.productName,
         }),

@@ -43,6 +43,7 @@ export function workerWatchDeps(deps: Deps): WorkerWatchDeps {
           images: deps.avatars,
           t,
           productName: PRODUCT_NAME,
+          logger: deps.logger,
         }),
       }),
       createTelegramChannel({

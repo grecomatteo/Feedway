@@ -312,7 +312,6 @@ export interface OrganizationsRepository {
   update(id: string, change: { name?: string; settings?: Record<string, unknown> }): Promise<void>
 }
 
-/** The agency's look (`branding`); only the logo until stage 10. */
 /** The agency's look as stored; every field null when the agency never changed it. */
 export interface BrandingRecord {
   logoKey: string | null

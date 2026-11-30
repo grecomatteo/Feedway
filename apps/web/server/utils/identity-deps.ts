@@ -44,6 +44,7 @@ export function inviteDeps(deps: Deps): InviteDeps {
       images: deps.avatars,
       t: deps.translate,
       productName: PRODUCT_NAME,
+      logger: deps.logger,
     }),
   }
 }

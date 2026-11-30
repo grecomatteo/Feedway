@@ -70,7 +70,7 @@ test('the footer stays plain text: lines trimmed, blank lines folded, nothing hi
   // markup is kept as the characters it is: the email escapes it
   expect(normalizeEmailFooter('<b>Ciao</b> <a href="x">')).toBe('<b>Ciao</b> <a href="x">')
   // control and direction characters go
-  expect(normalizeEmailFooter('A\u0007B‮C\tD')).toBe('ABC D')
+  expect(normalizeEmailFooter('A\u0007B\u202eC\tD')).toBe('ABC D')
   expect(normalizeEmailFooter('   \n \n')).toBeNull()
   expect(normalizeEmailFooter(null)).toBeNull()
 })

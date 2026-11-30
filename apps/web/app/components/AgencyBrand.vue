@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { Branding } from '@app/contracts'
-import { BRAND_MIN_CONTRAST, BRAND_ON_COLORS, BRAND_PALETTE } from '@app/domain'
+import {
+  BRAND_MIN_CONTRAST,
+  BRAND_ON_COLORS,
+  BRAND_PALETTE,
+  DEFAULT_BRAND_COLOR,
+} from '@app/domain'
 import { contrastRatio } from '@app/ui'
 
 /**
@@ -72,8 +77,13 @@ async function save() {
   try {
     await props.guard(async () => {
       data.value = await call<Branding>('PATCH', org.api('/branding'), {
-        // the default stays «not chosen», so a later change of Feedway's orange follows
-        primaryColor: form.color === data.value?.color ? data.value.primaryColor : form.color,
+        // Feedway's orange is saved as «not chosen», so a later change of the orange follows
+        primaryColor:
+          form.color === DEFAULT_BRAND_COLOR
+            ? null
+            : form.color === data.value?.color
+              ? data.value.primaryColor
+              : form.color,
         emailFooter: form.footer,
       })
     })

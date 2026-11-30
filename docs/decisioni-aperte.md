@@ -930,6 +930,8 @@ Esiti della prova del 19 novembre 2026 sulla VPS (nelle consegne della tappa 6, 
   2. Il testo sopra il colore è il bianco o il carbone del marchio (#242321), quello con il contrasto più alto; sotto 4,5:1 con entrambi il server risponde 422 `BRAND_COLOR_LOW_CONTRAST` (codice d'errore nuovo). Si accettano `#rrggbb`, `rrggbb` e `#rgb`; si salva `#rrggbb` minuscolo.
   3. Il piè delle email: testo semplice fino a 300 caratteri; spazi in testa e in coda tolti riga per riga, al massimo una riga vuota di fila, caratteri di controllo e di direzione tolti, l'HTML resta come caratteri. Vuoto vale «nessun piè».
   4. Il registro attività scrive solo quali campi sono cambiati (`organization.branding_changed`), mai il colore o il testo del piè.
+  5. Il piè lo scrive l'Owner e va nelle email ai membri, sotto il nome dell'agenzia: potrebbe usarlo per testi ingannevoli (un finto «scrivi qui la tua password»). È testo semplice, senza link cliccabili, e sotto c'è sempre «Inviato con Feedway»; nessun filtro sulle parole. Le email di sicurezza dell'account non hanno il piè.
+  6. Se l'agenzia è sospesa, o il suo brand non si legge, le notifiche escono con il look di Feedway; l'invito anche (con un avviso nel log), la notifica invece ritenta.
 - **Opzioni:** confermarle; cambiare i colori della tavolozza (restano soggetti al test del contrasto).
 - **Stato:** aperta, in attesa delle schermate del Task 3.
 

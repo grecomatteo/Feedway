@@ -1,7 +1,7 @@
 import { contrastRatio } from '../color/contrast.js'
 import { DomainError } from '../errors.js'
 
-/** As the profile photo: the web processes it with sharp, the worker never sees it. */
+/** As the profile photo: the web processes it with sharp; the worker reads only the files made. */
 export const LOGO_MAX_BYTES = 5 * 1024 * 1024
 /** A logo is often a wide word mark: only its shortest side has a floor. */
 export const LOGO_MIN_SIDE = 16
@@ -78,7 +78,8 @@ export const EMAIL_FOOTER_MAX_LENGTH = 300
 
 // C0 and C1 controls but the newline and the tab, and the characters that turn text around
 // (bidi embeddings, overrides and isolates) or hide it (zero-width ones)
-const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩﻿]/g
+const HIDDEN =
+  /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g
 
 /**
  * The footer of the agency's emails as stored: plain text (markup stays characters, the email

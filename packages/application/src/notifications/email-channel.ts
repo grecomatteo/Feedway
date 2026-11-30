@@ -82,7 +82,8 @@ export function createEmailChannel(deps: EmailChannelDeps): NotificationChannel 
     },
     async send(recipient, message) {
       try {
-        // the platform's notifications stay Feedway's; an agency's carry its look
+        // the platform's notifications stay Feedway's; an agency's carry its look. A failed
+        // read of it throws: the delivery is tried again, as for any database error
         const agency =
           recipient.organizationId !== null && deps.agencyEmail
             ? await deps.agencyEmail(recipient.organizationId)

@@ -1,8 +1,13 @@
 import { rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { emailLogoFor } from '@app/application'
-import { createAvatarProcessor, createLocalDiskStorage } from '@app/infrastructure'
+import { AGENCY_LOGO_CID, EMAIL_LOGO_CID, emailLogoFor } from '@app/application'
+import {
+  TEST_MAIL_DIR,
+  createAvatarProcessor,
+  createLocalDiskStorage,
+  readFileMailbox,
+} from '@app/infrastructure'
 import { imageInfo, transparentLogoPng } from '@app/infrastructure/testing'
 import { errorCodeOf, startApiEnv } from './identity-env.js'
 import type { ApiEnv, Person } from './identity-env.js'
@@ -156,4 +161,21 @@ test('a logo from before the PNG copy gets one at its first email, then keeps it
   expect(await emailLogoFor(deps, key)).toEqual(png)
   expect(await emailLogoFor(deps, null)).toBeNull()
   expect(await emailLogoFor(deps, `org/${a.id}/logo/${'0'.repeat(64)}`)).toBeNull()
+})
+
+test('an invite of the agency leaves with its logo, colour and «Inviato con Feedway»', async () => {
+  const email = `brand-${crypto.randomUUID().slice(0, 8)}@example.test`
+  const r = await env.call(
+    'POST',
+    `/api/v1/orgs/${a.slug}/invites`,
+    { email, orgRole: 'member' },
+    { cookie: cookies.owner },
+  )
+  expect(r.status, await r.clone().text()).toBe(200)
+  const message = (await readFileMailbox(TEST_MAIL_DIR)).find((m) => m.to === email)
+  expect(message?.html).toContain(`src="cid:${AGENCY_LOGO_CID}"`)
+  expect(message?.html).not.toContain(`cid:${EMAIL_LOGO_CID}`)
+  expect(message?.html).toContain('background-color:#1a237e')
+  expect(message?.text).toContain('Inviato con Feedway')
+  expect(message?.images?.map((i) => i.cid)).toEqual([AGENCY_LOGO_CID])
 })

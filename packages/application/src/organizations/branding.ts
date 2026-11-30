@@ -10,6 +10,7 @@ import {
 import type { AgencyEmailOf } from '../mail/index.js'
 import type { AuthSessionInfo } from '../ports/auth.js'
 import { AGENCY_LOGO_CID } from '../ports/mailer.js'
+import type { Logger } from '../ports/logger.js'
 import type { Translate } from '../ports/translator.js'
 import type { AvatarProcessor } from '../ports/avatar-processor.js'
 import type { Clock } from '../ports/clock.js'
@@ -141,8 +142,8 @@ export async function emailLogoFor(
 
 /**
  * The agency's look for its emails: its logo as an attached PNG (or its name), its colour, its
- * footer and «Inviato con Feedway». A logo that cannot be read leaves the name: the email
- * still leaves.
+ * footer and «Inviato con Feedway»; null for an agency gone or suspended. A logo that cannot be
+ * read leaves the name, with a warning: the email still leaves.
  */
 export function agencyEmailOf(deps: {
   uow: UnitOfWork
@@ -150,17 +151,24 @@ export function agencyEmailOf(deps: {
   images: Pick<AvatarProcessor, 'toPng'>
   t: Translate
   productName: string
+  logger: Pick<Logger, 'warn'>
 }): AgencyEmailOf {
   return async (organizationId) => {
     const found = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
       const organization = await tx.organizations.findById(organizationId)
-      return (
-        organization && { name: organization.name, branding: await getBranding(tx, organizationId) }
-      )
+      // a suspended agency's emails (if any still leave) are Feedway's
+      if (organization?.status !== 'active') return null
+      return { name: organization.name, branding: await getBranding(tx, organizationId) }
     })
     if (!found) return null
     const { name, branding } = found
-    const logo = await emailLogoFor(deps, branding.logoKey).catch(() => null)
+    const logo = await emailLogoFor(deps, branding.logoKey).catch((error: unknown) => {
+      deps.logger.warn(
+        { organizationId, failure: error instanceof Error ? error.name : typeof error },
+        'agency logo left out of an email',
+      )
+      return null
+    })
     return {
       brand: {
         name,
