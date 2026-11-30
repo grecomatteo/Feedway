@@ -135,6 +135,7 @@ function click(e: MouseEvent) {
         </span>
         <span class="flex items-center gap-2.5 text-detail text-(--app-text-muted)">
           <span v-if="showClient" class="min-w-0 truncate" data-card-client>{{ card.client }}</span>
+          <AgentMark v-if="card.agentVia" :via="card.agentVia" />
           <span
             v-for="l in card.labels"
             :key="l.id"

@@ -72,6 +72,12 @@ const actionLabel = (item: AuditItem) =>
     when: (at) => formatShort(at),
   })
 
+/** What an agent did in the person's name gets the agents' icon (spec agenti e MCP §5) */
+const viaOf = (item: AuditItem) => {
+  const via = item.source === 'mcp' ? item.data?.['via'] : undefined
+  return typeof via === 'string' ? via : null
+}
+
 type Kind = 'all' | 'posts' | 'people' | 'connections'
 const KINDS: Record<Exclude<Kind, 'all'>, RegExp> = {
   posts: /^(post|media)\./,
@@ -144,10 +150,19 @@ const head = computed(() => [
           <span role="cell" class="text-(--app-text-muted) max-md:hidden">
             <time :datetime="item.createdAt">{{ formatRelative(item.createdAt) }}</time>
           </span>
-          <span role="cell" class="truncate font-medium max-md:hidden">{{ item.authorName }}</span>
+          <span role="cell" class="flex min-w-0 items-center gap-1.5 max-md:hidden">
+            <span class="truncate font-medium">{{ item.authorName }}</span>
+            <AgentMark v-if="viaOf(item)" :via="viaOf(item) ?? ''" />
+          </span>
           <span role="cell" class="min-w-0">
             <span
-              ><span class="font-semibold md:hidden">{{ `${item.authorName} ` }}</span
+              ><span class="font-semibold md:hidden"
+                >{{ item.authorName
+                }}<AgentMark
+                  v-if="viaOf(item)"
+                  :via="viaOf(item) ?? ''"
+                  class="ms-1 align-[-0.125rem]"
+                />{{ ' ' }}</span
               >{{ actionLabel(item) }}</span
             >
             <span class="block text-detail text-(--app-text-muted) md:hidden"

@@ -58,6 +58,8 @@ export interface PostDto {
   updatedAt: string
   /** in «Eliminati» since (plan 09 Scelta 12): the editor shows it read-only, with «Ripristina» */
   trashedAt: string | null
+  /** the agent that last created or changed it («con Claude», plan 10 Task M6); null: the panel */
+  agentVia: string | null
 }
 
 const gone = (id: string): PostMediaDto => ({
@@ -116,6 +118,7 @@ export function toPostDto(
     createdAt: post.createdAt.toISOString(),
     updatedAt: post.updatedAt.toISOString(),
     trashedAt: post.trashedAt?.toISOString() ?? null,
+    agentVia: post.agentVia,
   }
 }
 
@@ -173,7 +176,14 @@ const MAX_PAGE = 100
 export async function listPosts(
   deps: { uow: UnitOfWork },
   actor: OrgActor,
-  input: { workspaceId: string; status?: PostStatus; before?: string; limit?: number },
+  input: {
+    workspaceId: string
+    status?: PostStatus
+    before?: string
+    /** words of the caption */
+    text?: string
+    limit?: number
+  },
 ): Promise<{ items: PostDto[]; next: string | null }> {
   if (input.before !== undefined && !isUuid(input.before))
     throw new DomainError('VALIDATION', 'Pagina non valida', { field: 'before' })
@@ -186,6 +196,9 @@ export async function listPosts(
       const page = await tx.posts.listByWorkspace(scope, {
         ...(input.status === undefined ? {} : { status: input.status }),
         ...(input.before === undefined ? {} : { before: input.before }),
+        ...(input.text === undefined || input.text.trim() === ''
+          ? {}
+          : { text: input.text.trim() }),
         limit: limit + 1,
       })
       const items = page.slice(0, limit)

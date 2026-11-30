@@ -1,4 +1,5 @@
 import {
+  UPLOAD_LINK_KINDS,
   MEDIA_KINDS,
   MEDIA_STATUSES,
   PUBLIC_TOKEN_LENGTH,
@@ -22,7 +23,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { createdAt, inList, tz, updatedAt } from '../columns.js'
+import { bytea, createdAt, inList, tz, updatedAt } from '../columns.js'
 import { organizationMembers, organizations } from '../organizations/schema.js'
 import { workspaces } from '../workspaces/schema.js'
 
@@ -301,5 +302,65 @@ export const uploadSessions = pgTable(
     check('upload_sessions_original_name', sql`char_length(${t.originalName}) between 1 and 255`),
     check('upload_sessions_first_part_sha256', sql`${t.firstPartSha256} ~ '^[0-9a-f]{64}$'`),
     check('upload_sessions_completed', sql`(${t.completedAt} is null) = (${t.mediaId} is null)`),
+  ],
+)
+
+// The ways a file reaches the library from an agent (spec agenti e MCP §6.3, §7; plan 10 Task
+// M5): a page `/carica/<token>` the person opens, an address to `PUT` one declared file, an
+// address on the internet the worker downloads. The token's SHA-256 only, unique: the public
+// entry finds the link by it, the one read without a scope. What arrived is kept on the row.
+export const uploadLinks = pgTable(
+  'upload_links',
+  {
+    id: uuid('id').primaryKey(),
+    organizationId: uuid('organization_id').notNull(),
+    workspaceId: uuid('workspace_id').notNull(),
+    // where the files go; a folder deleted meanwhile sends them to the top of the library
+    folderId: uuid('folder_id'),
+    // the person the files are uploaded as: their access is checked again at every file
+    createdBy: uuid('created_by').notNull(),
+    // the agent's connection that asked for it, and the app's name («Claude»)
+    connectionId: uuid('connection_id'),
+    clientName: text('client_name').notNull(),
+    kind: text('kind').notNull(),
+    // null for `url`: nobody opens it
+    tokenHash: bytea('token_hash'),
+    maxFiles: integer('max_files').notNull(),
+    // `put`: name, type and size declared; `url`: the host only, never the address
+    declared: jsonb('declared'),
+    mediaIds: uuid('media_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    // the files refused: name and code, never their content
+    failures: jsonb('failures')
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    expiresAt: tz('expires_at').notNull(),
+    // `url`: the download ended, well or not; `put`: its one file arrived
+    usedAt: tz('used_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('upload_links_token_hash_idx').on(t.tokenHash),
+    index('upload_links_workspace_idx').on(t.organizationId, t.workspaceId),
+    foreignKey({
+      name: 'upload_links_workspace_fk',
+      columns: [t.organizationId, t.workspaceId],
+      foreignColumns: [workspaces.organizationId, workspaces.id],
+    }),
+    foreignKey({
+      name: 'upload_links_member_fk',
+      columns: [t.organizationId, t.createdBy],
+      foreignColumns: [organizationMembers.organizationId, organizationMembers.userId],
+    }).onDelete('cascade'),
+    check('upload_links_kind', inList('kind', UPLOAD_LINK_KINDS)),
+    check(
+      'upload_links_token',
+      sql`(${t.kind} = 'url') = (${t.tokenHash} is null) and (${t.tokenHash} is null or octet_length(${t.tokenHash}) = 32)`,
+    ),
+    check('upload_links_max_files', sql`${t.maxFiles} between 1 and 50`),
+    check('upload_links_client_name', sql`char_length(${t.clientName}) between 1 and 100`),
   ],
 )

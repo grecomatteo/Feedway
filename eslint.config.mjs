@@ -35,6 +35,8 @@ const RUN_AS_SYSTEM_ALLOWED = [
   'packages/application/src/sharing/resolve.ts',
   // plan 10 Task M9: a personal token by its hash, then everything in the agency's own scope
   'packages/application/src/agents/api-token-resolve.ts',
+  // plan 10 Task M5: an upload link by its token, then everything in the agency's own scope
+  'packages/application/src/media/upload-links.ts',
   // plan 09 Task 14: the agencies, then each one's drafts cleaned in its own scope
   'packages/application/src/posts/drafts-cleanup.ts',
 ]
@@ -154,6 +156,8 @@ export default tseslint.config(
       '**/*.test.ts',
       'packages/infrastructure/src/db/unit-of-work.ts',
       'packages/*/src/testing/**',
+      // the shared helpers of an app's tests, as the test files
+      'apps/*/tests/**',
     ],
     rules: {
       'no-restricted-syntax': [
@@ -185,6 +189,12 @@ export default tseslint.config(
               group: ['@app/*/testing', '@app/*/testing/*'],
               message:
                 'I moduli testing servono solo ai test: non importarli nel codice del prodotto.',
+            },
+            // the shared helpers of an app's tests set the system scope (apps/*/tests/**)
+            {
+              group: ['**/tests/*', '**/tests/**'],
+              message:
+                'Gli aiuti dei test servono solo ai test: non importarli nel codice del prodotto.',
             },
           ],
         },

@@ -64,9 +64,13 @@ const postColumns = {
   version: posts.version,
   trashedAt: posts.trashedAt,
   trashedBy: posts.trashedBy,
+  agentVia: posts.agentVia,
   createdAt: posts.createdAt,
   updatedAt: posts.updatedAt,
 }
+
+/** A text searched with ILIKE, its wildcards taken literally. */
+const likeLiteral = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 /**
  * The one predicate of «Eliminati» (plan 09 Scelta 12): every read of the posts but
@@ -341,6 +345,11 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
             inScope(scope),
             notTrashed,
             page.status === undefined ? undefined : eq(posts.status, page.status),
+            page.text === undefined
+              ? undefined
+              : sql`(${posts.caption} ilike ${`%${likeLiteral(page.text)}%`}
+                     or exists (select 1 from jsonb_each_text(${posts.captionByPlatform}) c
+                                where c.value ilike ${`%${likeLiteral(page.text)}%`}))`,
             page.before === undefined
               ? undefined
               : sql`(${posts.createdAt}, ${posts.id}) < (select b.created_at, b.id from ${posts} b
@@ -437,6 +446,12 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
         .where(and(inScope(scope), eq(posts.id, postId)))
         .returning({ id: posts.id })
       return deleted.length > 0
+    },
+    async markAgent(scope, postId, via) {
+      await db
+        .update(posts)
+        .set({ agentVia: via })
+        .where(and(inScope(scope), eq(posts.id, postId)))
     },
     async setTrashed(scope, postId, trashed, updatedBy) {
       const rows = await db

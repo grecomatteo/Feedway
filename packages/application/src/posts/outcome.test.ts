@@ -5,6 +5,7 @@ const entry = (over: Partial<ActivityDto>): ActivityDto => ({
   at: '2026-11-23T10:00:00.000Z',
   kind: 'post.target_failed',
   actorName: null,
+  via: null,
   accountId: 'ig',
   errorCode: 'too_late',
   ...over,

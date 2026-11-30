@@ -159,6 +159,16 @@ export type {
   UploadSessionRecord,
   UploadSessionsRepository,
 } from './ports/uploads.js'
+export type {
+  NewUploadLink,
+  UploadLinkFailure,
+  UploadLinkLocation,
+  UploadLinkRecord,
+  UploadLinksRepository,
+} from './ports/upload-links.js'
+export { DownloadError } from './ports/url-downloader.js'
+export type { NewSha256, Sha256 } from './ports/sha256.js'
+export type { DownloadRefusal, DownloadedFile, UrlDownloader } from './ports/url-downloader.js'
 export type { AvatarCrop, AvatarProcessor } from './ports/avatar-processor.js'
 export type { ZipEntry, ZipWriter } from './ports/zip-writer.js'
 export type { Auth, AuthSessionInfo, PasskeySummary } from './ports/auth.js'
@@ -173,10 +183,16 @@ export type {
   IdempotencyKeyRef,
   IdempotencyKeysRepository,
 } from './ports/idempotency-keys.js'
+export type {
+  AgentPreviewKind,
+  AgentPreviewRecord,
+  AgentPreviewsRepository,
+} from './ports/agent-previews.js'
 export { defineMcpTool } from './mcp-tool.js'
 export type {
   AgentCall,
   McpServices,
+  McpImage,
   McpTool,
   McpToolAnnotations,
   McpToolContext,

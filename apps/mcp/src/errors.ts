@@ -11,6 +11,9 @@ export type McpErrorCode =
   | 'TOKEN_SCOPE_MISSING'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'IDEMPOTENCY_IN_PROGRESS'
+  | 'PREVIEW_NOT_FOUND'
+  | 'PREVIEW_USED'
+  | 'PREVIEW_EXPIRED'
   | 'INTERNAL'
 
 const HINTS: Readonly<Record<McpErrorCode, string>> = {
@@ -48,6 +51,12 @@ const HINTS: Readonly<Record<McpErrorCode, string>> = {
     'La chiave idempotencyKey è già stata usata per una richiesta diversa: generane una nuova per ogni azione distinta.',
   IDEMPOTENCY_IN_PROGRESS:
     'La stessa richiesta è ancora in corso: aspetta qualche secondo e richiama lo strumento con la stessa chiave.',
+  PREVIEW_NOT_FOUND:
+    'Usa il previewId restituito dall’anteprima di questa conversazione, con lo stesso collegamento; se non lo hai, rifai l’anteprima.',
+  PREVIEW_USED:
+    'L’anteprima è già stata confermata: non confermarla di nuovo, controlla l’esito (get_bulk_import o list_plan).',
+  PREVIEW_EXPIRED:
+    'Rifai l’anteprima con gli stessi dati, mostrala di nuovo alla persona e conferma con il nuovo previewId.',
   INTERNAL:
     'Errore inatteso di Feedway: riprova una volta; se si ripete, dillo alla persona senza inventare un esito.',
 }
@@ -92,6 +101,9 @@ const MCP_REASONS: ReadonlySet<string> = new Set([
   'TOKEN_SCOPE_MISSING',
   'IDEMPOTENCY_KEY_REUSED',
   'IDEMPOTENCY_IN_PROGRESS',
+  'PREVIEW_NOT_FOUND',
+  'PREVIEW_USED',
+  'PREVIEW_EXPIRED',
 ])
 
 /**

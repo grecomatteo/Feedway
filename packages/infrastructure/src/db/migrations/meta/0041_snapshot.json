@@ -1,6 +1,6 @@
 {
-  "id": "6eaf15d6-245a-4ff2-9845-0beae5ecb1de",
-  "prevId": "a8ca2a83-58a6-4b91-98c8-c08ba4bfb559",
+  "id": "7a79c6a8-b13b-4d3a-989a-2ee16c750af9",
+  "prevId": "bc2bf51d-7b7b-4f58-aabf-7292685370da",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4872,6 +4872,210 @@
       },
       "isRLSEnabled": false
     },
+    "public.upload_links": {
+      "name": "upload_links",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "folder_id": {
+          "name": "folder_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connection_id": {
+          "name": "connection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_name": {
+          "name": "client_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "max_files": {
+          "name": "max_files",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "declared": {
+          "name": "declared",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "media_ids": {
+          "name": "media_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::uuid[]"
+        },
+        "failures": {
+          "name": "failures",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "upload_links_token_hash_idx": {
+          "name": "upload_links_token_hash_idx",
+          "columns": [
+            {
+              "expression": "token_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "upload_links_workspace_idx": {
+          "name": "upload_links_workspace_idx",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "upload_links_workspace_fk": {
+          "name": "upload_links_workspace_fk",
+          "tableFrom": "upload_links",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "organization_id",
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "upload_links_member_fk": {
+          "name": "upload_links_member_fk",
+          "tableFrom": "upload_links",
+          "tableTo": "organization_members",
+          "columnsFrom": [
+            "organization_id",
+            "created_by"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "upload_links_kind": {
+          "name": "upload_links_kind",
+          "value": "kind in ('page', 'put', 'url')"
+        },
+        "upload_links_token": {
+          "name": "upload_links_token",
+          "value": "(\"upload_links\".\"kind\" = 'url') = (\"upload_links\".\"token_hash\" is null) and (\"upload_links\".\"token_hash\" is null or octet_length(\"upload_links\".\"token_hash\") = 32)"
+        },
+        "upload_links_max_files": {
+          "name": "upload_links_max_files",
+          "value": "\"upload_links\".\"max_files\" between 1 and 50"
+        },
+        "upload_links_client_name": {
+          "name": "upload_links_client_name",
+          "value": "char_length(\"upload_links\".\"client_name\") between 1 and 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.upload_sessions": {
       "name": "upload_sessions",
       "schema": "",
@@ -5262,6 +5466,12 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
+        "agent": {
+          "name": "agent",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5341,7 +5551,7 @@
       "checkConstraints": {
         "bulk_imports_source": {
           "name": "bulk_imports_source",
-          "value": "source in ('files', 'csv', 'duplicate')"
+          "value": "source in ('files', 'csv', 'duplicate', 'agent')"
         },
         "bulk_imports_status": {
           "name": "bulk_imports_status",
@@ -5350,6 +5560,10 @@
         "bulk_imports_rows": {
           "name": "bulk_imports_rows",
           "value": "jsonb_typeof(\"bulk_imports\".\"rows\") = 'array'"
+        },
+        "bulk_imports_agent": {
+          "name": "bulk_imports_agent",
+          "value": "\"bulk_imports\".\"agent\" is null or jsonb_typeof(\"bulk_imports\".\"agent\") = 'object'"
         },
         "bulk_imports_finished": {
           "name": "bulk_imports_finished",
@@ -6514,6 +6728,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "agent_via": {
+          "name": "agent_via",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -6645,6 +6865,10 @@
         "posts_version": {
           "name": "posts_version",
           "value": "\"posts\".\"version\" >= 1"
+        },
+        "posts_agent_via": {
+          "name": "posts_agent_via",
+          "value": "char_length(agent_via) between 1 and 60"
         },
         "posts_instagram_collaborators": {
           "name": "posts_instagram_collaborators",
@@ -8560,6 +8784,134 @@
         "agent_connections_revoked": {
           "name": "agent_connections_revoked",
           "value": "(\"agent_connections\".\"revoked_at\" is null) = (\"agent_connections\".\"revoked_reason\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.agent_previews": {
+      "name": "agent_previews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connection_id": {
+          "name": "connection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rows": {
+          "name": "rows",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agent_previews_expires_idx": {
+          "name": "agent_previews_expires_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_previews_organization_id_organizations_id_fk": {
+          "name": "agent_previews_organization_id_organizations_id_fk",
+          "tableFrom": "agent_previews",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_previews_workspace_fk": {
+          "name": "agent_previews_workspace_fk",
+          "tableFrom": "agent_previews",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "organization_id",
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "organization_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "agent_previews_kind": {
+          "name": "agent_previews_kind",
+          "value": "\"agent_previews\".\"kind\" in ('plan', 'bulk')"
+        },
+        "agent_previews_rows": {
+          "name": "agent_previews_rows",
+          "value": "jsonb_typeof(\"agent_previews\".\"rows\") = 'array'"
         }
       },
       "isRLSEnabled": false

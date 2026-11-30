@@ -1,6 +1,14 @@
 import { createServer } from 'node:http'
+import { MODULES, notificationKinds } from '@app/application'
 import { ConfigError, loadConfig } from '@app/config'
-import { createAgentTokenVerifier, createRuntime, createTokenService } from '@app/infrastructure'
+import {
+  createAgentTokenVerifier,
+  createRuntime,
+  createTokenService,
+  createTranslate,
+} from '@app/infrastructure'
+// bundled by esbuild: the image holds only dist/
+import it from '../../web/i18n/locales/it.json' with { type: 'json' }
 import { mcpListener } from './node.js'
 import { createMcpApp } from './server.js'
 
@@ -47,6 +55,23 @@ async function main(): Promise<void> {
       ids: runtime.ids,
       rateLimiter: runtime.rateLimiter,
       panelUrl: config.panelUrl,
+      calendarModules: MODULES,
+      defaultTimezone: config.defaultTimezone,
+      logger,
+      mediaLimits: {
+        maxImageBytes: config.media.maxImageBytes,
+        maxVideoBytes: config.media.maxVideoBytes,
+        workspaceMaxBytes: config.media.workspaceMaxBytes,
+      },
+      notificationKinds: notificationKinds(),
+      platformRules: runtime.platformRules,
+      publicUrl,
+      publishingHistory: runtime.publishingHistory,
+      newPublicToken: runtime.newPublicToken,
+      queue: runtime.queue,
+      storage: runtime.storage,
+      tokens: runtime.tokens,
+      translate: createTranslate(it),
     },
     logger,
     version: process.env['APP_VERSION'] ?? 'dev',

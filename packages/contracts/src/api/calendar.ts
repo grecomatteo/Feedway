@@ -59,6 +59,8 @@ export const CalendarPost = z.object({
   accounts: z.array(z.object({ id: Id, platform: Platform })),
   labelIds: z.array(Id),
   createdBy: Id,
+  /** the agent that last created or changed it («con Claude»); null: the panel only */
+  agentVia: z.string().nullable(),
   missing: z.array(z.enum(['media', 'text', 'accounts'])),
   /** no text, files, accounts or date: «Elimina le bozze vuote» takes it */
   empty: z.boolean(),

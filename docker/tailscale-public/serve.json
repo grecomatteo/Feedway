@@ -5,6 +5,7 @@
       "Handlers": {
         "/m/": { "Proxy": "http://web:3001/m" },
         "/share/": { "Proxy": "http://web:3001/share" },
+        "/carica/": { "Proxy": "http://web:3001/carica" },
         "/robots.txt": { "Proxy": "http://web:3001/robots.txt" },
         "/api/auth/oauth2/": { "Proxy": "http://web:3001/api/auth/oauth2" },
         "/.well-known/oauth-authorization-server": {

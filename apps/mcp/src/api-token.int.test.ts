@@ -1,3 +1,6 @@
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { z } from 'zod'
@@ -24,6 +27,7 @@ import {
   type TestDatabase,
 } from '@app/infrastructure/testing'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+import { testServices } from '../tests/services.js'
 import { createMcpApp, type McpApp } from './server.js'
 
 // A personal token on `/mcp` (plan 10 Task M9, spec agenti e MCP §4.4): `claude -p`, the Agent
@@ -97,13 +101,11 @@ beforeAll(async () => {
     publicUrl: new URL(PUBLIC),
     verifier: createAgentTokenVerifier({ db: harness.db, clock: systemClock, resource: RESOURCE }),
     tokens: createTokenService(),
-    services: {
-      uow: harness.uow,
-      clock: systemClock,
-      ids: uuidV7Generator,
-      rateLimiter: harness.rateLimiter,
-      panelUrl: new URL('https://pannello.feedway.test'),
-    },
+    services: testServices(harness, {
+      logger: createLogger({ service: 'mcp', level: 'error' }),
+      publicUrl: PUBLIC,
+      mediaRoot: await mkdtemp(join(tmpdir(), 'mcp-api-token-')),
+    }),
     logger: createLogger({ service: 'mcp', level: 'error' }),
     modules: [...MODULES, testModule],
     version: 'test',

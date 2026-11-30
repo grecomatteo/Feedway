@@ -59,6 +59,8 @@ export interface CalendarPostDto {
   accounts: { id: string; platform: Platform }[]
   labelIds: string[]
   createdBy: string
+  /** the agent that last created or changed it («con Claude»); null: only in the panel */
+  agentVia: string | null
   /** what it lacks before «Programma», read from its fields */
   missing: DraftMissing[]
   /** a draft without text, files, accounts or date: «Elimina le bozze vuote» takes it */
@@ -163,6 +165,7 @@ async function calendarPostsOf(
       accounts: details.accounts(p).map(([id, platform]) => ({ id, platform })),
       labelIds: [...p.labelIds],
       createdBy: p.createdBy,
+      agentVia: p.agentVia,
       missing: draftMissing(p),
       empty: isEmptyDraft(p),
       notOut: notOutOf(p),

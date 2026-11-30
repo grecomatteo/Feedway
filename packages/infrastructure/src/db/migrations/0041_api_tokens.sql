@@ -1,5 +1,7 @@
 ALTER TABLE "idempotency_keys" DROP CONSTRAINT "idempotency_keys_connection_id_agent_connections_id_fk";
 --> statement-breakpoint
+ALTER TABLE "agent_previews" DROP CONSTRAINT "agent_previews_connection_id_agent_connections_id_fk";
+--> statement-breakpoint
 ALTER TABLE "api_tokens" ALTER COLUMN "scopes" DROP DEFAULT;--> statement-breakpoint
 ALTER TABLE "api_tokens" ADD COLUMN "revoked_by" uuid;--> statement-breakpoint
 ALTER TABLE "api_tokens" ADD COLUMN "revoked_reason" text;--> statement-breakpoint

@@ -8,6 +8,7 @@ import type {
   PostType,
   RuleChoice,
 } from '@app/domain'
+import type { AgentOrigin } from '../request-context.js'
 import type { PostScope } from './posts.js'
 
 // The imports in bulk (spec §11.6, plan 09 Task 10, P5). Every method takes the agency and
@@ -43,6 +44,8 @@ export interface BulkImportRecord {
   rows: BulkRow[]
   status: BulkStatus
   summary: BulkSummary
+  /** the agent that confirmed it (plan 10 Task M8); null: the panel */
+  agent: AgentOrigin | null
   createdAt: Date
   finishedAt: Date | null
 }
@@ -64,6 +67,8 @@ export interface BulkImportsRepository {
    */
   findForUpdate(organizationId: string, id: string): Promise<BulkImportRecord | null>
   update(organizationId: string, id: string, change: BulkImportChange): Promise<void>
+  /** The rows of the agency's agent imports still to do (`pending` or `running`). */
+  agentRowsToDo(organizationId: string): Promise<number>
   /** An import whose job could not be sent: only while it is still `pending`. */
   /** Removes an import still `pending`; false when a job already took it. */
   deletePending(organizationId: string, id: string): Promise<boolean>

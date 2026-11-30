@@ -4150,6 +4150,7 @@
     }
   },
   "agents": {
+    "via": "con {name}",
     "scopes": {
       "read": {
         "label": "Vedere calendario e clienti",

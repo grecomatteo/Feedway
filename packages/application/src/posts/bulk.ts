@@ -12,6 +12,7 @@ import {
   type BulkSummary,
   type OrgActor,
 } from '@app/domain'
+import { assertAgentStillConnected } from '../agents/index.js'
 import { getAccountsForRules } from '../accounts/index.js'
 import { isUuid } from '../identity/index.js'
 import type { BulkImportRecord, BulkRow, BulkRowInput } from '../ports/bulk-imports.js'
@@ -28,7 +29,7 @@ import {
 } from './common.js'
 import { createScheduled, mayImportInBulk, type CreatedPost } from './create-scheduled.js'
 import { NOTHING_AFTER, sendAfterSchedule, type AfterSchedule } from './schedule.js'
-import { assertAgentScope, type RequestContext } from '../request-context.js'
+import { assertAgentScope, type AgentOrigin, type RequestContext } from '../request-context.js'
 
 // Programming in bulk and «Duplica» (spec §11.6, plan 09 Task 10, P5). The table lives in the
 // panel until «Programma»: then the rows are kept in `bulk_imports` and `bulk.import` creates the
@@ -116,44 +117,65 @@ async function ownImport(tx: Tx, actor: OrgActor, workspaceId: string, importId:
   return record
 }
 
+/** What an import in bulk starts with: the rows of the table, or of an agent's preview. */
+export interface BulkImportStart {
+  workspaceId: string
+  source: Exclude<BulkSource, 'duplicate'>
+  rows: BulkRowInput[]
+  /** the agent that confirmed it (plan 10 Task M8): its posts are written «con Claude» */
+  agent?: AgentOrigin
+}
+
 /**
- * «Programma» of the table (Scelta 7): the rows are kept and the worker creates the posts. The
- * job is sent after the commit, so it always finds the rows; if it cannot be sent, the import is
- * taken back and the request fails, with the table still in the panel (nothing was created yet).
+ * The rows kept as an import `pending`, in the caller's transaction: who may not schedule in
+ * the client, or a file, an account or a label of another client, is refused before anything is
+ * kept. The job is the caller's to send after the commit (`sendBulkImport`).
  */
-export async function startBulkImport(
-  deps: Pick<PostsDeps, 'uow' | 'queue' | 'ids' | 'logger'>,
+export async function beginBulkImport(
+  tx: Tx,
+  deps: Pick<PostsDeps, 'ids'>,
   actor: OrgActor,
-  input: { workspaceId: string; source: Exclude<BulkSource, 'duplicate'>; rows: BulkRowInput[] },
+  input: BulkImportStart,
 ): Promise<BulkImportDto> {
   if (input.rows.length === 0 || input.rows.length > BULK_MAX_ROWS)
     throw new DomainError('VALIDATION', `Da 1 a ${String(BULK_MAX_ROWS)} post per volta`, {
       field: 'rows',
     })
-  const own = { organizationId: actor.organizationId, userId: actor.userId }
-  const dto = await deps.uow.run(own, async (tx) => {
-    const { current, scope } = await openPosts(tx, actor, input.workspaceId, { write: true })
-    if (!mayImportInBulk(current, scope)) throw cannotImportInBulk()
-    // a file, an account or a label of another client is «not found» now, not a row failed later
-    for (const row of input.rows) {
-      await assertReferences(tx, scope, { ...row, instagramCollaborators: [] }, null)
-      await assertLabels(tx, scope, row.labelIds)
-    }
-    const id = deps.ids.newId()
-    await tx.bulkImports.insert({
-      id,
-      ...scope,
-      createdBy: current.userId,
-      source: input.source,
-      rows: input.rows.map((row) => ({ input: row, outcome: null })),
-      status: 'pending',
-      summary: bulkSummary([]),
-      finishedAt: null,
-    })
-    const created = await tx.bulkImports.find(scope, id)
-    if (!created) throw new Error('bulk import not found after insert')
-    return toBulkImportDto(created)
+  const { current, scope } = await openPosts(tx, actor, input.workspaceId, { write: true })
+  if (!mayImportInBulk(current, scope)) throw cannotImportInBulk()
+  // a file, an account or a label of another client is «not found» now, not a row failed later
+  for (const row of input.rows) {
+    await assertReferences(tx, scope, { ...row, instagramCollaborators: [] }, null)
+    await assertLabels(tx, scope, row.labelIds)
+  }
+  const id = deps.ids.newId()
+  await tx.bulkImports.insert({
+    id,
+    ...scope,
+    createdBy: current.userId,
+    source: input.source,
+    rows: input.rows.map((row) => ({ input: row, outcome: null })),
+    status: 'pending',
+    summary: bulkSummary([]),
+    agent: input.agent ?? null,
+    finishedAt: null,
   })
+  const created = await tx.bulkImports.find(scope, id)
+  if (!created) throw new Error('bulk import not found after insert')
+  return toBulkImportDto(created)
+}
+
+/**
+ * The job of an import just kept, sent after the commit, so it always finds the rows; if it
+ * cannot be sent, the import is taken back and the request fails (nothing was created yet).
+ * Not pending any more means the job was stored after all and runs: a second «Programma» would
+ * make every post twice, so the import is answered as started.
+ */
+export async function sendBulkImport(
+  deps: Pick<PostsDeps, 'uow' | 'queue' | 'logger'>,
+  actor: OrgActor,
+  dto: BulkImportDto,
+): Promise<BulkImportDto> {
   try {
     await deps.queue.send(
       'bulk.import',
@@ -162,15 +184,29 @@ export async function startBulkImport(
     )
   } catch (error) {
     deps.logger.error({ err: error, bulkImportId: dto.id }, 'bulk import not queued')
-    // nothing was created yet: the panel keeps its table and «Programma» can be pressed again.
-    // Not pending any more means the job was stored after all and runs: a second «Programma»
-    // would make every post twice, so the import is answered as started.
-    const removed = await deps.uow.run(own, (tx) =>
-      tx.bulkImports.deletePending(actor.organizationId, dto.id),
+    const removed = await deps.uow.run(
+      { organizationId: actor.organizationId, userId: actor.userId },
+      (tx) => tx.bulkImports.deletePending(actor.organizationId, dto.id),
     )
     if (removed) throw error
   }
   return dto
+}
+
+/**
+ * «Programma» of the table (Scelta 7): the rows are kept and the worker creates the posts; the
+ * panel keeps its table when the job cannot be sent, and «Programma» can be pressed again.
+ */
+export async function startBulkImport(
+  deps: Pick<PostsDeps, 'uow' | 'queue' | 'ids' | 'logger'>,
+  actor: OrgActor,
+  input: BulkImportStart,
+): Promise<BulkImportDto> {
+  const dto = await deps.uow.run(
+    { organizationId: actor.organizationId, userId: actor.userId },
+    (tx) => beginBulkImport(tx, deps, actor, input),
+  )
+  return sendBulkImport(deps, actor, dto)
 }
 
 /** The import, for the person who started it: the panel follows it until it is done. */
@@ -240,10 +276,21 @@ export async function runBulkImport(
     try {
       written = await deps.uow.run(scope, (tx) =>
         writeRow(tx, actor, bulkImportId, index, async (record, input) => {
+          // an agent's import: only while its connection is still in use
+          if (record.agent)
+            await assertAgentStillConnected(
+              tx,
+              organizationId,
+              record.agent.connectionId,
+              deps.clock.now(),
+            )
           const { post, after: next } = await createScheduled(tx, deps, actor, {
             ...input,
             workspaceId: record.workspaceId,
             schedule: true,
+            ...(record.agent && {
+              request: { ip: null, source: 'mcp' as const, agent: record.agent },
+            }),
           })
           return { outcome: post, after: next }
         }),
@@ -484,6 +531,7 @@ export async function duplicatePost(
         rows,
         status: 'done',
         summary: bulkSummary(rows.map((r) => r.outcome)),
+        agent: request.agent ?? null,
         finishedAt: deps.clock.now(),
       })
       const created = await tx.bulkImports.find(scope, id)

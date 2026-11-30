@@ -16,6 +16,7 @@ import { identityAnonymizationNotice, identityRetention } from './handlers/ident
 import { identityPasswordResetEmail } from './handlers/identity-password-reset-email.js'
 import { identitySecurityEmail } from './handlers/identity-security-email.js'
 import { mediaDeleteFiles } from './handlers/media-delete-files.js'
+import { mediaImportUrl } from './handlers/media-import-url.js'
 import { mediaProcess } from './handlers/media-process.js'
 import { mediaPublishCopies } from './handlers/media-publish-copies.js'
 import { mediaPublishCopiesCleanup } from './handlers/media-publish-copies-cleanup.js'
@@ -146,6 +147,7 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
     'accounts.avatar': accountsAvatar,
     'media.delete_files': mediaDeleteFiles,
     'media.uploads_cleanup': mediaUploadsCleanup,
+    'media.import_url': mediaImportUrl,
     'media.publish_copies_cleanup': mediaPublishCopiesCleanup,
     'target.prepare': targetPrepare,
     'target.publish': targetPublish,
