@@ -16,6 +16,7 @@ import { contentSettingsRoutes } from './content-settings.js'
 import { planRoutes } from './plan.js'
 import { postRoutes } from './posts.js'
 import { rulesRoutes } from './rules.js'
+import { sharingRoutes } from './sharing.js'
 import { uploadRoutes } from './uploads.js'
 import { logoRoutes } from './logo.js'
 import { organizationRoutes } from './organizations.js'
@@ -60,6 +61,7 @@ export const apiRoutes: readonly ApiContract[] = [
   ...agendaRoutes,
   ...calendarRoutes,
   ...planRoutes,
+  ...sharingRoutes,
   ...contentSettingsRoutes,
   ...auditRoutes,
   ...platformRoutes,

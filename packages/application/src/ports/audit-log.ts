@@ -81,6 +81,11 @@ export const AUDIT_ACTIONS = [
   'post.published_now',
   // the worker: a destination ended not out, whatever the reason (D-120.8)
   'post.target_failed',
+  // the client's links (plan 10 Task 4): never the token, nor the password
+  'share_link.created',
+  'share_link.updated',
+  'share_link.password_changed',
+  'share_link.revoked',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
