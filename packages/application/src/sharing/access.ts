@@ -178,7 +178,14 @@ export async function readShareFile(
       if (use.trashed || use.mediaId !== input.mediaId) continue
       // the post read in the client's scope: a post of another client is not found
       const post = await tx.posts.find(scope, use.postId)
-      if (!post?.scheduledAt || !post.mediaIds.includes(input.mediaId)) continue
+      if (!post?.scheduledAt) continue
+      // a file of the post, or the photo chosen as a reel's cover (only its thumbnail)
+      const cover =
+        post.type === 'reel' &&
+        post.cover?.source === 'image' &&
+        post.cover.mediaId === input.mediaId &&
+        input.ext === 'jpg'
+      if (!post.mediaIds.includes(input.mediaId) && !cover) continue
       if (post.scheduledAt < start || post.scheduledAt >= end) continue
       const state = clientPostState(post.status, post.scheduledAt, now)
       if (state === null || (state === 'published' && !options.published)) continue

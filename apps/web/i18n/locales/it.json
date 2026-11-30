@@ -3779,7 +3779,8 @@
     "restored": "«{title}» è di nuovo nel piano.",
     "undo": "Annulla",
     "actionError": "Non è andata. Riprova tra poco.",
-    "notFound": "Questo contenuto non c’è più: ho ricaricato il piano."
+    "notFound": "Questo contenuto non c’è più: ho ricaricato il piano.",
+    "print": "Stampa o salva PDF"
   },
   "bulk": {
     "title": "In blocco",
@@ -4134,6 +4135,14 @@
       "title": "Revocare «{label}»?",
       "text": "Chi apre il link vedrà «Questo link non è più attivo», anche le immagini. Non si può annullare: per condividere di nuovo serve un link nuovo.",
       "confirm": "Revoca il link"
+    },
+    "print": {
+      "button": "Stampa o salva PDF",
+      "title": "Stampa o salva PDF",
+      "intro": "Il calendario di {client} come lo vede il cliente, da oggi in poi: A4 orizzontale, un mese per pagina, con i loghi.",
+      "shows": "Cosa va sul foglio",
+      "help": "Si apre in una scheda nuova con l'anteprima dei fogli: da lì «Stampa o salva PDF» e scegli la stampante o «Salva come PDF». Le note interne non ci sono mai.",
+      "open": "Apri la stampa"
     }
   },
   "agents": {

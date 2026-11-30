@@ -9,6 +9,7 @@ import {
   type Platform,
   type PlanItemType,
   type PostType,
+  type ClientViewMonthRange,
   type ShareLinkOptions,
 } from '@app/domain'
 import { getClientLogoKey } from '../accounts/index.js'
@@ -45,6 +46,11 @@ export interface ClientViewPost {
   caption: string | null
   /** the files with a thumbnail; empty when the link does not show the previews */
   files: ClientViewFile[]
+  /**
+   * The photo chosen as a reel's cover, with its thumbnail (its `mediaId`): the picture of the
+   * post in the calendar and the print; null without one or when the link hides the previews.
+   */
+  cover: string | null
   /** the links of the destinations already out; empty unless the link shows the published */
   links: { platform: Platform; url: string }[]
 }
@@ -107,6 +113,7 @@ export function toClientViewPost(
             playable: f.kind === 'video' && f.preview,
           }))
       : [],
+    cover: options.previews && post.cover?.thumbnail ? post.cover.mediaId : null,
     links: options.published
       ? post.permalinks.map((l) => ({ platform: l.platform, url: l.url }))
       : [],
@@ -142,7 +149,7 @@ export async function getClientView(
     const timeZone = storedTimeZone(organization.settings)
     const today = instantToZoned(now, timeZone).localDate
     const withPlan = record.options.plan && isModuleEnabled(organization.settings, 'plan')
-    const months = await readMonths(tx, {
+    const months = await readClientMonths(tx, {
       ...scope,
       timeZone,
       options: record.options,
@@ -167,10 +174,10 @@ export async function getClientView(
 }
 
 /**
- * The months of Scelta 5, one read each (at most 31 days, under the 42 of a read): the current
- * one always, the later ones up to the last that has something to show.
+ * The months of Scelta 5 (or those asked by a print), one read each (at most 31 days, under the
+ * 42 of a read): the first one always, the later ones up to the last that has something to show.
  */
-async function readMonths(
+export async function readClientMonths(
   tx: Tx,
   input: {
     organizationId: string
@@ -180,18 +187,33 @@ async function readMonths(
     today: string
     now: Date
     withPlan: boolean
+    /** the months to read; by default those of the link (Scelta 5) */
+    ranges?: ClientViewMonthRange[]
+    /** the contents of the plan to show; by default those not yet scheduled (§11.10) */
+    planEntries?: typeof clientPlanEntries
+    /** whether the posts are read: not for the print of the plan */
+    withPosts?: boolean
   },
 ): Promise<ClientViewMonth[]> {
   const { organizationId, workspaceId, timeZone, options } = input
   const months: ClientViewMonth[] = []
-  for (const range of clientViewMonths(input.today, options.nextDays)) {
+  for (const range of input.ranges ?? clientViewMonths(input.today, options.nextDays)) {
     const { start, end } = dayBounds(range.from, range.to, timeZone)
-    const posts = (
-      await listClientPosts(tx, { organizationId, workspaceId, from: start, to: end, timeZone })
-    ).flatMap((p) => toClientViewPost(p, options, input.now) ?? [])
+    const posts =
+      input.withPosts === false
+        ? []
+        : (
+            await listClientPosts(tx, {
+              organizationId,
+              workspaceId,
+              from: start,
+              to: end,
+              timeZone,
+            })
+          ).flatMap((p) => toClientViewPost(p, options, input.now) ?? [])
     const plan = input.withPlan
       ? (
-          await clientPlanEntries(tx, {
+          await (input.planEntries ?? clientPlanEntries)(tx, {
             organizationId,
             workspaceId,
             from: range.from,

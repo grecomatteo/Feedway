@@ -2,6 +2,7 @@ import { CLIENT_POST_STATUSES, instantToZoned, type Platform, type PostType } fr
 import type { PublishingPostStatus } from '@app/domain'
 import { getAccountPlatforms } from '../accounts/index.js'
 import { getMediaForPosts } from '../media/index.js'
+import type { PostRecord } from '../ports/posts.js'
 import type { Tx } from '../ports/tx.js'
 import { shownTargets } from './agenda.js'
 
@@ -36,9 +37,18 @@ export interface ClientPostRecord {
   platforms: Platform[]
   /** in the post's order, files deleted from the library left out */
   files: ClientPostFile[]
+  /**
+   * A reel's cover chosen among the client's photos (§11.2 point 3), unless deleted; a cover
+   * that is a frame of the video has no picture of its own and is left out (null).
+   */
+  cover: ClientPostFile | null
   /** the links of the destinations already out */
   permalinks: { platform: Platform; url: string }[]
 }
+
+/** The photo chosen as a reel's cover; null for another post or a frame of the video. */
+const imageCover = (post: PostRecord): string | null =>
+  post.type === 'reel' && post.cover?.source === 'image' ? post.cover.mediaId : null
 
 /**
  * The client's posts from `from` (included) to `to` (excluded), by time: from «scheduled» on,
@@ -63,7 +73,10 @@ export async function listClientPosts(
   const media = await getMediaForPosts(
     tx,
     { organizationId, workspaceId },
-    records.flatMap((p) => p.mediaIds),
+    records.flatMap((p) => {
+      const cover = imageCover(p)
+      return cover === null ? p.mediaIds : [...p.mediaIds, cover]
+    }),
   )
   const targets = await tx.publishing.targetsOfPosts(
     organizationId,
@@ -72,7 +85,7 @@ export async function listClientPosts(
   return records.flatMap((p) => {
     if (p.scheduledAt === null) return []
     const local = instantToZoned(p.scheduledAt, input.timeZone)
-    const files = p.mediaIds.flatMap((id): ClientPostFile[] => {
+    const fileOf = (id: string): ClientPostFile[] => {
       const file = media.get(id)
       if (!file || file.status === 'deleted') return []
       return [
@@ -83,7 +96,9 @@ export async function listClientPosts(
           preview: file.variants.includes('preview'),
         },
       ]
-    })
+    }
+    const files = p.mediaIds.flatMap(fileOf)
+    const coverId = imageCover(p)
     return [
       {
         id: p.id,
@@ -102,6 +117,7 @@ export async function listClientPosts(
           ),
         ],
         files,
+        cover: (coverId !== null && fileOf(coverId)[0]) || null,
         permalinks: targets
           .filter((t) => t.postId === p.id && OUT.has(t.status) && t.permalink !== null)
           .flatMap((t) => {

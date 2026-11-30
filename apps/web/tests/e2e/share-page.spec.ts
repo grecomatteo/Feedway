@@ -99,7 +99,7 @@ test('the client sees its calendar and a post, and nothing of the panel', async 
   await page.context().clearCookies()
   await page.goto(link.url)
   await expect(page.getByRole('heading', { level: 1, name: 'Forno Luce' })).toBeVisible()
-  await expect(page.getByText('Gestito da')).toBeVisible({ visible: !isMobile })
+  await expect(page.getByRole('banner').getByText('Gestito da')).toBeVisible({ visible: !isMobile })
   await expect(page.getByText('Bozza da non mostrare')).toHaveCount(0)
   await expect(page.getByText('Per Marco')).toHaveCount(0)
   // on a phone printing is not offered

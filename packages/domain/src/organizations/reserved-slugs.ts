@@ -23,6 +23,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'installa',
   'brand',
   'fonts',
+  // the print of a client and of the plan (plan 10, Task 7): pages with a policy of their own
+  'stampa',
 ])
 
 const MAX_SLUG_LENGTH = 60

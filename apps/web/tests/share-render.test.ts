@@ -26,6 +26,7 @@ const post = (over: Partial<ClientViewPost> = {}): ClientViewPost => ({
   state: 'scheduled',
   caption: 'Il pane del mattino',
   files: [{ mediaId: '0193a1b2-0000-7000-8000-0000000000f1', kind: 'video', playable: true }],
+  cover: null,
   links: [],
   ...over,
 })
@@ -173,4 +174,121 @@ test('the mark of the footer is the one of the brand files', () => {
     'utf8',
   )
   expect(FEEDWAY_MARK_SVG).toBe(file.trim())
+})
+
+// «Stampa o salva PDF» (plan 10 Task 7): A4 landscape, one month a page, the logos on every
+// page, only from today on (§11.10), small pictures with time and type, never a button.
+
+const sheetsOf = (html: string) => html.slice(html.indexOf('<div class="sheets'))
+const sources: render.PrintSources = {
+  mark: '/brand/feedway-horizontal-carbone.svg',
+  thumb: (id) => `/api/v1/orgs/riva/workspaces/w1/media/${id}/file/thumbnail`,
+  agencyLogo: '/api/v1/orgs/riva/logo/256',
+  clientLogo: null,
+}
+
+describe('the print of the link', () => {
+  const twoMonths = (): ClientView => {
+    const base = view([
+      post({ id: 'p-past', localDate: '2026-12-03', localTime: '09:15' }),
+      post({ id: 'p-next', localDate: '2026-12-20', localTime: '18:45' }),
+    ])
+    return {
+      ...base,
+      today: '2026-12-10',
+      months: [
+        ...base.months,
+        {
+          month: '2027-01',
+          from: '2027-01-01',
+          to: '2027-01-31',
+          posts: [post({ id: 'p-jan', localDate: '2027-01-07', localTime: '11:00' })],
+          plan: [],
+        },
+      ],
+    }
+  }
+
+  test('one A4 landscape page a month, each with the logos and the month', () => {
+    const sheets = sheetsOf(renderClientCalendar(twoMonths(), paths))
+    expect(sheets.match(/<section class="sheet/g)).toHaveLength(2)
+    expect(sheets).toContain('Dicembre 2026')
+    expect(sheets).toContain('Gennaio 2027')
+    expect(sheets.match(/logo\/agenzia\.webp/g)).toHaveLength(2)
+    expect(render.SHARE_CSS).toContain('@page{size:A4 landscape')
+    expect(render.SHARE_CSS).toMatch(/\.sheet\{[^}]*break-after:page/)
+  })
+
+  test('only from today on: a post of an earlier day of the month is not printed', () => {
+    const sheets = sheetsOf(renderClientCalendar(twoMonths(), paths))
+    expect(sheets).toContain('18:45')
+    expect(sheets).toContain('11:00')
+    expect(sheets).not.toContain('09:15')
+    // a day before today is an empty cell, today has the agency's mark
+    expect(sheets).toContain(
+      '<td class="out"><div class="cell"><span class="num">3</span></div></td>',
+    )
+    expect(sheets).toContain('<td class="today"><div class="cell"><span class="num">10</span>')
+  })
+
+  test('no button, no link to open: paper only', () => {
+    const sheets = sheetsOf(renderClientCalendar(twoMonths(), paths))
+    expect(sheets).not.toContain('<a ')
+    expect(sheets).not.toContain('<button')
+  })
+
+  test('the plan in preparation stays dashed, its title escaped', () => {
+    const sheets = sheetsOf(renderClientCalendar(view(), paths))
+    expect(sheets).toContain('class="pcard prep"')
+    expect(sheets).toContain('Natale &lt;in forno&gt;')
+  })
+
+  test('a reel shows the photo chosen as its cover', () => {
+    const cover = '0193a1b2-0000-7000-8000-0000000000c1'
+    const page = renderClientCalendar(view([post({ cover })]), paths)
+    expect(sheetsOf(page)).toContain(`${paths.base}/f/${cover}.jpg`)
+    // the calendar on the screen too, and the poster of the video on its page
+    expect(page.slice(0, page.indexOf('<div class="sheets'))).toContain(`/f/${cover}.jpg`)
+    expect(renderClientPost(view(), post({ cover }), paths)).toContain(
+      `poster="${paths.base}/f/${cover}.jpg"`,
+    )
+  })
+
+  test('a day with more than fits says how many more', () => {
+    const many = Array.from({ length: 5 }, (_, i) =>
+      post({ id: `p${String(i)}`, localDate: '2026-12-21', localTime: `1${String(i)}:00` }),
+    )
+    const sheets = sheetsOf(renderClientCalendar({ ...view(many), today: '2026-12-01' }, paths))
+    // December 2026 has 5 weeks: 2 cards fit, so 1 and «e altri 4»
+    expect(sheets).toContain('e altri 4')
+  })
+})
+
+describe('the print from the panel', () => {
+  test('the client’s view with the panel’s pictures, shown on the screen as sheets', () => {
+    const { html, csp } = render.renderClientPrint(view(), sources)
+    expect(html).toContain('<div class="sheets paper">')
+    expect(html).toContain('/api/v1/orgs/riva/workspaces/w1/media/')
+    expect(html).toContain('/api/v1/orgs/riva/logo/256')
+    expect(html).toContain('/brand/feedway-horizontal-carbone.svg')
+    expect(html).not.toContain('/share/')
+    expect(html).toContain('Stampa o salva PDF')
+    expect(csp).toContain("img-src 'self'")
+    expect(html).not.toMatch(/\sstyle="|\son[a-z]+="/i)
+  })
+
+  test('the plan: full cards with type, title and time, never a state', () => {
+    const plan = view([])
+    const { html } = render.renderPlanPrint(plan, sources)
+    expect(html).toContain('class="pcard full"')
+    expect(html).toContain('Natale &lt;in forno&gt;')
+    expect(html).not.toContain('In preparazione')
+    expect(html).not.toContain('In ritardo')
+    expect(html).toContain('Piano editoriale')
+  })
+
+  test('the plan prints its months whole, days before today too', () => {
+    const plan: ClientView = { ...view([]), today: '2026-12-20' }
+    expect(render.renderPlanPrint(plan, sources).html).toContain('Natale &lt;in forno&gt;')
+  })
 })

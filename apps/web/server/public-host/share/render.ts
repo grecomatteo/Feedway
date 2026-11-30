@@ -68,7 +68,7 @@ p{margin:0;max-width:75ch}
 @media (min-width:768px){.wrap{padding:0 32px}}
 header.top{border-bottom:1px solid var(--border)}
 header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px}
-@media (max-width:639px){[data-print]{display:none!important}}
+@media (max-width:639px){header.top [data-print]{display:none!important}}
 .who{display:flex;align-items:center;gap:12px;min-width:0}
 .logo{width:40px;height:40px;border-radius:8px;object-fit:cover;outline:1px solid var(--img-outline);outline-offset:-1px;flex:none}
 .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -141,15 +141,46 @@ input[type=password]{width:100%;min-height:44px;padding:0 12px;border:1px solid 
 .files img,.files video{width:100%;border-radius:10px;background:var(--surface-sunken);outline:1px solid var(--img-outline);outline-offset:-1px;display:block}
 .caption{white-space:pre-wrap;overflow-wrap:anywhere}
 .links{display:flex;flex-wrap:wrap;gap:8px}
+.sheets{display:none;color-scheme:light;${vars(themes.light)}}
+@page{size:A4 landscape;margin:10mm}
+.sheet{width:277mm;height:190mm;display:flex;flex-direction:column;gap:3mm;overflow:hidden;background:#fff;color:#242321;font-size:8pt;line-height:1.3;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet:last-child{break-after:auto}
+.sheet .strip{height:1.6mm;flex:none;background:var(--agency);border-radius:1mm}
+.sheet .head{display:flex;align-items:center;justify-content:space-between;gap:6mm;flex:none}
+.sheet .side{display:flex;align-items:center;gap:3mm;min-width:0}
+.sheet .head .logo{width:11mm;height:11mm;border-radius:2mm}
+.sheet .head .slogo{width:7mm;height:7mm;border-radius:1.5mm}
+.sheet h2{font-size:15pt;line-height:1.15}
+.sheet .sub{font-size:8.5pt;color:var(--text-muted)}
+.sheet .by{font-size:8.5pt;text-align:right}
+.sheet .fw{height:4.5mm;width:auto}
+.sheet table{width:100%;border-collapse:collapse;table-layout:fixed;border:.25mm solid var(--border)}
+.sheet th{font-size:7.5pt;font-weight:600;color:var(--text-muted);text-align:left;padding:1mm 1.5mm;border-bottom:.25mm solid var(--border);height:6mm}
+.sheet td{vertical-align:top;padding:1mm;border:.25mm solid var(--border);overflow:hidden}
+.sheet td.out{background:var(--surface-sunken)}
+.sheet .num{min-width:0;height:4mm;font-size:7.5pt}
+.sheet .today .num{border-radius:2mm;padding:0 1.5mm}
+.w4 td{height:40mm}.w5 td{height:32mm}.w6 td{height:26.5mm}
+.sheet .cell{overflow:hidden}.w4 .cell{height:38mm}.w5 .cell{height:30mm}.w6 .cell{height:24.5mm}
+.sheet ul{list-style:none;margin:.5mm 0 0;padding:0;display:grid;gap:.8mm}
+.pcard{display:flex;align-items:center;gap:1.2mm;min-width:0;border:.25mm solid var(--border);border-radius:1.2mm;padding:.6mm 1mm;background:#fff}
+.pcard img{width:6mm;height:7.5mm;border-radius:.8mm;object-fit:cover;flex:none}
+.pcard .t{font-variant-numeric:tabular-nums;font-weight:600;flex:none}
+.pcard .w{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .ic{width:3mm;height:3mm}
+.pcard.prep{border-style:dashed;color:var(--text-muted)}
+.pcard.full{background:var(--surface-sunken);border-color:transparent;border-left:.9mm solid var(--agency)}
+.pcard.full .w,.pcard.prep .w{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sheet .more{font-size:7pt;color:var(--text-muted);padding-left:1mm}
+.sheets.paper{display:grid;gap:24px;justify-content:center;padding:24px 16px 48px;overflow-x:auto}
+.paper .sheet{box-sizing:content-box;padding:10mm;box-shadow:0 1px 3px rgb(36 35 33/.12),0 8px 24px rgb(36 35 33/.08);border-radius:2px}
+.printbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:16px;padding-bottom:16px}
 @media print{
-  body{background:#fff;font-size:12px}
-  .bar,[data-print]{display:none!important}
+  body{background:#fff}
+  .bar,[data-print],.screen,.printbar,header.top{display:none!important}
   .mark{filter:none!important}
-  .grid{display:none!important}
-  .days{display:grid!important}
-  .past{display:none!important}
-  .items,.empty{break-inside:avoid}
-  a{text-decoration:none}
+  .sheets,.sheets.paper{display:block!important;padding:0;overflow:visible}
+  .paper .sheet{padding:0;box-shadow:none;border-radius:0}
 }
 `
 
@@ -251,10 +282,14 @@ function header(view: ClientView | null, paths: SharePaths, withPrint: boolean):
   return `<header class="top"><div class="wrap"><img class="mark" src="/share/_/feedway.svg" alt="Feedway"><div class="end">${who}${print}</div></div></header>`
 }
 
+/** The picture of a post: a reel's cover photo, else its first file; null without one. */
+const pictureOf = (post: ClientViewPost): string | null =>
+  post.cover ?? post.files[0]?.mediaId ?? null
+
 function postThumb(post: ClientViewPost, paths: SharePaths, className: string): string {
-  const file = post.files[0]
-  return file
-    ? `<img class="${className}" src="${fileUrl(paths, file.mediaId, 'jpg')}" alt="" loading="lazy">`
+  const picture = pictureOf(post)
+  return picture
+    ? `<img class="${className}" src="${fileUrl(paths, picture, 'jpg')}" alt="" loading="lazy">`
     : `<span class="${className} none">${icon(post.type)}</span>`
 }
 
@@ -264,7 +299,7 @@ const stateText = (post: ClientViewPost) =>
 function card(post: ClientViewPost, paths: SharePaths): string {
   // «Programmato» is what the calendar expects: written only when it is something else
   const word = post.state === 'scheduled' ? TYPE_LABELS[post.type] : STATE_LABELS[post.state]
-  const thumb = post.files[0] ? postThumb(post, paths, '') : icon(post.type)
+  const thumb = pictureOf(post) ? postThumb(post, paths, '') : icon(post.type)
   return `<li><a class="card ${post.state}" href="${postUrl(paths, post.id)}" aria-label="${esc(
     `${post.localTime}, ${TYPE_LABELS[post.type]}, ${STATE_LABELS[post.state]}`,
   )}">${thumb}<span class="t">${post.localTime}</span><span class="w">${word}</span></a></li>`
@@ -356,11 +391,142 @@ export function renderClientCalendar(view: ClientView, paths: SharePaths): Share
         )
         .join('')
   const body = `${header(view, paths, true)}
-<main class="wrap"><section class="intro">${clientLogo}<div><h1>${esc(view.clientName)}</h1><p class="muted">Calendario dei contenuti condiviso da ${esc(
+<main class="wrap screen"><section class="intro">${clientLogo}<div><h1>${esc(view.clientName)}</h1><p class="muted">Calendario dei contenuti condiviso da ${esc(
     view.agencyName,
-  )}</p></div></section>${months}</main>`
+  )}</p></div></section>${months}</main>
+${printSheets(view, linkSources(view, paths), 'calendar')}`
   return page({ title: `${view.clientName} · Calendario`, body, brand: view.brand })
 }
+
+// ---------------------------------------------------------------- the print (plan 10 Task 7)
+
+/** Where the sheets take their pictures: under the link's token, or the panel's routes (P5). */
+export interface PrintSources {
+  /** Feedway's mark */
+  mark: string
+  /** the JPEG thumbnail of a file */
+  thumb: (mediaId: string) => string
+  /** null: no logo, the name alone */
+  agencyLogo: string | null
+  clientLogo: string | null
+}
+
+const linkSources = (view: ClientView, paths: SharePaths): PrintSources => ({
+  mark: '/share/_/feedway.svg',
+  thumb: (id) => fileUrl(paths, id, 'jpg'),
+  agencyLogo: view.logos.agency ? `${paths.base}/logo/agenzia.webp` : null,
+  clientLogo: view.logos.client ? `${paths.base}/logo/cliente.webp` : null,
+})
+
+/**
+ * How many cards a day holds on paper, by the weeks of the month (the rows share the page's
+ * height); past it, one card less and «e altri N». Measured in Chromium on the sizes of the
+ * sheet's CSS (a card about 9 mm, two lines of a plan's title too); the cell is cut at its
+ * height besides, so a row never pushes the last week off the page.
+ */
+const FIT = {
+  calendar: { 4: 3, 5: 2, 6: 2 },
+  plan: { 4: 3, 5: 2, 6: 2 },
+} as const
+
+function printCard(post: ClientViewPost, sources: PrintSources): string {
+  const picture = pictureOf(post)
+  const img = picture ? `<img src="${sources.thumb(picture)}" alt="">` : icon(post.type)
+  const word = post.state === 'scheduled' ? TYPE_LABELS[post.type] : STATE_LABELS[post.state]
+  return `<li class="pcard ${post.state}">${img}<span class="t">${post.localTime}</span><span class="w">${word}</span></li>`
+}
+
+const printPlanCard = (item: ClientViewPlanItem, kind: 'calendar' | 'plan') =>
+  `<li class="pcard ${kind === 'plan' ? 'full' : 'prep'}">${icon(item.type)}${
+    item.localTime ? `<span class="t">${item.localTime}</span>` : ''
+  }<span class="w">${esc(item.title)}</span></li>`
+
+function printSheet(
+  month: ClientViewMonth,
+  view: ClientView,
+  sources: PrintSources,
+  kind: 'calendar' | 'plan',
+): string {
+  // the calendar keeps only what comes from today on (§11.10); the plan its month whole
+  const from = kind === 'calendar' && view.today > month.from ? view.today : month.from
+  const days = monthGrid(month.month)
+  const weeks: string[][] = []
+  for (let i = 0; i < days.length; i += 7) {
+    const week = days.slice(i, i + 7)
+    if (week.some((d) => d.startsWith(month.month))) weeks.push(week)
+  }
+  const fit = FIT[kind][weeks.length as 4 | 5 | 6]
+  const rows = weeks
+    .map((week) => {
+      const cells = week.map((date) => {
+        const ofMonth = date.startsWith(month.month)
+        const day = ofMonth ? `<span class="num">${String(Number(date.slice(8)))}</span>` : ''
+        if (!ofMonth || date < from || date > month.to)
+          return `<td class="out"><div class="cell">${day}</div></td>`
+        const items = [
+          ...month.posts.filter((p) => p.localDate === date).map((p) => printCard(p, sources)),
+          ...month.plan.filter((p) => p.localDate === date).map((p) => printPlanCard(p, kind)),
+        ]
+        const shown = items.length > fit ? items.slice(0, fit - 1) : items
+        const more =
+          items.length > fit
+            ? `<li class="more">e altri ${String(items.length - shown.length)}</li>`
+            : ''
+        const today = kind === 'calendar' && date === view.today ? ' class="today"' : ''
+        return `<td${today}><div class="cell">${day}${items.length > 0 ? `<ul>${shown.join('')}${more}</ul>` : ''}</div></td>`
+      })
+      return `<tr>${cells.join('')}</tr>`
+    })
+    .join('')
+  const head = WEEKDAYS.map((d) => `<th scope="col">${d}</th>`).join('')
+  const clientLogo = sources.clientLogo
+    ? `<img class="logo" src="${sources.clientLogo}" alt="">`
+    : ''
+  const agencyLogo = sources.agencyLogo
+    ? `<img class="slogo" src="${sources.agencyLogo}" alt="">`
+    : ''
+  const what = kind === 'plan' ? 'Piano editoriale' : 'Calendario dei contenuti'
+  return `<section class="sheet"><div class="strip"></div><div class="head"><div class="side">${clientLogo}<div><h2>${esc(
+    capital(monthName(month.month)),
+  )}</h2><p class="sub">${esc(view.clientName)} · ${what}</p></div></div><div class="side"><div class="by"><span class="sub">Gestito da</span> <strong>${esc(
+    view.agencyName,
+  )}</strong></div>${agencyLogo}<img class="fw" src="${sources.mark}" alt="Feedway"></div></div><table class="w${String(
+    weeks.length,
+  )}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></section>`
+}
+
+/** The pages of the print: one a month, A4 landscape; on the screen only with `paper`. */
+function printSheets(
+  view: ClientView,
+  sources: PrintSources,
+  kind: 'calendar' | 'plan',
+  paper = false,
+): string {
+  const months = kind === 'calendar' ? view.months.filter((m) => m.to >= view.today) : view.months
+  return `<div class="sheets${paper ? ' paper' : ''}">${months
+    .map((m) => printSheet(m, view, sources, kind))
+    .join('')}</div>`
+}
+
+/** The page the panel opens in a new tab: the sheets on the screen, and the button to print. */
+function printPage(view: ClientView, sources: PrintSources, kind: 'calendar' | 'plan'): SharePage {
+  const what = kind === 'plan' ? 'Piano editoriale' : 'Calendario'
+  const body = `<div class="wrap printbar"><div><h1>${esc(view.clientName)} · ${what}</h1><p class="muted small">Anteprima di stampa: A4 orizzontale, un mese per pagina.</p></div><button type="button" class="btn btn-main" data-print hidden>Stampa o salva PDF</button></div>
+${printSheets(view, sources, kind, true)}`
+  return page({
+    title: `${view.clientName} · ${what} da stampare`,
+    body,
+    brand: view.brand,
+  })
+}
+
+/** The client's calendar from the panel (§11.10): the view of a link, never the panel's. */
+export const renderClientPrint = (view: ClientView, sources: PrintSources) =>
+  printPage(view, sources, 'calendar')
+
+/** The editorial plan from the panel (§11.12): full cards with type, title and time. */
+export const renderPlanPrint = (view: ClientView, sources: PrintSources) =>
+  printPage(view, sources, 'plan')
 
 /** One post, on a page of its own: the files, the text and the links the link shows. */
 export function renderClientPost(
@@ -369,9 +535,9 @@ export function renderClientPost(
   paths: SharePaths,
 ): SharePage {
   const files = post.files
-    .map((f) =>
+    .map((f, i) =>
       f.playable
-        ? `<video controls preload="none" playsinline poster="${fileUrl(paths, f.mediaId, 'jpg')}"><source src="${fileUrl(paths, f.mediaId, 'mp4')}" type="video/mp4"></video>`
+        ? `<video controls preload="none" playsinline poster="${fileUrl(paths, i === 0 && post.cover ? post.cover : f.mediaId, 'jpg')}"><source src="${fileUrl(paths, f.mediaId, 'mp4')}" type="video/mp4"></video>`
         : `<img src="${fileUrl(paths, f.mediaId, 'jpg')}" alt="">`,
     )
     .join('')

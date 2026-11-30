@@ -69,3 +69,22 @@ export function clientViewMonths(
   }
   return months
 }
+
+/** The months a print of the editorial plan holds at most (plan 10 Scelta 10). */
+export const PLAN_PRINT_MAX_MONTHS = 6
+
+/**
+ * The months a print of the plan may hold from the month shown in the panel: that one whole and
+ * the next ones, 6 at most. Which of the later months have something to print is for the read
+ * to say; the month shown is printed even when empty.
+ */
+export function planPrintMonths(first: LocalMonth): ClientViewMonthRange[] {
+  const months: ClientViewMonthRange[] = []
+  let start = `${first}-01`
+  while (months.length < PLAN_PRINT_MAX_MONTHS) {
+    const next = `${monthOf(addDays(start, 31))}-01`
+    months.push({ month: monthOf(start), from: start, to: addDays(next, -1) })
+    start = next
+  }
+  return months
+}
