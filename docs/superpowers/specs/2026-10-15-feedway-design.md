@@ -93,7 +93,7 @@ Scelte tecniche chiave: TypeScript, Nuxt (pannello + API), worker Node separato,
 
 ### 2.4 Fuori dalla prima versione
 
-Previsti nelle versioni successive (§18.2): approvazione dei post da parte del cliente (1.1, §18.7), primo commento automatico, post ricorrenti, webhook in uscita, commenti del team sui post, editor immagini di base, preset di pubblicazione, importazione da Google Drive e Canva, analisi dei concorrenti, modelli di report, altri social come moduli (§18.6), pagina link in bio, statistiche e report, orario migliore per pubblicare, assistente AI per caption, server MCP, strumenti di agenzia (attività, to-do, schede cliente, §18.4).
+Previsti nelle versioni successive (§18.2): approvazione dei post da parte del cliente (1.1, §18.7), primo commento automatico, post ricorrenti, webhook in uscita, commenti del team sui post, editor immagini di base, preset di pubblicazione, importazione da Google Drive e Canva, analisi dei concorrenti, modelli di report, altri social come moduli (§18.6), pagina link in bio, statistiche e report, orario migliore per pubblicare, assistente AI per caption, strumenti di agenzia (attività, to-do, schede cliente, §18.4).
 
 Esclusi: commenti liberi dei clienti fuori dall'approvazione, modifica della caption dopo la pubblicazione (Instagram via API non lo consente), tag di persone/luoghi/prodotti, ruoli personalizzati dall'interfaccia, RSS che pubblica da solo, ritardi automatici tra post, azioni automatiche su like e commenti, dashboard delle campagne a pagamento, connettore per Data Studio. Registrazione libera di nuove agenzie, abbonamenti e login con Facebook sono nella versione 2.0 (§18.2).
 
@@ -356,7 +356,7 @@ feedway/
 │  ├─ web/                Nuxt: pagine, componenti, server/api (adattatori sottili)
 │  ├─ worker/             gestori dei lavori pg-boss (adattatori sottili)
 │  ├─ site/               sito pubblico statico: landing e pagine legali (§14.5)
-│  └─ mcp/                (futuro) server MCP, §18.3
+│  └─ mcp/                server MCP per le chat e gli agenti, §18.3
 ├─ packages/
 │  ├─ domain/             logica pura, senza dipendenze esterne, una cartella per modulo
 │  │  ├─ authz/           ruoli, permessi, funzione can() (§10)
@@ -1630,21 +1630,15 @@ Il dettaglio di ogni tappa va nel piano di sviluppo.
 | 1.1 | Approvazione del cliente attivabile per cliente (§18.7), post ricorrenti, webhook in uscita, pagina link in bio, "Accedi con Google" (un'impostazione di Better Auth, con procedura guidata), commenti del team sui post, editor immagini di base, preset di pubblicazione (§18.5) | Nessun permesso Meta in più |
 | 1.2 | Primo commento automatico, importazione da Google Drive e Canva (§18.5) | Permessi Meta per i commenti; Canva richiede l'approvazione della nostra integrazione |
 | 1.3 | Statistiche e report per cliente con modelli personalizzabili, orario migliore per pubblicare, analisi dei concorrenti (§18.5) | Permessi Meta per gli insight |
-| 1.4 | Assistente AI per caption e hashtag, server MCP | §18.3 |
+| 1.4 | Assistente AI per caption e hashtag | Il server MCP è arrivato prima, con la 0.16.0 (§18.3) |
 | 1.5 | Strumenti di agenzia: attività e to-do, note e schede cliente | §18.4; nessun permesso Meta in più |
 | Da assegnare | Funzioni dell'hub per l'agenzia decise il 2026-10-26/29: pagina cliente con CRM, portale cliente, shooting, richieste tra colleghi, cruscotti, bacheca annunci, guide interne, notifiche push, calendario esportabile e collegabile, strumenti nel browser | §18.8 e [hub per l'agenzia](2026-10-29-feedway-hub-agenzia.md); la versione si fissa quando si scrive il suo piano, partendo dall'ordine di riferimento (delega di Matteo, 2026-10-29) |
 | Dopo la 1.5, anche dopo la 2.0 | Altri social come moduli: LinkedIn, TikTok, YouTube, Pinterest, X e altri, uno alla volta | §18.6; ordine da decidere, ogni piattaforma ha la sua revisione dell'app |
 | 2.0 | Piattaforma aperta ad altre agenzie: pannello della piattaforma, prezzi, registrazione e termini di servizio sul sito, registrazione libera con verifica dell'email, abbonamenti e pagamenti, collegamento di tutti i clienti con i login (richiede la revisione dell'app), sottodominio di Feedway per agenzia (deciso il 2026-10-27), esportazione e cancellazione di un'organizzazione, accesso di supporto | Richiede revisione dell'app Meta e verifica della tua azienda (§20); l'app Meta comune vuole sul sito gli indirizzi di informativa e di cancellazione dei dati (da verificare) |
 
-### 18.3 Predisposizione per MCP
+### 18.3 Feedway dalle chat (MCP)
 
-> Proposta aggiornata del 2026-11-25, da approvare: [agenti e MCP](2026-11-25-agenti-mcp.md) (D-132). Finché non è approvata vale il testo qui sotto.
-
-Obiettivo: usare la piattaforma da Claude o altre chat ("programma questo reel giovedì alle 18 sui due account di X", "cosa esce questa settimana?").
-
-Già nella 1.0: casi d'uso con permessi, API `/api/v1` con OpenAPI, tabella `api_tokens` con ambiti (`lettura`, `bozze`, `pubblicazione`) legati all'utente e a una organizzazione, origine delle azioni nel registro.
-
-Nella 1.4: `apps/mcp` con strumenti come `elenca_programmati`, `stato_pubblicazioni`, `crea_bozza`, `programma_post`, `sposta_post`, `annulla_post`, `problemi_aperti`, `calendario_cliente`. Collegamento locale (Claude Desktop o Claude Code via Tailscale) o remoto come connettore Claude.ai (indirizzo pubblico dedicato, separato da `PUBLIC_HOST`, con OAuth via Cloudflare Tunnel). Bozze di default, conferma esplicita per pubblicare o annullare, stessi controlli dei media.
+Fatto nella tappa 10 e rilasciato con la 0.16.0: la specifica è [agenti e MCP](2026-11-25-agenti-mcp.md), che sostituisce la predisposizione scritta qui prima (server MCP in `apps/mcp`, accesso OAuth 2.1 sull'indirizzo pubblico, token personali e API REST, strumenti dei post, del piano e in blocco, anteprime in chat, plugin per Claude Code). Le scelte sono in D-132 e D-141–D-144 di [decisioni aperte](../../decisioni-aperte.md) e nelle ADR 025–027.
 
 ---
 
@@ -1769,7 +1763,7 @@ Le versioni in cui entrano si fissano quando si scrive il piano di ogni versione
 | Configurazione | Solo dal pannello, con procedure guidate | Matteo |
 | Funzioni dalla concorrenza | Tutte le proposte; quelle che richiedono permessi Meta in più nelle versioni 1.1–1.4 | Matteo + Claude |
 | Tema scuro, logo, programmazione in blocco | Nella 1.0 | Matteo |
-| MCP | Predisposto ora, sviluppato in 1.4 | Matteo |
+| MCP | Fatto nella 0.16.0 (tappa 10), specifica [agenti e MCP](2026-11-25-agenti-mcp.md) | Matteo |
 | Più agenzie | Struttura multi-organizzazione con isolamento da subito; piattaforma aperta nella 2.0 | Matteo |
 | Nome dell'organizzazione nel pannello | "Agenzia" | Claude, modificabile |
 | Attività, to-do e schede cliente | Versione 1.5, come modulo; ordine delle versioni modificabile | Matteo + Claude |
