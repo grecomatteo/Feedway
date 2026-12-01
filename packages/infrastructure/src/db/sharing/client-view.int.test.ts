@@ -124,11 +124,17 @@ describe('the posts of the link', () => {
       status: 'published',
       targets: [{ status: 'confirmed', permalink: 'https://www.instagram.com/p/abc/' }],
     })
-    const failed = await post(forno, '2026-10-06T10:00:00Z', {
+    const failed = await post(forno, '2026-10-10T08:00:00Z', {
+      status: 'failed',
+      targets: [{ status: 'failed' }],
+    })
+    // a day after its time a post not out leaves the link (revisione di fine tappa, punto 8)
+    const stale = await post(forno, '2026-10-06T10:00:00Z', {
       status: 'failed',
       targets: [{ status: 'failed' }],
     })
     const hidden = [
+      stale,
       await post(forno, '2026-10-21T10:00:00Z', { status: 'draft' }),
       await post(forno, '2026-10-22T10:00:00Z', { status: 'paused' }),
       await post(forno, '2026-10-23T10:00:00Z', { status: 'cancelled' }),

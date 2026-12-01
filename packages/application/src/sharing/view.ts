@@ -2,7 +2,7 @@ import {
   clientPostState,
   clientViewMonths,
   dayBounds,
-  instantToZoned,
+  clientViewToday,
   isModuleEnabled,
   storedTimeZone,
   type ClientPostState,
@@ -147,7 +147,7 @@ export async function getClientView(
     if (!active) return null
     const { record, organization, workspace } = active
     const timeZone = storedTimeZone(organization.settings)
-    const today = instantToZoned(now, timeZone).localDate
+    const today = clientViewToday(now, timeZone)
     const withPlan = record.options.plan && isModuleEnabled(organization.settings, 'plan')
     const months = await readClientMonths(tx, {
       ...scope,

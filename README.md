@@ -51,8 +51,9 @@ Quelle previste dalla versione 1.0, secondo la [specifica](docs/superpowers/spec
 | **Agenzia e team** | Più clienti e spazi di lavoro, ruoli e permessi, inviti, registro attività. Più agenzie isolate tra loro nello stesso database. |
 | **Accesso e privacy** | Passkey o password, 2FA con codici di recupero, dispositivi collegati, "Scarica i miei dati", "Elimina il mio account". |
 | **Notifiche** | Centro notifiche, Telegram ed email, ore di silenzio, riepilogo del mattino. |
-| **Condivisione** | Link di sola visione per il cliente, con password e scadenza; stampa o PDF del calendario; logo e colori dell'agenzia. |
-| **Telefono** | Interfaccia responsive e PWA, con i compiti essenziali a portata di pollice. |
+| **Condivisione** | Link del calendario per il cliente, di sola visione, con password e scadenza e fino a 3 mesi; stampa o PDF del calendario e del piano editoriale su A4; logo e colore dell'agenzia nel link, nella stampa e nelle email. |
+| **Telefono** | Interfaccia responsive, installabile come app; su Android «Condividi verso Feedway» manda foto e video dalla galleria alla libreria. |
+| **Feedway dalle chat** | Claude, ChatGPT e Claude Code si collegano a Feedway (server MCP con accesso OAuth): leggere il calendario, preparare e programmare post, caricare foto, trasformare un calendario incollato nel piano editoriale, programmare in blocco, con anteprime nella chat. Ogni azione ha il ruolo e i permessi della persona e l'icona degli agenti nel pannello. Token personali e API REST per script e n8n. |
 
 Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del cliente, shooting, team, cruscotti e report ([direzione decisa](docs/superpowers/specs/2026-10-29-feedway-hub-agenzia.md)).
 
@@ -70,7 +71,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 ## Stato del progetto
 
 > [!NOTE]
-> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.15.0** (tappa 9, la pianificazione).
+> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.16.0** (tappa 10, condivisione, brand e Feedway dalle chat).
 
 | Tappa | Contenuto | Stato |
 |---|---|---|
@@ -83,7 +84,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 | 7 · Pubblicazione | Pubblicazione vera su Meta, verifica dopo l'uscita, esito per destinazione, «Riprova» senza doppioni, cartelle e zip in libreria | ✅ v0.13 |
 | 8 · Notifiche | Centro notifiche, email e bot Telegram con `/oggi` e `/problemi`, preferenze e ore di silenzio, riepilogo delle 8:00, avviso del worker fermo, sorveglianza esterna con healthchecks.io | ✅ v0.14 |
 | 9 · Pianificazione | Calendario mese, settimana ed elenco con trascinamento; piano editoriale con l'avviso «da preparare»; fasce orarie; programmazione in blocco da file, CSV ed Excel; «Duplica»; griglia di Instagram riordinabile; «Eliminati» e pulizia delle bozze dimenticate; collaboratori su Instagram | ✅ v0.15 |
-| 10 · Condivisione e brand | Link del calendario per il cliente, stampa e PDF del piano, logo e colori dell'agenzia, app sul telefono | 📝 Piano scritto |
+| 10 · Condivisione e brand | Link del calendario per il cliente, stampa e PDF del calendario e del piano, logo e colore dell'agenzia nelle email, app sul telefono; Feedway dalle chat (server MCP per Claude e ChatGPT, token personali e API REST, plugin per Claude Code) | ✅ v0.16 |
 | 11–12 | Operazioni (backup, dashboard), messa in produzione | ⏳ Da fare |
 
 Dettaglio di ogni tappa nel [piano generale](docs/superpowers/plans/2026-10-15-00-piano-generale.md); cosa è uscito in ogni versione nel [CHANGELOG](CHANGELOG.md).
@@ -130,6 +131,8 @@ Ogni componente con le alternative valutate: [docs/stack.md](docs/stack.md).
 apps/
   web/           pannello e API (Nuxt)
   worker/        lavori in background e migrazioni
+  mcp/           server MCP per Claude, ChatGPT e gli altri agenti
+  site/          sito pubblico (landing e pagine legali)
 packages/
   domain/        regole del dominio, senza dipendenze esterne
   application/   casi d'uso e porte
@@ -137,6 +140,7 @@ packages/
   config/        configurazione validata
   contracts/     schemi condivisi delle API
   ui/            componenti e token del design system
+integrations/    plugin di Feedway per Claude Code
 tools/           regole di lint e fixture dei confini
 docker/          immagine, compose, Postgres, Tailscale
 scripts/         installazione, aggiornamento, CI locale
@@ -181,7 +185,7 @@ git checkout vX.Y.Z            # l'ultima versione con tag, mai main
 Lo script genera chiavi e password, avvia i container e stampa l'indirizzo del pannello e il link di primo accesso dell'Owner. Gli aggiornamenti eseguono prima la migrazione e tornano indietro con un comando:
 
 ```bash
-./scripts/update.sh v0.15.0    # o senza argomenti per l'ultima release
+./scripts/update.sh v0.16.0    # o senza argomenti per l'ultima release
 ./scripts/update.sh --rollback
 ```
 
@@ -198,7 +202,8 @@ Prerequisiti, accessi finché il repository è privato, segreti e backup: [runbo
 | [Stack](docs/stack.md) | Componenti, versioni e alternative valutate |
 | [Convenzioni](docs/convenzioni.md) · [Moduli](docs/moduli.md) | Regole di codice e ricetta per un modulo nuovo |
 | [Flusso Git](docs/flusso-git.md) | Rami, commit, PR, protezione di `main`, rilasci |
-| [Runbook](docs/runbooks/) | Installazione, email di sistema, Meta, Telegram, sorveglianza esterna, impostazioni GitHub, sito pubblico |
+| [Collega Feedway a Claude e ChatGPT](docs/guide/collega-feedway-a-claude-e-chatgpt.md) | Come collegare le chat, Claude Code e gli script, e cosa chiedere |
+| [Runbook](docs/runbooks/) | Installazione, email di sistema, Meta, Telegram, sorveglianza esterna, agenti e MCP, impostazioni GitHub, sito pubblico |
 | [Design](DESIGN.md) · [Prodotto](PRODUCT.md) · [Marchio](design/brief-feedway/brand/Feedway-Brand-Kit-v1.0/GUIDA-DEL-MARCHIO.md) | Scelte grafiche, contesto di prodotto, guida del marchio |
 | [Indice completo](docs/README.md) | Tutti gli altri documenti |
 

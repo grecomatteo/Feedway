@@ -156,6 +156,36 @@ test('the consent page shows what the agency does not allow, and a refusal goes 
   expect(new URL(page.url()).searchParams.get('error')).toBe('access_denied')
 })
 
+test('a client from an unknown domain is named by its domain, with a warning', async ({ page }) => {
+  const member = await newMember('Vera Vigile')
+  await signIn(page.request, member)
+  // only a metadata document (CIMD) brings a client from any domain, and the tests cannot
+  // publish one: the request as the server reads such a client, calling itself «Claude»
+  await page.route('**/api/v1/agents/consent/read', async (route) => {
+    const res = await route.fetch()
+    const body = (await res.json()) as { client: Record<string, unknown> }
+    body.client = { name: 'Claude', host: 'sito-strano.example', local: false, known: false }
+    await route.fulfill({ response: res, json: body })
+  })
+  await page.goto(await consentAddress('Agente travestito'))
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Collega sito-strano.example' }),
+  ).toBeVisible()
+  const warning = page.locator('[data-consent-unknown]')
+  await expect(warning).toContainText('Questa app non è Claude né ChatGPT')
+  await expect(warning).toContainText('Si presenta come «Claude»')
+  expect((await axe(page)).violations).toEqual([])
+  await shot(page, 'agents-consent-unknown')
+})
+
+test('a known client has no warning', async ({ page }) => {
+  const member = await newMember('Nora Nota')
+  await signIn(page.request, member)
+  await page.goto(await consentAddress('Agente noto'))
+  await expect(page.getByRole('heading', { level: 1, name: 'Collega Agente noto' })).toBeVisible()
+  await expect(page.locator('[data-consent-unknown]')).toHaveCount(0)
+})
+
 test('signed out, the person signs in and comes back to the same request', async ({ page }) => {
   const member = await newMember('Sara Ritorno')
   await page.goto(await consentAddress('Agente di ritorno'))
@@ -227,7 +257,7 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
   await guide.getByRole('button', { name: 'Script' }).click()
   await expect(guide.getByText('Bearer $FEEDWAY_TOKEN', { exact: false })).toBeVisible()
   await guide.getByRole('button', { name: 'ChatGPT' }).click()
-  await expect(guide.getByText('modalità sviluppatore', { exact: false })).toBeVisible()
+  await expect(guide.getByText('Su chatgpt.com apri', { exact: false })).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'agents-guide-chatgpt')
   await guide.getByRole('button', { name: 'Claude', exact: true }).click()

@@ -46,12 +46,12 @@ Il nome di agenzia e file nelle cartelle è un id: per sapere a quale file corri
 
 Meta scarica foto e video da un indirizzo pubblico, senza accesso. Per questo Feedway ha un secondo indirizzo, diverso da quello del pannello (§16.1, ADR 005):
 
-- su `PUBLIC_URL` rispondono solo `/m/<token>.jpg` e `/m/<token>.mp4` (le copie da pubblicare) e `/robots.txt`;
+- su `PUBLIC_URL` rispondono solo: `/m/<token>.jpg` e `/m/<token>.mp4` (le copie da pubblicare), `/robots.txt`, le pagine del cliente `/share/*` (tappa 10), le pagine di caricamento `/carica/*`, il server MCP `/mcp` con i suoi metadati `/.well-known/oauth-protected-resource[/mcp]`, e il server di autorizzazione degli agenti (`/api/auth/oauth2/{authorize,token,register,revoke}` e `/.well-known/oauth-authorization-server[/api/auth]`). Il servizio `mcp` è descritto in [agenti e MCP](agenti-mcp.md);
 - il pannello resta raggiungibile solo dalla rete Tailscale e non risponde a `/m/`;
 - i token sono di 32 caratteri casuali: non si indovinano e non si ricavano dal file;
 - un file cancellato sparisce subito da `/m/`. Una CDN davanti può tenerlo al più un'ora.
 
-Nella fase iniziale l'host pubblico è un **secondo nodo Tailscale** (`tailscale-public`, di solito `feedway-media`), aperto a internet con **Tailscale Funnel**. Il nodo inoltra solo `/m/`, `/share/` e `/robots.txt` alla porta 3001 del web, che serve solo l'host pubblico.
+Nella fase iniziale l'host pubblico è un **secondo nodo Tailscale** (`tailscale-public`, di solito `feedway-media`), aperto a internet con **Tailscale Funnel**. Il nodo inoltra alla porta 3001 del web, che serve solo l'host pubblico, i percorsi `/m/`, `/share/`, `/carica/`, `/robots.txt`, `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server`; manda `/mcp` e `/.well-known/oauth-protected-resource` al servizio `mcp` (porta 3100). L'elenco è in `docker/tailscale-public/serve.json`.
 
 ## Accenderlo
 

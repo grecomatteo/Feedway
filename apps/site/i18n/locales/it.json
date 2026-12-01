@@ -14,6 +14,7 @@
       "prodotto": "Prodotto",
       "pubblicazione": "Pubblicazione",
       "cliente": "Clienti",
+      "chat": "Chat",
       "domande": "Domande"
     }
   },
@@ -183,15 +184,27 @@
     },
     "client": {
       "title": "Il tuo cliente ha il suo spazio. Con il tuo marchio.",
-      "lead": "Vede il calendario, approva, carica le foto e legge il report del mese. Le vostre conversazioni interne non le vede mai.",
+      "lead": "Vede il suo calendario da un link, sul telefono o sul computer, con il tuo logo e il tuo colore. Presto approverà i post e caricherà le foto da lì. Le vostre conversazioni interne non le vede mai.",
       "checks": [
         "Un link al suo calendario, con password e scadenza",
+        "Calendario e piano editoriale da stampare o salvare in PDF",
+        "Il tuo logo e il tuo colore nel link e nelle email",
         "Approvazioni dal telefono, attivabili per cliente",
         "Materiali caricati dal cliente nella sua libreria"
       ],
-      "noticeWhen": "Adesso",
-      "notice": "Paola di Orto Vivo ha approvato il carosello del 19 ottobre.",
-      "phoneAlt": "Il calendario condiviso con il cliente, aperto sul telefono."
+      "phoneAlt": "Il calendario di dicembre di Forno Luce condiviso da Studio Riva, aperto sul telefono: un post pubblicato, un reel e un carosello in programma, un contenuto in preparazione."
+    },
+    "chats": {
+      "title": "Feedway anche dalle chat.",
+      "lead": "Collega Claude o ChatGPT e chiedi in parole tue: «cosa esce domani?», «prepara il carosello delle brioche per venerdì alle 8», «trasforma questo calendario nel piano di dicembre». Prima di programmare vedi l’anteprima del post nella chat.",
+      "checks": [
+        "Claude, ChatGPT e Claude Code, con la guida per collegarli",
+        "Post, piano editoriale e programmazione in blocco dalla chat",
+        "Con il tuo ruolo e i permessi che scegli; ogni azione è segnata nel pannello",
+        "Token personali e API per n8n e gli script"
+      ],
+      "note": "Claude e ChatGPT sono marchi dei rispettivi proprietari. Feedway si collega con il protocollo aperto MCP.",
+      "alt": "Una chat chiede di preparare il carosello delle brioche di Natale per Forno Luce; sotto la risposta c’è l’anteprima di Feedway con le foto, il giorno, gli account e il pulsante Programma."
     },
     "publish": {
       "title": "Lo sai quando un post è uscito. Davvero.",
@@ -268,7 +281,7 @@
       "items": [
         {
           "q": "Posso usarlo dal telefono?",
-          "a": "Sì. Feedway è pensato prima per il computer, ma dal telefono vedi Oggi, prepari un post, programmi e controlli l’esito."
+          "a": "Sì. Feedway è pensato prima per il computer, ma dal telefono vedi Oggi, prepari un post, programmi e controlli l’esito. Si installa anche come app: su Android mandi foto e video dalla galleria alla libreria con «Condividi»."
         },
         {
           "q": "Serve una Pagina Facebook?",
@@ -276,7 +289,7 @@
         },
         {
           "q": "Il cliente deve registrarsi?",
-          "a": "No. Riceve un link al suo calendario, con password e scadenza se vuoi. Il link per il cliente è tra le funzioni in arrivo."
+          "a": "No. Riceve un link al suo calendario, con password e scadenza se vuoi, e lo apre dal telefono o dal computer. Se preferisci la carta, stampi il calendario o lo salvi in PDF."
         },
         {
           "q": "Quanti clienti e quante persone posso aggiungere?",
@@ -289,6 +302,10 @@
         {
           "q": "E se elimino una bozza per sbaglio?",
           "a": "Finisce negli «Eliminati» del cliente: per 30 giorni la ripristini con un clic, poi si cancella da sola. Anche le bozze dimenticate ci vanno da sole, dopo i giorni che scegli tu."
+        },
+        {
+          "q": "Posso usarlo da Claude o da ChatGPT?",
+          "a": "Sì. Feedway si collega a Claude, a ChatGPT e a Claude Code: dalla chat leggi il calendario, prepari e programmi i post e carichi il piano editoriale, con i permessi che scegli tu. Ogni azione resta nel registro attività."
         },
         {
           "q": "Funziona con TikTok e LinkedIn?",

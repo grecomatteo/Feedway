@@ -73,6 +73,15 @@ export const postsModule: ModuleDefinition = {
       recipients: ['initiator'],
       defaultChannels: ['panel'],
     }),
+    // D-143 punto 4, option (a): what the agents scheduled, for Owner and Admin, off by default.
+    // To turn it on for everyone (option b) give it channels here; to drop it (option c) take it
+    // out with its event in `recordPost`
+    postKind({
+      type: 'agent.posts_scheduled',
+      level: 'info',
+      recipients: ['org_admins'],
+      defaultChannels: [],
+    }),
   ],
   // §12.4: the morning digest (plan 08 Task 8)
   digestSections: postsDigestSections,

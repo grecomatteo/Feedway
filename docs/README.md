@@ -32,6 +32,7 @@ Si scrivono insieme al codice che descrivono, così non restano mai indietro:
 | [`runbooks/rotazione-token-meta.md`](runbooks/rotazione-token-meta.md) | 3 |
 | [`runbooks/meta-collegamento-account.md`](runbooks/meta-collegamento-account.md) | 3 |
 | [`runbooks/media.md`](runbooks/media.md) | 4 |
+| [`runbooks/agenti-mcp.md`](runbooks/agenti-mcp.md): servizio `mcp`, accesso degli agenti, controlli e `PUBLIC_URL` | 10 |
 | [`runbooks/violazione-dati.md`](runbooks/violazione-dati.md) | 2 (anticipato) |
 | [`runbooks/sito-pubblico.md`](runbooks/sito-pubblico.md): pubblicare il sito su Cloudflare e dare a Meta gli indirizzi dell'informativa | 10 (anticipato) |
 | `runbooks/ripristino-backup.md`, `runbooks/incidenti.md` | 11 |

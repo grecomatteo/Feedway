@@ -54,6 +54,8 @@ const REDIRECT = 'http://127.0.0.1:43123/callback'
 // low entropy on purpose: a made-up value, not a secret for the leak scanner
 const PASSWORD = 'cavallo-batteria-graffetta-lago'
 const CIMD_ID = 'https://agente.example.test/oauth/client-metadata.json'
+/** A second document of the same site, for a client that sends the person back to its domain. */
+const CIMD_ELSEWHERE_ID = 'https://agente.example.test/oauth/elsewhere.json'
 
 let tdb: TestDatabase
 let admin: pg.Client
@@ -76,7 +78,8 @@ const queue: JobQueue = {
 }
 
 const fetchClientMetadata: ClientMetadataResourceFetch = (url) => {
-  if (url !== CIMD_ID) return Promise.reject(new Error('unknown document'))
+  if (url !== CIMD_ID && url !== CIMD_ELSEWHERE_ID)
+    return Promise.reject(new Error('unknown document'))
   const body = JSON.stringify(cimdDocument)
   return Promise.resolve(
     new Response(body, { status: 200, headers: { 'content-type': 'application/json' } }),
@@ -140,7 +143,7 @@ const nextIp = () => `10.40.${String(Math.floor(++ipSeq / 250))}.${String(ipSeq 
 /** A request to the public address, as Claude's servers send it. */
 function publicCall(
   path: string,
-  init: { method?: string; form?: Record<string, string>; json?: unknown; basic?: string } = {},
+  init: { method?: string; form?: Record<string, string>; json?: unknown } = {},
 ) {
   const headers: Record<string, string> = { 'x-app-client-ip': nextIp() }
   let body: string | undefined
@@ -151,7 +154,6 @@ function publicCall(
     headers['content-type'] = 'application/json'
     body = JSON.stringify(init.json)
   }
-  if (init.basic) headers['authorization'] = `Basic ${init.basic}`
   return oauth.handler(
     new Request(`${PUBLIC}/api/auth${path}`, {
       method: init.method ?? (body === undefined ? 'GET' : 'POST'),
@@ -283,31 +285,27 @@ async function refresh(clientId: string, refreshToken: string) {
   }
 }
 
-/** The confidential client `apps/mcp` will use (Task M3), to read the tokens back. */
-let introspectionBasic: string | undefined
+/** A confidential client of the tests, to read the tokens back with the library's introspection. */
+let introspectionClient: { client_id: string; client_secret: string } | undefined
 async function introspect(token: string) {
-  if (!introspectionBasic) {
-    // server side, with a session (the library wants one): how `apps/mcp` gets its own is
-    // Task M3's choice; this endpoint is never served over HTTP
+  if (!introspectionClient) {
+    // server side, with a session (the library wants one); the introspection is never served
+    // over HTTP (`apps/mcp` reads the tables, ADR 027), so the tests call it from inside
     const orgId = await seed(tdb.runtimeUrl, (s) => s.organization())
     const { headers } = await signIn(await person(orgId, 'owner'))
-    const client = (await oauth.api.adminCreateOAuthClient({
+    introspectionClient = (await oauth.api.adminCreateOAuthClient({
       headers,
       body: {
-        client_name: 'feedway-mcp',
-        token_endpoint_auth_method: 'client_secret_basic',
-        grant_types: ['client_credentials'],
+        client_name: 'feedway-tests',
+        token_endpoint_auth_method: 'client_secret_post',
+        grant_types: ['authorization_code'],
+        redirect_uris: ['https://tests.feedway.invalid/callback'],
       },
     })) as { client_id: string; client_secret: string }
-    introspectionBasic = Buffer.from(`${client.client_id}:${client.client_secret}`).toString(
-      'base64',
-    )
   }
-  const res = await publicCall('/oauth2/introspect', {
-    form: { token, token_type_hint: 'access_token' },
-    basic: introspectionBasic,
-  })
-  const answer = (await res.json()) as Record<string, unknown>
+  const answer = (await oauth.api.oauth2Introspect({
+    body: { token, token_type_hint: 'access_token', ...introspectionClient },
+  })) as Record<string, unknown>
   // The MCP server reads the tokens from the tables (ADR 027): in every case of this file it must
   // see what the library's own introspection sees, or an update of the plugin broke the reading
   const read = await tokenVerifier.verify(token)
@@ -395,6 +393,31 @@ describe('metadata and registration', () => {
   test('only the OAuth endpoints answer on the public address', async () => {
     for (const path of ['/sign-in/email', '/get-session', '/oauth2/consent', '/oauth2/continue'])
       expect((await publicCall(path, { json: {} })).status).toBe(404)
+    // nobody outside calls the introspection (ADR 027): it is not served, nor advertised
+    const introspection = await publicCall('/oauth2/introspect', {
+      form: { token: 'x', client_id: 'x', client_secret: 'x' },
+    })
+    expect(introspection.status).toBe(404)
+    const meta = (await (
+      await oauthServerMetadata(oauth)(
+        new Request(`${PUBLIC}/.well-known/oauth-authorization-server/api/auth`),
+      )
+    ).json()) as Record<string, unknown>
+    expect(meta).not.toHaveProperty('introspection_endpoint')
+    expect(meta['grant_types_supported']).not.toContain('client_credentials')
+  })
+
+  test('no token without a person: the client credentials grant is refused', async () => {
+    const { body } = await registerClient()
+    const res = await publicCall('/oauth2/token', {
+      form: {
+        grant_type: 'client_credentials',
+        client_id: body.client_id ?? '',
+        resource: RESOURCE,
+      },
+    })
+    expect(res.status).toBe(400)
+    expect(((await res.json()) as { error?: string }).error).toBe('unsupported_grant_type')
   })
 })
 
@@ -414,7 +437,12 @@ describe('consent', () => {
     const { body } = await registerClient()
     const { oauthQuery } = await authorize(body.client_id ?? '', pkce().challenge)
     const request = await readConsentRequest(deps, session, { oauthQuery })
-    expect(request.client).toEqual({ name: 'Agente di prova', host: '127.0.0.1', local: true })
+    expect(request.client).toEqual({
+      name: 'Agente di prova',
+      host: '127.0.0.1',
+      local: true,
+      known: true,
+    })
     expect(request.requested).toEqual(['read', 'drafts', 'schedule', 'publish'])
     expect(request.ticked).toEqual(['read', 'drafts', 'schedule'])
     expect(request.agencies.map((a) => [a.id, a.agentsEnabled, a.maxScope])).toEqual([
@@ -741,6 +769,30 @@ describe('a client found by its metadata document (CIMD)', () => {
     const { oauthQuery } = await authorize(CIMD_ID, pkce().challenge)
     const request = await readConsentRequest(deps, session, { oauthQuery })
     expect(request.client.name).toBe('Agente Documentato')
+  })
+
+  test('a client from an unknown domain is marked, whatever name it declares', async () => {
+    const elsewhere = 'https://agente.example.test/oauth/callback'
+    cimdDocument = {
+      client_id: CIMD_ELSEWHERE_ID,
+      client_name: 'Claude',
+      redirect_uris: [elsewhere],
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+    }
+    const orgId = await seed(tdb.runtimeUrl, (s) => s.organization())
+    const { session } = await signIn(await person(orgId, 'member'))
+    const { oauthQuery } = await authorize(CIMD_ELSEWHERE_ID, pkce().challenge, {
+      redirect_uri: elsewhere,
+    })
+    const request = await readConsentRequest(deps, session, { oauthQuery })
+    expect(request.client).toEqual({
+      name: 'Claude',
+      host: 'agente.example.test',
+      local: false,
+      known: false,
+    })
   })
 
   test('a document that names another client is refused', async () => {

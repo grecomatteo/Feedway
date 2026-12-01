@@ -2,8 +2,10 @@ import { describe, expect, test } from 'vitest'
 import {
   CLIENT_VIEW_MAX_MONTHS,
   PLAN_PRINT_MAX_MONTHS,
+  CLIENT_NOT_OUT_SHOWN_FOR_MS,
   clientPostState,
   clientViewMonths,
+  clientViewToday,
   planPrintMonths,
 } from './client-view.js'
 
@@ -16,12 +18,45 @@ describe('the state the client sees (P6)', () => {
     for (const status of ['publishing', 'partial', 'problem', 'failed'] as const)
       expect(clientPostState(status, later, now), status).toBe('going_out')
   })
+  test('a post not out leaves the link a day after its time, never as an error (punto 8)', () => {
+    expect(CLIENT_NOT_OUT_SHOWN_FOR_MS).toBe(24 * 60 * 60 * 1000)
+    const time = new Date('2026-12-09T12:00:00Z')
+    const almost = new Date('2026-12-10T11:59:59Z')
+    const day = new Date('2026-12-10T12:00:00Z')
+    for (const status of ['scheduled', 'publishing', 'failed'] as const) {
+      expect(clientPostState(status, time, almost), status).toBe('going_out')
+      expect(clientPostState(status, time, day), status).toBeNull()
+    }
+    // what is out stays, however old: also a post out on some accounts only
+    const months = new Date('2027-03-01T00:00:00Z')
+    expect(clientPostState('published', time, months)).toBe('published')
+    for (const status of ['partial', 'problem'] as const)
+      expect(clientPostState(status, time, months), status).toBe('going_out')
+  })
   test('«Pubblicato» once out everywhere; never the error', () => {
     expect(clientPostState('published', now, now)).toBe('published')
   })
   test('a draft, a paused or a cancelled post has no state for the client', () => {
     for (const status of ['draft', 'paused', 'cancelled'] as const)
       expect(clientPostState(status, later, now), status).toBeNull()
+  })
+})
+
+describe('«da oggi» at midnight in Rome (Review Focus 5)', () => {
+  // winter: Rome is UTC+1, so its midnight is 23:00Z of the day before
+  test('the agency’s day turns at 23:00Z, not at midnight UTC', () => {
+    expect(clientViewToday(new Date('2026-12-10T22:59:59Z'), 'Europe/Rome')).toBe('2026-12-10')
+    expect(clientViewToday(new Date('2026-12-10T23:00:00Z'), 'Europe/Rome')).toBe('2026-12-11')
+  })
+  test('on the last evening of the month the link moves to the next three months at 00:00', () => {
+    const at = (iso: string) =>
+      clientViewMonths(clientViewToday(new Date(iso), 'Europe/Rome'), null).map((m) => m.month)
+    expect(at('2026-12-31T22:59:00Z')).toEqual(['2026-12', '2027-01', '2027-02'])
+    expect(at('2026-12-31T23:00:00Z')).toEqual(['2027-01', '2027-02', '2027-03'])
+  })
+  test('summer: Rome is UTC+2, the day turns at 22:00Z', () => {
+    expect(clientViewToday(new Date('2027-07-10T21:59:59Z'), 'Europe/Rome')).toBe('2027-07-10')
+    expect(clientViewToday(new Date('2027-07-10T22:00:00Z'), 'Europe/Rome')).toBe('2027-07-11')
   })
 })
 

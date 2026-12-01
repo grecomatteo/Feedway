@@ -85,9 +85,12 @@ const TOOLS = [
 
 const CLIENT_CHECKS = [
   ['link', 'clientLink'],
+  ['printer', 'clientPrint'],
+  ['palette', 'agencyBrand'],
   ['thumbs-up', 'clientApproval'],
   ['upload', 'clientUploads'],
 ] as const
+const CHAT_CHECKS = ['message-square', 'calendar-plus', 'shield', 'key-round'] as const
 const TIMELINE = ['11:58', '12:00', '12:01', '12:01'] as const
 const OUTCOMES = ['bad', 'warn'] as const
 const CONFIRMED = [
@@ -310,7 +313,7 @@ onBeforeUnmount(() => {
     <section id="cliente" class="section client" aria-labelledby="client-title">
       <div class="wrap client-grid">
         <div class="section-head">
-          <h2 id="client-title">{{ t('home.client.title') }} <SoonMark feature="clientLink" /></h2>
+          <h2 id="client-title">{{ t('home.client.title') }}</h2>
           <p class="lead">{{ t('home.client.lead') }}</p>
           <ul class="checks">
             <li v-for="([icon, feature], i) in CLIENT_CHECKS" :key="icon">
@@ -320,12 +323,6 @@ onBeforeUnmount(() => {
           </ul>
         </div>
         <div class="phone-stage">
-          <div class="notice" aria-hidden="true">
-            <SiteIcon name="bell" />
-            <div>
-              <small>{{ t('home.client.noticeWhen') }}</small>{{ t('home.client.notice') }}
-            </div>
-          </div>
           <div class="phone">
             <img
               src="/shots/tel-condiviso.webp"
@@ -336,6 +333,32 @@ onBeforeUnmount(() => {
             />
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="chat" class="section chats" aria-labelledby="chat-title">
+      <div class="wrap numbers-grid">
+        <div class="section-head">
+          <h2 id="chat-title">{{ t('home.chats.title') }}</h2>
+          <p class="lead">{{ t('home.chats.lead') }}</p>
+          <ul class="checks">
+            <li v-for="(icon, i) in CHAT_CHECKS" :key="icon">
+              <SiteIcon :name="icon" />{{ t(`home.chats.checks.${i}`) }}
+            </li>
+          </ul>
+          <p class="chats-note">{{ t('home.chats.note') }}</p>
+        </div>
+        <figure class="numbers-shot">
+          <div class="window">
+            <img
+              src="/shots/chat.webp"
+              :alt="t('home.chats.alt')"
+              loading="lazy"
+              width="1520"
+              height="1820"
+            />
+          </div>
+        </figure>
       </div>
     </section>
 

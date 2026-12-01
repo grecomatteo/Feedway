@@ -9,12 +9,13 @@ Questa è la guida completa. Nel pannello, in **Impostazioni → Agenti collegat
 - **L'indirizzo pubblico.** Le chat chiamano Feedway dai loro server, quindi serve l'indirizzo pubblico del server MCP: finisce con `/mcp` e lo trovi in **Collega una chat** con il pulsante «Copia». Se lì c'è scritto «Manca l'indirizzo pubblico», chi gestisce il server deve impostare `PUBLIC_URL` (vedi la guida della VPS).
 - **Gli agenti accesi.** L'Owner li accende in **Impostazioni → Agenti collegati → Regole dell'agenzia** e sceglie il permesso massimo e quanti post al giorno gli agenti possono programmare.
 - **Un account della chat che ammette i connettori.** Claude: anche l'account gratuito ne ammette uno. ChatGPT: vedi sotto.
+- **Tailscale acceso al primo collegamento.** La pagina dove accedi e scegli i permessi è quella del pannello, che sta dietro Tailscale. Sul computer o sul telefono da cui colleghi la chat tieni Tailscale acceso, altrimenti il browser dice «sito non raggiungibile». Serve di nuovo quando la chat chiede di ricollegarsi (dopo un mese senza usarla) o chiede un permesso in più. Il resto, cioè le chiamate della chat a Feedway, passa dall'indirizzo pubblico e non ha bisogno di Tailscale.
 
 ## Claude (web, computer e telefono)
 
 1. Su [claude.ai](https://claude.ai) o nell'app di Claude per computer apri **Impostazioni → Connettori** e scegli **Aggiungi connettore personalizzato**.
 2. Come nome scrivi `Feedway`, come indirizzo incolla quello copiato dal pannello. Premi **Aggiungi**, poi **Connetti**.
-3. Si apre la pagina di Feedway: accedi, scegli l'agenzia e i permessi (vedi «Al primo collegamento») e premi **Collega**. Torni a Claude.
+3. Si apre la pagina di Feedway, sull'indirizzo del pannello (con Tailscale acceso): accedi, scegli l'agenzia e i permessi (vedi «Al primo collegamento») e premi **Collega**. Torni a Claude.
 4. In una chat accendi Feedway dal menu **+ → Connettori**. Sul telefono il connettore aggiunto dal computer c'è già: non va aggiunto di nuovo.
 
 Dal menu **+** trovi anche i comandi pronti di Feedway: «Pianifica il mese di un cliente», «Carica un calendario come piano editoriale», «Cosa devo fare oggi», «Prepara i post della settimana».
@@ -38,7 +39,7 @@ Il repository è privato: il primo comando usa le credenziali Git del computer. 
 claude mcp add --transport http --scope user feedway https://<indirizzo-pubblico>/mcp
 ```
 
-Poi, dentro Claude Code, scrivi `/mcp`, scegli **feedway** e accedi: si apre Feedway nel browser, dove scegli agenzia e permessi.
+Poi, dentro Claude Code, scrivi `/mcp`, scegli **feedway** e accedi: si apre Feedway nel browser (con Tailscale acceso), dove scegli agenzia e permessi.
 
 **Le foto:** Claude Code vede il disco. Chiedi «carica le foto della cartella `dicembre/forno-luce` nella libreria di Forno Luce»: per ogni file Feedway dà un indirizzo valido 15 minuti e Claude Code lo carica con `curl`. Va bene anche per video grandi.
 
@@ -48,10 +49,10 @@ Poi, dentro Claude Code, scrivi `/mcp`, scegli **feedway** e accedi: si apre Fee
 
 1. Su [chatgpt.com](https://chatgpt.com) apri **Impostazioni → App → Impostazioni avanzate** e accendi la **modalità sviluppatore**.
 2. Premi **Crea app**: come nome scrivi `Feedway`, incolla l'indirizzo copiato dal pannello e scegli l'accesso **OAuth**.
-3. Si apre la pagina di Feedway: accedi, scegli agenzia e permessi e premi **Collega**.
+3. Si apre la pagina di Feedway, sull'indirizzo del pannello (con Tailscale acceso): accedi, scegli agenzia e permessi e premi **Collega**.
 4. In una chat scegli Feedway dal menu **+**.
 
-**I piani:** con Plus e Pro ChatGPT può leggere Feedway ma non programmare. Per creare bozze e programmare serve un piano Business o Enterprise, dove l'app la crea un amministratore dello spazio di lavoro.
+**I piani:** la modalità sviluppatore si accende da chatgpt.com, sul web. Su alcuni piani ChatGPT può solo leggere: se rifiuta di creare una bozza o di programmare, fallo da Claude o dal pannello. Nei piani Business ed Enterprise l'app la crea un amministratore dello spazio di lavoro. Quali piani scrivono con Feedway si verifica nella prova della 0.16.0 (con ChatGPT Plus) e si scrive qui.
 
 **Le foto:** ChatGPT passa a Feedway le foto allegate alla chat.
 
@@ -72,7 +73,7 @@ Il token vale come la tua password per ciò che gli hai permesso: non va in file
 
 ## Al primo collegamento
 
-Si apre una pagina di Feedway, nello stile del pannello:
+Si apre una pagina di Feedway, nello stile del pannello, sull'indirizzo del pannello: serve Tailscale acceso su quel dispositivo.
 
 1. **Accedi** come sempre: password, verifica in due passaggi o passkey. Se hai già il pannello aperto da poco, questo passo si salta.
 2. **Scegli l'agenzia**, se ne hai più d'una. Un collegamento lavora in una sola agenzia, con il tuo ruolo.
@@ -81,6 +82,8 @@ Si apre una pagina di Feedway, nello stile del pannello:
    - «Creare bozze e caricare file»;
    - «Programmare, spostare e annullare post»;
    - «Pubblicare subito»: mai spuntato di base.
+
+   Se l'app non è Claude, ChatGPT o un programma sul tuo computer, la pagina la chiama con il suo dominio e avvisa «Questa app non è Claude né ChatGPT»: collegala solo se sai cos'è.
 
    Puoi dare tutto o solo una parte, entro il massimo che l'Owner permette. Se poi alla chat serve di più, te lo chiede di nuovo.
 
@@ -105,6 +108,7 @@ Prima di programmare, spostare o annullare, la chat ti mostra cosa farà e aspet
 
 | Cosa vedi | Cosa fare |
 |---|---|
+| «Sito non raggiungibile» quando si apre la pagina di Feedway | Accendi Tailscale su quel dispositivo e riprova dalla chat: la pagina del consenso sta sul pannello |
 | La chat non riesce ad aggiungere il connettore | Controlla di aver copiato l'indirizzo intero, con `/mcp` alla fine, e che sia l'indirizzo pubblico, non quello del pannello |
 | «Gli agenti sono spenti» o «Gli agenti non sono ancora attivi» | L'Owner li accende in Regole dell'agenzia; chi gestisce il server imposta `PUBLIC_URL` |
 | La chat dice che manca un permesso | Revoca e collega di nuovo scegliendo di più, entro il massimo dell'agenzia. Con un token personale: creane uno nuovo |

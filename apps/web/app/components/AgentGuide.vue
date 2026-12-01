@@ -105,7 +105,7 @@ const apiUrl = computed(() =>
         <div class="grid content-start gap-1">
           <h3 class="font-semibold">{{ $t('agents.guide.trouble.title') }}</h3>
           <ul class="grid list-disc gap-1 pl-5 text-(--app-text-muted)">
-            <li v-for="n in 4" :key="n">{{ $t(`agents.guide.trouble.${n}`) }}</li>
+            <li v-for="n in 5" :key="n">{{ $t(`agents.guide.trouble.${n}`) }}</li>
           </ul>
         </div>
       </div>

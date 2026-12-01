@@ -98,6 +98,14 @@ describe('a post from the chat', () => {
       expect(entry.source).toBe('mcp')
       expect(entry.data['via']).toBe('Claude')
     }
+    // Owner and Admin can be told (D-143.4): the scheduling, not the draft
+    const events = await env.admin.query<{ payload: Record<string, unknown> }>(
+      `select payload from outbox_events where type = 'agent.posts_scheduled' and payload->>'postId' = $1`,
+      [postId],
+    )
+    expect(events.rows.map((e) => e.payload)).toEqual([
+      { postId, workspaceId: agency.workspaceId, userId: agent.userId },
+    ])
   })
 
   test('created and scheduled in one step; a check that blocks leaves a draft and says why', async () => {

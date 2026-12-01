@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Stato** | Proposta |
+| **Stato** | Accettata (Matteo, 2026-12-01: scelte tecniche delegate, confermate alla chiusura della tappa 10) |
 | **Data** | 2026-11-30 |
 | **Specifica** | [Agenti e MCP](../superpowers/specs/2026-11-25-agenti-mcp.md) §4.6 punto 3, §5.1; piano 10 Task M3 |
 | **Completa** | [ADR 026](026-server-di-autorizzazione-agenti.md) (il client di introspezione lasciato al task M3) |

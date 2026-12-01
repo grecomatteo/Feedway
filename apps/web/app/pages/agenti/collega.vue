@@ -18,7 +18,7 @@ interface Agency {
   maxScope: Scope
 }
 interface ConsentRequest {
-  client: { name: string; host: string; local: boolean }
+  client: { name: string; host: string; local: boolean; known: boolean }
   requested: Scope[]
   ticked: Scope[]
   agencies: Agency[]
@@ -45,10 +45,20 @@ const sending = ref<'accept' | 'refuse' | null>(null)
 const leaving = ref<'accept' | 'refuse' | null>(null)
 const problem = ref<string | null>(null)
 
+/**
+ * How the page names the client: its declared name for Claude, ChatGPT and programs on this
+ * computer; for any other domain the domain itself, since a declared name proves nothing there.
+ */
+const clientName = computed(() => {
+  const c = request.value?.client
+  if (!c) return ''
+  return c.known ? c.name : c.host
+})
+
 useHead({
   title: () =>
     request.value
-      ? t('agents.consent.title', { client: request.value.client.name })
+      ? t('agents.consent.title', { client: clientName.value })
       : t('agents.consent.loading'),
 })
 
@@ -176,8 +186,8 @@ const canAccept = computed(
   <p v-else-if="leaving" role="status" class="text-center" data-consent-leaving>
     {{
       leaving === 'accept'
-        ? $t('agents.consent.back', { client: request.client.name })
-        : $t('agents.consent.refused', { client: request.client.name })
+        ? $t('agents.consent.back', { client: clientName })
+        : $t('agents.consent.refused', { client: clientName })
     }}
   </p>
 
@@ -189,9 +199,9 @@ const canAccept = computed(
       >
         <UIcon name="i-lucide-bot" class="size-6" />
       </span>
-      <h1>{{ $t('agents.consent.title', { client: request.client.name }) }}</h1>
+      <h1>{{ $t('agents.consent.title', { client: clientName }) }}</h1>
       <p class="text-(--app-text-muted)">
-        {{ $t('agents.consent.lead', { client: request.client.name }) }}
+        {{ $t('agents.consent.lead', { client: clientName }) }}
       </p>
       <p
         class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-(--app-border) bg-(--app-surface) px-3 py-1 text-detail"
@@ -211,6 +221,26 @@ const canAccept = computed(
         </span>
       </p>
     </header>
+
+    <!-- a client from an unknown domain may call itself «Claude»: say so before anything else -->
+    <div
+      v-if="!request.client.known"
+      role="note"
+      class="flex gap-3 rounded-card border border-(--app-warning-dot) bg-(--app-warning-soft) px-4 py-3"
+      data-consent-unknown
+    >
+      <UIcon
+        name="i-lucide-triangle-alert"
+        class="mt-0.5 size-4 shrink-0 text-(--app-warning-dot)"
+        aria-hidden="true"
+      />
+      <div class="grid min-w-0 gap-1">
+        <p class="font-semibold">{{ $t('agents.consent.unknown.title') }}</p>
+        <p class="text-detail">
+          {{ $t('agents.consent.unknown.text', { name: request.client.name }) }}
+        </p>
+      </div>
+    </div>
 
     <!-- the agency: a choice only when there is one to make -->
     <fieldset class="grid min-w-0 gap-2.5" data-consent-agency>

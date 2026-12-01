@@ -14,7 +14,13 @@ const AgentScope = z.enum(['read', 'drafts', 'schedule', 'publish'])
 const OAuthQuery = z.string().min(1).max(8192)
 
 export const ConsentRequestDto = z.object({
-  client: z.object({ name: z.string(), host: z.string(), local: z.boolean() }),
+  client: z.object({
+    name: z.string(),
+    host: z.string(),
+    local: z.boolean(),
+    /** Claude, ChatGPT or a program on this computer, by where the code goes back to */
+    known: z.boolean(),
+  }),
   requested: z.array(AgentScope),
   ticked: z.array(AgentScope),
   agencies: z.array(

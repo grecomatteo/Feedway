@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Stato** | Proposta |
+| **Stato** | Accettata (Matteo, 2026-12-01: scelte tecniche delegate, confermate alla chiusura della tappa 10) |
 | **Data** | 2026-11-30 |
 | **Specifica** | §11.10, §16.1, §13 |
 | **Piano** | Tappa 10, Task 5 (P1, P2, P3, P10, P11) |

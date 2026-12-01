@@ -3178,6 +3178,10 @@
         "line": "{scheduled} programmati, {drafts} da sistemare",
         "lineAll": "{scheduled} programmati, niente da sistemare",
         "undone": "Annullata: i post non toccati sono stati tolti"
+      },
+      "agent_posts_scheduled": {
+        "one": "Un agente ha programmato un post",
+        "many": "Gli agenti hanno programmato {n} post"
       }
     },
     "open": {
@@ -3350,7 +3354,8 @@
       "system_worker_up": "Worker ripartito",
       "system_backup_failed": "Backup non riuscito",
       "plan_due_soon": "Contenuto del piano da preparare, a meno di 36 ore",
-      "bulk_completed": "Programmazione in blocco completata"
+      "bulk_completed": "Programmazione in blocco completata",
+      "agent_posts_scheduled": "Post programmati da un agente o da un token"
     },
     "groups": {
       "post": "Post",
@@ -4174,6 +4179,10 @@
       "lead": "{client} chiede di lavorare su Feedway al posto tuo. Scegli in quale agenzia e cosa può fare.",
       "from": "Richiesta da {host}",
       "local": "Un programma su questo computer",
+      "unknown": {
+        "title": "Questa app non è Claude né ChatGPT",
+        "text": "Si presenta come «{name}», ma arriva da un altro sito. Collegala solo se sai cos’è e chi la usa."
+      },
       "loading": "Carichiamo la richiesta…",
       "agency": "Agenzia",
       "agencyHint": "L’agente lavora solo qui, con il tuo ruolo e i tuoi clienti.",
@@ -4222,18 +4231,18 @@
         "claude": {
           "1": "Su claude.ai o nell’app di Claude per computer apri Impostazioni → Connettori e scegli «Aggiungi connettore personalizzato».",
           "2": "Come nome scrivi Feedway, come indirizzo incolla quello qui sopra, poi premi Aggiungi e Connetti.",
-          "3": "Si apre Feedway: accedi, scegli l’agenzia e i permessi, poi premi Collega.",
+          "3": "Si apre Feedway sull’indirizzo del pannello, quindi tieni Tailscale acceso su questo dispositivo. Accedi, scegli l’agenzia e i permessi, poi premi Collega.",
           "4": "In una chat accendi Feedway dal menu «+» → Connettori. Sul telefono il connettore aggiunto dal computer c’è già."
         },
         "claudeCode": {
           "1": "Con il plugin, che aggiunge anche la skill «Feedway» (consigliato):",
           "2": "Oppure solo il server:",
-          "3": "In Claude Code scrivi /mcp, scegli feedway e accedi: si apre Feedway nel browser, dove scegli agenzia e permessi."
+          "3": "In Claude Code scrivi /mcp, scegli feedway e accedi: si apre Feedway nel browser, con Tailscale acceso, dove scegli agenzia e permessi."
         },
         "chatgpt": {
           "1": "Su chatgpt.com apri Impostazioni → App → Impostazioni avanzate e accendi la modalità sviluppatore.",
           "2": "Premi «Crea app»: come nome scrivi Feedway, incolla l’indirizzo qui sopra e scegli l’accesso OAuth.",
-          "3": "Si apre Feedway: accedi, scegli l’agenzia e i permessi, poi premi Collega.",
+          "3": "Si apre Feedway sull’indirizzo del pannello, quindi tieni Tailscale acceso su questo dispositivo. Accedi, scegli l’agenzia e i permessi, poi premi Collega.",
           "4": "In una chat scegli Feedway dal menu «+»."
         },
         "script": {
@@ -4242,11 +4251,11 @@
           "3": "n8n e gli script usano l’API REST con lo stesso token, nell’intestazione Authorization: Bearer. La descrizione dell’API è qui:"
         }
       },
-      "chatgptPlans": "Con i piani Plus e Pro ChatGPT può leggere ma non programmare: per programmare serve un piano Business o Enterprise. Non ancora provato con Feedway.",
+      "chatgptPlans": "La modalità sviluppatore si accende da chatgpt.com, sul web. Su alcuni piani ChatGPT può solo leggere: se rifiuta un’azione, programma da Claude o dal pannello. Non ancora provato con Feedway.",
       "tokenSafe": "Il token vale come la tua password per ciò che gli hai permesso: non scriverlo in file condivisi né in chat. L’API REST si raggiunge solo dalla rete del pannello.",
       "first": {
         "title": "Al primo collegamento",
-        "text": "Si apre una pagina di Feedway: accedi come sempre (con la verifica in due passaggi o la passkey), scegli l’agenzia e spunta cosa la chat può fare. «Pubblicare subito» non è mai spuntato di base. Se poi serve di più, la chat lo chiede di nuovo."
+        "text": "Si apre una pagina di Feedway: accedi come sempre (con la verifica in due passaggi o la passkey), scegli l’agenzia e spunta cosa la chat può fare. «Pubblicare subito» non è mai spuntato di base. Se poi serve di più, la chat lo chiede di nuovo. La pagina sta sull’indirizzo del pannello: si apre solo con Tailscale acceso su quel dispositivo, anche quando la chat chiede di ricollegarsi dopo un mese senza usarla."
       },
       "remove": {
         "title": "Per togliere un collegamento",
@@ -4257,7 +4266,8 @@
         "1": "Controlla di aver copiato l’indirizzo intero, con /mcp alla fine.",
         "2": "«Gli agenti sono spenti»: l’Owner li accende in Impostazioni → Agenti collegati → Regole dell’agenzia.",
         "3": "Manca un permesso: revoca il collegamento e collegalo di nuovo scegliendo di più, entro il massimo dell’agenzia.",
-        "4": "La chat non risponde più dopo un cambio di password: collegala di nuovo."
+        "4": "La chat non risponde più dopo un cambio di password: collegala di nuovo.",
+        "5": "«Sito non raggiungibile» quando si apre Feedway: accendi Tailscale sul dispositivo e riprova dalla chat."
       },
       "missing": "Manca l’indirizzo pubblico",
       "missingText": "Le chat si collegano da internet: serve l’indirizzo pubblico di Feedway (PUBLIC_URL). Chi gestisce il server lo aggiunge e poi l’indirizzo compare qui."
