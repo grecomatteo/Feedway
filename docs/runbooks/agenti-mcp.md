@@ -58,8 +58,8 @@ Per controllare che arrivi davvero:
 
 ## Spegnere gli agenti
 
-- **Una persona:** Il mio account → Agenti e token → Scollega o Revoca.
-- **Un'agenzia:** l'Owner, in Impostazioni → Agenti collegati → Regole dell'agenzia, spegne gli agenti: tutti i collegamenti si chiudono subito.
+- **Una persona:** Impostazioni → I miei agenti → Scollega o Revoca.
+- **Un'agenzia:** l'Owner, in Impostazioni → Agenti dell'agenzia → Regole dell'agenzia, spegne gli agenti: tutti i collegamenti si chiudono subito.
 - **Tutto il server, in fretta:** non togliere `PUBLIC_URL`, che serve anche a Meta per scaricare i file e ai link dei clienti. Togli invece da `docker/tailscale-public/serve.json` le voci `/mcp`, `/.well-known/oauth-protected-resource`, `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server` e riavvia il nodo (`./scripts/compose.sh restart tailscale-public`): le chat non arrivano più a Feedway, il resto funziona. Per riaccendere, e prima di ogni `./scripts/update.sh` (che rifiuta file del repository cambiati), rimetti il file com'era con `git checkout docker/tailscale-public/serve.json` e riavvia il nodo.
 
 Cambio password, «Esci da tutti i dispositivi», persona sospesa e permesso massimo abbassato chiudono da soli i collegamenti di chi è coinvolto.

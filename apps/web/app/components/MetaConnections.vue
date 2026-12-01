@@ -78,8 +78,9 @@ const workspaceName = (id: string) => workspaces.value?.items.find((w) => w.id =
 function workspaceNames(ids: string[]) {
   const names = ids.map((id) => workspaceName(id)).filter(Boolean)
   // the names arrive with the workspaces: until then, how many
+  // the column already says «Clienti» (review 1/12: no «Clienti: » on every row)
   return names.length === ids.length
-    ? t('socialAccounts.workspaces', { names: names.join(', ') })
+    ? names.join(', ')
     : t('socialAccounts.workspaceCount', { n: ids.length }, ids.length)
 }
 
@@ -157,6 +158,11 @@ const STATE_TONE = {
   inactive: 'neutral',
 } as const
 const toneOf = (a: AccountItem) => STATE_TONE[stateOf(a).key as keyof typeof STATE_TONE]
+/** The expected state is not written (review 1/12): a profile that works has no word. */
+const saysState = (a: AccountItem) => stateOf(a).key !== 'ok'
+const brokenCount = computed(() => connections.value.filter((c) => broken(c.status)).length)
+/** The permissions the cover needs and some system user lacks, for «Dettagli tecnici». */
+const coverMissing = computed(() => [...new Set(connections.value.flatMap((c) => c.coverMissing))])
 const connectionHead = computed(() => [
   t('socialAccounts.col.connection'),
   t('socialAccounts.col.profiles'),
@@ -276,6 +282,12 @@ watch(
 
     <!-- the connections (screen 25): each with its sync, or «Ricollega» when it broke -->
     <SettingsGroup :title="$t('socialAccounts.connections')" bare>
+      <template v-if="brokenCount > 0" #aside>
+        <StatusDot
+          tone="warning"
+          :label="$t('metaIntegration.reconnectCount', { n: brokenCount }, brokenCount)"
+        />
+      </template>
       <TableSkeleton
         v-if="connectionsStatus === 'pending' || connectionsStatus === 'idle'"
         :label="$t('socialAccounts.loading')"
@@ -347,7 +359,7 @@ watch(
               <StatusDot
                 v-if="broken(c.status)"
                 tone="warning"
-                :label="$t(`socialAccounts.connectionState.${c.status}`)"
+                :label="$t('socialAccounts.state.reconnect')"
               />
             </span>
             <span role="cell" class="flex items-center justify-end gap-1 @min-[48rem]:-me-2">
@@ -391,20 +403,12 @@ watch(
             <span
               v-if="c.coverMissing.length > 0"
               role="cell"
-              class="col-span-full -mt-2 flex gap-2 pb-3 text-detail text-(--app-text-muted)"
+              class="col-span-full flex gap-2 pb-3 text-detail text-(--app-text-muted)"
               data-cover-permissions
             >
               <UIcon name="i-lucide-info" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              <span class="min-w-0">
-                <i18n-t keypath="socialAccounts.coverPermissions" tag="span" scope="global">
-                  <template #permissions>
-                    <template v-for="(p, i) in c.coverMissing" :key="p"
-                      ><template v-if="i > 0">{{ $t('socialAccounts.and') }}</template
-                      ><code class="[overflow-wrap:anywhere]">{{ p }}</code></template
-                    >
-                  </template>
-                </i18n-t>
-              </span>
+              <!-- the names of the permissions are in «Dettagli tecnici» (review 1/12, n. 15) -->
+              <span class="min-w-0">{{ $t('socialAccounts.coverPermissions') }}</span>
             </span>
             <span
               v-if="outcomes[c.id] || waiting(c.id)"
@@ -431,7 +435,7 @@ watch(
       </div>
     </SettingsGroup>
 
-    <slot />
+    <slot :cover-missing="coverMissing" />
 
     <!-- the profiles the connections bring, with their clients and state -->
     <SettingsGroup :title="$t('socialAccounts.list')" bare>
@@ -518,7 +522,11 @@ watch(
               }}
             </span>
             <span role="cell">
-              <StatusDot :tone="toneOf(a)" :label="$t(`socialAccounts.state.${stateOf(a).key}`)" />
+              <StatusDot
+                v-if="saysState(a)"
+                :tone="toneOf(a)"
+                :label="$t(`socialAccounts.state.${stateOf(a).key}`)"
+              />
             </span>
           </ListRow>
         </template>

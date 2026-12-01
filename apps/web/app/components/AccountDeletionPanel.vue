@@ -144,14 +144,14 @@ async function remove() {
   <section
     v-else
     aria-labelledby="account-deletion-heading"
-    class="space-y-4 rounded-xl border border-(--app-border) bg-(--app-surface) p-4 sm:p-6"
+    class="space-y-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4 sm:p-5"
   >
-    <h2 id="account-deletion-heading" class="text-lg">{{ $t('accountDeletion.heading') }}</h2>
-    <p class="text-sm">{{ $t('accountDeletion.now') }}</p>
-    <p class="text-sm">{{ $t('accountDeletion.stays') }}</p>
-    <p class="text-sm font-semibold">{{ $t('accountDeletion.final') }}</p>
+    <h2 id="account-deletion-heading" class="font-semibold">{{ $t('accountDeletion.heading') }}</h2>
+    <p class="text-detail">{{ $t('accountDeletion.now') }}</p>
+    <p class="text-detail">{{ $t('accountDeletion.stays') }}</p>
+    <p class="text-detail font-semibold">{{ $t('accountDeletion.final') }}</p>
 
-    <p v-if="blocked" class="flex items-start gap-2 text-sm">
+    <p v-if="blocked" class="flex items-start gap-2 text-detail">
       <UIcon name="i-lucide-info" class="mt-0.5 shrink-0" aria-hidden="true" />
       {{ blocked }}
     </p>

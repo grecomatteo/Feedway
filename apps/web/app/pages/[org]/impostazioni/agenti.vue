@@ -105,8 +105,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       </UButton>
     </div>
     <template v-else-if="data">
-      <AgentGuide :mcp-url="data.mcpUrl" />
-
       <AgentConnectionList
         :title="data.seesEveryone ? $t('agents.list.everyone') : $t('agents.list.mine')"
         :items="rows"
@@ -187,6 +185,8 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           </p>
         </div>
       </form>
+      <!-- the list and the rules first, then the guide, closed (review 1/12, n. 7) -->
+      <AgentGuide :mcp-url="data.mcpUrl" />
     </template>
     <ReauthDialog v-model:open="reauthOpen" :passkeys="passkeys" @done="reauthDone" />
   </SettingsShell>

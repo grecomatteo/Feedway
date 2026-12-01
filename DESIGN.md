@@ -353,7 +353,7 @@ E5b è l'«avviso inviato anche al vecchio indirizzo»: parte insieme a E5, al m
 - Margini interni (`email-pad`): **40 px** a 600, **20 px** sotto i 480 (media query; senza media query resta 40 anche a 320 e si legge).
 - Intestazione: padding 32 / 8 (telefono 24 / 8). Logo PNG `design/feedway-ui-assets/feedway-logo-email@2x.png` (352×102, fondo bianco pieno) mostrato a **176×51**, `alt="Feedway"`, allineato a sinistra, nessun link.
 - Contenuto: padding 24 sopra, 40 sotto (telefono 32); spazio verticale fra i blocchi **20 px**.
-- Piè di pagina fuori dalla scheda, padding 24 sopra, spazio 6 fra le righe: «Feedway» (13/600), il motivo specifico dell'email, «È un messaggio di servizio: lo inviamo solo quando serve al tuo account.». Nessun link, nessun pixel o parametro di tracciamento, nessuna disiscrizione (sono email di servizio).
+- Piè di pagina fuori dalla scheda, padding 24 sopra, **due righe** (revisione prima della 1.0): chi la manda («Feedway», o il piè dell'agenzia seguito da « · Inviato con Feedway») e poi, 8 px sotto, il motivo specifico dell'email seguito da «È un messaggio di servizio: lo inviamo solo quando serve al tuo account.». Le notifiche non hanno questa frase: il loro motivo dice già che sono attive. Nessun link, nessun pixel o parametro di tracciamento, nessuna disiscrizione (sono email di servizio).
 
 ### Testo
 
@@ -366,8 +366,8 @@ E5b è l'«avviso inviato anche al vecchio indirizzo»: parte insieme a E5, al m
 ### Pulsante
 
 - Link a blocco «bulletproof» (tabella con cella colorata più `<a>` con padding; VML per Outlook se serve), altezza **48 px**, padding orizzontale 28, raggio 8, testo **16 px peso 600**.
-- Principale: fondo `#FF762E`, bordo 2 px `#242321`, testo `#242321` (5,89:1).
-- Sicurezza («Non sono stato io»): fondo `#B5174B`, bordo uguale, testo `#FFFFFF` (6,3:1; il rosso cremisi di D-25).
+- Principale: fondo `#FF762E`, **senza bordo** (revisione prima della 1.0: il bordo carbone lo faceva sembrare premuto), testo `#242321` (5,89:1). Il colore di un'agenzia troppo chiaro per staccarsi dalla scheda bianca (contrasto sotto 1,5:1) ha un filo di 1 px `#E3DFD7`.
+- Sicurezza («Non sono stato io»): fondo `#B5174B`, senza bordo, testo `#FFFFFF` (6,3:1; il rosso cremisi di D-25).
 - A 600 px largo quanto il testo, a sinistra; sotto i 480 px a tutta larghezza.
 - Sotto ogni pulsante, a 16 px: «Se il pulsante non funziona, copia questo indirizzo nel browser:» e l'URL completo in chiaro.
 
@@ -379,7 +379,7 @@ E5b è l'«avviso inviato anche al vecchio indirizzo»: parte insieme a E5, al m
 
 ### Contrasto e tema scuro dei client
 
-Tutte le coppie superano AA: testo 15,7:1 su bianco, testo secondario 6,74:1 su bianco e 5,97:1 sui riquadri. Per reggere lo scurimento automatico: `<meta name="color-scheme" content="light">` e `supported-color-schemes`, colori sempre dichiarati sia per testo sia per fondo, logo con fondo bianco pieno (non trasparente), pulsante arancio con bordo carbone così resta leggibile anche se il client inverte il fondo. Nessuna informazione solo nelle immagini o nei fondi.
+Tutte le coppie superano AA: testo 15,7:1 su bianco, testo secondario 6,74:1 su bianco e 5,97:1 sui riquadri. Per reggere lo scurimento automatico: `<meta name="color-scheme" content="light">` e `supported-color-schemes`, colori sempre dichiarati sia per testo sia per fondo, logo con fondo bianco pieno (non trasparente), pulsante con fondo ed etichetta dichiarati, che resta leggibile anche se il client inverte il fondo. Nessuna informazione solo nelle immagini o nei fondi.
 
 ### Contenuto e dati
 

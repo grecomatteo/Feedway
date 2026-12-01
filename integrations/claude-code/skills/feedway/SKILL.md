@@ -56,7 +56,7 @@ Dai il riepilogo con le date per esteso e il link al pannello (`panelUrl`). Se q
 
 ## Senza accesso dal browser (`claude -p`, script)
 
-Con un token personale creato in Feedway (Il mio account → Agenti e token) il server si aggiunge così, con il token in una variabile d'ambiente e mai scritto nel progetto:
+Con un token personale creato in Feedway (Impostazioni → I miei agenti) il server si aggiunge così, con il token in una variabile d'ambiente e mai scritto nel progetto:
 
 ```sh
 claude mcp add --scope user --transport http feedway "$FEEDWAY_MCP_URL" --header "Authorization: Bearer $FEEDWAY_TOKEN"

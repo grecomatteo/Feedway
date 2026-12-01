@@ -44,8 +44,8 @@ export interface EmailContent {
   footerReason: string
   productName: string
   logoUrl: string
-  /** Texts shared by every email, from it.json. */
-  chrome: { buttonFallback: string; serviceNotice: string }
+  /** Texts shared by every email, from it.json; `serviceNotice` null where the reason says it all. */
+  chrome: { buttonFallback: string; serviceNotice: string | null }
   /** The agency's look; absent: Feedway's (the platform's emails, the account's security). */
   brand?: EmailBrand
 }
@@ -124,6 +124,8 @@ interface Primary {
 const FEEDWAY_PRIMARY: Primary = { fill: C.primary, ink: C.text }
 
 const HEX6 = /^#[0-9a-fA-F]{6}$/
+/** Under this contrast with the white card a button's colour needs an edge to be seen. */
+const PALE_FILL = 1.5
 
 /** The agency's colour, only as the server checked it: `#rrggbb` with readable text. */
 function brandPrimary(color: EmailBrand['color']): Primary {
@@ -142,7 +144,10 @@ function button(
   const url = escapeHtml(webLink(block.url))
   const fill = block.tone === 'danger' ? C.danger : primary.fill
   const ink = block.tone === 'danger' ? C.onDanger : primary.ink
-  const cell = `<table ${presentation} class="email-btn" style="border-collapse:separate;"><tr><td align="center" bgcolor="${fill}" style="background-color:${fill};border:2px solid ${C.text};border-radius:8px;"><a href="${url}" target="_blank" rel="noopener" style="display:block;padding:12px 28px;font-family:${BODY_FONT};font-size:16px;line-height:20px;font-weight:600;color:${ink};text-decoration:none;border-radius:6px;">${html(block.label)}</a></td></tr></table>`
+  // a full colour with no frame, as «Nuovo post» in the panel (pre-1.0 review: the dark frame
+  // made it look pressed); only a colour too pale to tell from the card gets a hairline
+  const edge = contrastRatio(fill, C.card) < PALE_FILL ? `border:1px solid ${C.line};` : ''
+  const cell = `<table ${presentation} class="email-btn" style="border-collapse:separate;"><tr><td align="center" bgcolor="${fill}" style="background-color:${fill};${edge}border-radius:8px;"><a href="${url}" target="_blank" rel="noopener" style="display:block;padding:12px 28px;font-family:${BODY_FONT};font-size:16px;line-height:20px;font-weight:600;color:${ink};text-decoration:none;border-radius:6px;">${html(block.label)}</a></td></tr></table>`
   const clear = `<p style="${note14}padding-top:16px;">${html(fallback)}<br><span style="color:${C.text};text-decoration:underline;word-break:break-all;">${url}</span></p>`
   return cell + clear
 }
@@ -233,6 +238,21 @@ function head(content: EmailContent): string {
   return `<img src="${logo}" alt="${escapeHtml(brand.name)}" width="64" height="64" style="${imgStyle}width:64px;height:64px;">`
 }
 
+/** The sender (the agency's own footer and «Inviato con Feedway», or Feedway) and the reason. */
+function footerLines(content: EmailContent): [string, string] {
+  const { brand, chrome } = content
+  const sender = brand
+    ? brand.footer === null
+      ? brand.sentWith
+      : `${brand.footer} · ${brand.sentWith}`
+    : content.productName
+  const why =
+    chrome.serviceNotice === null
+      ? content.footerReason
+      : `${content.footerReason} ${chrome.serviceNotice}`
+  return [sender, why]
+}
+
 export function renderEmail(content: EmailContent): { html: string; text: string } {
   const { brand } = content
   const primary = brand ? brandPrimary(brand.color) : FEEDWAY_PRIMARY
@@ -242,17 +262,11 @@ export function renderEmail(content: EmailContent): { html: string; text: string
         `<tr><td style="${i > 0 ? 'padding-top:20px;' : ''}">${blockHtml(block, content.chrome, primary)}</td></tr>`,
     )
     .join('')
-  const small = (text: string) => p(text, `${font(BODY_FONT, 13, 20, C.muted)}padding-top:6px;`)
+  // two lines under the card (pre-1.0 review): who sends it, then why this person gets it
+  const [sender, why] = footerLines(content)
   const footer =
-    (brand
-      ? (brand.footer === null ? '' : p(brand.footer, font(BODY_FONT, 13, 20, C.text))) +
-        p(
-          brand.sentWith,
-          `${font(BODY_FONT, 13, 20, C.muted, 600)}${brand.footer === null ? '' : 'padding-top:12px;'}`,
-        )
-      : p(content.productName, font(BODY_FONT, 13, 20, C.muted, 600))) +
-    small(content.footerReason) +
-    small(content.chrome.serviceNotice)
+    p(sender, font(BODY_FONT, 13, 20, C.text)) +
+    p(why, `${font(BODY_FONT, 13, 20, C.muted)}padding-top:8px;`)
   // the agency's colour on a strip above the card: seen at once, never behind text
   const strip = brand
     ? `<tr><td data-brand-strip height="6" bgcolor="${primary.fill}" style="height:6px;line-height:6px;font-size:0;background-color:${primary.fill};border-radius:12px 12px 0 0;">&nbsp;</td></tr>`
@@ -288,16 +302,11 @@ ${strip}<tr><td class="email-pad email-head" style="padding:32px 40px 8px;">${he
 </html>`
 
   const text = [
+    // the head of the HTML: an agency's name says who writes, in plain text too
+    ...(brand ? [brand.name] : []),
     content.title,
     ...content.blocks.map(blockText),
-    [
-      '--',
-      ...(brand
-        ? [...(brand.footer === null ? [] : [brand.footer]), brand.sentWith]
-        : [content.productName]),
-      content.footerReason,
-      content.chrome.serviceNotice,
-    ].join('\n'),
+    ['--', ...footerLines(content)].join('\n'),
   ].join('\n\n')
   return { html: page, text }
 }

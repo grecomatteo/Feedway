@@ -114,7 +114,7 @@ test('meta integration: the owner saves and tries the app, the admin only reads 
   await page.goto(`/${org}/impostazioni/integrazioni`)
   await expect(page.getByTestId('meta-entry-state')).toHaveText('Non funziona')
   await page.goto(`/${org}/impostazioni/integrazioni/meta`)
-  await expect(page.getByRole('region', { name: 'Da sistemare su Meta' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Da fare su Meta' })).toContainText(
     "Meta non accetta più l'App ID o l'App Secret dell'agenzia",
   )
   // a test that works takes it away, and keeps what was typed and not saved yet
@@ -178,8 +178,9 @@ test('meta integration: the owner says the app is Live, the warning goes, the ad
 
   await live.click()
   await expect(live).toBeChecked()
-  await expect(page.getByTestId('meta-app-development')).toHaveCount(0)
-  await expect(app).toContainText('I post su Facebook sono pubblici')
+  // the expected state is a word beside the switch, without a hint (review 1/12, n. 15)
+  await expect(page.getByTestId('meta-app-development')).toHaveText('In Live')
+  await expect(app).not.toContainText('i post su Facebook li vede solo chi ha un ruolo nell')
   await page.reload()
   await expect(app.getByRole('switch', { name: "L'app è in Live" })).toBeChecked()
   expect((await axe(page)).violations).toEqual([])
@@ -213,5 +214,9 @@ test('a token no longer valid: the top of the page says «Da ricollegare», not 
     connectionId,
   ])
   await page.reload()
-  await expect(page.getByTestId('meta-integration-state')).toHaveText('Da ricollegare')
+  await expect(page.getByTestId('meta-integration-state')).toHaveText('1 da ricollegare')
+  // the connection says it too, with an amber dot and what happens until it is reconnected
+  const row = page.locator(`[data-connection="${connectionId}"]`)
+  await expect(row).toContainText('Da ricollegare')
+  await expect(row).toContainText('i post non escono finché non lo ricolleghi')
 })
