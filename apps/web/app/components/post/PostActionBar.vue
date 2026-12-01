@@ -160,9 +160,7 @@ onBeforeUnmount(() => {
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */
-const busyElsewhere = computed(
-  () => e.acting.value === 'unschedule' || e.acting.value === 'cancel',
-)
+const busyElsewhere = computed(() => e.acting.value === 'unschedule' || e.acting.value === 'cancel')
 /** The two rare actions of a scheduled post go in its «⋯» (review 1/12): the dangerous one last. */
 const scheduledMenu = computed(() => [
   [
