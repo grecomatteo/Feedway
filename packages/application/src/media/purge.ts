@@ -23,6 +23,10 @@ export async function mediaKeysInUse(
   organizationId: string,
   mediaIds: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  if (mediaIds.length === 0) return new Set()
-  return new Set(await tx.media.storedKeysOf(organizationId, mediaIds))
+  const keys = new Set<string>()
+  // a library has thousands of files: a query per thousand ids
+  for (let i = 0; i < mediaIds.length; i += 1000)
+    for (const key of await tx.media.storedKeysOf(organizationId, mediaIds.slice(i, i + 1000)))
+      keys.add(key)
+  return keys
 }

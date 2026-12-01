@@ -259,9 +259,10 @@ test('the functions do not leak the system scope and are owned by the migrator w
     proconfig: string[]
   }>(
     `select proname, pg_get_userbyid(proowner) as owner, prosecdef, proconfig from pg_proc
-      where proname in ('shares_active_organization', 'organization_count', 'audit_shorten_ips')`,
+      where proname in ('shares_active_organization', 'organization_count', 'audit_shorten_ips',
+                        'audit_purge')`,
   )
-  expect(fns.rowCount).toBe(3)
+  expect(fns.rowCount).toBe(4)
   for (const f of fns.rows) {
     expect(f.owner, f.proname).toBe('app_migrator')
     expect(f.prosecdef, f.proname).toBe(true)

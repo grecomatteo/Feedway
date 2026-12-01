@@ -95,6 +95,9 @@ export function drizzleOutbox(db: DbExecutor, ids: IdGenerator, ctx: TxContext):
               .where(
                 and(
                   isNotNull(outboxEvents.dispatchedAt),
+                  // the platform's alarms: the newest of each is the state the watches read
+                  // (`latestPlatform`), and they are a handful
+                  sql`not (${outboxEvents.organizationId} is null and ${outboxEvents.type} like 'system.%')`,
                   or(
                     and(isNull(outboxEvents.dedupeKey), lt(outboxEvents.dispatchedAt, cut.before)),
                     lt(outboxEvents.dispatchedAt, cut.keyedBefore),

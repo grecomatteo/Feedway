@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { MAINTENANCE_BATCH } from '@app/domain'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { runMaintenanceCleanup } from './cleanup.js'
@@ -20,7 +21,7 @@ function fakes(failing: string | null) {
   const tx = {
     organizations: { listAll: () => Promise.resolve([{ id: 'a' }, { id: 'b' }]) },
     notifications: { purgeOld: count('notifications') },
-    audit: { purgeBefore: count('audit') },
+    audit: { purgeOld: count('audit') },
     shareLinks: { purgeEnded: count('share_links') },
     bulkImports: { clearRowsFinishedBefore: count('bulk_import_rows') },
     uploadLinks: { purgeExpired: count('upload_links') },
@@ -87,4 +88,25 @@ test('with another worker holding the run, nothing happens', async () => {
   })
   expect(report.ran).toBe(false)
   expect(runs).toEqual([])
+})
+
+test('a full batch runs again until one is not full', async () => {
+  const { deps } = fakes(null)
+  let left = 3
+  const uow = deps.uow as unknown as {
+    run: (s: unknown, fn: (t: Tx) => Promise<unknown>) => unknown
+  }
+  const base = uow.run
+  uow.run = (s, fn) =>
+    base(s, (t) =>
+      fn({
+        ...t,
+        audit: {
+          purgeOld: () => Promise.resolve(left-- > 0 ? MAINTENANCE_BATCH : 7),
+        },
+      } as unknown as Tx),
+    )
+  const report = await runMaintenanceCleanup(deps)
+  // agency a: three full batches and one of 7; agency b: 7; the platform's 3
+  expect(report.removed['audit']?.rows).toBe(3 * MAINTENANCE_BATCH + 7 + 7 + 3)
 })

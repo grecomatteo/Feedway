@@ -111,7 +111,7 @@ export function drizzleAuditLog(db: DbExecutor, ids: IdGenerator, ctx: TxContext
       )
       return rows[0]?.n ?? 0
     },
-    async purgeBefore(q) {
+    async purgeOld(q) {
       if (q.platformOnly && ctx.kind !== 'system')
         throw new Error("the platform's entries are purged only in the system scope")
       if (!q.platformOnly && ctx.kind !== 'organization')
@@ -119,10 +119,7 @@ export function drizzleAuditLog(db: DbExecutor, ids: IdGenerator, ctx: TxContext
       // the log is append-only for the runtime role: this function is its only delete, and row
       // level security still applies inside it
       const { rows } = await db.execute<{ n: number }>(
-        sql`select audit_purge(${q.before}::timestamptz, array[${sql.join(
-          q.keep.map((a) => sql`${a}`),
-          sql`, `,
-        )}]::text[], ${q.platformOnly}, ${q.limit}::integer) as n`,
+        sql`select audit_purge(${q.platformOnly}, ${q.limit}::integer) as n`,
       )
       return rows[0]?.n ?? 0
     },

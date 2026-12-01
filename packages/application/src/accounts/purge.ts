@@ -7,7 +7,9 @@ export async function accountAvatarFilesInUse(
   organizationId: string,
   accountIds: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  if (accountIds.length === 0) return new Set()
-  const keys = await tx.accounts.avatarKeysOf(organizationId, accountIds)
-  return new Set(keys.flatMap((k) => pictureFiles(k)))
+  const files = new Set<string>()
+  for (let i = 0; i < accountIds.length; i += 1000)
+    for (const key of await tx.accounts.avatarKeysOf(organizationId, accountIds.slice(i, i + 1000)))
+      for (const file of pictureFiles(key)) files.add(file)
+  return files
 }

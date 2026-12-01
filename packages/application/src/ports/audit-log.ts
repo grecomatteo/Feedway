@@ -226,15 +226,11 @@ export interface AuditLog {
     to: Date
   }): Promise<number>
   /**
-   * The night's clean-up (plan 11 Task 3, Matteo 1/12): removes the entries older than `before`,
-   * except the actions in `keep`, `limit` at most. In an agency's scope its entries; in the system
-   * scope with `platformOnly` the entries of no agency (the platform's and the personal ones).
-   * The log is append-only: this is its only delete.
+   * The night's clean-up (plan 11 Task 3, Matteo 1/12): removes the entries older than a month
+   * (`MAINTENANCE_KEEP.auditMs`), except `AUDIT_ACTIONS_KEPT` for 25 months, `limit` at most.
+   * The times are the database's own (`audit_purge`), so no caller can ask for more. In an
+   * agency's scope its entries; in the system scope with `platformOnly` the entries of no agency
+   * (the platform's and the personal ones). The log is append-only: this is its only delete.
    */
-  purgeBefore(q: {
-    before: Date
-    keep: readonly string[]
-    platformOnly: boolean
-    limit: number
-  }): Promise<number>
+  purgeOld(q: { platformOnly: boolean; limit: number }): Promise<number>
 }

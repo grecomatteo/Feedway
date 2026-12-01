@@ -227,7 +227,8 @@ export interface Outbox {
   /**
    * The system scope only (the night's clean-up, plan 11 Task 3): the events dispatched before
    * `before`, or before `keyedBefore` for those with a dedupe key, which keeps a reminder from
-   * being written again. At most `limit`; returns how many went.
+   * being written again. The platform's `system.*` alarms stay: the newest is the state the
+   * watches read (`latestPlatform`). At most `limit`; returns how many went.
    */
   purgeDispatched(cut: { before: Date; keyedBefore: Date }, limit: number): Promise<number>
 }

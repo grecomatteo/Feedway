@@ -21,7 +21,8 @@ let mediaRoot: string
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
-const NOW = new Date('2027-03-10T03:15:00Z')
+// the database's own clock decides the activity log's month (`audit_purge`): the same now
+const NOW = new Date()
 const ago = (ms: number) => new Date(NOW.getTime() - ms)
 
 beforeAll(async () => {
@@ -236,6 +237,7 @@ test('the activity log keeps a month, and the notices the anonymization reads ba
     old: await entry(a.organizationId, 'post.updated', ago(32 * DAY)),
     month: await entry(a.organizationId, 'post.updated', ago(30 * DAY)),
     notice: await entry(a.organizationId, 'user.anonymization_scheduled', ago(60 * DAY)),
+    noticeLong: await entry(a.organizationId, 'user.anonymization_scheduled', ago(761 * DAY)),
     platformOld: await entry(null, 'user.password_changed', ago(32 * DAY)),
     platformNotice: await entry(null, 'user.anonymization_skipped', ago(60 * DAY)),
     otherOld: await entry(b.organizationId, 'post.updated', ago(32 * DAY)),
@@ -246,6 +248,7 @@ test('the activity log keeps a month, and the notices the anonymization reads ba
   expect(await exists('audit_log', e.old)).toBe(false)
   expect(await exists('audit_log', e.month)).toBe(true)
   expect(await exists('audit_log', e.notice)).toBe(true)
+  expect(await exists('audit_log', e.noticeLong)).toBe(false)
   expect(await exists('audit_log', e.platformOld)).toBe(false)
   expect(await exists('audit_log', e.platformNotice)).toBe(true)
   expect(await exists('audit_log', e.otherOld)).toBe(false)
@@ -401,4 +404,48 @@ test('each run is a row with what each entry removed', async () => {
     'orphan_files',
   ])
     expect(rows[0]?.removed, name).toHaveProperty(name)
+})
+
+test("an agency's scope purges only its own entries; the rules are the database's", async () => {
+  const e = {
+    mine: await entry(a.organizationId, 'post.updated', ago(40 * DAY)),
+    other: await entry(b.organizationId, 'post.updated', ago(40 * DAY)),
+    personal: await entry(null, 'user.password_changed', ago(40 * DAY)),
+  }
+  const removed = await runtime.uow.run({ organizationId: a.organizationId, userId: null }, (tx) =>
+    tx.audit.purgeOld({ platformOnly: false, limit: 10_000 }),
+  )
+  expect(removed).toBeGreaterThanOrEqual(1)
+  expect(await exists('audit_log', e.mine)).toBe(false)
+  expect(await exists('audit_log', e.other)).toBe(true)
+  expect(await exists('audit_log', e.personal)).toBe(true)
+  // the platform's entries only in the system scope
+  await expect(
+    runtime.uow.run({ organizationId: a.organizationId, userId: null }, (tx) =>
+      tx.audit.purgeOld({ platformOnly: true, limit: 10 }),
+    ),
+  ).rejects.toThrow()
+  // the runtime role calling the function by hand still cannot reach another agency
+  const runtimeDb = new pg.Client({ connectionString: tdb.runtimeUrl })
+  await runtimeDb.connect()
+  try {
+    await runtimeDb.query('begin')
+    await runtimeDb.query("select set_config('app.organization_id', $1, true)", [a.organizationId])
+    await runtimeDb.query('select audit_purge(false, 100000)')
+    await runtimeDb.query('commit')
+  } finally {
+    await runtimeDb.end()
+  }
+  expect(await exists('audit_log', e.other)).toBe(true)
+})
+
+test("the platform's alarms stay in the outbox: the watches read the newest", async () => {
+  const id = randomUUID()
+  await admin.query(
+    `insert into outbox_events (id, organization_id, type, dispatched_at, created_at)
+     values ($1, null, 'system.worker_down', $2, $2)`,
+    [id, ago(90 * DAY)],
+  )
+  await run()
+  expect(await exists('outbox_events', id)).toBe(true)
 })

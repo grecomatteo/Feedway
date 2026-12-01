@@ -1,4 +1,4 @@
-import { maintenanceCutoffs } from '@app/domain'
+import { MAINTENANCE_BATCH, maintenanceCutoffs } from '@app/domain'
 import { purgeOldAuditEntries } from '../audit/index.js'
 import { purgeExpiredUploadLinks } from '../media/index.js'
 import { purgeDispatchedEvents, purgeOldNotifications } from '../notifications/index.js'
@@ -42,13 +42,19 @@ export interface MaintenanceCleanupReport {
 }
 
 export const MAINTENANCE_CLEANUP_LOCK = 'maintenance.cleanup'
+/**
+ * Batches of one entry, agency and night: a batch that comes back full runs again, in its own
+ * transaction, so a busy agency (an autosave writes an entry) or the first night after the update
+ * catches up; past this, the rest waits for the next night.
+ */
+export const MAINTENANCE_MAX_BATCHES = 40
 
 type Step = (tx: Tx, now: Date) => Promise<Record<string, number>>
 
 /** Each agency's entries, in its own scope. */
 const AGENCY_STEPS: Record<string, (organizationId: string) => Step> = {
   notifications: (o) => (tx, now) => purgeOldNotifications(tx, o, now),
-  audit: (o) => async (tx, now) => ({ audit: await purgeOldAuditEntries(tx, o, now) }),
+  audit: (o) => async (tx) => ({ audit: await purgeOldAuditEntries(tx, o) }),
   share_links: (o) => async (tx, now) => ({ share_links: await purgeEndedShareLinks(tx, o, now) }),
   bulk_import_rows: (o) => async (tx, now) => ({
     bulk_import_rows: await purgeBulkImportRows(tx, o, now),
@@ -61,7 +67,7 @@ const AGENCY_STEPS: Record<string, (organizationId: string) => Step> = {
 /** The platform's own rows, in the system scope. */
 const PLATFORM_STEPS: Record<string, Step> = {
   notifications: (tx, now) => purgeOldNotifications(tx, null, now),
-  audit: async (tx, now) => ({ audit: await purgeOldAuditEntries(tx, null, now) }),
+  audit: async (tx) => ({ audit: await purgeOldAuditEntries(tx, null) }),
   outbox: async (tx, now) => ({ outbox: await purgeDispatchedEvents(tx, now) }),
 }
 
@@ -101,19 +107,23 @@ async function cleanUp(deps: MaintenanceCleanupDeps): Promise<MaintenanceCleanup
   await attempt('agencies', {}, async () => {
     organizations = await system('agencies', (tx) => tx.organizations.listAll())
   })
+  /** One entry's batches until one is not full. */
+  const drain = async (batch: () => Promise<Record<string, number>>) => {
+    for (let i = 0; i < MAINTENANCE_MAX_BATCHES; i += 1) {
+      const counts = await batch()
+      add(counts)
+      if (Object.values(counts).every((n) => n < MAINTENANCE_BATCH)) return
+    }
+  }
   for (const { id: organizationId } of organizations)
     for (const [name, step] of Object.entries(AGENCY_STEPS))
-      await attempt(name, { organizationId }, async () => {
-        add(
-          await deps.uow.run({ organizationId, userId: null }, (tx) =>
-            step(organizationId)(tx, now),
-          ),
-        )
-      })
+      await attempt(name, { organizationId }, () =>
+        drain(() =>
+          deps.uow.run({ organizationId, userId: null }, (tx) => step(organizationId)(tx, now)),
+        ),
+      )
   for (const [name, step] of Object.entries(PLATFORM_STEPS))
-    await attempt(name, {}, async () => {
-      add(await system(name, (tx) => step(tx, now)))
-    })
+    await attempt(name, {}, () => drain(() => system(name, (tx) => step(tx, now))))
   await attempt('orphan_files', {}, async () => {
     const orphans = await removeOrphanFiles(deps, maintenanceCutoffs(now).orphanFilesBefore)
     removed['orphan_files'] = { rows: orphans.files, bytes: orphans.bytes }

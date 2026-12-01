@@ -61,7 +61,8 @@ export function maintenanceCutoffs(now: Date): MaintenanceCutoffs {
 
 /**
  * Entries of the activity log the code reads back long after they are written: the notice of an
- * anonymization (its date, 30 days later) and its skip. They stay past the month.
+ * anonymization (its date, 30 days later) and its skip. They stay 25 months, then go too. The
+ * database function `audit_purge` holds the same list and times (migration 0044): change both.
  */
 export const AUDIT_ACTIONS_KEPT = [
   'user.anonymization_scheduled',
