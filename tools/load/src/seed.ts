@@ -416,7 +416,6 @@ export interface PeakPost {
   organizationId: string
 }
 
-/** The next whole minute at least five minutes from now, as a person would schedule it. */
 /**
  * The peak's minute: past the preparations' lead, so they start PREPARE_LEAD_MINUTES before the
  * time as they do for a post scheduled the day before, plus two minutes to schedule the 200
