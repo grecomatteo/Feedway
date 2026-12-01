@@ -238,7 +238,7 @@ export function openApiDocument(routes: readonly ApiContract[] = apiRoutes): Ope
       title: 'Feedway API',
       version: '1',
       description:
-        'Le API del pannello di Feedway. Script e automazioni (n8n, Make) le usano con un token personale: «Authorization: Bearer fwp_…», creato in «Impostazioni → I miei agenti». Il token agisce come la persona che l’ha creato, in una sola agenzia, con i permessi scelti e con le regole del pannello. Gli errori hanno un messaggio in italiano e l’ID della richiesta.',
+        'Le API del pannello di Feedway. Script e automazioni (n8n, Make) le usano con un token personale: «Authorization: Bearer fwp_…», creato in «Il mio account → Agenti e token». Il token agisce come la persona che l’ha creato, in una sola agenzia, con i permessi scelti e con le regole del pannello. Gli errori hanno un messaggio in italiano e l’ID della richiesta.',
     },
     paths,
     components: {
@@ -258,7 +258,7 @@ export function openApiDocument(routes: readonly ApiContract[] = apiRoutes): Ope
           scheme: 'bearer',
           bearerFormat: 'fwp_…',
           description:
-            'Un token personale creato in «Impostazioni → I miei agenti». Vale per una persona in una sola agenzia, con i permessi scelti (read, drafts, schedule, publish): ogni operazione dice quale le serve in x-feedway-token-scope. Le operazioni senza questo schema si fanno solo dal pannello.',
+            'Un token personale creato in «Il mio account → Agenti e token». Vale per una persona in una sola agenzia, con i permessi scelti (read, drafts, schedule, publish): ogni operazione dice quale le serve in x-feedway-token-scope. Le operazioni senza questo schema si fanno solo dal pannello.',
         },
       },
     },

@@ -302,6 +302,8 @@ ${strip}<tr><td class="email-pad email-head" style="padding:32px 40px 8px;">${he
 </html>`
 
   const text = [
+    // the head of the HTML: an agency's name says who writes, in plain text too
+    ...(brand ? [brand.name] : []),
     content.title,
     ...content.blocks.map(blockText),
     ['--', ...footerLines(content)].join('\n'),

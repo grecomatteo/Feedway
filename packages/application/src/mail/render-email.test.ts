@@ -280,6 +280,11 @@ describe('the agency’s brand', () => {
     expect(footer.match(/<p /g)).toHaveLength(2)
   })
 
+  test('the plain text starts with the agency’s name, as the head of the HTML', () => {
+    const { text } = renderEmail({ ...base, brand: { ...brand, footer: null } })
+    expect(text.startsWith('Studio <Riva>\n\nGiulia ti ha invitato in Studio Riva')).toBe(true)
+  })
+
   test('without its service notice the reason stands alone', () => {
     const { text } = renderEmail({
       ...base,

@@ -28,8 +28,8 @@ const TRANSIENT: ReadonlySet<MailFailureKind> = new Set(['dns', 'timeout', 'tls'
 
 /**
  * «Agenzia · Cliente» under the title, only for what the email does not say already (pre-1.0
- * review: the names were read three times). The agency's email names the agency at its head,
- * and the client stays only when neither the title nor a line names it.
+ * review: the names were read three times). The agency is dropped only where the head writes its
+ * name (no logo: a logo may be a symbol alone); the client only where the title or a line names it.
  */
 function contextNotSaid(
   t: Translate,
@@ -38,14 +38,22 @@ function contextNotSaid(
 ): string | null {
   const { context } = message
   if (!context || !brand) return context
-  if (context === brand.name) return null
+  const agencyInHead = brand.logoUrl === null
+  if (context === brand.name) return agencyInHead ? null : context
   const [prefix = ''] = t('notify.contextOf', { agency: brand.name, client: '\u0000' }).split(
     '\u0000',
   )
   if (!prefix || !context.startsWith(prefix)) return context
   const client = context.slice(prefix.length)
-  const said = [message.title, ...message.lines].some((line) => line.includes(client))
-  return said ? null : client
+  const said = [message.title, ...message.lines].some((line) => namesIn(line, client))
+  if (said) return agencyInHead ? null : brand.name
+  return agencyInHead ? client : context
+}
+
+/** `name` as a word of `line`, not inside another word («Luce» is not in «Lucerna»). */
+function namesIn(line: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(line)
 }
 
 export function notificationEmail(

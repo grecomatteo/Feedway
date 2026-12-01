@@ -165,6 +165,22 @@ test('an agency’s email says the agency and the client once', () => {
   // a client no line names stays, on its own
   const unsaid = notificationEmail(deps, { ...message, lines: ['«Pane caldo»: un errore'] }, brand)
   expect(unsaid.text).toContain('\n\nForno Luce\n\n')
+  // a logo may be a symbol alone: with one, the agency stays under the title
+  const withLogo = notificationEmail(deps, message, {
+    ...brand,
+    logoUrl: 'cid:agency-logo@feedway',
+  })
+  expect(withLogo.text).toContain('\n\nAgenzia Luce\n\n')
+  expect(withLogo.html).toContain('>Agenzia Luce</p>')
+  // the plain text names the agency at its head
+  expect(said.text.startsWith('Agenzia Luce\n')).toBe(true)
+  // a client named only inside another word is not named
+  const inWord = notificationEmail(
+    deps,
+    { ...message, context: 'Agenzia Luce · Luce', lines: ['Lucerna · «Pane»: un errore'] },
+    brand,
+  )
+  expect(inWord.text).toContain('\n\nLuce\n\n')
   // the platform's email has no agency at its head: the line stays whole
   expect(notificationEmail(deps, message).text).toContain('Agenzia Luce · Forno Luce')
   // the reason says the notifications are on: no «only when your account needs it»

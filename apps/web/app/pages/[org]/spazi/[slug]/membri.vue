@@ -123,7 +123,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 </script>
 
 <template>
-  <div class="flex flex-col gap-section" :data-ready="(data && orgMembers) || undefined">
+  <div class="flex flex-col gap-section" :data-ready="data && orgMembers ? '' : undefined">
     <h2 class="sr-only">{{ $t('client.tabs.people') }}</h2>
     <ListSkeleton
       v-if="!data && !error"

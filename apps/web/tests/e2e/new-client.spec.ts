@@ -239,3 +239,25 @@ test('a Member does not see «Sistemali»', async ({ page, browser, baseURL }) =
     await other.close()
   }
 })
+
+// with no client yet «Aggiungi a un cliente esistente» reads as off but answers: it says why and
+// what to do instead (pre-1.0 review, aria-disabled instead of disabled)
+test('«Sistemali» with no client says how to add the profile', async ({ page }) => {
+  const owner = await newPerson('Olga Nessuno', 'owner')
+  await signInWithTotp(page.request, owner)
+  const org = owner.organizationSlug
+  await connectedAgency(page.request, org)
+
+  await page.goto(`/${org}/spazi`)
+  await page.getByRole('button', { name: 'Sistemali' }).click()
+  const panel = page.getByRole('dialog', { name: 'Profili senza cliente' })
+  const existing = panel.getByRole('button', {
+    name: 'Aggiungi Bottega Verde a un cliente esistente',
+  })
+  await expect(existing).toBeDisabled()
+  await existing.click({ force: true })
+  await expect(panel.getByRole('alert')).toHaveText(
+    "Non c'è ancora un cliente: crea il primo con «Crea il cliente».",
+  )
+  expect((await axe(page)).violations).toEqual([])
+})

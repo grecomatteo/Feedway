@@ -281,7 +281,7 @@
     "post_not_trashed": "Una bozza con qualcosa dentro va prima negli Eliminati: usa «Elimina»",
     "invalid_token": "Il token non è valido, è scaduto o è stato revocato.",
     "token_not_allowed": "Questa operazione si fa solo dal pannello, non con un token personale.",
-    "insufficient_scope": "Questo token non ha il permesso per questa operazione: creane uno con il permesso che serve in «Impostazioni → I miei agenti».",
+    "insufficient_scope": "Questo token non ha il permesso per questa operazione: creane uno con il permesso che serve in «Il mio account → Agenti e token».",
     "agents_off": "L’agenzia ha spento gli agenti e i token personali."
   },
   "errorDetails": {
@@ -4211,7 +4211,7 @@
       "notAllowed": "Non permesso in questa agenzia",
       "accept": "Collega",
       "refuse": "Rifiuta",
-      "after": "Puoi scollegarlo quando vuoi da Impostazioni → I miei agenti.",
+      "after": "Puoi scollegarlo quando vuoi da Il mio account → Agenti e token.",
       "back": "Torniamo a {client}…",
       "refused": "Non hai collegato {client}. Torniamo alla chat…",
       "invalid": {

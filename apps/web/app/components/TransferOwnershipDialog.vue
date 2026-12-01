@@ -61,10 +61,13 @@ async function confirm() {
       <p v-if="candidates.length === 0">{{ $t('transfer.noCandidates') }}</p>
       <form v-else id="transfer-owner" novalidate @submit.prevent="confirm">
         <div ref="field">
-          <UFormField :label="$t('transfer.to')" name="new-owner" :error="problem ?? undefined">
+          <UFormField :label="$t('transfer.to')" name="new-owner">
             <URadioGroup v-model="chosen" :items="items" :ui="{ item: 'min-h-11 items-center' }" />
           </UFormField>
         </div>
+        <p v-if="problem" role="alert" class="mt-3 text-detail text-(--app-danger)">
+          {{ problem }}
+        </p>
       </form>
     </template>
     <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->

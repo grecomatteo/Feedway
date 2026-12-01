@@ -121,7 +121,7 @@ async function placeIn(w: WorkspaceView) {
           <p
             v-if="noClientFor === p.key"
             :id="`fix-none-${p.key}`"
-            role="status"
+            role="alert"
             class="text-detail text-(--app-text-muted)"
           >
             {{ $t('clients.fix.noClient') }}
