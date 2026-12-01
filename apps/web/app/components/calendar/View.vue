@@ -14,13 +14,15 @@ import { newPostQuery } from '~/utils/new-post-address'
 import type { PostType } from '~/utils/post-editor'
 import { mayMove } from '~/utils/calendar-move'
 import { mayHandleTrashed, mayTrash, trashNote } from '~/utils/trash'
+import { cardLook } from '~/utils/calendar'
 import { CALENDAR_MOVING } from '~/composables/useCalendarMove'
 import type { DropdownMenuItem } from '@nuxt/ui'
 
 /**
- * The calendar (spec §11.4, screen 07, plan 09 Task 3), for «Tutti i clienti» or one client: the
- * bar with the arrows, the period, «Oggi» and the views; under it the quick filters and «Filtri»;
- * then the month or the week. Everything it shows is in the address (useCalendar). A click on a
+ * The calendar (spec §11.4, screen 07, plan 09 Task 3), for «Tutti i clienti» or one client: one
+ * bar with the arrows, the period, «Oggi», the views, «⋯» and «Filtri» (pre-1.0 review, 1 and 2);
+ * under it only what is there: the search of the list, «● N con problema», «Eliminati»; then the
+ * month, the week or the list. Everything it shows is in the address (useCalendar). A click on a
  * post opens it as the list does: the editor, or the page of its outcome once it is on its way.
  */
 const props = defineProps<{
@@ -32,6 +34,8 @@ const props = defineProps<{
   profiles: WorkspaceProfile[]
   /** the context is known: the clients are read, and the profile asked for */
   ready: boolean
+  /** opens the client's links («Condividi», plan 10 Task 6), from the «⋯» of the bar */
+  share?: (() => void) | null
 }>()
 
 const org = useOrganization()
@@ -117,27 +121,27 @@ const chosenView = computed({
   set: (v: PeriodView | 'grid') => void cal.setView(v),
 })
 
-// the quick filters (spec §11.4, plan 09 Task 2): the posts' states, «Da preparare» of the plan
-// (§11.12, with the module on), «Oggi» and «Questa settimana»; «Eliminati» only in the list,
-// where it shows the deleted posts instead of the days (Scelta 12)
+// the quick filters (spec §11.4, plan 09 Task 2) are the group «Stato» of «Filtri» (pre-1.0
+// review, 1): the posts' states only. «Da preparare» is «Mostra: Piano», «Oggi» and «Questa
+// settimana» are the arrows and the days of the list; they stay in the address and in the API
+// for the links and the agents that use them, and an address with one of them still shows it here
 type Quick = 'all' | QuickFilter | 'trashed'
 const QUICK_ORDER = [
   'to_publish',
   'published',
   'with_problem',
-  'to_prepare',
-  'today',
-  'this_week',
 ] as const satisfies readonly QuickFilter[]
 const plans = computed(() => org.organization.value?.modules.plan === true)
-const quickOptions = computed(() => [
-  { value: 'all' as const, label: t('calendar.quick.all') },
-  ...QUICK_ORDER.filter((q) => q !== 'to_prepare' || plans.value).map((q) => ({
-    value: q,
-    label: t(`calendar.quick.${q}`),
-  })),
-  ...(view.value === 'list' ? [{ value: 'trashed' as const, label: t('trash.filter') }] : []),
-])
+const quickOptions = computed(() => {
+  const q = filters.value.quick
+  const kept = q !== null && !(QUICK_ORDER as readonly QuickFilter[]).includes(q) ? [q] : []
+  return [
+    { value: 'all' as const, label: t('calendar.quick.all') },
+    ...[...QUICK_ORDER, ...kept]
+      .filter((x) => x !== 'to_prepare' || plans.value)
+      .map((x) => ({ value: x, label: t(`calendar.quick.${x}`) })),
+  ]
+})
 const trashView = cal.trashView
 const quick = computed<Quick>({
   get: () => {
@@ -511,6 +515,65 @@ const show = computed<CalendarShow>({
 })
 const showClient = computed(() => props.workspace === null)
 
+// ---- «● N con problema» (pre-1.0 review, 1): only when the days shown have one; a click shows
+// only those (the quick filter `with_problem`), another click all of them again
+const problems = computed(
+  () => [...byDay.value.values()].flat().filter((c) => cardLook(c) === 'alert').length,
+)
+const problemOnly = computed(() => filters.value.quick === 'with_problem' && !trashView.value)
+const problemLabel = computed(() =>
+  problems.value > 0
+    ? t('calendar.problems', { n: problems.value }, problems.value)
+    : t('calendar.quick.with_problem'),
+)
+/** «Filtri, 2 attivi»: the ticks, the state and «Mostra» */
+/** on a phone the views fill their line; with four, at 13 px as iOS does (pre-1.0 review, 3) */
+const viewsClass = computed(() => [
+  'max-md:flex max-md:min-w-0 max-md:flex-1 max-md:[&>button]:flex-1',
+  views.value.length > 3 ? 'max-md:[&>button]:px-1 max-md:[&>button]:text-[13px]' : '',
+])
+const filterCount = computed(
+  () =>
+    cal.activeFilters.value +
+    (quick.value === 'all' || quick.value === 'trashed' ? 0 : 1) +
+    (filters.value.show === 'both' ? 0 : 1),
+)
+
+// ---- the «⋯» of the bar (pre-1.0 review, 1): the client's secondary actions, and «Eliminati»
+// from every view, which opens the list of the deleted posts
+const moreItems = computed<DropdownMenuItem[][]>(() => {
+  const actions: DropdownMenuItem[] = [
+    ...(props.share
+      ? [{ label: t('share.button'), icon: 'i-lucide-share-2', onSelect: () => props.share?.() }]
+      : []),
+    ...(bulkTo.value
+      ? [{ label: t('bulk.title'), icon: 'i-lucide-layers', to: bulkTo.value }]
+      : []),
+    // the library is a column beside the days: a computer's, and not of the grid
+    ...(libraryOffered.value && !grid.value && !phone.value
+      ? [
+          {
+            label: t('calendar.library.title'),
+            icon: 'i-lucide-images',
+            type: 'checkbox' as const,
+            checked: libraryOpen.value,
+            onUpdateChecked: (on: boolean) => (libraryOpen.value = on),
+          },
+        ]
+      : []),
+  ]
+  const trash: DropdownMenuItem[] = trashView.value
+    ? []
+    : [
+        {
+          label: t('trash.filter'),
+          icon: 'i-lucide-trash-2',
+          onSelect: () => void cal.setTrash(true),
+        },
+      ]
+  return [actions, trash].filter((g) => g.length > 0)
+})
+
 // ---- the states of the read
 const loading = computed(() => data.value === null && status.value !== 'error')
 
@@ -635,19 +698,23 @@ const listedTitle = computed(() => {
     :class="libraryOpen && libraryOffered && !grid ? 'md:grid-cols-[minmax(0,1fr)_17rem]' : ''"
   >
     <div v-if="grid && workspace" class="flex min-w-0 flex-col gap-stack">
-      <div class="flex flex-wrap items-center gap-2" data-calendar-bar>
-        <span class="flex-1" />
-        <slot name="actions" />
-        <UButton
-          v-if="bulkTo"
-          :to="bulkTo"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-layers"
-          data-calendar-bulk
-          >{{ $t('bulk.title') }}</UButton
-        >
-        <SegmentedFilter v-model="chosenView" :label="$t('calendar.view.label')" :options="views" />
+      <div class="flex items-center gap-2" data-calendar-bar>
+        <span class="flex-1 max-md:hidden" />
+        <SegmentedFilter
+          v-model="chosenView"
+          :label="$t('calendar.view.label')"
+          :options="views"
+          :class="viewsClass"
+        />
+        <UDropdownMenu v-if="moreItems.length" :items="moreItems" :content="{ align: 'end' }">
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-ellipsis"
+            :aria-label="$t('calendar.actions')"
+            data-calendar-more
+          />
+        </UDropdownMenu>
       </div>
       <CalendarGrid
         :workspace="workspace"
@@ -660,8 +727,9 @@ const listedTitle = computed(() => {
       class="flex min-w-0 flex-col gap-stack"
       :data-ready="data !== null || failed || undefined"
     >
-      <!-- the bar: arrows, period, «Oggi»; the views at the end (screen 07). «Eliminati» does
-           not depend on the days: no period there (F5 of the stage 9 review) -->
+      <!-- the bar: arrows, period, «Oggi»; the views, «⋯» and «Filtri» at the end (screen 07,
+           pre-1.0 review 1). «Eliminati» does not depend on the days: no period there (F5 of the
+           stage 9 review) -->
       <div class="flex flex-wrap items-center gap-2" data-calendar-bar>
         <template v-if="!trashView">
           <UButton
@@ -698,74 +766,37 @@ const listedTitle = computed(() => {
             >{{ $t('calendar.today') }}</UButton
           >
         </template>
-        <!-- on a phone the views and «Filtri» go to a line of their own -->
+        <!-- «Eliminati» has no days: the way back to them in their place -->
+        <UButton
+          v-else
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-arrow-left"
+          :aria-label="$t('calendar.trashLeave')"
+          data-calendar-trash-leave
+          @click="cal.setTrash(false)"
+          ><span class="max-md:sr-only">{{ $t('calendar.trashLeave') }}</span></UButton
+        >
+        <!-- on a phone the views, «⋯» and «Filtri» go to a line of their own -->
         <span
           class="flex-1"
           :class="trashView ? 'max-md:hidden' : 'max-md:h-0 max-md:basis-full'"
         />
-        <!-- the client's own actions, such as «Condividi» (plan 10 Task 6) -->
-        <slot name="actions" />
-        <UButton
-          v-if="bulkTo"
-          :to="bulkTo"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-layers"
-          data-calendar-bulk
-          >{{ $t('bulk.title') }}</UButton
-        >
-        <UButton
-          v-if="libraryOffered"
-          color="neutral"
-          :variant="libraryOpen ? 'soft' : 'outline'"
-          icon="i-lucide-images"
-          class="max-md:hidden"
-          :aria-expanded="libraryOpen"
-          data-calendar-library-toggle
-          @click="libraryOpen = !libraryOpen"
-          >{{ $t('calendar.library.title') }}</UButton
-        >
-        <SegmentedFilter v-model="chosenView" :label="$t('calendar.view.label')" :options="views" />
-        <!-- on a phone the quick filters are in the sheet of «Filtri» (plan 09 Task 3) -->
-        <div class="ms-auto md:hidden">
-          <CalendarFilters
-            :filters="filters"
-            :clients="clientOptions"
-            :accounts="accountOptions"
-            :authors="authors"
-            :labels="labelOptions"
-            :hint="filtersHint"
-            :labels-offered="filterClientId !== null"
-            :count="cal.activeFilters.value + (quick === 'all' ? 0 : 1)"
-            @change="cal.setFilters"
-            @clear="cal.clearFilters"
-          >
-            <fieldset class="grid min-w-0 gap-1" data-filter="quick">
-              <legend class="mb-1.5 font-medium">{{ $t('calendar.quick.label') }}</legend>
-              <URadioGroup
-                v-model="quick"
-                :items="quickOptions"
-                :ui="{ item: 'min-h-11 items-center' }"
-              />
-            </fieldset>
-            <fieldset v-if="hasPlan" class="grid min-w-0 gap-1" data-filter="show">
-              <legend class="mb-1.5 font-medium">{{ $t('calendar.show.label') }}</legend>
-              <URadioGroup
-                v-model="show"
-                :items="showOptions"
-                :ui="{ item: 'min-h-11 items-center' }"
-              />
-            </fieldset>
-          </CalendarFilters>
-        </div>
-      </div>
-
-      <Toolbar class="mb-0 max-md:hidden">
         <SegmentedFilter
-          v-model="quick"
-          :label="$t('calendar.quick.label')"
-          :options="quickOptions"
+          v-model="chosenView"
+          :label="$t('calendar.view.label')"
+          :options="views"
+          :class="viewsClass"
         />
+        <UDropdownMenu :items="moreItems" :content="{ align: 'end' }">
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-ellipsis"
+            :aria-label="$t('calendar.actions')"
+            data-calendar-more
+          />
+        </UDropdownMenu>
         <CalendarFilters
           :filters="filters"
           :clients="clientOptions"
@@ -774,18 +805,55 @@ const listedTitle = computed(() => {
           :labels="labelOptions"
           :hint="filtersHint"
           :labels-offered="filterClientId !== null"
-          :count="cal.activeFilters.value"
+          :count="filterCount"
           @change="cal.setFilters"
           @clear="cal.clearFilters"
-        />
-        <SegmentedFilter
-          v-if="hasPlan"
-          v-model="show"
-          :label="$t('calendar.show.label')"
-          :options="showOptions"
+        >
+          <fieldset v-if="!trashView" class="grid min-w-0 gap-1" data-filter="quick">
+            <legend class="mb-1.5 font-medium">{{ $t('calendar.quick.label') }}</legend>
+            <URadioGroup
+              v-model="quick"
+              :items="quickOptions"
+              :ui="{ item: 'min-h-9 items-center max-md:min-h-11' }"
+            />
+          </fieldset>
+          <fieldset v-if="hasPlan" class="grid min-w-0 gap-1" data-filter="show">
+            <legend class="mb-1.5 font-medium">{{ $t('calendar.show.label') }}</legend>
+            <URadioGroup
+              v-model="show"
+              :items="showOptions"
+              :ui="{ item: 'min-h-9 items-center max-md:min-h-11' }"
+            />
+          </fieldset>
+        </CalendarFilters>
+      </div>
+
+      <!-- only what is there: the search of the list, the problems, «Togli i filtri» -->
+      <Toolbar
+        v-if="view === 'list' || ((problems > 0 || problemOnly || narrowed) && !trashView)"
+        class="mb-0"
+        data-calendar-toolbar
+      >
+        <SearchField
+          v-if="view === 'list'"
+          v-model="search"
+          :label="workspace ? $t('calendar.list.searchText') : $t('calendar.list.search')"
+          class="max-md:w-auto max-md:min-w-0 max-md:flex-1 md:w-64"
         />
         <UButton
-          v-if="narrowed"
+          v-if="!trashView && (problems > 0 || problemOnly)"
+          color="neutral"
+          :variant="problemOnly ? 'soft' : 'ghost'"
+          class="min-h-control"
+          :aria-pressed="problemOnly"
+          data-calendar-problems
+          @click="quick = problemOnly ? 'all' : 'with_problem'"
+        >
+          <StatusDot tone="danger" :label="problemLabel" />
+          <UIcon v-if="problemOnly" name="i-lucide-x" class="size-4" aria-hidden="true" />
+        </UButton>
+        <UButton
+          v-if="narrowed && !trashView"
           color="neutral"
           variant="link"
           class="px-0 underline underline-offset-3"
@@ -794,13 +862,6 @@ const listedTitle = computed(() => {
           >{{ $t('calendar.filters.clear') }}</UButton
         >
       </Toolbar>
-
-      <SearchField
-        v-if="view === 'list'"
-        v-model="search"
-        :label="workspace ? $t('calendar.list.searchText') : $t('calendar.list.search')"
-        class="md:max-w-80"
-      />
 
       <LoadFailed v-if="failed && !trashView" :text="$t('calendar.failed')" @retry="cal.reload()" />
       <p

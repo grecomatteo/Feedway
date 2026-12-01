@@ -40,6 +40,12 @@ async function ownerWithClient(page: Page) {
   return { owner, org, client }
 }
 
+/** «Condividi» is in the «⋯» of the calendar's bar (pre-1.0 review, 1) */
+async function openShare(page: Page) {
+  await page.locator('[data-calendar-more]').click()
+  await page.getByRole('menuitem', { name: 'Condividi' }).click()
+}
+
 // the panel is a dialog of Nuxt UI: the attributes of the component do not reach it
 const panel = (page: Page) =>
   page.getByRole('dialog').filter({ has: page.locator('[data-share-body]') })
@@ -49,7 +55,7 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
   const { org, client } = await ownerWithClient(page)
   await page.goto(`/${org}/spazi/${client.slug}/calendario`)
 
-  await page.getByRole('button', { name: 'Condividi' }).click()
+  await openShare(page)
   await expect(panel(page).getByText('Ancora nessun link')).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
 
@@ -103,7 +109,7 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
     "update share_links set view_count = 3, last_viewed_at = now() where label = 'Per Marco'",
   )
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Condividi' }).click()
+  await openShare(page)
   await expect(row).toContainText("Aperto 3 volte, l'ultima oggi")
 
   // a change: the name only
@@ -141,7 +147,7 @@ test('fits a phone of 390 and a computer of 1440', async ({ page }) => {
   const phone = (page.viewportSize()?.width ?? 1280) < 768
   await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 })
   await page.goto(`/${org}/spazi/${client.slug}/calendario`)
-  await page.getByRole('button', { name: 'Condividi' }).click()
+  await openShare(page)
   await panel(page).getByRole('button', { name: 'Nuovo link' }).click()
   await expect(panel(page).getByLabel('Nome del link')).toBeVisible()
   const box = await panel(page).boundingBox()
@@ -161,7 +167,9 @@ test('an Editor does not see «Condividi»', async ({ page }) => {
   await signIn(page.request, editor)
   await page.goto(`/${org}/spazi/${client.slug}/calendario`)
   await expect(page.locator('[data-calendar-bar]').first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Condividi' })).toHaveCount(0)
+  await page.locator('[data-calendar-more]').click()
+  await expect(page.getByRole('menuitem', { name: 'Eliminati' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Condividi' })).toHaveCount(0)
 })
 
 test('without PUBLIC_URL the panel says so instead of offering a link', async ({ page }) => {
@@ -173,7 +181,7 @@ test('without PUBLIC_URL the panel says so instead of offering a link', async ({
     await route.fulfill({ response: answer, json: { ...body, publicUrlConfigured: false } })
   })
   await page.goto(`/${org}/spazi/${client.slug}/calendario`)
-  await page.getByRole('button', { name: 'Condividi' }).click()
+  await openShare(page)
   await expect(panel(page).locator('[data-share-no-public-url]')).toContainText(
     "Manca l'indirizzo pubblico",
   )
