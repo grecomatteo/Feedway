@@ -258,12 +258,29 @@ async function main(): Promise<number> {
     const markdown = markdownReport(report)
     await writeFile(join(outDir, 'load-results.md'), markdown)
     console.log(markdown)
-    return checks.every((c) => c.passed) ? 0 : 1
+    // on a pull request the run only proves the tool: the weekly run is the one that enforces
+    const enforce = process.env.LOAD_ENFORCE !== '0'
+    if (!enforce) log('obiettivi non vincolanti in questa esecuzione (LOAD_ENFORCE=0)')
+    return !enforce || checks.every((c) => c.passed) ? 0 : 1
   } finally {
     containers.stop()
-    await runtime.close()
-    await admin.end()
+    await within(runtime.close(), 30_000)
+    await within(admin.end(), 10_000)
   }
 }
 
-process.exitCode = await main()
+/** Waits for `p`, but no longer than `ms`: a close that hangs must not hold the job. */
+async function within(p: Promise<unknown>, ms: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined
+  await Promise.race([
+    p,
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, ms)
+    }),
+  ])
+  clearTimeout(timer)
+}
+
+// The first weekly run printed its report and then hung for an hour on a handle left open: the
+// results are written by now, so the process ends here.
+process.exit(await main())

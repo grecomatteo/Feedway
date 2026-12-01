@@ -55,6 +55,12 @@ META_MOCK_HOST=0.0.0.0 META_MOCK_PORT=4010 META_MOCK_LATENCY=meta \
   META_MOCK_LOAD_AGENCIES="$agencies" META_MOCK_LOAD_PAGES=20 \
   node "$repo/tools/meta-mock/src/main.ts" &
 mock_pid=$!
+# a busy port or a broken mock would otherwise show up much later, as a seeding error
+for _ in $(seq 30); do
+  curl -s -o /dev/null "http://127.0.0.1:4010/" && break
+  kill -0 "$mock_pid" 2>/dev/null || { echo "il finto Graph API non è partito" >&2; exit 1; }
+  sleep 1
+done
 
 if ! timeout 300 docker compose --project-directory "$work" -p "$project" \
   -f "$work/docker/compose.yml" -f "$work/docker/compose.ci.yml" -f "$work/docker/compose.load.yml" \

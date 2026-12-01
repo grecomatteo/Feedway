@@ -50,6 +50,8 @@ jobs:
       - name: Prova di carico
         env:
           LOAD_OUT_DIR: ${{ runner.temp }}/load
+          # a pull request proves the tool and shows the numbers; the weekly run fails on a target
+          LOAD_ENFORCE: ${{ github.event_name == 'pull_request' && '0' || '1' }}
         run: scripts/ci/load.sh
       - name: Riepilogo
         if: always()

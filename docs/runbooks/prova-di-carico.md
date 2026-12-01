@@ -2,7 +2,7 @@
 
 Ogni lunedì alle 04:47 UTC (05:47 a Roma d'inverno) il workflow **Prova di carico** (`.github/workflows/load.yml`) controlla che Feedway regga i volumi della specifica (§6.4) sui limiti della VPS (§16.6), e fa una scansione di sicurezza passiva con ZAP. Gira anche a mano e su ogni PR che cambia `tools/load/`, `docker/compose.load.yml`, `scripts/ci/load.sh`, `scripts/ci/zap.sh`, `scripts/ci/zap-rules.tsv` o il workflow. Non tocca mai Meta vera né la VPS: tutto succede sul runner di GitHub.
 
-Se un obiettivo manca il job diventa rosso e GitHub manda l'email al proprietario del repository. Nessuna issue automatica.
+Se un obiettivo manca il job diventa rosso e GitHub manda l'email al proprietario del repository. Nessuna issue automatica. Sulle PR la prova serve a provare lo strumento: mostra gli stessi numeri nel riepilogo, ma un obiettivo mancato non fa rosso il job (`LOAD_ENFORCE=0`); un errore della prova sì. La scansione ZAP fa rosso anche sulle PR.
 
 ## Cosa fa
 

@@ -1578,5 +1578,5 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   3. **Dati del mese:** collegamenti, account e chiavi con il codice del prodotto; i 20.000 post copiati in SQL dalle opzioni di una bozza vera; programmati solo da domani, così nessuno scade durante la prova.
   4. **Letture:** una persona con ruolo Member e Manager in tutti i 10 clienti (un Owner o un Admin dovrebbe attivare il secondo fattore); LCP come p75 di 5 prove per pagina.
   5. **ZAP:** scansione passiva «baseline» senza accesso; ogni avviso non elencato in `scripts/ci/zap-rules.tsv` fa il job rosso.
-  6. Il workflow parte anche sulle PR che cambiano la prova, oltre al lunedì e a mano: un workflow nuovo non si lancia a mano da un ramo.
+  6. Il workflow parte anche sulle PR che cambiano la prova, oltre al lunedì e a mano: un workflow nuovo non si lancia a mano da un ramo. Sulle PR gli obiettivi non sono vincolanti (il job resta verde e mostra i numeri), il lunedì e a mano sì.
 - **Stato:** scelte provvisorie.
