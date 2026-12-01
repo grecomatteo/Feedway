@@ -67,15 +67,23 @@ export async function recordBackupBeat(
   )
 }
 
-/** At start: a run left `running` by a service that stopped is failed, `interrupted`. */
+/**
+ * At start: a run left `running` by a service that stopped is failed, `interrupted`, and what it
+ * left (the dump in clear, the test restore's copy of every agency) goes now, not at 03:10.
+ */
 export async function recoverInterruptedRuns(
-  deps: Pick<BackupDeps, 'uow' | 'clock' | 'lock' | 'logger'>,
+  deps: Pick<BackupDeps, 'uow' | 'clock' | 'lock' | 'logger' | 'tools'>,
 ): Promise<number> {
-  const run = await deps.lock.tryRun(BACKUP_RUN_LOCK, () =>
-    deps.uow.runAsSystem('platform: runs left by a backup that stopped', (tx) =>
+  const run = await deps.lock.tryRun(BACKUP_RUN_LOCK, async () => {
+    try {
+      await deps.tools.discardLeftovers()
+    } catch (error) {
+      deps.logger.warn({ err: error }, 'backup leftovers not removed: the next run tries again')
+    }
+    return deps.uow.runAsSystem('platform: runs left by a backup that stopped', (tx) =>
       tx.backups.failRunning(deps.clock.now()),
-    ),
-  )
+    )
+  })
   const failed = run.acquired ? run.value : 0
   if (failed > 0) deps.logger.warn({ failed }, 'backup runs interrupted by a stop')
   return failed

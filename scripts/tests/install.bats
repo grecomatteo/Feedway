@@ -281,3 +281,15 @@ run_install_public() {
   INSTALL_BACKUP_DIR="backups" run run_install_noninteractive
   [ "$status" -ne 0 ]
 }
+
+@test "install refuses a backup folder that is a system folder or a link" {
+  INSTALL_BACKUP_DIR="/srv" run run_install_noninteractive
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"solo per le copie"* ]]
+  mkdir -p "$work/../vera-$$"
+  ln -s "$work/../vera-$$" "$work/../link-$$"
+  INSTALL_BACKUP_DIR="$work/../link-$$" run run_install_noninteractive
+  rm -rf "$work/../vera-$$" "$work/../link-$$"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"è un collegamento"* ]]
+}

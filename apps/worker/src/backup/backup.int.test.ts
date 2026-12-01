@@ -334,15 +334,66 @@ test('with no room for the test restore the run is good and says the test was sk
   expect(files('daily')).toHaveLength(1)
 }, 120_000)
 
-test('a run left running by a stop is closed as interrupted at the next start', async () => {
+test('a run cut by a stop is closed, its leftovers go, and the night is made again', async () => {
   await admin.query(
-    `insert into backup_runs (id, kind, started_at, status) values (gen_random_uuid(), 'scheduled', now(), 'running')`,
+    `insert into backup_runs (id, kind, started_at, status) values (gen_random_uuid(), 'scheduled', $1, 'running')`,
+    [night],
   )
+  // what the stop left: the dump in clear and the test restore's copy
+  writeFileSync(join(workDir, 'feedway-1.dump'), 'in chiaro')
+  await admin.query('drop database if exists app_restore_check with (force)')
+  await admin.query('create database app_restore_check')
   expect(await recoverInterruptedRuns(deps(night))).toBe(1)
   expect(await runs()).toEqual([
     expect.objectContaining({ status: 'failed', error_code: 'interrupted' }),
   ])
-})
+  expect(readdirSync(workDir)).toEqual([])
+  const { rows } = await admin.query(
+    `select 1 from pg_database where datname = 'app_restore_check'`,
+  )
+  expect(rows).toEqual([])
+  // the service is back an hour later: the night's copy is made now
+  const back = new Date(night.getTime() + 3600_000)
+  expect(await backupTick(deps(back))).toMatchObject({ outcome: 'ok', kind: 'scheduled' })
+  expect(await backupTick(deps(new Date(back.getTime() + 60_000)))).toEqual({ outcome: 'idle' })
+}, 120_000)
+
+test("a failed test restore keeps no agency's row in the run's text", async () => {
+  const fake = join(root, 'pg_restore-rows')
+  writeFileSync(
+    fake,
+    [
+      '#!/usr/bin/env bash',
+      'echo \'pg_restore: error: COPY failed for table "posts": ERROR:  new row violates check constraint "posts_caption"\' >&2',
+      "echo 'DETAIL:  Failing row contains (Didascalia segreta del cliente).' >&2",
+      'echo \'CONTEXT:  COPY posts, line 1: "Didascalia segreta del cliente"\' >&2',
+      'exit 1',
+      '',
+    ].join('\n'),
+  )
+  chmodSync(fake, 0o755)
+  const d = deps(night, { commands: { pgDump: commands.pgDump, pgRestore: fake } })
+  expect(await backupTick(d)).toMatchObject({ outcome: 'failed' })
+  const [run] = await runs()
+  expect(run).toMatchObject({ error_code: 'restore_check_failed' })
+  expect(run?.error_text).toContain('COPY failed for table "posts"')
+  expect(run?.error_text).not.toContain('Didascalia')
+}, 120_000)
+
+test('a program that hangs is stopped and the run fails', async () => {
+  const fake = join(root, 'pg_dump-hangs')
+  writeFileSync(fake, '#!/usr/bin/env bash\nsleep 30\n')
+  chmodSync(fake, 0o755)
+  const d = deps(night, {
+    commands: { pgDump: fake, pgRestore: commands.pgRestore },
+    stepTimeoutMs: 500,
+  })
+  expect(await backupTick(d)).toMatchObject({ outcome: 'failed' })
+  const [run] = await runs()
+  expect(run).toMatchObject({ error_code: 'dump_failed' })
+  expect(run?.error_text).toContain('fermato')
+  expect(readdirSync(workDir)).toEqual([])
+}, 120_000)
 
 test('the service beats in its own row', async () => {
   await admin.query(`delete from system_heartbeats where process = 'backup'`)

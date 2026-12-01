@@ -1,6 +1,6 @@
 import type { BackupRunRecord, BackupsRepository, IdGenerator } from '@app/application'
 import type { BackupErrorCode, BackupKind, BackupRunStatus } from '@app/domain'
-import { and, asc, desc, eq, gt, isNull, max } from 'drizzle-orm'
+import { and, asc, desc, eq, gt, isNull, max, ne, or } from 'drizzle-orm'
 import type { DbExecutor } from '../client.js'
 import type { TxContext } from '../tx-context.js'
 import { backupInstallation, backupRequests, backupRuns } from './schema.js'
@@ -70,7 +70,13 @@ export function drizzleBackups(
       const [row] = await db
         .select({ at: max(backupRuns.startedAt) })
         .from(backupRuns)
-        .where(eq(backupRuns.kind, 'scheduled'))
+        .where(
+          and(
+            eq(backupRuns.kind, 'scheduled'),
+            // a night cut by a restart is made again when the service is back
+            or(isNull(backupRuns.errorCode), ne(backupRuns.errorCode, 'interrupted')),
+          ),
+        )
       return row?.at ?? null
     },
 

@@ -34,6 +34,15 @@ export const CHECKED_TABLES = ['organizations', 'users', 'posts', 'post_targets'
 export const RESTORE_CHECK_DATABASE = 'app_restore_check'
 const TMP = '.tmp'
 const STDERR_MAX = 16_384
+/**
+ * The longest a program may take (a dump, a test restore, the encryption): one that hangs (a
+ * lock never given, a disk that stops) is stopped, and the run fails instead of holding the
+ * run's lock until someone restarts the service.
+ */
+const STEP_TIMEOUT_MS = 2 * 3600_000
+/** How long `pg_dump` waits for a table's lock (a migration under way) before giving up. */
+const LOCK_WAIT_TIMEOUT_MS = 120_000
+const TIMED_OUT = 'timeout:'
 /** Room asked on top of the database for the test restore. */
 const RESTORE_MARGIN_BYTES = 256 * 1024 * 1024
 
@@ -57,6 +66,8 @@ export interface BackupToolsOptions {
   commands?: Partial<Record<'pgDump' | 'pgRestore' | 'age' | 'nice', string>>
   /** Room asked on top of the database for the test restore (the tests ask for a lot). */
   restoreMarginBytes?: number
+  /** The longest a program may take (the tests ask for a little). */
+  stepTimeoutMs?: number
 }
 
 interface Ran {
@@ -64,17 +75,31 @@ interface Ran {
   stderr: string
 }
 
-function run(command: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<Ran> {
+function run(
+  command: string,
+  args: readonly string[],
+  env: NodeJS.ProcessEnv,
+  timeoutMs: number,
+): Promise<Ran> {
   return new Promise((resolve) => {
     const child = spawn(command, args, { env, stdio: ['ignore', 'ignore', 'pipe'] })
     let stderr = ''
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL')
+      resolve({
+        code: null,
+        stderr: `${TIMED_OUT} fermato dopo ${String(Math.round(timeoutMs / 60_000))} minuti senza risposta`,
+      })
+    }, timeoutMs)
     child.stderr.on('data', (chunk: Buffer) => {
       if (stderr.length < STDERR_MAX) stderr += chunk.toString('utf8')
     })
     child.on('error', (error) => {
+      clearTimeout(timer)
       resolve({ code: null, stderr: error.message })
     })
     child.on('close', (code) => {
+      clearTimeout(timer)
       resolve({ code, stderr })
     })
   })
@@ -109,6 +134,19 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
       .slice(-4)
       .join(' ')
       .slice(0, 400)
+  /**
+   * The reason a program gives, for `backup_runs.error_text` (read on the platform's side): only
+   * its own error lines. Postgres's DETAIL and CONTEXT lines quote the rows ("Failing row
+   * contains (…)", "COPY posts, line 3: …"): an agency's data never goes there.
+   */
+  const reason = (stderr: string) =>
+    clean(
+      stderr
+        .split('\n')
+        .filter((l) => /^(pg_dump|pg_restore): error:/.test(l) || l.startsWith(TIMED_OUT))
+        .map((l) => l.replace(/\b(DETAIL|CONTEXT|LINE \d+):.*$/, ''))
+        .join('\n'),
+    )
   const client = async (name: string) => {
     const c = new pg.Client({ ...db, database: name, connectionTimeoutMillis: 10_000 })
     c.on('error', () => undefined)
@@ -122,8 +160,9 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
     await chmod(dir, 0o755)
     return dir
   }
+  const timeoutMs = opts.stepTimeoutMs ?? STEP_TIMEOUT_MS
   const nice = (command: string, args: readonly string[]) =>
-    run(cmd.nice, ['-n', '10', command, ...args], pgEnv)
+    run(cmd.nice, ['-n', '10', command, ...args], pgEnv, timeoutMs)
 
   async function expectation(c: pg.Client): Promise<DumpExpectation & { size: number }> {
     const counts = CHECKED_TABLES.map((t) => `(select count(*) from ${t})::bigint as ${t}`)
@@ -145,17 +184,33 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
 
   let databaseSize = 0
 
+  /** The dumps in clear left on the work volume by a run that stopped half way. */
+  async function removeDumps() {
+    await mkdir(workDir, { recursive: true })
+    // the dump in clear is the superuser's only: no one else on the volume reads it
+    await chmod(workDir, 0o700).catch(() => undefined)
+    for (const name of await readdir(workDir))
+      if (name.endsWith('.dump')) await rm(join(workDir, name), { force: true })
+  }
+
   return {
     async disk() {
       const s = await statfs(backupDir)
       return { freeBytes: s.bavail * s.bsize, totalBytes: s.blocks * s.bsize }
     },
 
+    async discardLeftovers() {
+      await removeDumps()
+      const admin = await client(db.name)
+      try {
+        await admin.query(`drop database if exists ${RESTORE_CHECK_DATABASE} with (force)`)
+      } finally {
+        await admin.end().catch(() => undefined)
+      }
+    },
+
     async dump() {
-      await mkdir(workDir, { recursive: true })
-      // what a run that stopped half way left
-      for (const name of await readdir(workDir))
-        if (name.endsWith('.dump')) await rm(join(workDir, name), { force: true })
+      await removeDumps()
       const path = join(workDir, `feedway-${String(Date.now())}.dump`)
       let c: pg.Client
       try {
@@ -171,6 +226,7 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
         databaseSize = size
         const ran = await nice(cmd.pgDump, [
           '--format=custom',
+          `--lock-wait-timeout=${String(LOCK_WAIT_TIMEOUT_MS)}`,
           `--snapshot=${snap.rows[0]?.id ?? ''}`,
           '--file',
           path,
@@ -179,7 +235,7 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
         await c.query('commit')
         if (ran.code !== 0) {
           await rm(path, { force: true })
-          throw new BackupStepError('dump_failed', clean(ran.stderr) || 'pg_dump non è riuscito')
+          throw new BackupStepError('dump_failed', reason(ran.stderr) || 'pg_dump non è riuscito')
         }
         return { path, bytes: (await stat(path)).size, expected }
       } catch (error) {
@@ -202,21 +258,30 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
       let admin: pg.Client
       try {
         admin = await client(db.name)
-      } catch (error) {
-        return { outcome: 'failed', text: clean(`connessione al database: ${String(error)}`) }
+      } catch {
+        // the dump was never shown bad: kept, not tested (a note, not a failed night)
+        return { outcome: 'skipped' }
       }
       const drop = () =>
         admin.query(`drop database if exists ${RESTORE_CHECK_DATABASE} with (force)`)
       try {
         await drop()
         await admin.query(`create database ${RESTORE_CHECK_DATABASE}`)
+        // a whole copy of every agency: only the superuser connects to it
+        await admin.query(`revoke all on database ${RESTORE_CHECK_DATABASE} from public`)
+      } catch {
+        await drop().catch(() => undefined)
+        await admin.end().catch(() => undefined)
+        return { outcome: 'skipped' }
+      }
+      try {
         const ran = await nice(cmd.pgRestore, [
           '--exit-on-error',
           ...connection(RESTORE_CHECK_DATABASE),
           dump.path,
         ])
         if (ran.code !== 0)
-          return { outcome: 'failed', text: clean(ran.stderr) || 'pg_restore non è riuscito' }
+          return { outcome: 'failed', text: reason(ran.stderr) || 'pg_restore non è riuscito' }
         const restored = await client(RESTORE_CHECK_DATABASE)
         let got: DumpExpectation
         try {
@@ -263,6 +328,7 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
           cmd.age,
           ['--encrypt', '--recipient', opts.ageRecipient, '--output', partial, dump.path],
           process.env,
+          timeoutMs,
         )
         if (ran.code !== 0) {
           const text = clean(ran.stderr) || 'age non è riuscito'

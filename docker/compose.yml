@@ -179,7 +179,7 @@ services:
   # `postgres` (row level security stays forced in the copy), restores it as a test, encrypts it
   # with the public key of install.sh and leaves it in BACKUP_DIR, the folder the owner's rclone
   # takes to Google Drive. The dump in clear stays on `backup-work`, a volume out of rclone. It
-  # reads `postgres_password` (group 10001 of install.sh) and no secret of the app.
+  # reads its own `database_backup_url` (user 10001 of install.sh) and no secret of the app.
   backup:
     <<: *hardened
     image: *image

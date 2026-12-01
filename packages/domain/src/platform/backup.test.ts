@@ -190,7 +190,7 @@ test('the state of the backup: never, ok, late, failed', () => {
   ).toBe('ok')
 })
 
-test('the backup is missing after 26 hours, counted from the first beat on a new install', () => {
+test('the backup is missing after 26 hours, counted from the installation on a new install', () => {
   const now = at('2026-12-03T12:00:00Z')
   const ago = (ms: number) => new Date(now.getTime() - ms)
   expect(backupMissing({ lastOkAt: ago(BACKUP_MISSING_MS - 1), installedAt: null }, now)).toBe(
