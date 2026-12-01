@@ -155,7 +155,7 @@ function suite(
       const libraryDir = join(backupDir, 'library')
 
       // a wrong key brings nothing back and leaves no half file
-      const otherKey = join(root, `other-${name.length}.txt`)
+      const otherKey = join(root, `other-${String(name.length)}.txt`)
       execFileSync('age-keygen', ['-o', otherKey], { stdio: 'ignore' })
       const wrong = await restoreLibrary({
         storage,
