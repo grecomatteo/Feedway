@@ -307,7 +307,10 @@ watch(
       {{ problem }}
     </p>
 
-    <div class="grid items-start gap-8 max-md:gap-7 min-[1360px]:grid-cols-[minmax(0,1fr)_340px]" data-overview>
+    <div
+      class="grid items-start gap-8 max-md:gap-7 min-[1360px]:grid-cols-[minmax(0,1fr)_340px]"
+      data-overview
+    >
       <div class="flex min-w-0 flex-col gap-8 max-md:gap-7">
         <!-- Prossimi post -->
         <section :aria-label="$t('client.nextPosts')" data-next-posts>
