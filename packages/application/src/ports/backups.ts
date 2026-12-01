@@ -49,7 +49,7 @@ export interface BackupsRepository {
   latestRuns(limit: number): Promise<BackupRunRecord[]>
   /** When the last good run ended. */
   lastOkAt(): Promise<Date | null>
-  /** When the backup came to this installation (migration 0043); null if the row is missing. */
+  /** When the backup came to this installation (migration 0044); null if the row is missing. */
   installedAt(): Promise<Date | null>
   /** Failed runs that ended after `since`, oldest first. */
   failedSince(since: Date): Promise<BackupRunRecord[]>
@@ -95,6 +95,8 @@ export class BackupStepError extends Error {
 export interface BackupTools {
   /** The disk of BACKUP_DIR. */
   disk(): Promise<{ freeBytes: number; totalBytes: number }>
+  /** What a run that stopped half way left: the dump in clear and the test restore's database. */
+  discardLeftovers(): Promise<void>
   /** `pg_dump -Fc` as `postgres`, from one snapshot with the counts; BackupStepError on failure. */
   dump(): Promise<DumpFile>
   /** Restores the dump in a database of its own, compares, and drops it. */

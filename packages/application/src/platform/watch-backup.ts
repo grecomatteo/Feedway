@@ -40,7 +40,8 @@ export async function watchBackup(deps: BackupWatchDeps): Promise<BackupWatchRep
       async (tx): Promise<BackupWatchReport> => {
         const now = deps.clock.now()
         const last = await tx.outbox.latestPlatform(['system.backup_failed'])
-        const since = Math.max(last?.createdAt.getTime() ?? 0, now.getTime() - LOOK_BACK_MS)
+        // a fixed look back: the run's own key tells each failure once (two clocks never meet)
+        const since = now.getTime() - LOOK_BACK_MS
         let failed = 0
         for (const r of await tx.backups.failedSince(new Date(since))) {
           const written = await tx.outbox.record({
