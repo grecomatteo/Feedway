@@ -111,6 +111,18 @@ export function drizzleAuditLog(db: DbExecutor, ids: IdGenerator, ctx: TxContext
       )
       return rows[0]?.n ?? 0
     },
+    async purgeOld(q) {
+      if (q.platformOnly && ctx.kind !== 'system')
+        throw new Error("the platform's entries are purged only in the system scope")
+      if (!q.platformOnly && ctx.kind !== 'organization')
+        throw new Error("an agency's entries are purged only in its scope")
+      // the log is append-only for the runtime role: this function is its only delete, and row
+      // level security still applies inside it
+      const { rows } = await db.execute<{ n: number }>(
+        sql`select audit_purge(${q.platformOnly}, ${q.limit}::integer) as n`,
+      )
+      return rows[0]?.n ?? 0
+    },
     async listForOrganization(q) {
       // the agency filter is explicit: row level security also lets a person read their own
       // personal entries (organization_id null), which never belong in an agency's log

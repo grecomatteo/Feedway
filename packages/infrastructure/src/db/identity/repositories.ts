@@ -273,6 +273,17 @@ export function drizzleUsers(db: DbExecutor, ctx: TxContext): UsersRepository {
         .set({ avatarKey: avatar?.key ?? null, image: avatar?.image ?? null })
         .where(eq(users.id, ownUser(ctx, id)))
     },
+    async storedAvatarKeysOf(ids) {
+      if (ctx.kind !== 'system')
+        throw new Error('the stored photos are read only in the system scope')
+      if (ids.length === 0) return []
+      const rows = await db
+        .select({ key: users.avatarKey })
+        .from(users)
+        .where(inArray(users.id, [...ids]))
+      return rows.flatMap((r) => (r.key === null ? [] : [r.key]))
+    },
+
     async avatarKeyOf(id) {
       const [row] = await db
         .select({ avatarKey: users.avatarKey })

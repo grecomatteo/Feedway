@@ -21,6 +21,10 @@ const RUN_AS_SYSTEM_ALLOWED = [
   'packages/application/src/posts/publishing/reconcile.ts',
   // plan 07 Scelta 5: the agencies listed, then each one's copies cleaned in its own scope
   'packages/application/src/media/publish-copies-cleanup.ts',
+  // plan 11 Task 3: the agencies listed and the platform's rows cleaned; each agency in its scope
+  'packages/application/src/maintenance/cleanup.ts',
+  // plan 11 Task 3: every agency's files and every person's photos listed, each checked in scope
+  'packages/application/src/maintenance/orphans.ts',
   // plan 08 Task 4: a person's notifications are in every agency and in the platform's
   'packages/application/src/notifications/anonymize.ts',
   // plan 08 Task 5: the outbox and the deliveries due, then each delivery in its recipient's scope

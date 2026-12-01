@@ -360,3 +360,20 @@ test("the worker that consumes the drafts' clean-up runs it every night (plan 09
   expect(q.workedQueues).toEqual(['posts.drafts_cleanup'])
   await w.stop()
 })
+
+test('the worker that consumes the general clean-up runs it every night at 04:15 (plan 11 Task 3)', async () => {
+  const q = fakeQueue()
+  const w = await startWorker({
+    queue: q.queue,
+    logger: silentLogger,
+    services,
+    heartbeatPath: heartbeatPath(),
+    heartbeatEveryMs: 1000,
+    queues: ['maintenance.cleanup'],
+  })
+  expect(q.schedules).toEqual([
+    { name: 'maintenance.cleanup', cron: '15 4 * * *', tz: 'Europe/Rome' },
+  ])
+  expect(q.workedQueues).toEqual(['maintenance.cleanup'])
+  await w.stop()
+})

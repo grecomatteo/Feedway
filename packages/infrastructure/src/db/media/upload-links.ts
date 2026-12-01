@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { UploadLinkFailure, UploadLinkRecord, UploadLinksRepository } from '@app/application'
 import type { UploadLinkKind } from '@app/domain'
 import type { DbExecutor } from '../client.js'
@@ -64,6 +64,28 @@ export function drizzleUploadLinks(db: DbExecutor): UploadLinksRepository {
       if (!row) throw new Error('upload link not created')
       return toRecord(row)
     },
+    async purgeExpired(organizationId, before, limit) {
+      const rows = await db
+        .delete(uploadLinks)
+        .where(
+          inArray(
+            uploadLinks.id,
+            db
+              .select({ id: uploadLinks.id })
+              .from(uploadLinks)
+              .where(
+                and(
+                  eq(uploadLinks.organizationId, organizationId),
+                  lt(uploadLinks.expiresAt, before),
+                ),
+              )
+              .limit(limit),
+          ),
+        )
+        .returning({ id: uploadLinks.id })
+      return rows.length
+    },
+
     async find(organizationId, id, opts = {}) {
       if (!UUID.test(id)) return null
       const query = db.select(columns).from(uploadLinks).where(mine(organizationId, id))
