@@ -38,8 +38,17 @@ const chosen = {
   itemTrailingIcon: 'text-(--app-text)',
   trailingIcon: 'text-(--app-text-muted)',
 }
+// the three slot maps share keys (`item`, `itemTrailingIcon`…): a spread would keep only the
+// last one, so their classes are joined
+function joinSlots(...maps: Record<string, string>[]) {
+  const out: Record<string, string> = {}
+  for (const map of maps)
+    for (const [key, value] of Object.entries(map))
+      out[key] = out[key] ? `${out[key]} ${value}` : value
+  return out
+}
 const list = {
-  slots: { base: 'rounded-control', ...popup, ...chosen, ...quietRow },
+  slots: joinSlots({ base: 'rounded-control' }, popup, chosen, quietRow),
   variants: { size: listSizes },
 }
 

@@ -81,6 +81,9 @@ test('the hour is written in two boxes', async ({ page, isMobile }) => {
   await expectTime(field, '06:10')
   await page.keyboard.press('ArrowDown')
   await expectTime(field, '06:05')
+  // after an arrow the digits stay chosen: the next ones replace them
+  await page.keyboard.type('20')
+  await expectTime(field, '06:20')
   // ← goes back to the hours; «:» goes to the minutes
   await page.keyboard.press('ArrowLeft')
   await expect(hours).toBeFocused()
@@ -97,6 +100,11 @@ test('the hour is written in two boxes', async ({ page, isMobile }) => {
   await paste(minutes, '1807')
   await expectTime(field, '18:07')
   await paste(hours, 'domani')
+  await expectTime(field, '18:07')
+  // the same time pasted over half-written boxes fills them again
+  await hours.click()
+  await page.keyboard.type('1')
+  await paste(hours, '18:07')
   await expectTime(field, '18:07')
 
   // leaving the field with half an hour written completes it

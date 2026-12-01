@@ -101,6 +101,8 @@ function keyHours(e: KeyboardEvent) {
   if (by) {
     e.preventDefault()
     step('h', by)
+    // the digits stay chosen, so the next ones typed replace them
+    void nextTick(() => hours.value?.select())
   } else if ([':', '.', ',', 'ArrowRight'].includes(e.key) && hh.value !== '') {
     e.preventDefault()
     if (hh.value.length === 1) hh.value = hh.value.padStart(2, '0')
@@ -112,6 +114,7 @@ function keyMinutes(e: KeyboardEvent) {
   if (by) {
     e.preventDefault()
     step('m', by)
+    void nextTick(() => minutes.value?.select())
   } else if (e.key === 'ArrowLeft' || (e.key === 'Backspace' && mm.value === '')) {
     e.preventDefault()
     toHours()
@@ -122,6 +125,8 @@ function paste(e: ClipboardEvent) {
   const time = parseTime(e.clipboardData?.getData('text') ?? '')
   e.preventDefault()
   if (!time) return
+  // the boxes too: the model may already hold this time while the boxes show something else
+  ;[hh.value, mm.value] = time.split(':') as [string, string]
   model.value = time
 }
 
@@ -142,7 +147,7 @@ const segment =
     :aria-label="label"
     class="flex h-control items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 transition-colors focus-within:border-(--app-text)"
     :class="[
-      emptyLabel ? 'w-40' : 'w-[6.5rem]',
+      emptyLabel ? 'min-w-40' : 'w-[6.5rem]',
       disabled ? 'cursor-not-allowed opacity-60' : 'hover:border-(--app-border-strong)',
     ]"
     data-time-field
