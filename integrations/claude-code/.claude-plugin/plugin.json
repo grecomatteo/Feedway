@@ -1,12 +1,21 @@
 {
   "name": "feedway",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "Feedway in Claude Code: il server MCP dell'agenzia e la skill per programmare i post Instagram e Facebook dei clienti, caricare le foto di una cartella e preparare il piano editoriale.",
-  "author": { "name": "Feedway" },
+  "author": {
+    "name": "Feedway"
+  },
   "homepage": "https://github.com/grecomatteo/feedway",
   "repository": "https://github.com/grecomatteo/feedway",
   "license": "UNLICENSED",
-  "keywords": ["feedway", "instagram", "facebook", "social", "agenzia", "mcp"],
+  "keywords": [
+    "feedway",
+    "instagram",
+    "facebook",
+    "social",
+    "agenzia",
+    "mcp"
+  ],
   "userConfig": {
     "mcp_url": {
       "type": "string",

@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.16.0](https://github.com/grecomatteo/Feedway/compare/v0.15.1...v0.16.0) (2026-12-01)
+
+
+### Novità
+
+* **agenti:** collegamento degli agenti con consenso, revoche e regole dell'agenzia ([#402](https://github.com/grecomatteo/Feedway/issues/402)) ([b6f66f7](https://github.com/grecomatteo/Feedway/commit/b6f66f789db262144ebe18ba2bb75b4c7ce728cb))
+* **agenti:** guida, prompt, plugin per Claude Code e anteprime in chat ([#408](https://github.com/grecomatteo/Feedway/issues/408)) ([29ffba8](https://github.com/grecomatteo/Feedway/commit/29ffba8d0f197b41928117489205f64a1f4edbac))
+* **agenti:** server MCP con controllo dei token, ambiti, limiti e idempotenza ([#404](https://github.com/grecomatteo/Feedway/issues/404)) ([aba7eb5](https://github.com/grecomatteo/Feedway/commit/aba7eb574425b0b5e06f5a2f1215b5ed6a0b3c27))
+* **agenti:** strumenti MCP di lettura e dei file, link di caricamento ([#406](https://github.com/grecomatteo/Feedway/issues/406)) ([09d95c8](https://github.com/grecomatteo/Feedway/commit/09d95c8b1e8fe0740105508cc8378d4170912867))
+* **agenti:** token personali per l'API REST e /mcp ([#407](https://github.com/grecomatteo/Feedway/issues/407)) ([6b24b9e](https://github.com/grecomatteo/Feedway/commit/6b24b9e5e00e5633356ba207dac4aa1b934f939d))
+* **mcp:** strumenti dei post, del piano e in blocco per gli agenti ([#405](https://github.com/grecomatteo/Feedway/issues/405)) ([17a95db](https://github.com/grecomatteo/Feedway/commit/17a95db35062c5ff94d1f20fcc22643e603355e3))
+* **organizations:** brand dell'agenzia nel pannello e nelle email ([#397](https://github.com/grecomatteo/Feedway/issues/397)) ([22a3214](https://github.com/grecomatteo/Feedway/commit/22a32149b845c6e9db535fe7c92659ed6fe3af7b))
+* **sharing:** i link del cliente nel pannello ([#396](https://github.com/grecomatteo/Feedway/issues/396)) ([fcb18cb](https://github.com/grecomatteo/Feedway/commit/fcb18cbbbf0c7fa68b945b0482e808e45b3211df))
+* **sharing:** stampa o salva PDF del link, del cliente e del piano ([#403](https://github.com/grecomatteo/Feedway/issues/403)) ([17550bc](https://github.com/grecomatteo/Feedway/commit/17550bc1612e8141a6810243eb10e385b1d9b6ee))
+* **sharing:** tabella, dominio e casi d'uso dei link del cliente ([#392](https://github.com/grecomatteo/Feedway/issues/392)) ([f1d65b4](https://github.com/grecomatteo/Feedway/commit/f1d65b488cd2c61d9823cc00493f07bb1407c137))
+* **sharing:** vista del cliente e pagina pubblica del link ([#398](https://github.com/grecomatteo/Feedway/issues/398)) ([f3cb360](https://github.com/grecomatteo/Feedway/commit/f3cb360ea98f4951e3034e2cb36fd7528126c339))
+* **site:** tema chiaro e scuro, testi in it.json, anteprime e pagine nello stile del ridisegno ([#401](https://github.com/grecomatteo/Feedway/issues/401)) ([c6e19ce](https://github.com/grecomatteo/Feedway/commit/c6e19cec4034730d8e5bf9e41f70ecfdf6ec8c36))
+* **web:** app sul telefono: installabile, senza rete e «Condividi verso Feedway» ([#399](https://github.com/grecomatteo/Feedway/issues/399)) ([82075f8](https://github.com/grecomatteo/Feedway/commit/82075f8eb66e146eba26d69299b6e7c0fc073ea1))
+
+
+### Correzioni
+
+* **identity:** Better Auth 1.7.28 con i test di contratto verdi ([#393](https://github.com/grecomatteo/Feedway/issues/393)) ([9b7db97](https://github.com/grecomatteo/Feedway/commit/9b7db97fd8b27ca21cf34e8235de9064424aa01e))
+* **infra:** aggiornamenti minor e patch con lint-types e immagine verdi ([#391](https://github.com/grecomatteo/Feedway/issues/391)) ([eda754c](https://github.com/grecomatteo/Feedway/commit/eda754c1dcf4a6feb8681fc21e9957ac87ef4dcf))
+* **infra:** cross-spawn 7.1.2 per l'avviso GHSA-ghv9-86vm-4v8m ([#411](https://github.com/grecomatteo/Feedway/issues/411)) ([e7f95fa](https://github.com/grecomatteo/Feedway/commit/e7f95fa6f1953cb096a09d09b3a9a2dfdfbfc532))
+* **scheduling:** «Annulla» dell'In blocco di nuovo per 10 secondi ([#387](https://github.com/grecomatteo/Feedway/issues/387)) ([165e249](https://github.com/grecomatteo/Feedway/commit/165e249b14f2dd6324f56c62e7d70852d1e067c1))
+
+
+### Documentazione
+
+* chiusa D-135 dopo la prova della 0.15.0 e il rilascio della 0.15.1 ([#385](https://github.com/grecomatteo/Feedway/issues/385)) ([cd68069](https://github.com/grecomatteo/Feedway/commit/cd6806900d5c6f9a7b1beacb06d2fb28aa954330))
+* MCP in fondo alla tappa 10, esito della prova F0 e scelte di D-132 ([#394](https://github.com/grecomatteo/Feedway/issues/394)) ([1d62722](https://github.com/grecomatteo/Feedway/commit/1d62722990c41c0a40101ade9f3b6f892e9ab647))
+* scelte di Matteo sul piano della tappa 10 ([#388](https://github.com/grecomatteo/Feedway/issues/388)) ([99e38bb](https://github.com/grecomatteo/Feedway/commit/99e38bb79c09aeedf4791234395dd9ed41efa290))
+
+
+### Manutenzione
+
+* **infra:** chiusura della tappa 10 e rilascio 0.16.0 ([#409](https://github.com/grecomatteo/Feedway/issues/409)) ([5557c7a](https://github.com/grecomatteo/Feedway/commit/5557c7ac36320f795acda3e7579758839b52ac28))
+
 ## [0.15.1](https://github.com/grecomatteo/Feedway/compare/v0.15.0...v0.15.1) (2026-11-29)
 
 
