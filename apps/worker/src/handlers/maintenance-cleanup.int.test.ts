@@ -439,13 +439,48 @@ test("an agency's scope purges only its own entries; the rules are the database'
   expect(await exists('audit_log', e.other)).toBe(true)
 })
 
-test("the platform's alarms stay in the outbox: the watches read the newest", async () => {
-  const id = randomUUID()
+test('the outbox keeps the newest of each platform alarm: the watches read it', async () => {
   await admin.query(
-    `insert into outbox_events (id, organization_id, type, dispatched_at, created_at)
-     values ($1, null, 'system.worker_down', $2, $2)`,
-    [id, ago(90 * DAY)],
+    "delete from outbox_events where organization_id is null and type like 'system.%'",
   )
+  const alarm = async (type: string, at: Date) => {
+    const id = randomUUID()
+    await admin.query(
+      `insert into outbox_events (id, organization_id, type, dispatched_at, created_at)
+       values ($1, null, $2, $3, $3)`,
+      [id, type, at],
+    )
+    return id
+  }
+  const downOld = await alarm('system.worker_down', ago(90 * DAY))
+  const upOld = await alarm('system.worker_up', ago(80 * DAY))
+  const downLast = await alarm('system.worker_down', ago(40 * DAY))
   await run()
-  expect(await exists('outbox_events', id)).toBe(true)
+  expect(await exists('outbox_events', downOld)).toBe(false)
+  expect(await exists('outbox_events', upOld)).toBe(true)
+  expect(await exists('outbox_events', downLast)).toBe(true)
+  // the watch still sees the worker down: nothing to write again
+  const { rows } = await admin.query<{ type: string }>(
+    `select type from outbox_events where organization_id is null
+      and type in ('system.worker_down', 'system.worker_up')
+      order by created_at desc, id desc limit 1`,
+  )
+  expect(rows[0]?.type).toBe('system.worker_down')
+})
+
+test('the runtime role writes the run rows but cannot delete them', async () => {
+  await run()
+  const runtimeDb = new pg.Client({ connectionString: tdb.runtimeUrl })
+  await runtimeDb.connect()
+  try {
+    await expect(runtimeDb.query('delete from maintenance_runs')).rejects.toThrow(
+      /permission denied/,
+    )
+  } finally {
+    await runtimeDb.end()
+  }
+  const { rows } = await admin.query<{ n: number }>(
+    'select count(*)::int as n from maintenance_runs',
+  )
+  expect(rows[0]?.n).toBeGreaterThan(0)
 })

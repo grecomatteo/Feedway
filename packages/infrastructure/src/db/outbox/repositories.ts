@@ -95,9 +95,16 @@ export function drizzleOutbox(db: DbExecutor, ids: IdGenerator, ctx: TxContext):
               .where(
                 and(
                   isNotNull(outboxEvents.dispatchedAt),
-                  // the platform's alarms: the newest of each is the state the watches read
-                  // (`latestPlatform`), and they are a handful
-                  sql`not (${outboxEvents.organizationId} is null and ${outboxEvents.type} like 'system.%')`,
+                  // the platform's alarms: the newest of each type is the state the watches
+                  // read (`latestPlatform`); without it a watch would raise the alarm again
+                  sql`not (${outboxEvents.organizationId} is null
+                       and ${outboxEvents.type} like 'system.%'
+                       and not exists (
+                         select 1 from outbox_events newer
+                          where newer.organization_id is null
+                            and newer.type = ${outboxEvents.type}
+                            and (newer.created_at, newer.id)
+                                > (${outboxEvents.createdAt}, ${outboxEvents.id})))`,
                   or(
                     and(isNull(outboxEvents.dedupeKey), lt(outboxEvents.dispatchedAt, cut.before)),
                     lt(outboxEvents.dispatchedAt, cut.keyedBefore),
