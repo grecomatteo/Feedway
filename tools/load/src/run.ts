@@ -118,6 +118,8 @@ async function seedAgencies(seedEnv: SeedEnv, from: number, to: number): Promise
   return agencies
 }
 
+const PUBLISHED = ['published', 'verifying', 'confirmed']
+
 /** Waits for the peak's destinations to leave «scheduled»…«publishing»; their delays. */
 async function waitForPeak(
   admin: pg.Client,
@@ -131,14 +133,17 @@ async function waitForPeak(
       'select status, published_at from post_targets where post_id = any($1::uuid[])',
       [ids],
     )
+    // `retrying` and `unknown` are still the product's to finish (the deadline bounds the wait)
     const pending = rows.filter((r) =>
-      ['scheduled', 'preparing', 'ready', 'publishing'].includes(r.status),
+      ['scheduled', 'preparing', 'ready', 'publishing', 'retrying', 'unknown'].includes(r.status),
     )
     if (pending.length === 0 || Date.now() > deadline) {
-      const published = rows.filter((r) => r.status === 'published' && r.published_at !== null)
+      // three minutes after publishing, the check moves a destination on to verifying/confirmed
+      const out = (r: { status: string; published_at: Date | null }) =>
+        PUBLISHED.includes(r.status) && r.published_at !== null
+      const published = rows.filter(out)
       const notPublished: Record<string, number> = {}
-      for (const r of rows)
-        if (r.status !== 'published') notPublished[r.status] = (notPublished[r.status] ?? 0) + 1
+      for (const r of rows) if (!out(r)) notPublished[r.status] = (notPublished[r.status] ?? 0) + 1
       return {
         destinations: rows.length,
         delaysMs: published.map((r) => (r.published_at?.getTime() ?? 0) - at.getTime()),

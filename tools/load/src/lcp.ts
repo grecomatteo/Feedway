@@ -75,10 +75,13 @@ export async function measureLcp(
         await cdp.send('Network.enable')
         await cdp.send('Network.emulateNetworkConditions', SLOW_4G)
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-        await tab.goto(new URL(page.path, panelUrl).toString(), {
+        const res = await tab.goto(new URL(page.path, panelUrl).toString(), {
           waitUntil: 'networkidle',
           timeout: 60_000,
         })
+        // an error page is not the page to measure
+        if (res?.ok() !== true)
+          throw new Error(`«${page.name}» answered ${String(res?.status() ?? 'nothing')}`)
         if (new URL(tab.url()).pathname.startsWith('/accedi'))
           throw new Error(`«${page.name}» sent the browser to the sign-in page`)
         const lcp = await tab.evaluate<number | null>(READ_LCP)
