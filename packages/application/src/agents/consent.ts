@@ -6,6 +6,7 @@ import {
   DomainError,
   hasRecentReauth,
   isAgentScope,
+  isKnownAgentRedirectUri,
   logoUrl,
   redirectHost,
   storedAgentSettings,
@@ -45,6 +46,12 @@ export interface ConsentRequestDto {
     host: string
     /** a program on this computer (Claude Code): the address is `localhost` */
     local: boolean
+    /**
+     * Claude, ChatGPT or a program on this computer. Otherwise the client came through its own
+     * metadata document (CIMD) from any domain, and its declared name proves nothing: the page
+     * warns before the person connects it.
+     */
+    known: boolean
   }
   /** the agent scopes the client asks for, in order; reading is always among them */
   requested: AgentScope[]
@@ -120,6 +127,7 @@ export async function readConsentRequest(
       name: agentClientName(request.clientName, request.redirectUri),
       host,
       local: isLoopback(host),
+      known: isKnownAgentRedirectUri(request.redirectUri),
     },
     requested,
     ticked: requested.filter((s) => DEFAULT_CONSENT_SCOPES.includes(s)),

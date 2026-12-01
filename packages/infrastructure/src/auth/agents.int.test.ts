@@ -54,6 +54,8 @@ const REDIRECT = 'http://127.0.0.1:43123/callback'
 // low entropy on purpose: a made-up value, not a secret for the leak scanner
 const PASSWORD = 'cavallo-batteria-graffetta-lago'
 const CIMD_ID = 'https://agente.example.test/oauth/client-metadata.json'
+/** A second document of the same site, for a client that sends the person back to its domain. */
+const CIMD_ELSEWHERE_ID = 'https://agente.example.test/oauth/elsewhere.json'
 
 let tdb: TestDatabase
 let admin: pg.Client
@@ -76,7 +78,8 @@ const queue: JobQueue = {
 }
 
 const fetchClientMetadata: ClientMetadataResourceFetch = (url) => {
-  if (url !== CIMD_ID) return Promise.reject(new Error('unknown document'))
+  if (url !== CIMD_ID && url !== CIMD_ELSEWHERE_ID)
+    return Promise.reject(new Error('unknown document'))
   const body = JSON.stringify(cimdDocument)
   return Promise.resolve(
     new Response(body, { status: 200, headers: { 'content-type': 'application/json' } }),
@@ -434,7 +437,12 @@ describe('consent', () => {
     const { body } = await registerClient()
     const { oauthQuery } = await authorize(body.client_id ?? '', pkce().challenge)
     const request = await readConsentRequest(deps, session, { oauthQuery })
-    expect(request.client).toEqual({ name: 'Agente di prova', host: '127.0.0.1', local: true })
+    expect(request.client).toEqual({
+      name: 'Agente di prova',
+      host: '127.0.0.1',
+      local: true,
+      known: true,
+    })
     expect(request.requested).toEqual(['read', 'drafts', 'schedule', 'publish'])
     expect(request.ticked).toEqual(['read', 'drafts', 'schedule'])
     expect(request.agencies.map((a) => [a.id, a.agentsEnabled, a.maxScope])).toEqual([
@@ -761,6 +769,30 @@ describe('a client found by its metadata document (CIMD)', () => {
     const { oauthQuery } = await authorize(CIMD_ID, pkce().challenge)
     const request = await readConsentRequest(deps, session, { oauthQuery })
     expect(request.client.name).toBe('Agente Documentato')
+  })
+
+  test('a client from an unknown domain is marked, whatever name it declares', async () => {
+    const elsewhere = 'https://agente.example.test/oauth/callback'
+    cimdDocument = {
+      client_id: CIMD_ELSEWHERE_ID,
+      client_name: 'Claude',
+      redirect_uris: [elsewhere],
+      token_endpoint_auth_method: 'none',
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+    }
+    const orgId = await seed(tdb.runtimeUrl, (s) => s.organization())
+    const { session } = await signIn(await person(orgId, 'member'))
+    const { oauthQuery } = await authorize(CIMD_ELSEWHERE_ID, pkce().challenge, {
+      redirect_uri: elsewhere,
+    })
+    const request = await readConsentRequest(deps, session, { oauthQuery })
+    expect(request.client).toEqual({
+      name: 'Claude',
+      host: 'agente.example.test',
+      local: false,
+      known: false,
+    })
   })
 
   test('a document that names another client is refused', async () => {
