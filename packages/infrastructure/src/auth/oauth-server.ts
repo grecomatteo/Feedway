@@ -65,14 +65,23 @@ export interface OAuthServerDeps {
 /** The page where the person signs in, chooses the agency and the permissions. */
 export const CONNECT_AGENT_PAGE = '/agenti/collega'
 
-/** Endpoints of this instance reachable over HTTP, all on the public address. */
+/**
+ * Endpoints of this instance reachable over HTTP, all on the public address: only what the chats'
+ * servers call. No introspection: `apps/mcp` reads the tokens from the tables (ADR 027).
+ */
 export const OAUTH_HTTP_PATHS: ReadonlySet<string> = new Set([
   '/oauth2/authorize',
   '/oauth2/token',
   '/oauth2/register',
-  '/oauth2/introspect',
   '/oauth2/revoke',
 ])
+
+/** Metadata fields of the introspection, an endpoint this server does not serve over HTTP. */
+const UNSERVED_METADATA = [
+  'introspection_endpoint',
+  'introspection_endpoint_auth_methods_supported',
+  'introspection_endpoint_auth_signing_alg_values_supported',
+]
 
 const METADATA_PATH = '/.well-known/oauth-authorization-server'
 
@@ -162,7 +171,8 @@ export function createOAuthServer(deps: OAuthServerDeps) {
         storeTokens: 'hashed',
         scopes: [...OAUTH_SCOPES],
         advertisedMetadata: { scopes_supported: [...OAUTH_SCOPES] },
-        grantTypes: ['authorization_code', 'refresh_token', 'client_credentials'],
+        // no `client_credentials`: a token without a person or an agency is of no use to `/mcp`
+        grantTypes: ['authorization_code', 'refresh_token'],
         accessTokenExpiresIn: ACCESS_TOKEN_SECONDS,
         m2mAccessTokenExpiresIn: ACCESS_TOKEN_SECONDS,
         refreshTokenExpiresIn: REFRESH_TOKEN_SECONDS,
@@ -194,7 +204,15 @@ export function oauthServerMetadata(
   const metadata: (request: Request) => Promise<Response> = oauthProviderAuthServerMetadata(
     auth as never,
   )
-  return metadata
+  return async (request) => {
+    const answer = await metadata(request)
+    if (!answer.ok) return answer
+    const body = (await answer.json()) as Record<string, unknown>
+    for (const field of UNSERVED_METADATA) Reflect.deleteProperty(body, field)
+    const headers = new Headers(answer.headers)
+    headers.delete('content-length')
+    return new Response(JSON.stringify(body), { status: answer.status, headers })
+  }
 }
 
 const oneConsentAtATime = oneAtATime()

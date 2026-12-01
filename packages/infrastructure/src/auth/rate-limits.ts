@@ -22,8 +22,6 @@ export function ipRuleFor(path: string): { bucket: string; limit: number; window
     return { bucket: 'oauth-authorize', limit: 30, windowMs: MINUTE }
   if (path === '/oauth2/token' || path === '/oauth2/revoke')
     return { bucket: 'oauth-token', limit: 60, windowMs: MINUTE }
-  if (path === '/oauth2/introspect')
-    return { bucket: 'oauth-introspect', limit: 600, windowMs: MINUTE }
   return { bucket: 'generic', limit: 100, windowMs: 10_000 }
 }
 

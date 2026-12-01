@@ -10,7 +10,7 @@ import type { OAuthHttp } from '../utils/deps.js'
  * hook refuses any other of its endpoints.
  */
 
-const OAUTH_PATH = /^\/api\/auth\/oauth2\/(authorize|token|register|introspect|revoke)$/
+const OAUTH_PATH = /^\/api\/auth\/oauth2\/(authorize|token|register|revoke)$/
 const METADATA_PATHS: ReadonlySet<string> = new Set([
   '/.well-known/oauth-authorization-server',
   '/.well-known/oauth-authorization-server/api/auth',
