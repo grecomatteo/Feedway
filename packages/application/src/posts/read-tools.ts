@@ -11,6 +11,7 @@ import {
   type TargetStatus,
 } from '@app/domain'
 import { z } from 'zod'
+import { postViewData } from './agent-views.js'
 import { listProfiles } from '../accounts/index.js'
 import { defineMcpTool, type AgentCall, type McpServices } from '../mcp-tool.js'
 import {
@@ -172,6 +173,7 @@ export const getPostTool = defineMcpTool({
     instagramCollaborators: z.array(personText()),
     inTrash: z.boolean(),
   }),
+  view: { app: 'post', data: (ctx, out) => postViewData(ctx, out.clientId, out.postId) },
   async run({ call, services }, input) {
     const client = await clientOf(services, call, input.clientId)
     const post = await getPost(services, call.actor, {

@@ -25,6 +25,8 @@ import {
   type AuthInfo,
 } from '@modelcontextprotocol/server'
 import { SERVER_INSTRUCTIONS } from './instructions.js'
+import { PROMPTS, registerPrompts } from './prompts.js'
+import { registerViews } from './apps/views.js'
 import { registerTools, type ToolCallState } from './tools.js'
 
 /**
@@ -117,6 +119,8 @@ export function createMcpApp(deps: McpAppDeps) {
           enabledModules(info.call.organization.settings, modules),
         )
         registerTools(server, tools, info, { services: deps.services, logger: log })
+        registerPrompts(server, PROMPTS, new Set(tools.map((t) => t.name)))
+        registerViews(server, tools)
       }
       return server
     },

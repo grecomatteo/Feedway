@@ -113,7 +113,11 @@ export async function startToolsEnv(): Promise<ToolsEnv> {
 let ipSeq = 0
 
 /** The official client, its requests served by the app in this process. */
-export async function clientFor(env: ToolsEnv, token: string): Promise<Client> {
+export async function clientFor(
+  env: ToolsEnv,
+  token: string,
+  opts: { views?: boolean } = {},
+): Promise<Client> {
   ipSeq += 1
   const ip = `203.0.${String(Math.floor(ipSeq / 250))}.${String(ipSeq % 250)}`
   const transport = new StreamableHTTPClientTransport(new URL(`${PUBLIC}/mcp`), {
@@ -121,7 +125,21 @@ export async function clientFor(env: ToolsEnv, token: string): Promise<Client> {
     fetch: (input, init) => env.app.fetch(new Request(input, init), ip),
     onInsufficientScope: 'throw',
   })
-  const client = new Client({ name: 'prova', version: '1.0.0' })
+  // a chat that draws the previews declares MCP Apps (plan 10 Task M11)
+  const client = new Client(
+    { name: 'prova', version: '1.0.0' },
+    opts.views
+      ? {
+          // declared with each request, as the 2026 revision does
+          versionNegotiation: { mode: 'auto' },
+          capabilities: {
+            extensions: {
+              'io.modelcontextprotocol/ui': { mimeTypes: ['text/html;profile=mcp-app'] },
+            },
+          },
+        }
+      : {},
+  )
   await client.connect(transport)
   return client
 }

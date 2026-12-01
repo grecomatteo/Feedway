@@ -118,6 +118,25 @@ export interface McpToolAnnotations {
   idempotent: boolean
 }
 
+/**
+ * The previews a chat with MCP Apps draws next to an answer (plan 10 Task M11): the post as it will
+ * look, a client's month, the table of a bulk preview, an upload link with what arrived.
+ */
+export const MCP_APP_VIEWS = ['post', 'calendar', 'bulk', 'upload'] as const
+export type McpAppView = (typeof MCP_APP_VIEWS)[number]
+
+/** What the preview shows beyond the answer: names, thumbnails, what the person may do. */
+export type McpViewData = Record<string, unknown>
+
+export interface McpToolView<I extends z.ZodType, O extends z.ZodType> {
+  app: McpAppView
+  /**
+   * Read after the call, never kept for an idempotency key and never shown to the model (the
+   * result's `_meta`): it may weigh what thumbnails weigh. A failure leaves the view without it.
+   */
+  data(ctx: McpToolContext, output: z.output<O>, input: z.output<I>): Promise<McpViewData>
+}
+
 export interface McpTool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.ZodType> {
   /** `snake_case`, in English, unique (D-132 point 8): `schedule_post` */
   name: string
@@ -143,6 +162,8 @@ export interface McpTool<I extends z.ZodType = z.ZodType, O extends z.ZodType = 
    * the original. Only for a read: a write's answer is kept for its idempotency key.
    */
   images?(ctx: McpToolContext, output: z.output<O>): Promise<McpImage[]>
+  /** The preview of the answer, where the chat shows MCP Apps (§6.9). */
+  view?: McpToolView<I, O>
   /** The modules it belongs to are on for the agency (§5.2): checked by the server. */
   run(ctx: McpToolContext, input: z.output<I>): Promise<z.input<O>>
 }

@@ -1,5 +1,6 @@
 import { DomainError, zonedToInstant } from '@app/domain'
 import { z } from 'zod'
+import { postViewData } from './agent-views.js'
 import { agentPostRoom, assertAgentPostRoom } from '../agents/index.js'
 import { defineMcpTool, type McpToolContext } from '../mcp-tool.js'
 import { idInput, localDateInput, momentOf, momentSchema, personText } from '../mcp-output.js'
@@ -171,6 +172,7 @@ export const createPostDraftTool = defineMcpTool({
   annotations: { readOnly: false, destructive: false, idempotent: false },
   input: newPostInput,
   output: withChecks,
+  view: { app: 'post', data: (ctx, out) => postViewData(ctx, out.clientId, out.postId) },
   async run(ctx, input) {
     const dto = await newDraft(ctx, input)
     return { ...(await answer(ctx, dto)), checks: await checksOfSaved(ctx, dto) }
@@ -202,6 +204,7 @@ export const updatePostDraftTool = defineMcpTool({
     choices: contentFields.choices.optional(),
   }),
   output: withChecks,
+  view: { app: 'post', data: (ctx, out) => postViewData(ctx, out.clientId, out.postId) },
   async run(ctx, input) {
     const { actor, request } = asPerson(ctx)
     const read = await readAt(ctx, input)
@@ -273,6 +276,7 @@ export const schedulePostTool = defineMcpTool({
       .optional(),
   }),
   output: scheduleOutput,
+  view: { app: 'post', data: (ctx, out) => postViewData(ctx, out.clientId, out.postId) },
   async run(ctx, input) {
     const { actor, request } = asPerson(ctx)
     const deps = postsDeps(ctx.services)
@@ -369,6 +373,7 @@ export const reschedulePostTool = defineMcpTool({
     localTime: localTimeInput(),
   }),
   output: postSchema,
+  view: { app: 'post', data: (ctx, out) => postViewData(ctx, out.clientId, out.postId) },
   async run(ctx, input) {
     const { actor, request } = asPerson(ctx)
     const read = await readAt(ctx, input)

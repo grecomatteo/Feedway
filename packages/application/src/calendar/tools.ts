@@ -19,6 +19,7 @@ import {
   personText,
 } from '../mcp-output.js'
 import { listAgenda, listAgendaIssues, listDraftsToFinish } from '../posts/index.js'
+import { viewThumbnails } from '../media/index.js'
 import { listWorkspaces } from '../workspaces/index.js'
 import { getCalendar, type CalendarDto } from './read.js'
 
@@ -27,6 +28,8 @@ import { getCalendar, type CalendarDto } from './read.js'
 
 /** Posts and plan entries one answer carries: a shorter period gives the rest. */
 export const CALENDAR_TOOL_MAX = 150
+/** Thumbnails of the calendar's preview, in the order of the posts, while they fit. */
+const CALENDAR_VIEW_THUMBNAIL_BUDGET = 384 * 1024
 
 const postSchema = z.strictObject({
   postId: z.string(),
@@ -128,6 +131,11 @@ export const getCalendarTool = defineMcpTool({
     types: z.array(z.enum(POST_TYPES)).max(4).optional(),
     labelIds: z.array(idInput('dell’etichetta')).max(20).optional(),
     show: z.enum(CALENDAR_SHOW).optional(),
+    highlightPostId: idInput('del post da mettere in evidenza nell’anteprima del calendario')
+      .optional()
+      .describe(
+        'Il post appena creato o spostato: l’anteprima in chat lo mette in evidenza. Non cambia la risposta.',
+      ),
   }),
   output: z.strictObject({
     from: z.string(),
@@ -137,6 +145,56 @@ export const getCalendarTool = defineMcpTool({
     plan: z.array(planEntrySchema),
     truncated: z.boolean(),
   }),
+  view: {
+    app: 'calendar',
+    async data({ call, services }, out, input) {
+      const clients = (await listWorkspaces(services, call.actor)).filter(
+        (w) => input.clientId === undefined || w.id === input.clientId,
+      )
+      // the first file of each post, read again: the answer carries none
+      const read = await getCalendar(deps(services), call.actor, {
+        from: out.from,
+        to: out.to,
+        ...(input.clientId === undefined ? {} : { workspaceId: input.clientId }),
+      })
+      const shown = new Set(out.posts.map((p) => p.postId))
+      const thumbnails: Record<string, string> = {}
+      let budget = CALENDAR_VIEW_THUMBNAIL_BUDGET
+      for (const client of clients) {
+        const posts = read.posts.filter(
+          (p) => p.workspaceId === client.id && shown.has(p.id) && p.thumbnail !== null,
+        )
+        const files = await viewThumbnails(
+          services,
+          call.actor,
+          client.id,
+          posts.map((p) => p.thumbnail?.mediaId ?? ''),
+          budget,
+        )
+        for (const post of posts) {
+          const file = files[post.thumbnail?.mediaId ?? '']
+          if (file !== undefined) {
+            thumbnails[post.id] = file
+            budget -= file.length
+          }
+        }
+      }
+      const one = input.clientId === undefined ? undefined : clients[0]
+      return {
+        clients: Object.fromEntries(clients.map((c) => [c.id, c.name])),
+        client: one ? { id: one.id, name: one.name } : null,
+        thumbnails,
+        highlightPostId: input.highlightPostId ?? null,
+        panelUrl: panelLink(
+          services,
+          call,
+          one
+            ? `spazi/${one.slug}/calendario?vista=mese&da=${out.from}`
+            : `calendario?vista=mese&da=${out.from}`,
+        ),
+      }
+    },
+  },
   async run({ call, services }, input) {
     const read = await getCalendar(deps(services), call.actor, {
       from: input.from,

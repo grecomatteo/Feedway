@@ -103,3 +103,4 @@ export type {
   UploadPageView,
 } from './upload-links.js'
 export { AGENT_FILE_LIMIT, mediaTools } from './tools.js'
+export { VIEW_THUMBNAIL_MAX_BYTES, viewThumbnails } from './view-thumbnails.js'

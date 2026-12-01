@@ -1,0 +1,1596 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Feedway</title>
+    <style>
+      /* The previews of Feedway inside a chat (plan 10 Task M11): the redesign's tokens, light and
+         dark, the system font, nothing loaded from outside. */
+      :root {
+        --bg: #fbfaf8;
+        --surface: #ffffff;
+        --sunken: #f4f2ee;
+        --text: #242321;
+        --muted: #625e58;
+        --border: #e7e3dc;
+        --border-strong: #d5d0c7;
+        --field: #8a857d;
+        --brand: #ff762e;
+        --on-brand: #242321;
+        --brand-hover: #ff8a4c;
+        --brand-soft: #ffefe5;
+        --focus: #242321;
+        --success: #17693f;
+        --success-soft: #e3f3ea;
+        --warning: #8a5200;
+        --warning-soft: #fff4dc;
+        --danger: #b5174b;
+        --danger-soft: #fce8ec;
+        --info: #1f5aa6;
+        --info-soft: #e7effa;
+        --img-outline: rgb(0 0 0 / 0.1);
+        --logo: #242321;
+        --ig-bg: #ffffff;
+        --ig-text: #000000;
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        --bg: #171615;
+        --surface: #1f1e1c;
+        --sunken: #1a1918;
+        --text: #f4f2ee;
+        --muted: #b4afa7;
+        --border: #32302d;
+        --border-strong: #46433f;
+        --field: #827e77;
+        --brand-soft: #3a281d;
+        --focus: #ff762e;
+        --success: #6fd39c;
+        --success-soft: #173326;
+        --warning: #f2b860;
+        --warning-soft: #3a2c12;
+        --danger: #ff94ae;
+        --danger-soft: #3d1a24;
+        --info: #8cb8f2;
+        --info-soft: #18273b;
+        --img-outline: rgb(255 255 255 / 0.1);
+        --logo: #ff762e;
+        --ig-bg: #000000;
+        --ig-text: #f5f5f5;
+        color-scheme: dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --bg: #171615;
+          --surface: #1f1e1c;
+          --sunken: #1a1918;
+          --text: #f4f2ee;
+          --muted: #b4afa7;
+          --border: #32302d;
+          --border-strong: #46433f;
+          --field: #827e77;
+          --brand-soft: #3a281d;
+          --focus: #ff762e;
+          --success: #6fd39c;
+          --success-soft: #173326;
+          --warning: #f2b860;
+          --warning-soft: #3a2c12;
+          --danger: #ff94ae;
+          --danger-soft: #3d1a24;
+          --info: #8cb8f2;
+          --info-soft: #18273b;
+          --img-outline: rgb(255 255 255 / 0.1);
+          --logo: #ff762e;
+          --ig-bg: #000000;
+          --ig-text: #f5f5f5;
+          color-scheme: dark;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      body {
+        font:
+          400 14px/1.45 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: var(--text);
+      }
+      .app {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .logo {
+        height: 16px;
+        width: auto;
+        color: var(--logo);
+        flex: none;
+      }
+      .head h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 650;
+        min-width: 0;
+        flex: 1;
+      }
+      .head .aside {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .body {
+        padding: 16px;
+      }
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .foot .note {
+        margin-right: auto;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      button,
+      .btn {
+        font:
+          600 14px/1 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid var(--field);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--sunken);
+      }
+      button.primary {
+        background: var(--brand);
+        color: var(--on-brand);
+        border: 2px solid var(--on-brand);
+      }
+      button.primary:hover {
+        background: var(--brand-hover);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      button:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 3px 9px;
+        background: var(--sunken);
+        color: var(--text);
+      }
+      .chip::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        flex: none;
+      }
+      .chip.plain::before {
+        display: none;
+      }
+      .ok {
+        background: var(--success-soft);
+        color: var(--success);
+      }
+      .warn {
+        background: var(--warning-soft);
+        color: var(--warning);
+      }
+      .info {
+        background: var(--info-soft);
+        color: var(--info);
+      }
+      .bad {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .thumb {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        object-fit: cover;
+        background: var(--sunken);
+        outline: 1px solid var(--img-outline);
+        outline-offset: -1px;
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .confirm {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        justify-content: flex-end;
+      }
+      .confirm p {
+        margin: 0 auto 0 0;
+        font-weight: 600;
+      }
+      .message {
+        margin: 0;
+        padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        font-weight: 600;
+      }
+      .message:empty {
+        display: none;
+      }
+      .empty {
+        padding: 24px 16px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      /* the post */
+      .post {
+        display: grid;
+        grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+        gap: 18px;
+      }
+      .frame {
+        background: var(--ig-bg);
+        color: var(--ig-text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .frame .who {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        font-weight: 600;
+        font-size: 13.5px;
+      }
+      .avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--brand-soft);
+        color: var(--text);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .media {
+        position: relative;
+        background: #000;
+        aspect-ratio: 4 / 5;
+      }
+      .media.tall {
+        aspect-ratio: 9 / 16;
+        max-height: 520px;
+        margin: 0 auto;
+      }
+      .media.wide {
+        aspect-ratio: 1 / 1;
+      }
+      .media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .media .none {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #d9d5ce;
+        font-weight: 600;
+        background: #3a3835;
+      }
+      .media .count {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgb(0 0 0 / 0.6);
+        color: #fff;
+        border-radius: 999px;
+        font-size: 12px;
+        padding: 2px 8px;
+      }
+      .media .nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        min-height: 32px;
+        width: 32px;
+        padding: 0;
+        border-radius: 50%;
+        border: none;
+        background: rgb(255 255 255 / 0.85);
+        color: #242321;
+      }
+      .media .prev {
+        left: 8px;
+      }
+      .media .next {
+        right: 8px;
+      }
+      .dots {
+        display: flex;
+        justify-content: center;
+        gap: 4px;
+        padding: 8px 0 0;
+      }
+      .dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--border-strong);
+      }
+      .dots span.on {
+        background: var(--info);
+      }
+      .caption {
+        padding: 8px 12px 12px;
+        font-size: 13.5px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .caption b {
+        margin-right: 4px;
+      }
+      .side {
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        min-width: 0;
+      }
+      .tabs {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--sunken);
+        justify-self: start;
+      }
+      .tabs button {
+        min-height: 28px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-weight: 500;
+        border-radius: 5px;
+        padding: 0 10px;
+      }
+      .tabs button[aria-pressed='true'] {
+        background: var(--surface);
+        color: var(--text);
+        font-weight: 600;
+        box-shadow: 0 0 0 1px var(--border);
+      }
+      dl.facts {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 8px 18px;
+        margin: 0;
+      }
+      dl.facts dt {
+        color: var(--muted);
+      }
+      dl.facts dd {
+        margin: 0;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      dl.facts dd small {
+        display: block;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .problems {
+        display: grid;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .problems li {
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      .problems li b {
+        display: block;
+      }
+
+      /* the calendar */
+      .month {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        border-top: 1px solid var(--border);
+        border-left: 1px solid var(--border);
+      }
+      .month .dow {
+        padding: 6px 8px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--sunken);
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      }
+      .day {
+        min-height: 92px;
+        padding: 6px;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        display: grid;
+        align-content: start;
+        gap: 4px;
+        min-width: 0;
+      }
+      .day.out {
+        background: var(--sunken);
+      }
+      .day .n {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .day.today .n {
+        color: var(--on-brand);
+        background: var(--brand);
+        border-radius: 999px;
+        padding: 0 6px;
+        justify-self: start;
+      }
+      .entry {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 28px;
+        width: 100%;
+        padding: 2px 6px 2px 2px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        font:
+          500 12px/1.2 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        color: var(--text);
+        text-align: left;
+        overflow: hidden;
+      }
+      .entry .thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 4px;
+        font-size: 9px;
+      }
+      .entry span.t {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .entry.plan {
+        border-style: dashed;
+        border-color: var(--border-strong);
+        color: var(--muted);
+        padding-left: 6px;
+      }
+      .entry.hl {
+        border: 2px solid var(--brand);
+      }
+      .more {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .days {
+        display: none;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .days > li {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+        display: grid;
+        gap: 6px;
+      }
+      .days h3 {
+        margin: 0;
+        font-size: 13px;
+      }
+
+      /* the bulk table */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th {
+        text-align: left;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      td {
+        padding: 8px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+      td.cap {
+        max-width: 280px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* the upload */
+      .files {
+        display: grid;
+        gap: 6px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .files li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .files li span.name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+        flex: 1;
+      }
+      .link {
+        display: block;
+        margin-top: 10px;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        font:
+          12px/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        overflow-wrap: anywhere;
+        user-select: all;
+      }
+
+      @media (max-width: 600px) {
+        .post {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .month {
+          display: none;
+        }
+        .days {
+          display: block;
+        }
+        thead {
+          display: none;
+        }
+        table,
+        tbody,
+        tr,
+        td {
+          display: block;
+        }
+        tr {
+          display: grid;
+          grid-template-columns: 40px minmax(0, 1fr);
+          column-gap: 10px;
+          padding: 8px 0;
+          border-bottom: 1px solid var(--border);
+        }
+        td {
+          border: none;
+          padding: 1px 0;
+          grid-column: 2;
+        }
+        td.pic {
+          grid-column: 1;
+          grid-row: 1 / span 4;
+        }
+        td.cap {
+          max-width: none;
+        }
+      }
+    </style>
+  </head>
+  <body data-view="__VIEW__">
+    <main id="root" aria-live="polite">
+      <p class="empty">Feedway sta preparando l’anteprima…</p>
+    </main>
+    <template id="logo"
+      ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 881.0 256">
+        <path
+          fill="currentColor"
+          d="M40 159.06V86.59Q40 40 86.59 40H181.49L146.98 74.51H90.04Q74.51 74.51 74.51 90.04V98.67H122.82L90.04 131.45H74.51V159.06Q74.51 181.49 96.94 181.49Q119.37 181.49 119.37 159.06V138.35H153.88V159.06Q153.88 181.49 176.31 181.49Q198.75 181.49 198.75 159.06V93.49H233.25V159.06Q233.25 216 176.31 216Q152.16 216 136.63 199.61Q121.1 216 96.94 216Q40 216 40 159.06ZM530.8 170.27Q523.26 170.27 517.01 167.52Q510.76 164.76 506.18 159.82Q501.61 154.89 499.14 148.25Q496.67 141.62 496.67 133.86V131Q496.67 123.29 499.03 116.61Q501.41 109.94 505.8 104.91Q510.2 99.9 516.39 97.07Q522.57 94.26 530.17 94.26Q538.66 94.26 545.01 97.92Q550.23 100.94 553.64 106.38V72.23H573.25V167.91H557.72V152.98Q557.13 154.39 556.42 155.69Q552.45 162.93 545.86 166.61Q539.28 170.27 530.8 170.27ZM601.91 167.91 582.61 96.46H601.71L615.8 151.73H618.6L628.81 98.81H650.76L662.54 151.73H665.27L677.81 96.46H695.69L678.43 167.91H650.79L639.56 118.76L629.51 167.91H601.91ZM453.42 170.44Q444.24 170.44 437.32 167.29Q430.38 164.15 425.78 158.84Q421.17 153.55 418.82 146.96Q416.46 140.37 416.46 133.45V130.92Q416.46 123.78 418.82 117.15Q421.17 110.53 425.74 105.31Q430.31 100.09 437.08 97.01Q443.85 93.93 452.63 93.93Q464.2 93.93 472.05 99.04Q479.9 104.17 483.96 112.44Q488.01 120.7 488.01 130.3V137.17H435.04Q435.51 140.78 436.71 143.81Q438.69 148.79 442.82 151.57Q446.95 154.35 453.42 154.35Q459.63 154.35 463.58 151.91Q467.52 149.47 468.73 145.85H486.75Q485.23 153.14 480.7 158.7Q476.17 164.28 469.25 167.35Q462.32 170.44 453.42 170.44ZM373.73 170.44Q364.55 170.44 357.63 167.29Q350.7 164.15 346.09 158.84Q341.49 153.55 339.14 146.96Q336.77 140.37 336.77 133.45V130.92Q336.77 123.78 339.14 117.15Q341.49 110.53 346.05 105.31Q350.62 100.09 357.39 97.01Q364.17 93.93 372.94 93.93Q384.52 93.93 392.37 99.04Q400.22 104.17 404.27 112.44Q408.33 120.7 408.33 130.3V137.17H355.35Q355.83 140.78 357.03 143.81Q359 148.79 363.13 151.57Q367.26 154.35 373.73 154.35Q379.94 154.35 383.89 151.91Q387.84 149.47 389.05 145.85H407.07Q405.55 153.14 401.02 158.7Q396.49 164.28 389.56 167.35Q382.64 170.44 373.73 170.44ZM747.5 167.91V154.31Q746.65 156.99 745.37 159.21Q742.43 164.34 737.25 167.05Q732.07 169.75 724.57 169.75Q716.87 169.75 711.04 167.02Q705.22 164.29 701.97 159.15Q698.73 153.99 698.73 146.78Q698.73 138.9 702.69 133.88Q706.64 128.85 713.8 126.43Q720.96 123.99 730.5 123.99H744.26V123.51Q744.26 117.7 741.42 114.81Q738.59 111.92 732.61 111.92Q729.53 111.92 724.88 112.05Q720.22 112.18 715.39 112.4Q710.56 112.61 706.7 112.87V96.28Q709.74 96.02 713.65 95.79Q717.56 95.55 721.74 95.44Q725.93 95.33 729.56 95.33Q740.56 95.33 747.99 98.34Q755.42 101.35 759.23 107.61Q763.03 113.86 763.03 123.86V167.91H747.5ZM792.11 166.34 769.54 96.46H789.26L805.91 150.94H808.63L822.29 96.46H840.99L820.37 174Q818.27 182.17 814.52 187.04Q810.75 191.93 804.66 194.04Q798.57 196.16 789.39 196.16H782.48L777.14 190.82V179.48H791.32Q794.88 179.48 797.35 178.57Q799.81 177.66 801.39 175.57Q802.98 173.49 803.87 169.9L804.77 166.34H792.11ZM295.33 167.91V112.08H286.6V97.73H295.33V95.29Q295.33 82.96 302.22 77.01Q309.12 71.06 322.6 71.06H331.66V85.96H321.49Q317.71 85.96 315.66 88.04Q313.61 90.11 313.61 93.85V97.73H332.8V112.08H313.61V167.91H295.33ZM535.46 153.86Q540.58 153.86 544.79 151.54Q549.01 149.23 551.59 144.82Q554.15 140.4 554.15 134.3V129.25Q554.15 123.27 551.52 119.17Q548.88 115.06 544.64 112.87Q540.39 110.67 535.41 110.67Q529.86 110.67 525.53 113.42Q521.21 116.16 518.75 121.03Q516.29 125.91 516.29 132.43Q516.29 138.95 518.78 143.77Q521.26 148.59 525.61 151.22Q529.95 153.86 535.46 153.86ZM744.26 141.47V135.23H730.3Q724.42 135.23 721.26 138.13Q718.1 141.02 718.1 145.72Q718.1 150.33 721.26 153.18Q724.42 156.02 730.3 156.02Q733.94 156.02 736.98 154.71Q740.02 153.4 742 150.23Q744 147.06 744.26 141.47ZM355.59 125.6H389.67Q389.21 122.38 388.14 119.76Q386.23 115.06 382.46 112.54Q378.68 110.01 372.94 110.01Q367.2 110.01 363.18 112.64Q359.17 115.27 357.11 120.24Q356.1 122.66 355.59 125.6ZM435.28 125.6H469.36Q468.89 122.38 467.82 119.76Q465.92 115.06 462.14 112.54Q458.37 110.01 452.63 110.01Q446.88 110.01 442.87 112.64Q438.86 115.27 436.8 120.24Q435.8 122.66 435.28 125.6Z"
+        /></svg
+    ></template>
+    <script>
+      // The page of a preview of Feedway in a chat (MCP Apps, plan 10 Task M11). It talks only to
+      // the chat that hosts it (postMessage, JSON-RPC 2.0) and draws the answer of a tool. Every
+      // button calls the same tool the agent would call, with the same confirmation; people's
+      // texts are only ever text (textContent), pictures only `data:` addresses Feedway made.
+      ;(() => {
+        'use strict'
+        const VIEW = document.body.dataset.view
+        const root = document.getElementById('root')
+        const host = window.parent !== window ? window.parent : null
+        const openai = window.openai || null
+
+        // ---- small helpers that never parse HTML
+        const el = (tag, attrs, ...children) => {
+          const node = document.createElement(tag)
+          for (const [k, v] of Object.entries(attrs || {})) {
+            if (v === null || v === undefined || v === false) continue
+            if (k === 'class') node.className = v
+            else if (k === 'text') node.textContent = v
+            else if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
+            else node.setAttribute(k, v === true ? '' : String(v))
+          }
+          for (const c of children.flat()) {
+            if (c === null || c === undefined || c === false) continue
+            node.append(c instanceof Node ? c : document.createTextNode(String(c)))
+          }
+          return node
+        }
+        const str = (v) => (typeof v === 'string' ? v : '')
+        const arr = (v) => (Array.isArray(v) ? v : [])
+        const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
+        const DATA_IMAGE = /^data:image\/(?:jpeg|webp|png);base64,[A-Za-z0-9+/]+=*$/
+        const image = (src, cls, label) =>
+          typeof src === 'string' && DATA_IMAGE.test(src)
+            ? el('img', { class: cls, src, alt: '' })
+            : el('span', { class: cls, 'aria-hidden': 'true', text: label || '' })
+        const isLink = (v) => typeof v === 'string' && /^https?:\/\//.test(v)
+        const logo = () => {
+          const t = document.getElementById('logo')
+          const svg = t.content.firstElementChild.cloneNode(true)
+          svg.setAttribute('class', 'logo')
+          svg.setAttribute('aria-label', 'Feedway')
+          return svg
+        }
+        const newKey = () => {
+          const bytes = new Uint8Array(16)
+          crypto.getRandomValues(bytes)
+          return 'view-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+        }
+
+        // ---- the chat: MCP Apps (any host) or, in ChatGPT, its own window.openai
+        let nextId = 1
+        const waiting = new Map()
+        const send = (message) => host && host.postMessage({ jsonrpc: '2.0', ...message }, '*')
+        const request = (method, params) =>
+          new Promise((resolve, reject) => {
+            if (!host) return reject(new Error('no host'))
+            const id = nextId++
+            const timer = setTimeout(() => {
+              waiting.delete(id)
+              reject(new Error('timeout'))
+            }, 120000)
+            waiting.set(id, { resolve, reject, timer })
+            send({ id, method, params })
+          })
+        const notify = (method, params) => send({ method, params: params || {} })
+
+        const chat = {
+          async callTool(name, args) {
+            if (openai && typeof openai.callTool === 'function') {
+              const out = await openai.callTool(name, args)
+              return {
+                isError: out && out.isError === true,
+                structuredContent: out && (out.structuredContent || out.result || out),
+                _meta: out && out._meta,
+              }
+            }
+            return request('tools/call', { name, arguments: args })
+          },
+          openLink(url) {
+            if (!isLink(url)) return
+            if (openai && typeof openai.openExternal === 'function')
+              openai.openExternal({ href: url })
+            else
+              request('ui/open-link', { url }).catch(() => window.open(url, '_blank', 'noopener'))
+          },
+          message(text) {
+            if (openai && typeof openai.sendFollowUpMessage === 'function')
+              return openai.sendFollowUpMessage({ prompt: text })
+            return request('ui/message', { role: 'user', content: [{ type: 'text', text }] })
+          },
+        }
+
+        const applyContext = (context) => {
+          const c = obj(context)
+          if (c.theme === 'dark' || c.theme === 'light')
+            document.documentElement.dataset.theme = c.theme
+        }
+
+        window.addEventListener('message', (event) => {
+          if (!host || event.source !== host) return
+          const m = event.data
+          if (!m || m.jsonrpc !== '2.0') return
+          if (m.id !== undefined && m.method === undefined) {
+            const w = waiting.get(m.id)
+            if (!w) return
+            waiting.delete(m.id)
+            clearTimeout(w.timer)
+            if (m.error) w.reject(new Error(str(m.error.message) || 'error'))
+            else w.resolve(m.result)
+            return
+          }
+          if (m.method === 'ui/notifications/tool-result') render(obj(m.params))
+          else if (m.method === 'ui/notifications/tool-input')
+            toolInput = obj(obj(m.params).arguments)
+          else if (m.method === 'ui/notifications/host-context-changed') applyContext(m.params)
+          else if (
+            m.id !== undefined &&
+            (m.method === 'ui/resource-teardown' || m.method === 'ping')
+          )
+            send({ id: m.id, result: {} })
+        })
+
+        let toolInput = {}
+        let lastHeight = 0
+        const resize = () => {
+          const height = Math.ceil(document.documentElement.getBoundingClientRect().height)
+          if (height === lastHeight) return
+          lastHeight = height
+          notify('ui/notifications/size-changed', { height })
+          if (openai && typeof openai.notifyIntrinsicHeight === 'function')
+            openai.notifyIntrinsicHeight(height)
+        }
+        new ResizeObserver(resize).observe(document.documentElement)
+
+        // ---- words of the panel
+        const STATUS = {
+          draft: ['Bozza', ''],
+          scheduled: ['Programmato', 'info'],
+          publishing: ['In pubblicazione', 'info'],
+          partial: ['Uscito in parte', 'warn'],
+          failed: ['Non uscito', 'bad'],
+          problem: ['Con un problema', 'bad'],
+          published: ['Pubblicato', 'ok'],
+          paused: ['In pausa', 'warn'],
+          cancelled: ['Annullato', ''],
+        }
+        const TYPE = { photo: 'Foto', carousel: 'Carosello', reel: 'Reel', story: 'Storia' }
+        const PLATFORM = { instagram: 'Instagram', facebook: 'Facebook' }
+        const SHORT = { instagram: 'IG', facebook: 'FB' }
+        const statusChip = (status) => {
+          const [label, tone] = STATUS[status] || [status, '']
+          return el('span', { class: 'chip ' + tone, text: label })
+        }
+        const errorText = (result) => {
+          const s = obj(obj(result).structuredContent)
+          return str(s.message) || 'Feedway non ha potuto completare l’azione.'
+        }
+
+        // ---- the frame every view shares
+        const shell = ({ title, aside, body, foot }) => {
+          const message = el('p', { class: 'message', role: 'status' })
+          const footer = foot ? el('div', { class: 'foot' }) : null
+          const app = el(
+            'section',
+            { class: 'app', 'aria-label': title },
+            el(
+              'header',
+              { class: 'head' },
+              logo(),
+              el('h2', { text: title }),
+              aside ? el('span', { class: 'aside', text: aside }) : null,
+            ),
+            el('div', { class: 'body' }, body),
+            message,
+            footer,
+          )
+          root.replaceChildren(app)
+          const say = (text, tone) => {
+            message.textContent = text || ''
+            message.className = 'message ' + (tone || '')
+          }
+          const setFoot = (...nodes) => footer && footer.replaceChildren(...nodes)
+          if (footer) setFoot(...foot)
+          return { say, setFoot }
+        }
+
+        /** The same confirmation the chat asks before a write: a question, «Annulla» and «Sì». */
+        const confirmIn = (ui, { question, yes, run, back }) => {
+          const no = el('button', { type: 'button', text: 'Annulla', onclick: () => back() })
+          const go = el('button', {
+            type: 'button',
+            class: 'primary',
+            text: yes,
+            onclick: async () => {
+              go.disabled = true
+              no.disabled = true
+              ui.say('Un momento…')
+              try {
+                await run()
+              } catch (e) {
+                ui.say(
+                  'La chat non ha passato la richiesta a Feedway: chiedilo nella conversazione.',
+                  'bad',
+                )
+                back()
+              }
+            },
+          })
+          ui.setFoot(el('div', { class: 'confirm' }, el('p', { text: question }), no, go))
+          go.focus()
+        }
+
+        // ---- the post as it will look
+        function renderPost(out, data) {
+          const view = obj(data)
+          const post = obj(view.post)
+          const client = obj(view.client)
+          const can = obj(view.can)
+          const media = arr(post.media)
+          const dests = arr(post.destinations)
+          const caption = obj(post.caption)
+          const checks = out.checks === undefined ? null : out.checks
+          const platforms = [...new Set(dests.map((d) => d.platform))].filter((p) => PLATFORM[p])
+          let platform = platforms[0] || 'instagram'
+          let index = 0
+          let status = str(post.status) || str(out.status)
+
+          const frame = el('div', { class: 'frame' })
+          const drawFrame = () => {
+            const account = dests.find((d) => d.platform === platform) || dests[0] || {}
+            const name = str(account.name) || str(client.name) || 'Feedway'
+            const type = str(post.type)
+            const m = media[index] || {}
+            const ratio = type === 'reel' || type === 'story' ? 'tall' : ''
+            const area = el(
+              'div',
+              { class: 'media ' + ratio },
+              m.thumbnail
+                ? image(m.thumbnail, '', '')
+                : el('div', {
+                    class: 'none',
+                    text: media.length ? (m.kind === 'video' ? 'Video' : 'Foto') : 'Nessun file',
+                  }),
+            )
+            if (media.length > 1) {
+              area.append(el('span', { class: 'count', text: `${index + 1}/${media.length}` }))
+              area.append(
+                el('button', {
+                  type: 'button',
+                  class: 'nav prev',
+                  'aria-label': 'File precedente',
+                  disabled: index === 0,
+                  text: '‹',
+                  onclick: () => {
+                    index--
+                    drawFrame()
+                  },
+                }),
+                el('button', {
+                  type: 'button',
+                  class: 'nav next',
+                  'aria-label': 'File successivo',
+                  disabled: index === media.length - 1,
+                  text: '›',
+                  onclick: () => {
+                    index++
+                    drawFrame()
+                  },
+                }),
+              )
+            }
+            const text = str(caption[platform]) || str(caption.common)
+            const who = el(
+              'div',
+              { class: 'who' },
+              el('span', {
+                class: 'avatar',
+                'aria-hidden': 'true',
+                text: name.replace(/^@/, '').slice(0, 1).toUpperCase(),
+              }),
+              el('span', { text: name }),
+            )
+            const words =
+              type === 'story'
+                ? null
+                : el(
+                    'div',
+                    { class: 'caption' },
+                    el('b', { text: name }),
+                    text || el('span', { class: 'muted', text: 'Senza testo' }),
+                  )
+            const dots =
+              media.length > 1
+                ? el(
+                    'div',
+                    { class: 'dots', 'aria-hidden': 'true' },
+                    media.map((_, i) => el('span', { class: i === index ? 'on' : '' })),
+                  )
+                : null
+            frame.replaceChildren(
+              ...(platform === 'facebook' ? [who, words, area, dots] : [who, area, dots, words]),
+            )
+            frame.setAttribute('aria-label', `Anteprima ${PLATFORM[platform]}`)
+          }
+          drawFrame()
+
+          const tabs =
+            platforms.length > 1
+              ? el(
+                  'div',
+                  { class: 'tabs', role: 'group', 'aria-label': 'Anteprima per piattaforma' },
+                  platforms.map((p) =>
+                    el('button', {
+                      type: 'button',
+                      'aria-pressed': p === platform ? 'true' : 'false',
+                      text: PLATFORM[p],
+                      onclick: (e) => {
+                        platform = p
+                        index = 0
+                        for (const b of e.currentTarget.parentNode.children)
+                          b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false')
+                        drawFrame()
+                      },
+                    }),
+                  ),
+                )
+              : null
+
+          const typeText = `${TYPE[post.type] || str(post.type)}${media.length > 1 ? `, ${media.length} file` : ''}`
+          const labels = arr(post.labels)
+            .map((l) => str(l.name))
+            .filter(Boolean)
+          const facts = el(
+            'dl',
+            { class: 'facts' },
+            el('dt', { text: 'Quando' }),
+            el('dd', {}, str(post.when) || el('span', { class: 'muted', text: 'Senza data' })),
+            el('dt', { text: 'Dove' }),
+            el('dd', {
+              text: dests.length
+                ? dests
+                    .map((d) => `${str(d.name)} (${PLATFORM[d.platform] || d.platform})`)
+                    .join(' · ')
+                : 'Nessun account',
+            }),
+            el('dt', { text: 'Tipo' }),
+            el('dd', { text: typeText }),
+            labels.length
+              ? [el('dt', { text: 'Etichette' }), el('dd', { text: labels.join(', ') })]
+              : null,
+          )
+
+          const problems = el('ul', { class: 'problems', 'aria-label': 'Controlli' })
+          const drawChecks = (c) => {
+            const list = arr(obj(c).problems)
+            const items = list
+              .slice(0, 6)
+              .map((p) =>
+                el(
+                  'li',
+                  { class: p.level === 'block' ? 'bad' : p.level === 'warning' ? 'warn' : 'info' },
+                  el('b', { text: str(p.title) }),
+                  str(p.text),
+                ),
+              )
+            if (c && obj(c).canSchedule === true && !list.some((p) => p.level !== 'fix'))
+              items.unshift(
+                el(
+                  'li',
+                  { class: 'ok' },
+                  el('b', { text: 'Controlli di Meta e di Feedway superati' }),
+                ),
+              )
+            if (!c && !post.when)
+              items.push(
+                el(
+                  'li',
+                  { class: 'info' },
+                  el('b', { text: 'Senza data' }),
+                  'Per programmarlo servono giorno e ora.',
+                ),
+              )
+            problems.replaceChildren(...items)
+          }
+          drawChecks(checks)
+
+          const chip = statusChip(status)
+          const ui = shell({
+            title: `${status === 'draft' ? 'Bozza' : 'Post'} · ${str(client.name) || 'Feedway'}`,
+            body: el(
+              'div',
+              { class: 'post' },
+              frame,
+              el(
+                'div',
+                { class: 'side' },
+                el('div', { class: 'chips' }, chip),
+                tabs,
+                facts,
+                problems,
+              ),
+            ),
+            foot: [],
+          })
+          const buttons = () => {
+            const list = [
+              el('button', {
+                type: 'button',
+                text: 'Modifica',
+                onclick: () =>
+                  chat
+                    .message(
+                      `Vorrei modificare il post di ${str(client.name)}${post.when ? ` del ${str(post.when)}` : ''}. Chiedimi cosa cambiare.`,
+                    )
+                    .catch(() => ui.say('Scrivi nella chat cosa vuoi cambiare.')),
+              }),
+              isLink(post.panelUrl)
+                ? el('button', {
+                    type: 'button',
+                    text: 'Apri in Feedway',
+                    onclick: () => chat.openLink(post.panelUrl),
+                  })
+                : null,
+            ]
+            if (can.schedule && status === 'draft')
+              list.push(
+                el('button', {
+                  type: 'button',
+                  class: 'primary',
+                  text: 'Programma',
+                  onclick: () =>
+                    confirmIn(ui, {
+                      question: `Programmare per ${str(post.when)}?`,
+                      yes: 'Sì, programma',
+                      back: () => ui.setFoot(...buttons()),
+                      run: async () => {
+                        const result = await chat.callTool('schedule_post', {
+                          clientId: str(client.id),
+                          postId: str(post.id),
+                          version: post.version,
+                          idempotencyKey: newKey(),
+                        })
+                        const s = obj(obj(result).structuredContent)
+                        if (obj(result).isError) ui.say(errorText(result), 'bad')
+                        else if (s.scheduled === true) {
+                          status = 'scheduled'
+                          chip.replaceWith(statusChip(status))
+                          ui.say(`Programmato per ${str(post.when)}.`, 'ok')
+                        } else {
+                          drawChecks(s.checks)
+                          ui.say('Un controllo blocca: il post resta in bozza.', 'warn')
+                        }
+                        drawChecks(s.checks === undefined ? checks : s.checks)
+                        ui.setFoot(...buttons())
+                      },
+                    }),
+                }),
+              )
+            return list.filter(Boolean)
+          }
+          ui.setFoot(...buttons())
+        }
+
+        // ---- a client's month
+        const pad = (n) => String(n).padStart(2, '0')
+        const iso = (d) =>
+          `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
+        const parseDay = (s) => new Date(`${s}T00:00:00Z`)
+        const monthName = new Intl.DateTimeFormat('it-IT', {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        })
+        const dayName = new Intl.DateTimeFormat('it-IT', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          timeZone: 'UTC',
+        })
+        function renderCalendar(out, data) {
+          const view = obj(data)
+          const thumbs = obj(view.thumbnails)
+          const names = obj(view.clients)
+          const one = obj(view.client)
+          const from = parseDay(str(out.from))
+          const to = parseDay(str(out.to))
+          if (isNaN(from) || isNaN(to)) return renderUnknown()
+          const posts = arr(out.posts).filter((p) => p.when)
+          const plan = arr(out.plan)
+          const byDay = new Map()
+          const add = (day, item) => (byDay.get(day) || byDay.set(day, []).get(day)).push(item)
+          for (const p of posts) add(p.when.localDate, { kind: 'post', time: p.when.localTime, p })
+          for (const e of plan) add(e.localDate, { kind: 'plan', time: e.localTime || '99:99', e })
+          for (const list of byDay.values()) list.sort((a, b) => (a.time < b.time ? -1 : 1))
+          const today = iso(new Date())
+
+          const entry = (item) => {
+            if (item.kind === 'plan') {
+              const e = item.e
+              return el(
+                'span',
+                { class: 'entry plan', title: str(e.title) },
+                el('span', {
+                  class: 't',
+                  text: `${e.localTime ? e.localTime + ' ' : ''}${str(e.title) || 'Contenuto del piano'}`,
+                }),
+              )
+            }
+            const p = item.p
+            const who = view.client ? '' : `${str(names[p.clientId])} · `
+            const label = `${p.when.localTime} ${who}${str(p.caption) || TYPE[p.type] || ''}`
+            return el(
+              'button',
+              {
+                type: 'button',
+                class: 'entry' + (p.postId === view.highlightPostId ? ' hl' : ''),
+                title: label,
+                'aria-label': `${label}, ${STATUS[p.status] ? STATUS[p.status][0] : ''}. Apri in Feedway`,
+                onclick: () => chat.openLink(p.panelUrl),
+              },
+              image(thumbs[p.postId], 'thumb', (TYPE[p.type] || '').slice(0, 1)),
+              el('span', { class: 't', text: label }),
+            )
+          }
+
+          // the grid: whole weeks from Monday, the days outside the period greyed
+          const start = new Date(from)
+          start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7))
+          const end = new Date(to)
+          end.setUTCDate(end.getUTCDate() + ((7 - end.getUTCDay()) % 7))
+          const grid = el('div', { class: 'month' })
+          for (const d of ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'])
+            grid.append(el('div', { class: 'dow', 'aria-hidden': 'true', text: d }))
+          const list = el('ul', { class: 'days' })
+          for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+            const key = iso(d)
+            const inside = d >= from && d <= to
+            const items = byDay.get(key) || []
+            const shown = items.slice(0, 4)
+            grid.append(
+              el(
+                'div',
+                { class: 'day' + (inside ? '' : ' out') + (key === today ? ' today' : '') },
+                el('span', { class: 'n', 'aria-hidden': 'true', text: d.getUTCDate() }),
+                el('span', { class: 'sr', text: dayName.format(d) }),
+                inside ? shown.map(entry) : null,
+                inside && items.length > shown.length
+                  ? el('span', { class: 'more', text: `+${items.length - shown.length}` })
+                  : null,
+              ),
+            )
+            if (inside && items.length)
+              list.append(el('li', {}, el('h3', { text: dayName.format(d) }), items.map(entry)))
+          }
+
+          const scheduled = posts.filter((p) => p.status === 'scheduled').length
+          const toPrepare = plan.filter(
+            (e) => e.state === 'to_prepare' || e.state === 'due_soon' || e.state === 'late',
+          ).length
+          const sameMonth =
+            from.getUTCMonth() === to.getUTCMonth() && from.getUTCFullYear() === to.getUTCFullYear()
+          const period = sameMonth
+            ? monthName.format(from)
+            : `${dayName.format(from)} – ${dayName.format(to)}`
+          ui = shell({
+            title: `${one.name ? str(one.name) + ' · ' : ''}${period}`,
+            aside: `${scheduled} programmati · ${toPrepare} in preparazione`,
+            body:
+              posts.length + plan.length
+                ? [grid, list]
+                : el('p', { class: 'empty', text: 'Niente in questo periodo.' }),
+            foot: [
+              el('span', {
+                class: 'note',
+                text: `${view.highlightPostId ? 'Bordo arancio: il post appena creato · ' : ''}tratteggio: piano editoriale`,
+              }),
+              isLink(view.panelUrl)
+                ? el('button', {
+                    type: 'button',
+                    text: 'Apri il calendario',
+                    onclick: () => chat.openLink(view.panelUrl),
+                  })
+                : null,
+            ].filter(Boolean),
+          })
+          if (out.truncated)
+            ui.say(
+              'Il periodo ha troppi post: ne mostro una parte. Chiedi un periodo più corto.',
+              'warn',
+            )
+        }
+        let ui = null
+
+        // ---- the table of a bulk preview
+        function renderBulk(out, data) {
+          const view = obj(data)
+          const client = obj(view.client)
+          const can = obj(view.can)
+          const rows = arr(out.rows)
+          const extra = new Map(arr(view.rows).map((r) => [r.row, r]))
+          const ready = rows.filter((r) => r.status === 'ready')
+          const cell = (cls, ...c) => el('td', { class: cls }, ...c)
+          const state = (r) => {
+            if (r.status === 'ready') return el('span', { class: 'chip ok', text: 'Pronto' })
+            if (r.status === 'draft') {
+              const block = arr(obj(r.checks).problems).find((p) => p.level === 'block')
+              return el('span', {
+                class: 'chip warn',
+                text: block ? `Bozza: ${str(block.title)}` : 'Resterà bozza',
+              })
+            }
+            const first = arr(r.problems)[0]
+            return el('span', {
+              class: 'chip bad',
+              text: first ? str(first.message) : 'Da sistemare',
+            })
+          }
+          const table = el(
+            'table',
+            {},
+            el('caption', { class: 'sr', text: 'Le righe della programmazione in blocco' }),
+            el(
+              'thead',
+              {},
+              el(
+                'tr',
+                {},
+                el('th', {}, el('span', { class: 'sr', text: 'File' })),
+                el('th', { scope: 'col', text: 'Quando' }),
+                el('th', { scope: 'col', text: 'Caption' }),
+                el('th', { scope: 'col', text: 'Dove' }),
+                el('th', { scope: 'col', text: 'Stato' }),
+              ),
+            ),
+            el(
+              'tbody',
+              {},
+              rows.map((r) => {
+                const x = obj(extra.get(r.row))
+                return el(
+                  'tr',
+                  {},
+                  cell('pic', image(x.thumbnail, 'thumb', (TYPE[r.type] || '').slice(0, 1))),
+                  cell(
+                    '',
+                    r.when ? str(r.when).replace(/, ora di .*$/, '') : '—',
+                    r.freeSlot ? el('span', { class: 'muted', text: ' · fascia libera' }) : null,
+                  ),
+                  el('td', { class: 'cap', title: str(x.caption) }, str(x.caption) || '—'),
+                  cell(
+                    '',
+                    arr(x.platforms)
+                      .map((p) => SHORT[p] || p)
+                      .join(' · ') || '—',
+                  ),
+                  cell('', state(r)),
+                )
+              }),
+            ),
+          )
+          const chips = el(
+            'div',
+            { class: 'chips', style: 'margin-bottom:12px' },
+            el('span', { class: 'chip ok', text: `${out.ready} pronti` }),
+            out.drafts
+              ? el('span', { class: 'chip warn', text: `${out.drafts} resteranno bozze` })
+              : null,
+            out.withProblems
+              ? el('span', { class: 'chip bad', text: `${out.withProblems} da sistemare` })
+              : null,
+            el('span', {
+              class: 'chip info',
+              text: `Valida fino a ${str(obj(out.expiresAt).localTime)}`,
+            }),
+          )
+          ui = shell({
+            title: `In blocco · ${str(client.name) || 'Feedway'}`,
+            aside: `${rows.length} righe`,
+            body: [chips, table],
+            foot: [],
+          })
+          const buttons = () => {
+            const list = []
+            if (out.drafts || out.withProblems)
+              list.push(
+                el('button', {
+                  type: 'button',
+                  text: 'Sistema le righe',
+                  onclick: () =>
+                    chat
+                      .message(
+                        'Sistemiamo le righe dell’anteprima che non sono pronte, poi rifai l’anteprima.',
+                      )
+                      .catch(() => ui.say('Scrivi nella chat cosa sistemare.')),
+                }),
+              )
+            if (can.schedule && ready.length)
+              list.push(
+                el('button', {
+                  type: 'button',
+                  class: 'primary',
+                  text: `Programma i ${ready.length} pronti`,
+                  onclick: () =>
+                    confirmIn(ui, {
+                      question: `Programmare ${ready.length} post di ${str(client.name)}?`,
+                      yes: 'Sì, programma',
+                      back: () => ui.setFoot(...buttons()),
+                      run: async () => {
+                        const result = await chat.callTool('confirm_bulk_schedule', {
+                          previewId: str(out.previewId),
+                          rows: ready.map((r) => r.row),
+                          idempotencyKey: newKey(),
+                        })
+                        if (obj(result).isError) {
+                          ui.say(errorText(result), 'bad')
+                          ui.setFoot(...buttons())
+                          return
+                        }
+                        followImport(obj(obj(result).structuredContent))
+                      },
+                    }),
+                }),
+              )
+            if (!list.length)
+              list.push(
+                el('span', {
+                  class: 'note',
+                  text: can.schedule
+                    ? 'Nessuna riga pronta.'
+                    : 'Per programmare serve il permesso di programmare post.',
+                }),
+              )
+            return list
+          }
+          const followImport = async (imp) => {
+            const summary = (i) => {
+              const s = obj(i.summary)
+              return i.status === 'done'
+                ? `Fatto: ${s.scheduled || 0} programmati, ${s.drafts || 0} bozze${s.failed ? `, ${s.failed} non creati` : ''}.`
+                : `Feedway sta creando i post: ${i.done || 0} di ${i.total || 0}…`
+            }
+            ui.say(summary(imp), 'ok')
+            ui.setFoot(
+              isLink(imp.panelUrl)
+                ? el('button', {
+                    type: 'button',
+                    text: 'Apri il calendario',
+                    onclick: () => chat.openLink(imp.panelUrl),
+                  })
+                : el('span'),
+            )
+            for (let i = 0; i < 15 && imp.status !== 'done' && imp.status !== 'undone'; i++) {
+              await new Promise((r) => setTimeout(r, 2000))
+              const next = await chat
+                .callTool('get_bulk_import', { importId: str(imp.importId) })
+                .catch(() => null)
+              if (!next || next.isError) break
+              imp = obj(next.structuredContent)
+              ui.say(summary(imp), 'ok')
+            }
+          }
+          ui.setFoot(...buttons())
+        }
+
+        // ---- an upload link and what arrived from it
+        function renderUpload(out, data) {
+          const view = obj(data)
+          const client = obj(view.client)
+          const files = el('ul', { class: 'files', 'aria-label': 'File arrivati' })
+          let stopped = false
+          ui = shell({
+            title: `Carica i file · ${str(client.name) || 'Feedway'}`,
+            body: [
+              el('p', {
+                style: 'margin:0',
+                text: `Apri la pagina dal telefono o dal computer e scegli fino a ${out.maxFiles || ''} foto o video. Il link vale fino a ${str(obj(out.expiresAt).text)}.`,
+              }),
+              isLink(out.url) ? el('code', { class: 'link', text: out.url }) : null,
+              files,
+            ],
+            foot: [
+              el('button', {
+                type: 'button',
+                text: 'Ho finito',
+                onclick: () => {
+                  stopped = true
+                  chat
+                    .message('Ho caricato i file dal link: controlla cosa è arrivato.')
+                    .catch(() => ui.say('Scrivi nella chat che hai finito.'))
+                },
+              }),
+              isLink(out.url)
+                ? el('button', {
+                    type: 'button',
+                    class: 'primary',
+                    text: 'Apri la pagina di caricamento',
+                    onclick: () => chat.openLink(out.url),
+                  })
+                : null,
+            ].filter(Boolean),
+          })
+          const poll = async () => {
+            for (let i = 0; i < 360 && !stopped; i++) {
+              await new Promise((r) => setTimeout(r, 5000))
+              if (document.hidden) continue
+              const result = await chat
+                .callTool('get_upload_link_status', { linkId: str(out.linkId) })
+                .catch(() => null)
+              if (!result || result.isError) return
+              const s = obj(result.structuredContent)
+              const got = arr(s.files)
+              files.replaceChildren(
+                ...got.map((f) =>
+                  el(
+                    'li',
+                    {},
+                    el('span', { class: 'name', text: str(f.name) }),
+                    el('span', {
+                      class:
+                        'chip ' +
+                        (f.status === 'ready' ? 'ok' : f.status === 'failed' ? 'bad' : 'info'),
+                      text:
+                        f.status === 'ready'
+                          ? 'Pronto'
+                          : f.status === 'failed'
+                            ? 'Non riuscito'
+                            : 'In preparazione',
+                    }),
+                  ),
+                ),
+                ...arr(s.failures).map((f) =>
+                  el(
+                    'li',
+                    {},
+                    el('span', { class: 'name', text: str(f.name) }),
+                    el('span', { class: 'chip bad', text: str(f.message) || 'Rifiutato' }),
+                  ),
+                ),
+              )
+              if (got.length)
+                ui.say(
+                  `${got.length} ${got.length === 1 ? 'file arrivato' : 'file arrivati'}.`,
+                  'ok',
+                )
+              if (s.status === 'expired' || s.status === 'full') return
+            }
+          }
+          poll()
+        }
+
+        function renderUnknown() {
+          root.replaceChildren(
+            el('p', {
+              class: 'empty',
+              text: 'Questa anteprima non si può mostrare: i dati sono nella risposta della chat.',
+            }),
+          )
+        }
+
+        function render(result) {
+          const out = obj(result.structuredContent)
+          const data = obj(obj(result._meta)['feedway/view'])
+          if (result.isError) {
+            root.replaceChildren(el('p', { class: 'empty', text: errorText(result) }))
+            return
+          }
+          try {
+            if (VIEW === 'post') renderPost(out, data)
+            else if (VIEW === 'calendar') renderCalendar(out, data)
+            else if (VIEW === 'bulk') renderBulk(out, data)
+            else if (VIEW === 'upload') renderUpload(out, data)
+            else renderUnknown()
+          } catch (e) {
+            renderUnknown()
+          }
+          resize()
+        }
+
+        // ---- start: ChatGPT gives the answer at once, the other chats after the handshake
+        if (openai && openai.toolOutput) {
+          applyContext({ theme: openai.theme })
+          render({ structuredContent: openai.toolOutput, _meta: openai.toolResponseMetadata || {} })
+          window.addEventListener('openai:set_globals', () => {
+            applyContext({ theme: openai.theme })
+            if (openai.toolOutput)
+              render({
+                structuredContent: openai.toolOutput,
+                _meta: openai.toolResponseMetadata || {},
+              })
+          })
+        } else {
+          request('ui/initialize', {
+            protocolVersion: '2026-01-26',
+            appInfo: { name: 'feedway', version: '1' },
+            appCapabilities: {},
+          })
+            .then((r) => {
+              applyContext(obj(r).hostContext)
+              notify('ui/notifications/initialized', {})
+            })
+            .catch(() => {})
+        }
+      })()
+    </script>
+  </body>
+</html>
