@@ -7,7 +7,10 @@ export const SHIPPED = {
   editorialPlan: true, // 0.15.0
   calendarSync: false, // calendar on Google or Apple
   shootings: false,
-  clientLink: false, // tappa 10
+  clientLink: true, // 0.16.0
+  clientPrint: true, // 0.16.0: print or PDF of the calendar and the plan
+  agencyBrand: true, // 0.16.0: the agency's logo and colour in the link and the emails
+  chats: true, // 0.16.0: Claude, ChatGPT and Claude Code through MCP
   clientApproval: false, // version 1.1
   clientUploads: false,
   stats: false, // version 1.3

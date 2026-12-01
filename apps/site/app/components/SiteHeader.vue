@@ -9,7 +9,7 @@ const route = useRoute()
 const onHome = computed(() => route.path === localePath('/'))
 const onDemo = computed(() => route.path.startsWith(localePath('/richiedi-una-demo')))
 
-const ANCHORS = ['prodotto', 'pubblicazione', 'cliente', 'domande'] as const
+const ANCHORS = ['prodotto', 'pubblicazione', 'cliente', 'chat', 'domande'] as const
 
 const scrolled = ref(false)
 const current = ref('')

@@ -1234,43 +1234,15 @@ main:not(.landing) {
   position: relative;
 }
 
-.landing .notice {
-  position: absolute;
-  z-index: 2;
-  left: -1.5rem;
-  bottom: 9%;
-  display: flex;
-  gap: 0.625rem;
-  width: 15rem;
-  padding: 0.875rem 1rem;
-  border-radius: 0.75rem;
-  background: var(--surface);
-  box-shadow:
-    0 0 0 1px rgb(36 35 33 / 0.08),
-    0 18px 40px -18px rgb(36 35 33 / 0.4);
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-
-.landing .notice .icon {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin-top: 0.125rem;
-}
-
-.landing .notice small {
-  display: block;
+.landing .chats-note {
+  margin-top: 1.5rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
-@media (max-width: 860px) {
-  .landing .notice {
-    left: 0;
-    bottom: 5%;
-    width: 13rem;
-  }
+.landing .chats .numbers-shot .window {
+  max-width: 34rem;
+  margin-inline: auto;
 }
 
 .landing .numbers-grid {
