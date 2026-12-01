@@ -167,11 +167,11 @@ const bare = computed(() => route.meta['editor'] === true)
           data-client-tabs-phone
         >
           <ul class="flex">
-            <li v-for="tab in phoneTabs" :key="tab.key">
+            <li v-for="tab in phoneTabs" :key="tab.key" class="shrink-0">
               <NuxtLink
                 :to="{ path: tab.to, query: keep }"
                 :aria-current="current(tab.to) ? 'page' : undefined"
-                class="relative flex h-11 items-center px-2 font-medium whitespace-nowrap text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text)"
+                class="relative flex h-11 items-center px-2 font-medium whitespace-nowrap text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text) max-[379px]:px-1.5"
               >
                 {{ tab.label }}
                 <span
@@ -182,11 +182,11 @@ const bare = computed(() => route.meta['editor'] === true)
                 />
               </NuxtLink>
             </li>
-            <li v-if="moreTabs.length > 0" class="ms-auto">
+            <li v-if="moreTabs.length > 0" class="ms-auto min-w-0">
               <UDropdownMenu :items="moreItems" :content="{ align: 'end', sideOffset: 4 }">
                 <button
                   type="button"
-                  class="relative flex h-11 items-center gap-1 px-2 whitespace-nowrap"
+                  class="relative flex h-11 max-w-full min-w-0 items-center gap-1 px-2 whitespace-nowrap"
                   :class="
                     moreCurrent
                       ? 'font-semibold text-(--app-text)'
@@ -195,8 +195,10 @@ const bare = computed(() => route.meta['editor'] === true)
                   :aria-current="moreCurrent ? 'page' : undefined"
                   data-client-tabs-more
                 >
-                  {{ moreCurrent?.label ?? $t('client.tabs.more') }}
-                  <UIcon name="i-lucide-chevron-down" class="size-4" aria-hidden="true" />
+                  <span class="min-w-0 truncate">{{
+                    moreCurrent?.label ?? $t('client.tabs.more')
+                  }}</span>
+                  <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" aria-hidden="true" />
                   <span
                     v-if="moreCurrent"
                     class="absolute inset-x-2 bottom-0 h-0.5 bg-(--app-brand)"

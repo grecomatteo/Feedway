@@ -9,14 +9,27 @@ const router = useRouter()
 const chooser = useNewPostChooser()
 
 const chooserPath = () => org.to('/post/nuovo')
+// «Indietro» and «Avanti» of the browser go where they go: stopping them would trap the person
+let traversing = false
+const onPopState = () => (traversing = true)
+window.addEventListener('popstate', onPopState)
 const remove = router.beforeEach((to, from) => {
-  if (from.matched.length === 0) return
+  if (traversing || from.matched.length === 0) return
   if (to.path.replace(/\/$/, '') !== chooserPath()) return
   if (chooser.status.value !== 'success' || chooser.usable.value.length < 2) return
   chooser.ask(to.query)
   return false
 })
-onBeforeUnmount(remove)
+// a page that changes takes the window away with it
+const removeAfter = router.afterEach((to, from, failure) => {
+  traversing = false
+  if (!failure && to.path !== from.path) chooser.open.value = false
+})
+onBeforeUnmount(() => {
+  remove()
+  removeAfter()
+  window.removeEventListener('popstate', onPopState)
+})
 </script>
 
 <template>

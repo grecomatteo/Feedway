@@ -126,6 +126,7 @@ test('the client page: from Clienti, with its profiles, its tabs and the old add
     await page.getByRole('menuitem', { name: 'Persone' }).click()
     await expect(tabs.locator('[data-client-tabs-more]')).toHaveText('Persone')
     await expect(tabs.locator('[data-client-tabs-more]')).toHaveAttribute('aria-current', 'page')
+    await fitsTheScreen(page)
   } else await tabs.getByRole('link', { name: 'Persone' }).click()
   await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/membri$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Forno Luce' })).toBeVisible()

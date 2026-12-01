@@ -31,7 +31,7 @@ const open = ref(false)
       color="neutral"
       variant="outline"
       icon="i-lucide-sliders-horizontal"
-      class="shrink-0 font-medium max-md:size-11 max-md:justify-center"
+      class="relative shrink-0 font-medium max-md:size-11 max-md:justify-center"
       :aria-label="
         count > 0
           ? $t('calendar.filters.buttonOn', { n: count }, count)
@@ -40,6 +40,13 @@ const open = ref(false)
       data-filters-open
     >
       <span class="max-md:hidden">{{ $t('calendar.filters.title') }}</span>
+      <!-- on a phone the icon alone: a dot says a filter is on -->
+      <span
+        v-if="count > 0"
+        class="absolute top-1.5 right-1.5 size-2 rounded-full bg-(--app-text) md:hidden"
+        aria-hidden="true"
+        data-filters-on
+      />
       <span
         v-if="count > 0"
         class="ms-0.5 h-5 min-w-5 rounded-full bg-(--app-text) px-1.5 text-center text-caption leading-5 font-semibold text-(--app-bg) tabular-nums max-md:hidden"

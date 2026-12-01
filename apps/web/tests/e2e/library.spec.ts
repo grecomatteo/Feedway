@@ -114,6 +114,8 @@ test('«Libreria» shows the files of the clients by day, filtered by type, use 
   await expect(today.getByRole('listitem')).toHaveCount(1)
   await expect(today.getByRole('listitem')).toContainText('cornetti.jpg')
   await expect(filters).toHaveAccessibleName('Filtri, 1 attivo')
+  // on a phone the button is the icon alone: a dot says a filter is on
+  if (isPhone(page)) await expect(filters.locator('[data-filters-on]')).toBeVisible()
   await filters.click()
   await window.getByRole('button', { name: 'Togli i filtri' }).click()
   await window.getByRole('button', { name: 'Fatto' }).click()
@@ -354,6 +356,7 @@ test('the library shows a grid with thumbnails of the chosen size, or a list, an
     // a target of 44 px on a phone
     const box = await size.boundingBox()
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
   }
   await size.click()
   await expect(page.getByRole('menuitemcheckbox', { name: 'Medie' })).toHaveAttribute(

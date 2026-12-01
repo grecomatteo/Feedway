@@ -56,7 +56,7 @@ const sizeItems = computed<DropdownMenuItem[][]>(() => [
         type="button"
         :aria-label="$t('library.view.size')"
         :title="$t('library.view.size')"
-        class="flex h-11 w-8 items-center justify-center rounded-[6px] text-(--app-text-muted) hover:text-(--app-text) md:h-7 md:w-6"
+        class="flex size-11 items-center justify-center rounded-[6px] text-(--app-text-muted) hover:text-(--app-text) md:h-7 md:w-6"
         data-thumb-size
       >
         <UIcon name="i-lucide-chevron-down" class="size-4" aria-hidden="true" />

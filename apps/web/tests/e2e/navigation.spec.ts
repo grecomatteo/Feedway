@@ -422,4 +422,8 @@ test('«Nuovo post» from «Tutti i clienti» asks the client in a window over t
   await expect(page).toHaveURL(
     new RegExp(`/${org}/spazi/${second.slug}/post/nuovo\\?giorno=2099-03-05$`),
   )
+  // the editor took the place of `…/post/nuovo`: «Indietro» goes past it, without the window
+  await page.goBack()
+  await expect(page).toHaveURL(new RegExp(`/${org}/spazi/${second.slug}/post/nuovo$`))
+  await expect(ask).toHaveCount(0)
 })

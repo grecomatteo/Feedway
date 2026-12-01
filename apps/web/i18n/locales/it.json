@@ -1961,8 +1961,6 @@
     "allClients": "Tutti i clienti",
     "clientFilter": "Cliente",
     "useFilter": {
-      "label": "Nei post",
-      "all": "Nei post: tutti",
       "any": "In un post",
       "scheduled": "In un post programmato",
       "draft": "Solo in bozze",

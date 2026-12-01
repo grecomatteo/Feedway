@@ -68,9 +68,8 @@ function hover(i: number) {
 // on a phone the keyboard would cover the sheet: the search waits for a tap
 const input = ref<HTMLInputElement | null>(null)
 function focusSearch(event: Event) {
-  if (window.matchMedia('(max-width: 47.99rem)').matches) return
   event.preventDefault()
-  input.value?.focus()
+  if (!window.matchMedia('(max-width: 47.99rem)').matches) input.value?.focus()
 }
 </script>
 

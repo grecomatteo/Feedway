@@ -35,9 +35,12 @@ export function useNewPostChooser() {
     start.value = query
     open.value = true
   }
+  const route = useRoute()
   async function choose(slug: string) {
     open.value = false
-    await navigateTo(editorOf(slug))
+    // from the page `…/post/nuovo` the editor takes its place: «Indietro» goes past it
+    const onChooser = route.path.replace(/\/$/, '') === org.to('/post/nuovo')
+    await navigateTo(editorOf(slug), { replace: onChooser })
   }
   return { open, usable, clients, status, ask, choose, editorOf }
 }
