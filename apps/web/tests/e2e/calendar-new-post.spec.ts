@@ -4,6 +4,7 @@ import { libraryFile } from './support/media.ts'
 import { newWorkspace, send } from './support/meta.ts'
 import { newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { expectTime } from './support/time-field.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // The «+» of a day and «Libreria» of the calendar (plan 09 Task 4, Scelte 4 and 5): the «+»
 // opens a new post of that day, with the client's first free slot of the day or its usual time,
@@ -132,6 +133,7 @@ test('«Libreria» beside the calendar: a file dragged onto a day, or «Usa in u
   const panel = page.locator('[data-calendar-library]')
   const tile = panel.locator(`[data-library-file="${file}"]`)
   await expect(tile).toContainText('pane.jpg')
+  await overlaysClosed(page)
   expect((await axe(page)).violations).toEqual([])
 
   await dragOnto(

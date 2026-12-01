@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // The bell, the notification centre and the person's choices (plan 08 Task 6, screen 05):
 // the latest from the bell, every one on their page, the channels in «Profilo e preferenze».
@@ -132,6 +133,7 @@ test('on a phone the lists are in «Filtri», on a computer on the line', async 
   await expect(page.getByText('Nessuna notifica con questi filtri')).toBeVisible()
   await dialog.getByRole('button', { name: 'Fatto' }).click()
   await expect(page.getByRole('button', { name: 'Filtri, 1 attivo' })).toBeVisible()
+  await overlaysClosed(page)
   expect((await axe(page)).violations).toEqual([])
 
   await page.getByRole('button', { name: 'Filtri, 1 attivo' }).click()

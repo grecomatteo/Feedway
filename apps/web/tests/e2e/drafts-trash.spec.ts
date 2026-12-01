@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // «Eliminati» of a client (plan 09 Task 14, Scelta 12): «Elimina» from the «⋯» of a draft with no
 // question and «Annulla» in the notice, three drafts chosen and deleted together, the warning of
@@ -93,10 +94,7 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   await page.locator('[data-calendar-more]').click()
   await page.getByRole('menuitem', { name: 'Eliminati' }).click()
   await expect(page).toHaveURL(/eliminati=1/)
-  // the menu hides the rest of the page from screen readers until it has finished closing:
-  // axe reads the page only after that (a slow runner caught it half closed)
-  await expect(page.getByRole('menu')).toHaveCount(0)
-  await expect(page.locator('[data-aria-hidden]')).toHaveCount(0)
+  await overlaysClosed(page)
   const trash = page.locator('[data-list-trash]')
   await expect(trash.locator('[data-post]')).toHaveCount(3)
   await expect(trash.locator('[data-trash-note]')).toHaveText(
