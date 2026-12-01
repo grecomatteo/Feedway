@@ -55,6 +55,20 @@ const agencies = computed(() => [
   { value: ALL, label: t('notifications.filters.allAgencies') },
 ])
 
+const filtersOpen = ref(false)
+/** How many of the lists in «Filtri» are not on their usual choice. */
+const active = computed(
+  () =>
+    Number(level.value !== ALL) +
+    Number(kind.value !== ALL) +
+    Number(many.value && agency.value !== 'this'),
+)
+function clearFilters() {
+  level.value = ALL
+  kind.value = ALL
+  agency.value = 'this'
+}
+
 const items = ref<NotificationItem[]>([])
 const cursor = ref<string | null>(null)
 const loaded = ref(false)
@@ -141,14 +155,21 @@ async function readAll() {
 
     <div>
       <Toolbar>
-        <SegmentedFilter v-model="show" :label="$t('notifications.show')" :options="shows" />
+        <SegmentedFilter
+          v-model="show"
+          class="max-md:w-auto! max-md:min-w-0 max-md:flex-1"
+          :label="$t('notifications.show')"
+          :options="shows"
+        />
+        <!-- on a computer the three lists stand on the line; on a phone they are in «Filtri», as in
+             the calendar, and the filter of what to read keeps the line (pre-1.0 review, 29) -->
         <USelect
           v-model="level"
           :items="levels"
           :aria-label="$t('notifications.filters.level')"
           color="neutral"
           variant="outline"
-          class="min-w-40 font-medium max-md:flex-1"
+          class="min-w-40 font-medium max-md:hidden"
           data-level-filter
         />
         <USelect
@@ -157,7 +178,7 @@ async function readAll() {
           :aria-label="$t('notifications.filters.kind')"
           color="neutral"
           variant="outline"
-          class="min-w-48 font-medium max-md:flex-1"
+          class="min-w-48 font-medium max-md:hidden"
           data-kind-filter
         />
         <USelect
@@ -167,9 +188,85 @@ async function readAll() {
           :aria-label="$t('notifications.filters.agency')"
           color="neutral"
           variant="outline"
-          class="min-w-44 font-medium max-md:w-full"
+          class="min-w-44 font-medium max-md:hidden"
           data-agency-filter
         />
+        <UModal
+          v-model:open="filtersOpen"
+          :title="$t('notifications.filters.title')"
+          :description="$t('notifications.filters.title')"
+          :ui="DIALOG_UI"
+        >
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-sliders-horizontal"
+            class="relative md:hidden"
+            :aria-label="
+              active > 0
+                ? $t('notifications.filters.buttonOn', { n: active }, active)
+                : $t('notifications.filters.title')
+            "
+            data-notification-filters
+          >
+            <span
+              v-if="active > 0"
+              class="absolute -top-1.5 -right-1.5 h-5 min-w-5 rounded-full bg-(--app-text) px-1.5 text-center text-caption leading-5 font-semibold text-(--app-bg) tabular-nums"
+              aria-hidden="true"
+              >{{ active }}</span
+            >
+          </UButton>
+          <template #body>
+            <div class="grid gap-4">
+              <UFormField :label="$t('notifications.filters.level')">
+                <USelect
+                  v-model="level"
+                  :items="levels"
+                  color="neutral"
+                  variant="outline"
+                  class="w-full font-medium"
+                />
+              </UFormField>
+              <UFormField :label="$t('notifications.filters.kind')">
+                <USelect
+                  v-model="kind"
+                  :items="kinds"
+                  color="neutral"
+                  variant="outline"
+                  class="w-full font-medium"
+                />
+              </UFormField>
+              <UFormField v-if="many" :label="$t('notifications.filters.agency')">
+                <USelect
+                  v-model="agency"
+                  :items="agencies"
+                  color="neutral"
+                  variant="outline"
+                  class="w-full font-medium"
+                />
+              </UFormField>
+            </div>
+          </template>
+          <template #footer>
+            <UButton
+              v-if="active > 0"
+              class="me-auto flex-1 justify-center"
+              color="neutral"
+              variant="ghost"
+              @click="clearFilters"
+            >
+              {{ $t('notifications.filters.clear') }}
+            </UButton>
+            <UButton
+              class="flex-1 justify-center"
+              color="neutral"
+              variant="outline"
+              @click="filtersOpen = false"
+            >
+              {{ $t('notifications.filters.done') }}
+            </UButton>
+          </template>
+        </UModal>
       </Toolbar>
 
       <ListSkeleton

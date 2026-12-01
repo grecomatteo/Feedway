@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import type {
   DigestChannel,
+  MyTelegramBot,
   NotificationChannel,
   NotificationKindName,
   NotificationLevel,
   NotificationPreferences,
   NotificationSettings,
 } from '@app/contracts'
+import type { NotificationFamily } from '~/utils/notifications'
 
 /**
- * «Profilo e preferenze» → Notifiche (plan 08 Task 6, §12.3, P4): one row per kind the person can
- * get, with its channels; then when they arrive: the level below which they stay in the panel,
- * the quiet hours, the morning digest and «Tutto ovunque». Saved as soon as something changes,
- * like the rest of the page (screen 23 has no «Salva»).
+ * Impostazioni → Notifiche (plan 08 Task 6, §12.3; review 1/12, n. 10): the kinds the person can
+ * get in a few families, each with one box per channel and «Personalizza» for the single kinds;
+ * then when they arrive: the level below which they stay in the panel, the quiet hours, the
+ * morning digest. Saved as soon as something changes, like the rest of the settings. The Telegram
+ * column is there only once Telegram is linked: before, its boxes would do nothing.
  */
+const props = withDefaults(defineProps<{ alwaysEmail?: boolean }>(), { alwaysEmail: false })
 const { t } = useI18n()
 const { call, failure } = useApi()
 
@@ -32,6 +36,14 @@ async function load() {
 }
 onMounted(load)
 
+// the same list «Collega Telegram» reads, by its key: one request for both
+const { data: telegram } = useFetch<{ bots: MyTelegramBot[] }>('/api/v1/me/telegram', {
+  key: 'me-telegram',
+  server: false,
+  lazy: true,
+})
+const telegramLinked = computed(() => (telegram.value?.bots ?? []).some((b) => b.linkedAt))
+
 async function send(run: () => Promise<NotificationPreferences>) {
   saved.value = false
   problem.value = null
@@ -45,19 +57,65 @@ async function send(run: () => Promise<NotificationPreferences>) {
   }
 }
 
-const CHANNELS: NotificationChannel[] = ['panel', 'telegram', 'email']
+const ALL_CHANNELS: NotificationChannel[] = ['panel', 'telegram', 'email']
+const channels = computed(() =>
+  ALL_CHANNELS.filter((c) => c !== 'telegram' || telegramLinked.value),
+)
+
+const putKind = (kind: NotificationKindName, list: NotificationChannel[] | null) =>
+  call<NotificationPreferences>('PUT', '/api/v1/me/notifications/preferences/kinds', {
+    kind,
+    channels: list,
+  })
+
+/** The channels of a kind with one turned on or off, in the contract's order. */
+function withChannel(
+  list: NotificationChannel[],
+  channel: NotificationChannel,
+  on: boolean,
+): NotificationChannel[] {
+  return on
+    ? ALL_CHANNELS.filter((c) => c === channel || list.includes(c))
+    : list.filter((c) => c !== channel)
+}
 
 function toggle(kind: NotificationKindName, channel: NotificationChannel, on: boolean) {
   const row = prefs.value?.kinds.find((k) => k.kind === kind)
   if (!row) return
-  const channels = on
-    ? CHANNELS.filter((c) => c === channel || row.channels.includes(c))
-    : row.channels.filter((c) => c !== channel)
-  row.channels = channels
-  void send(() => call('PUT', '/api/v1/me/notifications/preferences/kinds', { kind, channels }))
+  row.channels = withChannel(row.channels, channel, on)
+  void send(() => putKind(kind, row.channels))
 }
-const reset = (kind: NotificationKindName) =>
-  send(() => call('PUT', '/api/v1/me/notifications/preferences/kinds', { kind, channels: null }))
+const reset = (kind: NotificationKindName) => send(() => putKind(kind, null))
+
+/** The kinds the person gets, by family, in the order of the page. */
+const families = computed(() => {
+  const kinds = prefs.value?.kinds ?? []
+  return NOTIFICATION_FAMILIES.map((family) => ({
+    family,
+    kinds: kinds.filter((k) => notificationFamily(k.kind) === family),
+  })).filter((f) => f.kinds.length > 0)
+})
+/** A family's box: on when every kind has the channel, half when only some. */
+function familyState(family: NotificationFamily, channel: NotificationChannel) {
+  const kinds = families.value.find((f) => f.family === family)?.kinds ?? []
+  const on = kinds.filter((k) => k.channels.includes(channel)).length
+  if (on === 0) return false
+  return on === kinds.length ? true : ('indeterminate' as const)
+}
+/** One click sets the channel for the whole family; half becomes on. */
+function toggleFamily(family: NotificationFamily, channel: NotificationChannel) {
+  const kinds = families.value.find((f) => f.family === family)?.kinds ?? []
+  const on = familyState(family, channel) !== true
+  const changed = kinds.filter((k) => k.channels.includes(channel) !== on)
+  for (const k of changed) k.channels = withChannel(k.channels, channel, on)
+  // one after the other: each answer is the whole preferences, the last one is the truth
+  void send(async () => {
+    let last = prefs.value as NotificationPreferences
+    for (const k of changed) last = await putKind(k.kind, k.channels)
+    return last
+  })
+}
+const open = reactive<Partial<Record<NotificationFamily, boolean>>>({})
 
 function saveSettings(change: (s: NotificationSettings) => NotificationSettings) {
   if (!prefs.value) return
@@ -123,72 +181,149 @@ const DIGEST_CHANNELS = ['email', 'telegram'] as const satisfies readonly Digest
 type DigestChannelName = (typeof DIGEST_CHANNELS)[number]
 function toggleDigestChannel(channel: DigestChannelName, on: boolean) {
   saveSettings((s) => {
-    const channels = DIGEST_CHANNELS.filter((c) =>
-      c === channel ? on : s.digest.channels.includes(c),
-    )
+    const list = DIGEST_CHANNELS.filter((c) => (c === channel ? on : s.digest.channels.includes(c)))
     // the last one stays: a digest goes somewhere, or it is turned off
-    return channels.length === 0 ? s : { ...s, digest: { ...s.digest, channels } }
+    return list.length === 0 ? s : { ...s, digest: { ...s.digest, channels: list } }
   })
 }
 const onlyDigestChannel = (channel: DigestChannelName) => {
-  const channels = prefs.value?.settings.digest.channels ?? []
-  return channels.length === 1 && channels[0] === channel
+  const list = prefs.value?.settings.digest.channels ?? []
+  return list.length === 1 && list[0] === channel
 }
+/**
+ * «Tutto ovunque» left the page (review 1/12): it was for the tests. Whoever still has it on sees
+ * it, so it can be turned off and the boxes above mean again what they say.
+ */
 const everything = computed({
   get: () => prefs.value?.settings.everythingEverywhere ?? false,
   set: (everythingEverywhere: boolean) => saveSettings((s) => ({ ...s, everythingEverywhere })),
 })
 
-// the posts first, then the plan, the accounts and Meta, then the platform
-const GROUP_ORDER = { post: 0, plan: 1, account: 2, system: 3 } as const
-const kindsInOrder = computed(() =>
-  [...(prefs.value?.kinds ?? [])].sort(
-    (x, y) => GROUP_ORDER[kindGroup(x.kind)] - GROUP_ORDER[kindGroup(y.kind)],
-  ),
-)
 const kindName = (kind: NotificationKindName) => t(`notifications.kinds.${kindKey(kind)}`)
+const familyName = (family: NotificationFamily) => t(`notifications.prefs.families.${family}.title`)
+const channelName = (channel: NotificationChannel) => t(`notifications.channels.${channel}`)
+const columns = computed(() => `minmax(0,1fr) repeat(${channels.value.length}, 4.5rem)`)
+const description = computed(() =>
+  telegramLinked.value
+    ? t('notifications.prefs.help')
+    : `${t('notifications.prefs.help')} ${t('notifications.prefs.telegramLater')}`,
+)
 </script>
 
 <template>
   <LoadFailed v-if="loadFailed" :text="$t('notifications.prefs.loadError')" @retry="load()" />
   <template v-else-if="prefs">
-    <SettingsGroup :title="$t('notifications.prefs.title')" data-notification-kinds>
+    <SettingsGroup
+      :title="$t('notifications.prefs.title')"
+      :description="description"
+      data-notification-kinds
+    >
       <template #aside>
         <p role="status" class="text-detail text-(--app-text-muted)">
           <template v-if="saved">{{ $t('account.saved') }}</template>
         </p>
       </template>
-      <SettingsRow
-        v-for="row in kindsInOrder"
-        :key="row.kind"
-        :label="kindName(row.kind)"
-        :hint="row.channels.length === 0 ? $t('notifications.prefs.off') : null"
-        data-kind-row
+      <div
+        class="grid items-center gap-x-2 px-4 pt-3 pb-2 text-detail text-(--app-text-muted)"
+        :style="{ gridTemplateColumns: columns }"
+        aria-hidden="true"
       >
-        <fieldset class="m-0 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 border-0 p-0">
-          <legend class="sr-only">
-            {{ $t('notifications.prefs.kindChannels', { kind: kindName(row.kind) }) }}
-          </legend>
-          <UCheckbox
-            v-for="channel in CHANNELS"
-            :key="channel"
-            :model-value="row.channels.includes(channel)"
-            :label="$t(`notifications.channels.${channel}`)"
-            :data-channel="channel"
-            @update:model-value="(on) => toggle(row.kind, channel, on === true)"
-          />
-          <UButton
-            v-if="row.changed"
-            color="neutral"
-            variant="ghost"
-            size="sm"
-            class="ms-auto"
-            :aria-label="$t('notifications.prefs.resetLabel', { kind: kindName(row.kind) })"
-            @click="reset(row.kind)"
-            >{{ $t('notifications.prefs.reset') }}</UButton
+        <span />
+        <span v-for="channel in channels" :key="channel" class="text-center">{{
+          channelName(channel)
+        }}</span>
+      </div>
+      <div
+        v-for="{ family, kinds } in families"
+        :key="family"
+        class="border-t border-(--app-border)"
+        :data-family="family"
+      >
+        <div
+          class="grid items-center gap-x-2 px-4 py-3"
+          :style="{ gridTemplateColumns: columns }"
+          role="group"
+          :aria-label="familyName(family)"
+        >
+          <div class="min-w-0">
+            <p class="font-medium">{{ familyName(family) }}</p>
+            <p class="text-detail text-(--app-text-muted)">
+              {{ $t(`notifications.prefs.families.${family}.text`) }}
+            </p>
+            <button
+              type="button"
+              class="-mx-1 mt-1 inline-flex min-h-8 items-center gap-1 rounded-control px-1 text-detail font-medium text-(--app-text-muted) outline-none hover:text-(--app-text) focus-visible:ring-2 focus-visible:ring-(--app-focus)"
+              :aria-expanded="open[family] === true"
+              :aria-controls="`notification-kinds-${family}`"
+              @click="open[family] = !open[family]"
+            >
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="size-3.5 transition-transform duration-150 motion-reduce:transition-none"
+                :class="open[family] ? 'rotate-90' : ''"
+                aria-hidden="true"
+              />
+              {{ $t('notifications.prefs.customize') }}
+            </button>
+          </div>
+          <div v-for="channel in channels" :key="channel" class="flex justify-center">
+            <UCheckbox
+              :model-value="familyState(family, channel)"
+              :aria-label="
+                $t('notifications.prefs.channelFor', {
+                  channel: channelName(channel),
+                  what: familyName(family),
+                })
+              "
+              :data-channel="channel"
+              @update:model-value="toggleFamily(family, channel)"
+            />
+          </div>
+        </div>
+        <ul
+          v-show="open[family]"
+          :id="`notification-kinds-${family}`"
+          class="border-t border-(--app-border) bg-(--app-surface-sunken)"
+        >
+          <li
+            v-for="row in kinds"
+            :key="row.kind"
+            class="grid min-h-11 items-center gap-x-2 border-t border-(--app-border) px-4 py-2 ps-7 first:border-t-0"
+            :style="{ gridTemplateColumns: columns }"
+            data-kind-row
           >
-        </fieldset>
-      </SettingsRow>
+            <span class="flex min-w-0 flex-wrap items-center gap-x-2">
+              <span class="min-w-0">{{ kindName(row.kind) }}</span>
+              <span v-if="row.channels.length === 0" class="text-detail text-(--app-text-muted)">{{
+                $t('notifications.prefs.off')
+              }}</span>
+              <UButton
+                v-if="row.changed"
+                color="neutral"
+                variant="link"
+                size="xs"
+                class="px-0"
+                :aria-label="$t('notifications.prefs.resetLabel', { kind: kindName(row.kind) })"
+                @click="reset(row.kind)"
+                >{{ $t('notifications.prefs.reset') }}</UButton
+              >
+            </span>
+            <span v-for="channel in channels" :key="channel" class="flex justify-center">
+              <UCheckbox
+                :model-value="row.channels.includes(channel)"
+                :aria-label="
+                  $t('notifications.prefs.channelFor', {
+                    channel: channelName(channel),
+                    what: kindName(row.kind),
+                  })
+                "
+                :data-channel="channel"
+                @update:model-value="(on) => toggle(row.kind, channel, on === true)"
+              />
+            </span>
+          </li>
+        </ul>
+      </div>
       <p
         v-if="problem"
         role="alert"
@@ -203,21 +338,23 @@ const kindName = (kind: NotificationKindName) => t(`notifications.kinds.${kindKe
         :label="$t('notifications.prefs.minLevel')"
         :hint="$t('notifications.prefs.minLevelHelp')"
         for="notifications-min-level"
+        inline
       >
         <USelect
           id="notifications-min-level"
           v-model="minLevel"
           :items="levels"
-          class="w-full max-w-[360px]"
+          class="w-full min-w-48 max-w-[360px]"
           :ui="{ base: 'bg-(--app-surface)' }"
         />
       </SettingsRow>
       <SettingsRow
         :label="$t('notifications.prefs.quiet')"
         :hint="$t('notifications.prefs.quietHelp')"
+        inline
       >
         <USwitch v-model="quietOn" :aria-label="$t('notifications.prefs.quiet')" />
-        <template v-if="quietOn">
+        <template v-if="quietOn" #below>
           <span class="text-(--app-text-muted)">{{ $t('notifications.prefs.quietFrom') }}</span>
           <TimeField v-model="quietStart" :label="$t('notifications.prefs.quietFrom')" />
           <span class="text-(--app-text-muted)">{{ $t('notifications.prefs.quietTo') }}</span>
@@ -227,9 +364,10 @@ const kindName = (kind: NotificationKindName) => t(`notifications.kinds.${kindKe
       <SettingsRow
         :label="$t('notifications.prefs.digest')"
         :hint="$t('notifications.prefs.digestHelp')"
+        inline
       >
         <USwitch v-model="digestOn" :aria-label="$t('notifications.prefs.digest')" />
-        <template v-if="digestOn">
+        <template v-if="digestOn" #below>
           <span class="text-(--app-text-muted)">{{ $t('notifications.prefs.digestAt') }}</span>
           <TimeField v-model="digestTime" :label="$t('notifications.prefs.digestAt')" />
           <div
@@ -244,7 +382,7 @@ const kindName = (kind: NotificationKindName) => t(`notifications.kinds.${kindKe
               type="button"
               :aria-pressed="prefs.settings.digest.days.includes(day)"
               :aria-label="$t(`notifications.prefs.dayNames.${day}`)"
-              class="flex size-8 items-center justify-center rounded-full border border-(--app-border-strong) text-detail font-medium text-(--app-text-muted) transition-colors duration-150 outline-none hover:bg-(--app-nav-hover) focus-visible:ring-2 focus-visible:ring-(--app-focus) aria-pressed:border-(--app-text) aria-pressed:bg-(--app-nav-hover) aria-pressed:font-semibold aria-pressed:text-(--app-text)"
+              class="flex size-8 items-center justify-center rounded-full border border-(--app-border-strong) text-detail font-medium text-(--app-text-muted) transition-colors duration-150 outline-none hover:bg-(--app-nav-hover) focus-visible:ring-2 focus-visible:ring-(--app-focus) aria-pressed:border-(--app-text) aria-pressed:bg-(--app-text) aria-pressed:font-semibold aria-pressed:text-(--app-surface)"
               @click="toggleDay(day)"
             >
               {{ $t(`notifications.prefs.days.${day}`) }}
@@ -260,14 +398,23 @@ const kindName = (kind: NotificationKindName) => t(`notifications.kinds.${kindKe
               :key="channel"
               :model-value="prefs.settings.digest.channels.includes(channel)"
               :disabled="onlyDigestChannel(channel)"
-              :label="$t(`notifications.channels.${channel}`)"
+              :label="channelName(channel)"
               :data-channel="channel"
               @update:model-value="(on) => toggleDigestChannel(channel, on === true)"
             />
           </fieldset>
         </template>
       </SettingsRow>
+      <!-- D-74, D-95 punto 4: who scheduled a post gets this email whatever they choose -->
       <SettingsRow
+        v-if="props.alwaysEmail"
+        :label="$t('notifications.prefs.emailPostFails')"
+        :hint="$t('notifications.prefs.emailPostFailsHelp')"
+        inline
+        data-always-email
+      />
+      <SettingsRow
+        v-if="everything"
         :label="$t('notifications.prefs.everything')"
         :hint="$t('notifications.prefs.everythingHelp')"
         inline

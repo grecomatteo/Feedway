@@ -60,13 +60,24 @@ export const notificationIcon = (kind: NotificationKindName) => ICONS[kind]
 /** The key of a kind in it.json: `post.target_failed` → `post_target_failed`. */
 export const kindKey = (kind: NotificationKindName) => kind.replace('.', '_')
 
-/** The group of a kind in the preferences: by the module that writes it. */
-export function kindGroup(kind: NotificationKindName): 'post' | 'plan' | 'account' | 'system' {
-  if (kind.startsWith('post.') || kind.startsWith('bulk.') || kind.startsWith('agent.'))
-    return 'post'
-  if (kind.startsWith('plan.')) return 'plan'
-  if (kind.startsWith('system.')) return 'system'
-  return 'account'
+/**
+ * The family of a kind in the person's «Notifiche» (review 1/12, n. 10): what it is about, not the
+ * module that writes it. The platform's own (worker, backup) only reach its administrators.
+ */
+export type NotificationFamily = 'publishing' | 'plan' | 'connections' | 'agents' | 'platform'
+export const NOTIFICATION_FAMILIES: readonly NotificationFamily[] = [
+  'publishing',
+  'plan',
+  'connections',
+  'agents',
+  'platform',
+]
+export function notificationFamily(kind: NotificationKindName): NotificationFamily {
+  if (kind.startsWith('post.')) return 'publishing'
+  if (kind.startsWith('plan.') || kind.startsWith('bulk.')) return 'plan'
+  if (kind.startsWith('agent.')) return 'agents'
+  if (kind.startsWith('system.')) return 'platform'
+  return 'connections'
 }
 
 /** «9:31» today, then «ieri», «lun 16 nov», «3 nov» (screen 05). */
