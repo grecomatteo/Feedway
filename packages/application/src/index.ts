@@ -188,14 +188,17 @@ export type {
   AgentPreviewRecord,
   AgentPreviewsRepository,
 } from './ports/agent-previews.js'
-export { defineMcpTool } from './mcp-tool.js'
+export { defineMcpTool, MCP_APP_VIEWS } from './mcp-tool.js'
 export type {
   AgentCall,
+  McpAppView,
   McpServices,
   McpImage,
   McpTool,
   McpToolAnnotations,
   McpToolContext,
+  McpToolView,
+  McpViewData,
 } from './mcp-tool.js'
 export { AGENT_REVOKE_REASONS } from './ports/agent-connections.js'
 export type {

@@ -4,7 +4,8 @@ import { defineMcpTool, type AgentCall, type McpImage, type McpServices } from '
 import { idInput, momentOf, momentSchema, panelLink, personText } from '../mcp-output.js'
 import { listWorkspaces } from '../workspaces/index.js'
 import { createFolder, listFolders } from './folders.js'
-import { getMedia, listMedia, readMediaFile, type MediaDto } from './library.js'
+import { getMedia, listMedia, type MediaDto } from './library.js'
+import { readThumbnail } from './view-thumbnails.js'
 import {
   createUploadLink,
   getUploadLinkStatus,
@@ -239,32 +240,16 @@ async function thumbnailOf(
   clientId: string,
   mediaId: string,
 ): Promise<McpImage[]> {
-  const file = await readMediaFile(services, call.actor, {
-    workspaceId: clientId,
+  const thumbnail = await readThumbnail(
+    services,
+    call.actor,
+    clientId,
     mediaId,
-    variant: 'thumbnail',
-    range: null,
-  })
-  if (file?.kind !== 'whole') return []
-  if (file.object.size > THUMBNAIL_MAX_BYTES || file.contentType === 'video/mp4') {
-    await file.object.body[Symbol.asyncIterator]().return?.()
-    return []
-  }
-  const parts: Uint8Array[] = []
-  let size = 0
-  for await (const part of file.object.body) {
-    size += part.byteLength
-    if (size > THUMBNAIL_MAX_BYTES) return []
-    parts.push(part)
-  }
-  const bytes = new Uint8Array(size)
-  let at = 0
-  for (const part of parts) {
-    bytes.set(part, at)
-    at += part.byteLength
-  }
-  const mimeType = file.contentType === 'image/webp' ? 'image/webp' : 'image/jpeg'
-  return [{ data: Buffer.from(bytes).toString('base64'), mimeType }]
+    THUMBNAIL_MAX_BYTES,
+  )
+  return thumbnail === null
+    ? []
+    : [{ data: Buffer.from(thumbnail.bytes).toString('base64'), mimeType: thumbnail.mimeType }]
 }
 
 export const getMediaTool = defineMcpTool({
@@ -408,6 +393,15 @@ export const createUploadLinkTool = defineMcpTool({
     folderId: idInput('della cartella').optional(),
   }),
   output: linkOutput,
+  view: {
+    app: 'upload',
+    async data({ call, services }, _out, input) {
+      const client = (await listWorkspaces(services, call.actor)).find(
+        (w) => w.id === input.clientId,
+      )
+      return { client: { id: input.clientId, name: client?.name ?? '' } }
+    },
+  },
   async run({ call, services }, input) {
     await limitFiles(services, call)
     const link = await createUploadLink(uploadDeps(services), call.actor, {

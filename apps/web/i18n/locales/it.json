@@ -4208,12 +4208,57 @@
     },
     "guide": {
       "title": "Collega una chat",
-      "text": "Claude, ChatGPT e gli altri agenti si collegano a questo indirizzo. Al primo collegamento si apre una pagina di Feedway dove scegli l’agenzia e i permessi.",
+      "text": "Claude, ChatGPT e gli altri agenti si collegano a questo indirizzo. Scegli la chat che usi e segui i passi.",
       "url": "Indirizzo del server MCP",
       "copied": "Indirizzo copiato.",
-      "claude": "Claude (web, computer e telefono): Impostazioni → Connettori → Aggiungi connettore personalizzato, poi incolla l’indirizzo.",
-      "claudeCode": "Claude Code, dal terminale:",
-      "chatgpt": "ChatGPT: con la modalità sviluppatore, crea un’app con questo indirizzo. Non ancora provato.",
+      "chatsLabel": "Chat da collegare",
+      "chats": {
+        "claude": "Claude",
+        "claudeCode": "Claude Code",
+        "chatgpt": "ChatGPT",
+        "script": "Script"
+      },
+      "steps": {
+        "claude": {
+          "1": "Su claude.ai o nell’app di Claude per computer apri Impostazioni → Connettori e scegli «Aggiungi connettore personalizzato».",
+          "2": "Come nome scrivi Feedway, come indirizzo incolla quello qui sopra, poi premi Aggiungi e Connetti.",
+          "3": "Si apre Feedway: accedi, scegli l’agenzia e i permessi, poi premi Collega.",
+          "4": "In una chat accendi Feedway dal menu «+» → Connettori. Sul telefono il connettore aggiunto dal computer c’è già."
+        },
+        "claudeCode": {
+          "1": "Con il plugin, che aggiunge anche la skill «Feedway» (consigliato):",
+          "2": "Oppure solo il server:",
+          "3": "In Claude Code scrivi /mcp, scegli feedway e accedi: si apre Feedway nel browser, dove scegli agenzia e permessi."
+        },
+        "chatgpt": {
+          "1": "Su chatgpt.com apri Impostazioni → App → Impostazioni avanzate e accendi la modalità sviluppatore.",
+          "2": "Premi «Crea app»: come nome scrivi Feedway, incolla l’indirizzo qui sopra e scegli l’accesso OAuth.",
+          "3": "Si apre Feedway: accedi, scegli l’agenzia e i permessi, poi premi Collega.",
+          "4": "In una chat scegli Feedway dal menu «+»."
+        },
+        "script": {
+          "1": "In Il mio account → Agenti e token crea un token personale con i permessi che servono: si vede una volta sola.",
+          "2": "Claude Code senza browser (claude -p, un server): metti il token nella variabile FEEDWAY_TOKEN e aggiungi il server così.",
+          "3": "n8n e gli script usano l’API REST con lo stesso token, nell’intestazione Authorization: Bearer. La descrizione dell’API è qui:"
+        }
+      },
+      "chatgptPlans": "Con i piani Plus e Pro ChatGPT può leggere ma non programmare: per programmare serve un piano Business o Enterprise. Non ancora provato con Feedway.",
+      "tokenSafe": "Il token vale come la tua password per ciò che gli hai permesso: non scriverlo in file condivisi né in chat. L’API REST si raggiunge solo dalla rete del pannello.",
+      "first": {
+        "title": "Al primo collegamento",
+        "text": "Si apre una pagina di Feedway: accedi come sempre (con la verifica in due passaggi o la passkey), scegli l’agenzia e spunta cosa la chat può fare. «Pubblicare subito» non è mai spuntato di base. Se poi serve di più, la chat lo chiede di nuovo."
+      },
+      "remove": {
+        "title": "Per togliere un collegamento",
+        "text": "Premi Revoca accanto alla chat nell’elenco degli agenti: smette subito di funzionare. Si chiude da solo anche quando cambi la password, esci da tutti i dispositivi o l’Owner spegne gli agenti."
+      },
+      "trouble": {
+        "title": "Se non funziona",
+        "1": "Controlla di aver copiato l’indirizzo intero, con /mcp alla fine.",
+        "2": "«Gli agenti sono spenti»: l’Owner li accende in Impostazioni → Agenti collegati → Regole dell’agenzia.",
+        "3": "Manca un permesso: revoca il collegamento e collegalo di nuovo scegliendo di più, entro il massimo dell’agenzia.",
+        "4": "La chat non risponde più dopo un cambio di password: collegala di nuovo."
+      },
       "missing": "Manca l’indirizzo pubblico",
       "missingText": "Le chat si collegano da internet: serve l’indirizzo pubblico di Feedway (PUBLIC_URL). Chi gestisce il server lo aggiunge e poi l’indirizzo compare qui."
     },

@@ -1506,3 +1506,17 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   8. **Anteprime per connessione:** una connessione tiene le sue 5 anteprime più recenti; le più vecchie si tolgono a ogni anteprima nuova (revisione di sicurezza: le anteprime sono di sola lettura e non devono riempire il disco).
   9. **Connessione revocata:** le righe di un'importazione confermata da un agente che non sono ancora fatte non si creano più se la connessione è stata revocata o gli agenti sono stati spenti (`agent_revoked`).
 - **Stato:** scelte provvisorie; il punto 4 è aperto.
+
+### D-144 · Guida, prompt, plugin e anteprime in chat per gli agenti: scelte provvisorie (task M10–M11)
+
+- **Origine:** tappa 10, task M10 e M11 (1/12), [specifica agenti e MCP](superpowers/specs/2026-11-25-agenti-mcp.md) §6.9 e §10.
+- **Scelte provvisorie:**
+  1. **Dati delle anteprime:** nomi, account, miniature e permessi che l'anteprima mostra viaggiano nel `_meta` della risposta (`feedway/view`), che il modello non legge. Si calcolano dopo lo strumento, con i diritti della persona, e non si salvano: una risposta ripetuta con la stessa chiave li rilegge com'è il post adesso.
+  2. **Miniature:** fino a 64 KB l'una e 384 KB per anteprima (post, mese, in blocco), solo immagini (mai i video). Oltre il budget l'anteprima mostra il tipo di file al posto della foto.
+  3. **Chat che non disegnano anteprime:** ricevono il testo e fino a 3 miniature come immagini. Un client 2025 dichiara le sue capacità solo all'inizio della sessione, che il server senza stato non vede: per lui le capacità sono sconosciute e riceve anche le miniature (qualche token in più). Il client 2026 le dichiara a ogni richiesta e riceve solo l'anteprima. In alternativa si potrebbero ricordare le capacità per connessione (serve una migrazione).
+  4. **Conferma nell'anteprima:** «Programma» e «Programma i pronti» chiedono una conferma dentro l'anteprima e poi chiamano lo stesso strumento dell'agente, con gli stessi controlli e una chiave nuova.
+  5. **Plugin per Claude Code:** il marketplace è questo repository (`claude plugin marketplace add grecomatteo/feedway`); finché il repository è privato serve l'accesso a GitHub. La versione del plugin segue quella di Feedway (release-please).
+  6. **ChatGPT:** passi scritti dalla documentazione di OpenAI, non ancora provati con Feedway; la guida lo dice.
+  7. **Conversazioni di esempio** (`docs/guide/agenti-conversazioni-di-esempio.md`): scritte, non ancora fatte girare con una chat vera. Vanno provate alla prova di fine tappa.
+  8. **D-143 punto 4** (notifica a chi gestisce l'agenzia): resta aperto, non fa parte di M10–M11.
+- **Stato:** scelte provvisorie, da confermare alla prova di fine tappa.

@@ -9,6 +9,13 @@
     ".": {
       "release-type": "simple",
       "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "integrations/claude-code/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
+      ],
       "changelog-sections": [
         { "type": "feat", "section": "Novità" },
         { "type": "fix", "section": "Correzioni" },

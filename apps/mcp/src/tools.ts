@@ -3,17 +3,34 @@ import {
   runIdempotent,
   type AgentCall,
   type Logger,
+  type McpImage,
   type McpServices,
   type McpTool,
 } from '@app/application'
 import { agentCallLimit, DomainError, scopesUpTo, type AgentScope } from '@app/domain'
-import type { McpServer, ScopeChallengeHandler } from '@modelcontextprotocol/server'
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  type McpServer,
+  type ScopeChallengeHandler,
+  type ServerContext,
+} from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { toToolError } from './errors.js'
+import { drawsViews, VIEW_DATA_KEY, viewMetaOf } from './apps/views.js'
 
 // From a module's tool to an MCP tool (spec agenti e MCP §5.2, §8): the scope is checked before
 // the call (a missing one asks the client to widen the grant), then the connection's limit, then
 // the write runs once for its key, and every error becomes a result the agent reads.
+
+/**
+ * What the client declares it can do: the 2026 revision sends it with each request. A 2025 client
+ * said so only in an initialize this stateless server never saw: unknown, it gets the thumbnails.
+ */
+function clientCapabilitiesOf(ctx: ServerContext): unknown {
+  return (ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[
+    CLIENT_CAPABILITIES_META_KEY
+  ]
+}
 
 /** What the agent may pass to any write: the same key repeats the same answer (§8.5). */
 export const idempotencyKeyField = z
@@ -105,6 +122,68 @@ function structured(value: unknown): Record<string, unknown> {
     : { value }
 }
 
+type ToolResult = {
+  content: ({ type: 'text'; text: string } | ({ type: 'image' } & McpImage))[]
+  structuredContent: Record<string, unknown>
+}
+
+/** Thumbnails the model sees with a post where the chat draws no preview (§6.9). */
+const FALLBACK_IMAGES = 3
+
+/**
+ * The preview's data (plan 10 Task M11), read after the call: never kept for an idempotency key.
+ * A failure leaves the preview without it; the answer is the same.
+ */
+async function viewData(
+  tool: McpTool,
+  ctx: { call: AgentCall; services: McpServices },
+  result: ToolResult,
+  input: Record<string, unknown>,
+  log: Logger,
+): Promise<Record<string, unknown> | null> {
+  if (!tool.view) return null
+  try {
+    return await tool.view.data(
+      { ...ctx, now: ctx.services.clock.now() },
+      tool.output.parse(result.structuredContent),
+      tool.input.parse(input),
+    )
+  } catch (error) {
+    log.warn({ err: error }, 'view data failed')
+    return null
+  }
+}
+
+const DATA_IMAGE = /^data:(image\/(?:jpeg|webp|png));base64,(.+)$/
+
+/**
+ * The answer with its preview: the data in `_meta`, where the view reads it and the model does
+ * not. A chat that draws no previews gets the post's first thumbnails instead, so the person and
+ * the model still see the photos.
+ */
+export function withView(
+  result: ToolResult,
+  data: Record<string, unknown> | null,
+  draws: boolean,
+): ToolResult & { _meta?: Record<string, unknown> } {
+  if (data === null) return result
+  const images: McpImage[] = []
+  if (!draws) {
+    const post = data['post'] as { media?: { thumbnail?: unknown }[] } | undefined
+    for (const m of post?.media ?? []) {
+      const found = typeof m.thumbnail === 'string' ? DATA_IMAGE.exec(m.thumbnail) : null
+      if (found?.[1] && found[2])
+        images.push({ mimeType: found[1] as McpImage['mimeType'], data: found[2] })
+      if (images.length === FALLBACK_IMAGES) break
+    }
+  }
+  return {
+    ...result,
+    content: [...result.content, ...images.map((i) => ({ type: 'image' as const, ...i }))],
+    _meta: { [VIEW_DATA_KEY]: data },
+  }
+}
+
 /** Registers the tools on the server of one request, for the call that request carries. */
 export function registerTools(
   server: McpServer,
@@ -129,9 +208,14 @@ export function registerTools(
           openWorldHint: false,
         },
         scopeChallenge: scopeChallenge(tool, state),
-        ...(tool.fileParams && { _meta: { 'openai/fileParams': [...tool.fileParams] } }),
+        ...((tool.fileParams || tool.view) && {
+          _meta: {
+            ...(tool.fileParams && { 'openai/fileParams': [...tool.fileParams] }),
+            ...viewMetaOf(tool),
+          },
+        }),
       },
-      async (args: Record<string, unknown>) => {
+      async (args: Record<string, unknown>, ctx) => {
         const started = Date.now()
         const log = deps.logger.child({
           tool: tool.name,
@@ -203,7 +287,13 @@ export function registerTools(
               )
             : await run()
           log.info({ durationMs: Date.now() - started, ok: true }, 'tool call')
-          return result
+          return tool.view
+            ? withView(
+                result,
+                await viewData(tool, { call, services: deps.services }, result, input, log),
+                drawsViews(clientCapabilitiesOf(ctx)),
+              )
+            : result
         } catch (error) {
           // a use case that wants more than the tool's scope (a save of a scheduled post): for a
           // token it is the token's missing scope, as above

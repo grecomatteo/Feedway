@@ -206,9 +206,31 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
   await signInWithTotp(page.request, owner)
   await page.goto(`/${owner.organizationSlug}/impostazioni/agenti`)
   await expect(page.getByRole('heading', { name: 'Collega una chat' })).toBeVisible()
+  // the guide of each chat (plan 10 Task M10): Claude first, the others one click away
+  const guide = page.getByRole('region', { name: 'Collega una chat' })
   await expect(
-    page.getByText(`claude mcp add --transport http feedway ${PUBLIC}/mcp`),
+    guide.getByText('Aggiungi connettore personalizzato', { exact: false }),
   ).toBeVisible()
+  await guide.getByRole('button', { name: 'Claude Code' }).click()
+  await expect(guide.getByRole('button', { name: 'Claude Code' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(
+    guide.getByText(`claude mcp add --transport http --scope user feedway ${PUBLIC}/mcp`),
+  ).toBeVisible()
+  await expect(
+    guide.getByText(`claude plugin install feedway@feedway --config mcp_url=${PUBLIC}/mcp`, {
+      exact: false,
+    }),
+  ).toBeVisible()
+  await guide.getByRole('button', { name: 'Script' }).click()
+  await expect(guide.getByText('Bearer $FEEDWAY_TOKEN', { exact: false })).toBeVisible()
+  await guide.getByRole('button', { name: 'ChatGPT' }).click()
+  await expect(guide.getByText('modalità sviluppatore', { exact: false })).toBeVisible()
+  expect((await axe(page)).violations).toEqual([])
+  await shot(page, 'agents-guide-chatgpt')
+  await guide.getByRole('button', { name: 'Claude', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Agenti collegati nell’agenzia' })).toBeVisible()
   await expect(page.getByText('Nessun agente collegato.')).toBeVisible()
   const rules = page.getByRole('region', { name: 'Regole dell’agenzia' })

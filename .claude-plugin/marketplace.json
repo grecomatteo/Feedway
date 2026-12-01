@@ -1,0 +1,14 @@
+{
+  "name": "feedway",
+  "owner": { "name": "Feedway" },
+  "metadata": {
+    "description": "I plugin di Feedway per Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "feedway",
+      "source": "./integrations/claude-code",
+      "description": "Il server MCP di Feedway e la skill «Feedway»: programmare i post dei clienti, caricare le foto di una cartella, preparare il piano editoriale."
+    }
+  ]
+}

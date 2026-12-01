@@ -856,6 +856,13 @@
       "destructiveHint": false,
       "idempotentHint": false,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/upload.html"
+      },
+      "openai/outputTemplate": "ui://feedway/upload.html",
+      "openai/widgetAccessible": true
     }
   },
   {
@@ -3139,6 +3146,13 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/post.html"
+      },
+      "openai/outputTemplate": "ui://feedway/post.html",
+      "openai/widgetAccessible": true
     }
   },
   {
@@ -4354,6 +4368,13 @@
       "destructiveHint": false,
       "idempotentHint": false,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/post.html"
+      },
+      "openai/outputTemplate": "ui://feedway/post.html",
+      "openai/widgetAccessible": true
     }
   },
   {
@@ -4756,6 +4777,13 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/post.html"
+      },
+      "openai/outputTemplate": "ui://feedway/post.html",
+      "openai/widgetAccessible": true
     }
   },
   {
@@ -5190,6 +5218,13 @@
       "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/post.html"
+      },
+      "openai/outputTemplate": "ui://feedway/post.html",
+      "openai/widgetAccessible": true
     }
   },
   {
@@ -5385,6 +5420,13 @@
       "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/post.html"
+      },
+      "openai/outputTemplate": "ui://feedway/post.html",
+      "openai/widgetAccessible": true
     }
   },
   {
@@ -7052,6 +7094,13 @@
       "destructiveHint": false,
       "idempotentHint": false,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/bulk.html"
+      },
+      "openai/outputTemplate": "ui://feedway/bulk.html",
+      "openai/widgetAccessible": true
     }
   },
   {
@@ -8197,6 +8246,12 @@
             "plan",
             "both"
           ]
+        },
+        "highlightPostId": {
+          "description": "Il post appena creato o spostato: l’anteprima in chat lo mette in evidenza. Non cambia la risposta.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
         }
       },
       "required": [
@@ -8406,6 +8461,13 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
+    },
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://feedway/calendar.html"
+      },
+      "openai/outputTemplate": "ui://feedway/calendar.html",
+      "openai/widgetAccessible": true
     }
   },
   {

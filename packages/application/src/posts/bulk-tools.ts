@@ -21,6 +21,8 @@ import {
   resolveAccounts,
 } from './agent-io.js'
 import { getBulkImport, undoBulkImport, type BulkImportDto } from './bulk.js'
+import { BULK_VIEW_THUMBNAIL_BUDGET, clientOfView } from './agent-views.js'
+import { viewThumbnails } from '../media/index.js'
 
 // Programming in bulk through an agent (spec agenti e MCP §6.6, plan 10 Task M8): «prepara i post
 // di dicembre con queste 12 foto sulle fasce libere». The rows are checked and kept as a preview;
@@ -154,6 +156,42 @@ export const previewBulkScheduleTool = defineMcpTool({
       }),
     ),
   }),
+  view: {
+    app: 'bulk',
+    async data(ctx, out, input) {
+      const client = await clientOfView(ctx, input.clientId)
+      const platforms = new Map(client.accounts.map((a) => [a.id, a.platform]))
+      const accountIds = await accountsOfRows(ctx, input.clientId, input, input.rows)
+      const thumbnails = await viewThumbnails(
+        ctx.services,
+        ctx.call.actor,
+        input.clientId,
+        input.rows.flatMap((r) => r.mediaIds.slice(0, 1)),
+        BULK_VIEW_THUMBNAIL_BUDGET,
+      )
+      return {
+        client: { id: input.clientId, name: client.name },
+        rows: out.rows.map((r) => {
+          const row = input.rows[r.row - 1]
+          const first = row?.mediaIds[0]
+          return {
+            row: r.row,
+            caption:
+              row?.caption ??
+              row?.captionByPlatform?.instagram ??
+              row?.captionByPlatform?.facebook ??
+              '',
+            mediaCount: row?.mediaIds.length ?? 0,
+            thumbnail: first === undefined ? null : (thumbnails[first] ?? null),
+            platforms: [
+              ...new Set((accountIds[r.row - 1] ?? []).flatMap((id) => platforms.get(id) ?? [])),
+            ],
+          }
+        }),
+        can: { schedule: ctx.call.scopes.includes('schedule') },
+      }
+    },
+  },
   async run(ctx, input) {
     const accountIds = await accountsOfRows(ctx, input.clientId, input, input.rows)
     const preview = await previewBulkSchedule(postsDeps(ctx.services), ctx.call, {
