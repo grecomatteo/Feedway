@@ -1,5 +1,5 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:net'
@@ -64,6 +64,7 @@ export async function startWeb(
   env: Record<string, string>,
   opts: { port?: number } = {},
 ): Promise<RunningWeb> {
+  buildWebOnce()
   const portsGiven = opts.port !== undefined || env['PUBLIC_PORT'] !== undefined
   for (let attempt = 1; ; attempt++) {
     const started = await startWebOnce(env, opts)
@@ -140,14 +141,28 @@ async function startWebOnce(
     }
     return true
   }
+  // an answer alone may come from another test file's server holding the port: only the
+  // child's own lines say it listens there
+  const logged = async (line: string) => {
+    const deadline = Date.now() + 10_000
+    while (!output.includes(line)) {
+      if (failed() || Date.now() > deadline) return false
+      await sleep(50)
+    }
+    return !failed()
+  }
   const ready =
     (await up(`${base}/api/health`)) &&
-    (publicBase === null || (await up(`${publicBase}/robots.txt`)))
+    (await logged(`Listening on ${base}`)) &&
+    (publicBase === null ||
+      ((await up(`${publicBase}/robots.txt`)) &&
+        (await logged(`"port":${publicPort ?? ''},"msg":"public host listening"`))))
   if (!ready) {
     const portTaken = output.includes('EADDRINUSE')
     const reason = portTaken ? 'a port was taken' : failed() ? 'it exited' : 'no answer in 60 s'
     // a server that never listened does not close gracefully: nothing of it to keep
     await stop('SIGKILL')
+    rmSync(mediaRoot, { recursive: true, force: true })
     return { portTaken, reason }
   }
   return {

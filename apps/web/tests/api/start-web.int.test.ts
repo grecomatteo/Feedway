@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { createServer as createHttpServer } from 'node:http'
 import { createServer } from 'node:net'
 import type { Server, Socket } from 'node:net'
 import { afterAll, beforeAll, expect, test } from 'vitest'
@@ -64,6 +65,22 @@ test('a public port already taken is told at once, not after a minute', async ()
   ).rejects.toThrow('a port was taken')
   expect(Date.now() - started).toBeLessThan(30_000)
   await held.release()
+}, 60_000)
+
+test('a port held by a server that answers the health check is still told taken', async () => {
+  const port = await freePort()
+  // another test file's server: it answers, but against another database
+  const other = createHttpServer((_req, res) => {
+    res.end('{"status":"ok"}')
+  })
+  await new Promise<void>((resolve) => other.listen(port, '127.0.0.1', resolve))
+  await expect(startWeb(env, { port })).rejects.toThrow('a port was taken')
+  other.closeAllConnections()
+  await new Promise<void>((resolve) => {
+    other.close(() => {
+      resolve()
+    })
+  })
 }, 60_000)
 
 test('ports picked free start the server and stop it', async () => {
