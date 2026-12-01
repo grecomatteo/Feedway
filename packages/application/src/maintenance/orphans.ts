@@ -87,6 +87,11 @@ export async function removeOrphanFiles(
     for (const file of files) {
       if (inUse.has(file.key)) continue
       try {
+        // pictures are named by their content: one written again since the listing (the same
+        // photo back from Meta) may have a row by now, so it waits for the next night
+        const folder = file.key.slice(0, file.key.lastIndexOf('/') + 1)
+        const now = (await deps.storage.list(folder)).find((f) => f.key === file.key)
+        if (!now || now.modifiedAt >= olderThan) continue
         await deps.storage.delete(file.key)
         report.files += 1
         report.bytes += file.size

@@ -21,13 +21,13 @@ CREATE INDEX "notifications_user_created_idx" ON "notifications" USING btree ("u
 -- FORCE ROW LEVEL SECURITY: an agency's scope reaches only its own entries, the system scope
 -- (with `platform_only`) the entries of no agency.
 CREATE FUNCTION audit_purge(platform_only boolean, max_rows integer) RETURNS integer
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 DECLARE n integer;
 BEGIN
   IF platform_only THEN
     WITH s AS (
-      DELETE FROM audit_log WHERE id IN (
-        SELECT id FROM audit_log
+      DELETE FROM public.audit_log WHERE id IN (
+        SELECT id FROM public.audit_log
          WHERE organization_id IS NULL
            AND created_at < now() - interval '31 days'
            AND (action NOT IN ('user.anonymization_scheduled', 'user.anonymization_skipped')
@@ -37,8 +37,8 @@ BEGIN
     SELECT count(*)::int FROM s INTO n;
   ELSE
     WITH s AS (
-      DELETE FROM audit_log WHERE id IN (
-        SELECT id FROM audit_log
+      DELETE FROM public.audit_log WHERE id IN (
+        SELECT id FROM public.audit_log
          WHERE organization_id = nullif(current_setting('app.organization_id', true), '')::uuid
            AND created_at < now() - interval '31 days'
            AND (action NOT IN ('user.anonymization_scheduled', 'user.anonymization_skipped')

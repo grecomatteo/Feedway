@@ -266,8 +266,11 @@ test('the functions do not leak the system scope and are owned by the migrator w
   for (const f of fns.rows) {
     expect(f.owner, f.proname).toBe('app_migrator')
     expect(f.prosecdef, f.proname).toBe(true)
+    // pg_temp, when named, comes last: a temporary table never hides a real one
     expect(f.proconfig, f.proname).toEqual(
-      expect.arrayContaining(['search_path=pg_catalog, public']),
+      expect.arrayContaining([
+        expect.stringMatching(/^search_path=pg_catalog, public(, pg_temp)?$/),
+      ]),
     )
   }
 })
