@@ -690,7 +690,7 @@ Esiti della prova del 19 novembre 2026 sulla VPS (nelle consegne della tappa 6, 
       - **Un avviso «fermo» per ogni fermata:** nessun promemoria se il worker resta fermo per ore. Alternativa: ripeterlo ogni 6 ore.
       - **Indirizzo della sorveglianza esterna:** solo `https`, senza nome e password nell'indirizzo, al massimo 512 caratteri, nessun redirect seguito. L'esito salvato è solo ora, riuscito o no, codice HTTP e tipo di errore (tempo scaduto, rete, codice), mai l'indirizzo.
       - **Istanza:** il nome del container del worker (`hostname`); un container ricreato lascia la riga vecchia, che si toglie dopo 7 giorni e intanto si vede in rosso nella pagina.
-      - **`dedupeKey` per gli eventi della piattaforma:** l'indice unico dell'outbox tratta come diversi due `organization_id` null, quindi la chiave non protegge gli eventi della piattaforma; il controllo del worker si affida al lock e alla lettura nella stessa transazione. Da sistemare con una migrazione (`NULLS NOT DISTINCT`) quando un evento della piattaforma ne avrà bisogno (per esempio `system.backup_failed` della tappa 11).
+      - **`dedupeKey` per gli eventi della piattaforma:** l'indice unico dell'outbox tratta come diversi due `organization_id` null, quindi la chiave non protegge gli eventi della piattaforma; il controllo del worker si affida al lock e alla lettura nella stessa transazione. Sistemato nella tappa 11: la migrazione 0044 ricrea l'indice con `NULLS NOT DISTINCT`.
       - **Pannello (seconda PR):** il pallino di «Stato del worker» è verde se almeno un'istanza batte (come l'allarme), e ogni istanza ha il suo colore; la pagina si rilegge da sola ogni 30 secondi mentre è in vista. «Prova» chiama subito l'indirizzo senza chiedere la password (non cambia niente, e ha un limite di richieste); salvare, sostituire e togliere l'indirizzo la chiedono se l'ultima conferma ha più di 10 minuti. L'indirizzo non torna mai nella pagina, nemmeno in parte: si vede solo quando è stato salvato.
       - **Orologi:** l'ora del battito è quella del worker, il confronto lo fa il web. Nello stesso host i container hanno lo stesso orologio; su host diversi uno scarto di oltre un minuto darebbe colori sbagliati. Alternativa: scrivere `now()` del database. Lasciato così finché c'è un host solo.
 - **Stato:** scelte provvisorie, Matteo può cambiarle prima del task che le usa. Il piano è approvato da Matteo (23/11, «ok piano»).
@@ -1610,3 +1610,13 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   5. **nessuna prova con VoiceOver o NVDA:** solo i controlli automatici e da tastiera del Task 10.
 - Ha chiesto di stare attenti a sovrapposizioni e problemi evidenti: il piano ha la tabella delle sovrapposizioni in «Come si divide il lavoro».
 - **Stato:** decisa; resta qui finché la tappa non è fatta.
+
+### D-148 A · Backup (Task 1): scelte provvisorie e un passo a mano
+
+- **Origine:** Task 1 della tappa 11 (thread A, PR del comando di backup, 1/12/2026).
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. Al primo avvio dopo le 03:10, se oggi non c'è ancora un giro, il servizio fa subito il backup della notte (vale anche per un'installazione nuova e dopo un aggiornamento): meglio una copia in più che un giorno senza.
+  2. La copia settimanale è la prima buona da domenica in poi, la mensile la prima buona del mese: se il giro della domenica o del primo fallisce, la copia del periodo arriva con il giro buono dopo.
+  3. Tra le giornaliere resta una copia per giorno, la più recente: «Fai un backup adesso» nello stesso giorno sostituisce quella della notte nella cartella `daily/` (la settimanale e la mensile restano).
+- **Passo a mano per la 0.17.0:** il primo aggiornamento alla 0.17.0 gira con lo `update.sh` della 0.16, che non conosce il backup e si ferma perché manca il segreto `database_backup_url`. Prima di lanciarlo, dalla cartella dell'installazione: `sudo install -d -o 10001 -g 10001 -m 755 /srv/backups/feedway`, `echo BACKUP_DIR=/srv/backups/feedway >> .env`, poi `sudo sh -c 'printf "postgres://postgres:%s@postgres:5432/app" "$(cat secrets/postgres_password)" > secrets/database_backup_url' && sudo chown 10001:10001 secrets/database_backup_url && sudo chmod 600 secrets/database_backup_url`. Va nella guida della prova (Task 11); dalle versioni dopo lo fa `update.sh`.
+- **Stato:** scelte provvisorie; il passo a mano chiude con la guida della 0.17.0.

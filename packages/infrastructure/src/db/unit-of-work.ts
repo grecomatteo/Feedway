@@ -25,6 +25,7 @@ import {
   drizzleOrgMembers,
 } from './organizations/repositories.js'
 import { drizzleHeartbeats } from './notifications/heartbeats.js'
+import { drizzleBackups } from './platform/backups.js'
 import { drizzleMaintenanceRuns } from './maintenance/repositories.js'
 import { drizzleIntegrations } from './integrations/repositories.js'
 import { drizzleMedia } from './media/repositories.js'
@@ -121,6 +122,7 @@ function buildTx(db: DbExecutor, ids: IdGenerator, ctx: TxContext, marks?: TxMar
     timeSlots: drizzleTimeSlots(db),
     bulkImports: drizzleBulkImports(db),
     heartbeats: drizzleHeartbeats(db, ctx),
+    backups: drizzleBackups(db, ids, ctx),
     maintenanceRuns: drizzleMaintenanceRuns(db, ctx),
     audit: drizzleAuditLog(db, ids, ctx),
   }

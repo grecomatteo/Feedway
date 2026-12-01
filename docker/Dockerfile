@@ -25,13 +25,23 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm --filter @app/worker --config.node-linker=hoisted deploy --prod --legacy /out/worker \
     && pnpm --filter @app/mcp --config.node-linker=hoisted deploy --prod --legacy /out/mcp
 
-# 3) ffmpeg of the image: the CI runs the media integration tests with this same stage
-#    (scripts/ci/media-tools.sh), so they test the version the worker uses (plan 04 Task 10)
+# 3) the system tools of the image: ffmpeg for the worker, and for the backup (ADR 028)
+#    `pg_dump`/`pg_restore` of Postgres 18, from the PGDG repository (Debian 12 has 16 only;
+#    the major version is pinned, the minor follows the repository like Debian's packages), and
+#    `age`. The CI runs the integration tests with this same stage (scripts/ci/media-tools.sh),
+#    so they test the versions the image uses (plan 04 Task 10).
+#    docker/pgdg.asc is the repository's key (fingerprint B97B 0AFC AA1A 47F0 44F2 44A0 7FCC
+#    7D46 ACCC 4CF8), copied from the official image postgres:18-bookworm, which checks it.
 FROM ${NODE_IMAGE} AS media-tools
-RUN apt-get update \
+COPY docker/pgdg.asc /usr/share/keyrings/pgdg.asc
+RUN echo 'deb [ signed-by=/usr/share/keyrings/pgdg.asc ] http://apt.postgresql.org/pub/repos/apt bookworm-pgdg main 18' \
+      > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
     && apt-get upgrade --yes \
-    && apt-get install --no-install-recommends --yes ffmpeg \
+    && apt-get install --no-install-recommends --yes ffmpeg postgresql-client-18 age \
     && rm -rf /var/lib/apt/lists/*
+# the programs themselves, not Debian's wrapper that picks a version
+ENV PATH=/usr/lib/postgresql/18/bin:$PATH
 
 # 4) runtime
 FROM media-tools AS runtime
@@ -42,8 +52,8 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
        /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
     && groupadd --gid 10001 app \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin app \
-    && mkdir -p /media \
-    && chown 10001:10001 /media
+    && mkdir -p /media /backups /backup-work \
+    && chown 10001:10001 /media /backups /backup-work
 WORKDIR /app
 COPY --from=build /out/worker/node_modules ./apps/worker/node_modules
 COPY --from=build /repo/apps/worker/dist ./apps/worker/dist

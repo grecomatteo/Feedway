@@ -116,3 +116,65 @@ print_bootstrap_link() {
   rm -f "$errors"
   return 0
 }
+
+# as_root COMMAND...: the command as root, with sudo when needed (never asking a password).
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo -n "$@"; fi
+}
+
+BACKUP_DIR_DEFAULT="/srv/backups/feedway"
+
+# prepare_backup_dir: the folder of the nightly copies (plan 11, BACKUP_DIR in .env), written by
+# the backup's container (user 10001) and read by the owner's rclone. Created when missing,
+# never emptied. It is given to 10001 only when this script made it, or it is empty, or it is
+# already 10001's: an existing folder of the owner's keeps its owner and permissions.
+# INSTALL_SKIP_CHOWN=1 (tests) leaves the owner as it is.
+prepare_backup_dir() {
+  local dir created=0 owner first
+  dir="$(env_get BACKUP_DIR)"
+  dir="${dir:-$BACKUP_DIR_DEFAULT}"
+  case "$dir" in
+    /*) ;;
+    *) die "BACKUP_DIR in .env deve essere un percorso assoluto (ora è '$dir')." ;;
+  esac
+  dir="${dir%/}"
+  case "$dir" in
+    "" | /srv | /home | /root | /etc | /var | /usr | /opt | /tmp | /mnt | /media | /var/lib | "${HOME%/}")
+      die "BACKUP_DIR non può essere '${dir:-/}': scegli una cartella solo per le copie, per esempio $BACKUP_DIR_DEFAULT."
+      ;;
+  esac
+  [ ! -L "$dir" ] || die "BACKUP_DIR ($dir) è un collegamento: scrivi in .env il percorso della cartella vera."
+  env_set BACKUP_DIR "$dir"
+  if [ ! -d "$dir" ]; then
+    mkdir -p "$dir" 2>/dev/null || as_root mkdir -p "$dir" 2>/dev/null ||
+      { warn "non riesco a creare $dir: crealo con 'sudo install -d -o 10001 -g 10001 -m 755 $dir'."; return 0; }
+    created=1
+  fi
+  [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ] || return 0
+  owner="$(stat -c %u "$dir" 2>/dev/null)" || owner=""
+  first="$(find "$dir" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null ||
+    as_root find "$dir" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" || first="?"
+  if [ "$created" = 1 ] || [ "$owner" = 10001 ] || [ -z "$first" ]; then
+    if ! { as_root chown 10001:10001 "$dir" && as_root chmod 755 "$dir"; } 2>/dev/null; then
+      warn "non riesco a dare $dir all'utente 10001 del backup: lancia 'sudo chown 10001:10001 $dir'."
+    fi
+  else
+    warn "$dir non è vuota e non è dell'utente 10001 del backup: non la cambio. Se è la cartella giusta,"
+    warn "  lancia 'sudo chown 10001:10001 $dir', oppure scegli in .env una cartella vuota."
+  fi
+}
+
+# ensure_backup_secret: secrets/database_backup_url, the backup's connection as `postgres`
+# (plan 11), made from secrets/postgres_password when missing and given to the backup's user
+# (10001). The password stays in this shell: printf is a builtin, never in a command line.
+ensure_backup_secret() {
+  local file="secrets/database_backup_url" password
+  [ ! -s "$file" ] || return 0
+  password="$(cat secrets/postgres_password 2>/dev/null || as_root cat secrets/postgres_password 2>/dev/null)" ||
+    password=""
+  [ -n "$password" ] || die "Non riesco a leggere secrets/postgres_password per creare $file: rilancia con sudo."
+  (umask 077 && printf 'postgres://postgres:%s@postgres:5432/app' "$password" >"$file")
+  if [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ] && ! as_root chown 10001:10001 "$file" 2>/dev/null; then
+    warn "non riesco a dare $file all'utente 10001 del backup: lancia 'sudo chown 10001:10001 $file'."
+  fi
+}

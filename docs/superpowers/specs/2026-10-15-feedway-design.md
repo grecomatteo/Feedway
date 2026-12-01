@@ -1504,7 +1504,9 @@ services:
   worker:   { image: ghcr.io/grecomatteo/feedway:<versione>, command: worker, networks: [internal, egress],
               volumes: [media:/data/media],
               depends_on: { migrate: { condition: service_completed_successfully } } }
-  backup:   { networks: [internal], volumes: ["${BACKUP_DIR}:/backups"] }
+  backup:   { image: ghcr.io/grecomatteo/feedway:<versione>, command: backup, networks: [internal],  # ADR 028
+              volumes: ["${BACKUP_DIR}:/backups", "backup-work:/backup-work", "media:/media:ro"],
+              secrets: [database_backup_url] }
   cloudflared / tailscale: { networks: [edge] }
 networks:
   internal: { internal: true }
@@ -1512,15 +1514,16 @@ networks:
   egress: {}
 ```
 
-Per ogni container applicativo: utente non root, file system in sola lettura con `/tmp` in memoria, `cap_drop: [ALL]`, `no-new-privileges`, limiti di CPU e memoria, healthcheck, `restart: unless-stopped`, nessuna porta sull'host. Un'immagine (Node 24 + ffmpeg) con quattro comandi: `web`, `worker`, `migrate`, `cli`; build in più fasi; versione fissata, mai `latest`.
+Per ogni container applicativo: utente non root, file system in sola lettura con `/tmp` in memoria, `cap_drop: [ALL]`, `no-new-privileges`, limiti di CPU e memoria, healthcheck, `restart: unless-stopped`, nessuna porta sull'host. Un'immagine (Node 24, ffmpeg, client di Postgres 18 e `age`) con sei comandi: `web`, `worker`, `mcp`, `migrate`, `backup`, `cli` (ADR 028; il backup era un container a sé, piano 11 P1); build in più fasi; versione fissata, mai `latest`.
 
 ### 16.4 Backup e ripristino
 
 Copiare i file di Postgres a database acceso non dà un backup affidabile. Quindi:
-1. Il container `backup` fa ogni notte un `pg_dump` coerente in `BACKUP_DIR`, con rotazione 7 giornalieri, 4 settimanali, 3 mensili, e scrive `last_success`.
+1. Il servizio `backup` (il comando `backup` dell'immagine, ADR 028) fa ogni notte alle 03:10 (`TZ_DEFAULT`) un `pg_dump` coerente come `postgres`, con la RLS ancora forzata nella copia, in `BACKUP_DIR`, con rotazione 7 giornalieri, 4 settimanali (la prima copia buona da domenica), 3 mensili (la prima del mese), contate e mai per età, così l'ultima copia buona resta anche dopo giri falliti; scrive `last_success` e una riga in `backup_runs` (inizio, fine, esito, byte, prova, errore in breve, spazio del disco). «Fai un backup adesso» scrive in `backup_requests` e il servizio lo fa entro un minuto (piano 11 P1–P2).
+   - Ogni notte, prima di cifrare, il dump si ripristina in un database temporaneo (`app_restore_check`, poi cancellato) e si confrontano le righe delle tabelle principali, contate dalla stessa istantanea del dump, e le politiche RLS; se il disco non ha spazio per la copia la prova si salta e la riga lo dice. Il dump in chiaro sta solo sul volume `backup-work`, fuori da rclone (piano 11 P3).
 2. Il tuo rclone include `BACKUP_DIR` e lo porta su Google Drive.
 3. Da escludere da rclone il volume `pgdata`.
-4. Un dump fallito genera una notifica critica.
+4. Un giro fallito genera una notifica critica (`system.backup_failed`), una per giro; la stessa arriva una volta al giorno quando non c'è un giro riuscito da 26 ore (contate dall'ultimo giro riuscito o, se è più recente, dall'istante in cui la migrazione ha portato il backup: l'avviso arriva anche se il servizio non parte mai). La scrive il controllo del web di ogni minuto, così arriva anche se il container di backup è fermo (piano 11 P2).
 5. Dump e copia della libreria **sempre cifrati** con `age` (contengono dati personali e finiscono su Google Drive). `install.sh` genera la coppia di chiavi, scrive la pubblica in `BACKUP_AGE_RECIPIENT` e mostra la privata una sola volta, da conservare fuori dalla VPS (gestore di password).
 
 Ripristino: runbook in `docs/runbooks/` e `restore-check.sh`, che ripristina l'ultimo dump in un database temporaneo e ne verifica la leggibilità; da lanciare una volta al mese. I media temporanei non vanno nel backup. I file della **libreria** sì: il container `backup` li copia ogni notte in `BACKUP_DIR/library` (copia incrementale), così finiscono su Google Drive con il resto.

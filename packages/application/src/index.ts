@@ -69,6 +69,16 @@ export type {
   HeartbeatRecord,
   SystemHeartbeatsRepository,
 } from './ports/heartbeats.js'
+export { BackupStepError } from './ports/backups.js'
+export type {
+  BackupRunEnd,
+  BackupRunRecord,
+  BackupsRepository,
+  BackupTools,
+  DumpExpectation,
+  DumpFile,
+  RestoreCheckResult,
+} from './ports/backups.js'
 export { MAINTENANCE_RUN_STATUSES } from './ports/maintenance-runs.js'
 export type {
   MaintenanceRemoved,
