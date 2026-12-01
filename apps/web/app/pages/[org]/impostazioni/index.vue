@@ -34,16 +34,23 @@ const form = reactive({
   contactEmail: '',
   extraText: '',
 })
+/** The group just saved: the answer refreshes only its fields, the other keeps what is written. */
+let savedGroup: Group | null = null
 watch(
   data,
   (s) => {
     if (!s) return
-    form.name = s.name
-    form.require2fa = s.require2fa ?? s.platformRequire2fa
-    form.timezone = s.timezone
-    form.controllerName = s.privacy?.controllerName ?? ''
-    form.contactEmail = s.privacy?.contactEmail ?? ''
-    form.extraText = s.privacy?.extraText ?? ''
+    if (savedGroup !== 'privacy') {
+      form.name = s.name
+      form.require2fa = s.require2fa ?? s.platformRequire2fa
+      form.timezone = s.timezone
+    }
+    if (savedGroup !== 'agency') {
+      form.controllerName = s.privacy?.controllerName ?? ''
+      form.contactEmail = s.privacy?.contactEmail ?? ''
+      form.extraText = s.privacy?.extraText ?? ''
+    }
+    savedGroup = null
   },
   { immediate: true },
 )
@@ -68,35 +75,60 @@ const policyItems = computed(() => [
   },
   { value: 'all', label: t('orgSettings.policy.all') },
 ])
-const state = reactive({ sending: false, problem: null as string | null, field: '', done: false })
-async function save() {
+/**
+ * Every group ends with its own «Salva» and saves only itself (review 1/12, n. 30): the agency's
+ * name, zone and second step, or the controller data of the notice. A field the person is still
+ * writing in the other group stays as it is.
+ */
+const formState = () =>
+  reactive({ sending: false, problem: null as string | null, field: '', done: false })
+const states = { agency: formState(), privacy: formState() }
+type Group = keyof typeof states
+const AGENCY_FIELDS = ['name', 'timezone', 'require2fa']
+const PRIVACY_FIELDS = ['privacy.controllerName', 'privacy.contactEmail', 'privacy.extraText']
+
+function agencyBody() {
+  return {
+    name: form.name,
+    require2fa: form.require2fa,
+    ...(form.timezone === data.value?.timezone ? {} : { timezone: form.timezone }),
+  }
+}
+function privacyBody() {
+  // the controller data go as a whole: anything written is checked by the server; all three
+  // emptied remove what was stored
+  const written = [form.controllerName, form.contactEmail, form.extraText].some(
+    (v) => v.trim() !== '',
+  )
+  if (written)
+    return {
+      privacy: {
+        controllerName: form.controllerName,
+        contactEmail: form.contactEmail,
+        extraText: form.extraText,
+      },
+    }
+  return data.value?.privacy ? { privacy: null } : {}
+}
+
+async function save(group: Group) {
+  const state = states[group]
   Object.assign(state, { sending: true, problem: null, field: '', done: false })
+  // the other group's last outcome is no longer news
+  Object.assign(states[group === 'agency' ? 'privacy' : 'agency'], { done: false })
   try {
     await withReauth(async () => {
-      // the controller data go as a whole: anything written is checked by the server; all
-      // three emptied remove what was stored
-      const written = [form.controllerName, form.contactEmail, form.extraText].some(
-        (v) => v.trim() !== '',
+      const saved = await call<Settings>(
+        'PATCH',
+        org.api('/settings'),
+        group === 'agency' ? agencyBody() : privacyBody(),
       )
-      const privacy = written
-        ? {
-            controllerName: form.controllerName,
-            contactEmail: form.contactEmail,
-            extraText: form.extraText,
-          }
-        : data.value?.privacy
-          ? null
-          : undefined
-      data.value = await call<Settings>('PATCH', org.api('/settings'), {
-        name: form.name,
-        require2fa: form.require2fa,
-        ...(form.timezone === data.value?.timezone ? {} : { timezone: form.timezone }),
-        ...(privacy === undefined ? {} : { privacy }),
-      })
+      savedGroup = group
+      data.value = saved
     })
     state.done = true
     // the agency's name is in the menu
-    await useSession().load()
+    if (group === 'agency') await useSession().load()
   } catch (e) {
     if (!(e instanceof ReauthCancelled)) {
       const f = failure(e)
@@ -107,8 +139,13 @@ async function save() {
     state.sending = false
   }
 }
-const fieldError = (name: string) =>
-  state.field === name ? (state.problem ?? undefined) : undefined
+const fieldError = (group: Group, name: string) =>
+  states[group].field === name ? (states[group].problem ?? undefined) : undefined
+const groupError = (group: Group) => {
+  const state = states[group]
+  const fields = group === 'agency' ? AGENCY_FIELDS : PRIVACY_FIELDS
+  return state.problem && !fields.includes(state.field) ? state.problem : null
+}
 const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 </script>
 
@@ -126,153 +163,176 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         {{ $t('account.retry') }}
       </UButton>
     </div>
-    <form v-else-if="data" class="grid gap-8" novalidate @submit.prevent="save">
-      <SettingsGroup :title="$t('orgSettings.group')">
-        <SettingsRow :label="$t('orgSettings.name')" for="org-name">
-          <UFormField
-            name="name"
-            class="w-full max-w-[360px]"
-            :error="state.field === 'name' ? (state.problem ?? undefined) : undefined"
-          >
-            <UInput
-              id="org-name"
-              v-model="form.name"
-              class="w-full"
-              :disabled="!org.may.value.editSettings"
-              :ui="{ base: 'bg-(--app-surface)' }"
-            />
-          </UFormField>
-        </SettingsRow>
-        <SettingsRow :label="$t('orgSettings.timezone')" for="org-timezone">
-          <UFormField
-            name="timezone"
-            class="w-full max-w-[360px]"
-            :help="$t('orgSettings.timezoneHelp')"
-            :error="fieldError('timezone')"
-          >
-            <USelectMenu
-              id="org-timezone"
-              v-model="form.timezone"
-              :items="zoneItems"
-              value-key="value"
-              class="w-full"
-              :disabled="!org.may.value.editSettings"
-              :ui="{ base: 'bg-(--app-surface)' }"
-              :search-input="{ placeholder: $t('account.preferences.searchZone') }"
-            />
-          </UFormField>
-        </SettingsRow>
-        <SettingsRow :label="$t('orgSettings.require2fa')" :hint="$t('orgSettings.require2faHint')">
-          <UFormField
-            name="require2fa"
-            :help="data.platformRequire2fa === 'all' ? $t('orgSettings.platformAll') : undefined"
-          >
-            <URadioGroup
-              v-model="form.require2fa"
-              :items="policyItems"
-              :disabled="!org.may.value.editSettings"
-              :aria-label="$t('orgSettings.require2faLabel')"
-              orientation="horizontal"
-              :ui="{ item: 'min-h-11 items-center' }"
-            />
-          </UFormField>
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup :title="$t('orgSettings.privacy.title')">
-        <template #aside>
-          <!-- what is missing is said once, quietly, where the group starts (D-99) -->
-          <StatusDot
-            v-if="!data.privacy && org.may.value.editSettings"
-            tone="warning"
-            :label="$t('orgSettings.privacy.missing')"
-          />
-          <NuxtLink
-            to="/account/privacy"
-            class="text-detail font-medium underline underline-offset-3"
-            >{{ $t('orgSettings.privacy.see') }}</NuxtLink
-          >
-        </template>
-        <SettingsRow
-          :label="$t('orgSettings.privacy.controllerName')"
-          :hint="$t('orgSettings.privacy.help')"
-          for="org-controller"
-        >
-          <UFormField
-            name="privacy.controllerName"
-            class="w-full max-w-[360px]"
-            :error="fieldError('privacy.controllerName')"
-          >
-            <UInput
-              id="org-controller"
-              v-model="form.controllerName"
-              class="w-full"
-              :disabled="!org.may.value.editSettings"
-              :ui="{ base: 'bg-(--app-surface)' }"
-            />
-          </UFormField>
-        </SettingsRow>
-        <SettingsRow :label="$t('orgSettings.privacy.contactEmail')" for="org-contact">
-          <UFormField
-            name="privacy.contactEmail"
-            class="w-full max-w-[360px]"
-            :error="fieldError('privacy.contactEmail')"
-          >
-            <UInput
-              id="org-contact"
-              v-model="form.contactEmail"
-              type="email"
-              class="w-full"
-              :disabled="!org.may.value.editSettings"
-              :ui="{ base: 'bg-(--app-surface)' }"
-            />
-          </UFormField>
-        </SettingsRow>
-        <SettingsRow :label="$t('orgSettings.privacy.extraText')" for="org-extra">
-          <UFormField
-            name="privacy.extraText"
-            class="w-full"
-            :help="$t('orgSettings.privacy.extraTextHelp')"
-            :error="fieldError('privacy.extraText')"
-          >
-            <UTextarea
-              id="org-extra"
-              v-model="form.extraText"
-              class="w-full"
-              :rows="3"
-              autoresize
-              :disabled="!org.may.value.editSettings"
-              :ui="{ base: 'bg-(--app-surface)' }"
-            />
-          </UFormField>
-        </SettingsRow>
-      </SettingsGroup>
-
-      <p
-        v-if="
-          state.problem &&
-          ![
-            'name',
-            'timezone',
-            'privacy.controllerName',
-            'privacy.contactEmail',
-            'privacy.extraText',
-          ].includes(state.field)
-        "
-        role="alert"
-        class="text-(--app-danger)"
+    <template v-else-if="data">
+      <form
+        class="grid gap-3"
+        novalidate
+        data-settings-form="agency"
+        @submit.prevent="save('agency')"
       >
-        {{ state.problem }}
-      </p>
-      <div v-if="org.may.value.editSettings" class="-mt-4 flex flex-wrap items-center gap-3">
-        <UButton type="submit" color="neutral" variant="outline" :loading="state.sending">{{
-          $t('account.save')
-        }}</UButton>
-        <p v-if="state.done" role="status" class="text-(--app-success)">
-          {{ $t('account.saved') }}
+        <SettingsGroup :title="$t('orgSettings.group')">
+          <SettingsRow :label="$t('orgSettings.name')" for="org-name">
+            <UFormField
+              name="name"
+              class="w-full max-w-[360px]"
+              :error="fieldError('agency', 'name')"
+            >
+              <UInput
+                id="org-name"
+                v-model="form.name"
+                class="w-full"
+                :disabled="!org.may.value.editSettings"
+                :ui="{ base: 'bg-(--app-surface)' }"
+              />
+            </UFormField>
+          </SettingsRow>
+          <SettingsRow :label="$t('orgSettings.timezone')" for="org-timezone">
+            <UFormField
+              name="timezone"
+              class="w-full max-w-[360px]"
+              :help="$t('orgSettings.timezoneHelp')"
+              :error="fieldError('agency', 'timezone')"
+            >
+              <USelectMenu
+                id="org-timezone"
+                v-model="form.timezone"
+                :items="zoneItems"
+                value-key="value"
+                class="w-full"
+                :disabled="!org.may.value.editSettings"
+                :ui="{ base: 'bg-(--app-surface)' }"
+                :search-input="{ placeholder: $t('account.preferences.searchZone') }"
+              />
+            </UFormField>
+          </SettingsRow>
+          <SettingsRow
+            :label="$t('orgSettings.require2fa')"
+            :hint="$t('orgSettings.require2faHint')"
+          >
+            <UFormField
+              name="require2fa"
+              :help="data.platformRequire2fa === 'all' ? $t('orgSettings.platformAll') : undefined"
+            >
+              <URadioGroup
+                v-model="form.require2fa"
+                :items="policyItems"
+                :disabled="!org.may.value.editSettings"
+                :aria-label="$t('orgSettings.require2faLabel')"
+                orientation="horizontal"
+                :ui="{ item: 'min-h-11 items-center' }"
+              />
+            </UFormField>
+          </SettingsRow>
+        </SettingsGroup>
+        <p v-if="groupError('agency')" role="alert" class="text-(--app-danger)">
+          {{ groupError('agency') }}
         </p>
-      </div>
-    </form>
+        <div v-if="org.may.value.editSettings" class="flex flex-wrap items-center gap-3">
+          <UButton
+            type="submit"
+            color="neutral"
+            variant="outline"
+            :loading="states.agency.sending"
+            >{{ $t('account.save') }}</UButton
+          >
+          <p v-if="states.agency.done" role="status" class="text-(--app-success)">
+            {{ $t('account.saved') }}
+          </p>
+        </div>
+      </form>
+
+      <form
+        class="grid gap-3"
+        novalidate
+        data-settings-form="privacy"
+        @submit.prevent="save('privacy')"
+      >
+        <SettingsGroup :title="$t('orgSettings.privacy.title')">
+          <template #aside>
+            <!-- what is missing is said once, quietly, where the group starts (D-99) -->
+            <StatusDot
+              v-if="!data.privacy && org.may.value.editSettings"
+              tone="warning"
+              :label="$t('orgSettings.privacy.missing')"
+            />
+            <NuxtLink
+              :to="{ path: '/account/privacy', hash: '#informativa' }"
+              class="text-detail font-medium underline underline-offset-3"
+              >{{ $t('orgSettings.privacy.see') }}</NuxtLink
+            >
+          </template>
+          <SettingsRow
+            :label="$t('orgSettings.privacy.controllerName')"
+            :hint="$t('orgSettings.privacy.help')"
+            for="org-controller"
+          >
+            <UFormField
+              name="privacy.controllerName"
+              class="w-full max-w-[360px]"
+              :error="fieldError('privacy', 'privacy.controllerName')"
+            >
+              <UInput
+                id="org-controller"
+                v-model="form.controllerName"
+                class="w-full"
+                :disabled="!org.may.value.editSettings"
+                :ui="{ base: 'bg-(--app-surface)' }"
+              />
+            </UFormField>
+          </SettingsRow>
+          <SettingsRow :label="$t('orgSettings.privacy.contactEmail')" for="org-contact">
+            <UFormField
+              name="privacy.contactEmail"
+              class="w-full max-w-[360px]"
+              :error="fieldError('privacy', 'privacy.contactEmail')"
+            >
+              <UInput
+                id="org-contact"
+                v-model="form.contactEmail"
+                type="email"
+                class="w-full"
+                :disabled="!org.may.value.editSettings"
+                :ui="{ base: 'bg-(--app-surface)' }"
+              />
+            </UFormField>
+          </SettingsRow>
+          <SettingsRow :label="$t('orgSettings.privacy.extraText')" for="org-extra">
+            <UFormField
+              name="privacy.extraText"
+              class="w-full"
+              :help="$t('orgSettings.privacy.extraTextHelp')"
+              :error="fieldError('privacy', 'privacy.extraText')"
+            >
+              <UTextarea
+                id="org-extra"
+                v-model="form.extraText"
+                class="w-full"
+                :rows="3"
+                autoresize
+                :disabled="!org.may.value.editSettings"
+                :ui="{ base: 'bg-(--app-surface)' }"
+              />
+            </UFormField>
+          </SettingsRow>
+        </SettingsGroup>
+
+        <p v-if="groupError('privacy')" role="alert" class="text-(--app-danger)">
+          {{ groupError('privacy') }}
+        </p>
+        <div v-if="org.may.value.editSettings" class="flex flex-wrap items-center gap-3">
+          <UButton
+            type="submit"
+            color="neutral"
+            variant="outline"
+            :loading="states.privacy.sending"
+            >{{ $t('account.save') }}</UButton
+          >
+          <p v-if="states.privacy.done" role="status" class="text-(--app-success)">
+            {{ $t('account.saved') }}
+          </p>
+        </div>
+      </form>
+    </template>
     <!-- the logo, the colour and the footer of what goes out (plan 10 Task 3) -->
     <AgencyBrand v-if="data" :guard="withReauth" />
     <SettingsGroup v-if="data" :title="$t('orgSettings.storage.title')">

@@ -51,7 +51,7 @@ test('the email has the title as subject, the lines, «e altre N», the button a
   expect(email?.text).toContain('Forno Luce · «Pane caldo»: un errore di Instagram')
   expect(email?.text).toContain('notify.more {"n":"2"}')
   expect(email?.text).toContain('https://pannello.example.test/luce/spazi/forno/post')
-  expect(email?.text).toContain('https://pannello.example.test/account')
+  expect(email?.text).toContain('https://pannello.example.test/account/notifiche')
   expect(email?.html).toContain('Apri i post')
 })
 

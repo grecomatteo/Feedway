@@ -49,13 +49,14 @@ const rows = computed<AgentRow[]>(() =>
       </UButton>
     </div>
     <template v-else-if="data">
-      <AgentGuide :mcp-url="data.mcpUrl" />
+      <!-- the list first, then the guide, closed (review 1/12, n. 8) -->
       <AgentConnectionList
         :title="$t('agents.list.mine')"
         :items="rows"
         :empty="$t('agents.list.emptyMine')"
         @changed="() => refresh()"
       />
+      <AgentGuide :mcp-url="data.mcpUrl" />
       <ApiTokens :mcp-url="data.mcpUrl" :api-url="panelOrigin" />
     </template>
   </SettingsShell>

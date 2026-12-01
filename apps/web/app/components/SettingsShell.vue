@@ -23,6 +23,11 @@ const groups = computed(() => {
       label: t('settings.groups.mine'),
       tabs: [
         { to: '/account', label: t('account.tabs.profile'), icon: 'i-lucide-user' },
+        {
+          to: '/account/notifiche',
+          label: t('account.tabs.notifications'),
+          icon: 'i-lucide-bell',
+        },
         { to: '/account/sicurezza', label: t('account.tabs.security'), icon: 'i-lucide-shield' },
         {
           to: '/account/dispositivi',

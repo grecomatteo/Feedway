@@ -1528,6 +1528,20 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Da fare:** costruire le 30 modifiche e le correzioni alle regole già decise elencate nel README della cartella (un solo arancio, `aria-disabled`, pallini al posto dei riquadri, email, rifiniture). Il cruscotto (20) è della tappa 11. Il coordinatore divide il lavoro in thread per aree che non si toccano.
 - **Stato:** decisa; resta qui finché le modifiche non sono nel codice.
 
+### D-147C · Impostazioni e account (modifiche 7, 8, 9, 10, 11, 15, 18, 28, 30): scelte provvisorie
+
+- **Origine:** costruzione delle modifiche del thread «Impostazioni e account» della revisione prima della 1.0 (1/12/2026).
+- **Scelte provvisorie:**
+  1. **Notifiche, quinta famiglia:** chi amministra la piattaforma riceve anche worker fermo e ripartito e backup non riuscito. Sulla tavola non ci sono: compaiono come quinta famiglia, «Piattaforma», solo a chi le riceve.
+  2. **Notifiche, casella di una famiglia:** è piena se tutti i tipi hanno quel canale, a metà se solo alcuni. Un clic accende il canale per tutti i tipi della famiglia (anche da «a metà»), un altro lo spegne.
+  3. **«Tutto ovunque»:** sparisce dalla pagina come chiede la tavola, ma chi l'ha ancora acceso vede la riga per poterlo spegnere. Il campo resta nel contratto per le prove.
+  4. **Colonna Telegram:** compare quando Telegram è collegato. I canali del riepilogo restano Email e Telegram anche prima, come oggi.
+  5. **Informativa dell'agenzia:** il link «Vedi l'informativa» di Generali porta a Privacy con la finestra già aperta (`#informativa`).
+  6. **Meta, «Da fare su Meta»:** «Apri su Meta» c'è sulle righe che si risolvono nella dashboard dell'app (Data Use Checkup, App Secret rifiutato). Il token si sostituisce dai Collegamenti. Il pallino è rosso solo per ciò che ferma già le pubblicazioni (scaduto, accesso tolto, app rifiutata).
+  7. **Meta, «Dettagli tecnici»:** dentro ci sono l'ID del Business Manager, i permessi del token, quelli che mancano per la copertina dei reel e le note per sviluppatori. La data del Data Use Checkup resta una riga dell'app.
+  8. **Registro attività:** una tabella per giorno («Oggi», «Ieri», «lun 16 nov»), con l'ora sulla riga.
+- **Stato:** scelte provvisorie; Matteo può cambiarle.
+
 ### D-147 B · Menu, tendine e ora scritta (21, 6): scelte provvisorie
 
 - **Origine:** revisione prima della 1.0, thread B, prima PR (1/12/2026): il 21 (menu e tendine) e il campo `TimeField` per il 6.

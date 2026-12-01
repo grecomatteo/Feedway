@@ -84,13 +84,13 @@ const remove = (p: Passkey) =>
     :aria-label="props.bare ? $t('security.passkeys.title') : undefined"
     class="space-y-4"
     :class="
-      props.bare ? '' : 'rounded-xl border border-(--app-border) bg-(--app-surface) p-4 sm:p-6'
+      props.bare ? '' : 'rounded-card border border-(--app-border) bg-(--app-surface) p-4 sm:p-5'
     "
   >
-    <h2 v-if="!props.bare" id="security-passkeys" class="text-lg">
+    <h2 v-if="!props.bare" id="security-passkeys" class="font-semibold">
       {{ $t('security.passkeys.title') }}
     </h2>
-    <p class="text-sm text-(--app-text-muted)">{{ $t('security.passkeys.explain') }}</p>
+    <p class="text-detail text-(--app-text-muted)">{{ $t('security.passkeys.explain') }}</p>
 
     <p v-if="props.passkeys.length === 0">{{ $t('security.passkeys.empty') }}</p>
     <ul v-else class="divide-y divide-(--app-border)" :aria-label="$t('security.passkeys.title')">
@@ -112,7 +112,13 @@ const remove = (p: Passkey) =>
           >
             <UInput v-model="newName" maxlength="60" class="w-full" size="xl" />
           </UFormField>
-          <UButton type="submit" class="min-h-control" :loading="sending === p.id">
+          <UButton
+            type="submit"
+            class="min-h-control"
+            color="neutral"
+            variant="outline"
+            :loading="sending === p.id"
+          >
             {{ $t('account.save') }}
           </UButton>
           <UButton class="min-h-control" color="neutral" variant="ghost" @click="renaming = null">
@@ -122,7 +128,7 @@ const remove = (p: Passkey) =>
         <template v-else>
           <div>
             <p class="font-semibold">{{ label(p) }}</p>
-            <p v-if="p.createdAt" class="text-sm text-(--app-text-muted)">
+            <p v-if="p.createdAt" class="text-detail text-(--app-text-muted)">
               {{ $t('security.passkeys.created', { date: formatDate(p.createdAt) }) }}
             </p>
           </div>
@@ -155,7 +161,7 @@ const remove = (p: Passkey) =>
     <p
       v-if="props.lastFactor && props.passkeys.length > 0"
       id="last-factor-passkey"
-      class="text-sm text-(--app-text-muted)"
+      class="text-detail text-(--app-text-muted)"
     >
       {{ $t('security.lastFactor') }}
     </p>
@@ -166,12 +172,16 @@ const remove = (p: Passkey) =>
     <UButton
       v-if="passkey.supported()"
       class="min-h-control"
+      color="neutral"
+      variant="outline"
       icon="i-lucide-fingerprint"
       :loading="sending === 'add'"
       @click="add"
     >
       {{ $t('security.passkeys.add') }}
     </UButton>
-    <p v-else class="text-sm text-(--app-text-muted)">{{ $t('security.passkeys.unsupported') }}</p>
+    <p v-else class="text-detail text-(--app-text-muted)">
+      {{ $t('security.passkeys.unsupported') }}
+    </p>
   </section>
 </template>
