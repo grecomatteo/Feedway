@@ -1533,4 +1533,4 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Origine:** revisione prima della 1.0, regole senza chiedere: «"Membro" diventa uno dei cinque ruoli» (RESOCONTO P2-14, schermata R23). Thread delle rifiniture generali, 1/12/2026.
 - **Differenza:** la specifica (RF-10, §10.1) ha tre ruoli nell'agenzia (Owner, Admin, Member) e quattro per cliente (Manager, Publisher, Editor, Viewer). «Membro» è quindi un ruolo vero: è quello di chi lavora solo nei clienti a cui è aggiunto. La revisione lo dava per superato.
 - **Opzioni:** (a) lasciare «Membro», come dice la specifica; (b) sotto l'agenzia scrivere il ruolo nei clienti («Editor in 3 clienti»); (c) per un Membro non scrivere nessun ruolo.
-- **Stato:** scelta provvisoria (a), nessun testo cambiato; aspetta Matteo.
+- **Stato:** decisa da Matteo (1/12): resta «Membro» (a), si rivede più avanti se serve. Nessun testo cambiato.

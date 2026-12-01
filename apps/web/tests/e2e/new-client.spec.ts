@@ -255,6 +255,8 @@ test('«Sistemali» with no client says how to add the profile', async ({ page }
     name: 'Aggiungi Bottega Verde a un cliente esistente',
   })
   await expect(existing).toBeDisabled()
+  // force skips the wait for the panel to slide in: wait for it here
+  await expect(existing).toBeInViewport()
   await existing.click({ force: true })
   await expect(panel.getByRole('alert')).toHaveText(
     "Non c'è ancora un cliente: crea il primo con «Crea il cliente».",
