@@ -49,3 +49,6 @@ overrides:
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
   # Advisory of 01/12 (GHSA-37g9-w4hg-h9qr, pong flood): ws of Nuxt DevTools, dev only.
   'ws@>=8.0.0 <8.23.0': 8.23.1
+  # Advisory of 01/12 (GHSA-25mm-r35j-6hgm, UnpackSync): tar of node-pre-gyp, which Nuxt's build
+  # only loads to find native binaries, never to unpack.
+  '@mapbox/node-pre-gyp>tar': 8.0.4
