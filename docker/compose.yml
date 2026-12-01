@@ -127,6 +127,7 @@ services:
     environment:
       <<: *app-env
       WORKER_QUEUES: ${WORKER_QUEUES:-all}
+      WORKER_PUBLISH_CONCURRENCY: ${WORKER_PUBLISH_CONCURRENCY:-20}
     secrets: [database_url, app_encryption_key]
     volumes:
       - media:/media

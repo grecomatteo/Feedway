@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import type { JobQueue, JobScheduler, Logger, QueueName } from '@app/application'
-import { startWorker } from './start-worker.js'
+import { QUEUE_CONCURRENCY, startWorker } from './start-worker.js'
 import type { WorkerDeps } from './start-worker.js'
 import { NO_PUBLISHING } from '../tests/no-publishing.js'
 
@@ -98,14 +98,16 @@ function fakeQueue() {
   const workedQueues: QueueName[] = []
   const stops: { graceful: boolean; timeoutMs: number }[] = []
   const schedules: { name: string; cron: string; tz: string }[] = []
+  const concurrency = new Map<string, number>()
   const queue: JobQueue & JobScheduler = {
     schedule(name, cron, _data, opts) {
       schedules.push({ name, cron, tz: opts.tz })
       return Promise.resolve()
     },
     send: () => Promise.resolve(null),
-    work(name) {
+    work(name, _handler, opts) {
       workedQueues.push(name)
+      if (opts?.concurrency !== undefined) concurrency.set(name, opts.concurrency)
       return Promise.resolve()
     },
     ping: () => Promise.resolve(),
@@ -114,7 +116,7 @@ function fakeQueue() {
       return Promise.resolve()
     },
   }
-  return { queue, workedQueues, stops, schedules }
+  return { queue, workedQueues, stops, schedules, concurrency }
 }
 
 const heartbeatPath = () => join(mkdtempSync(join(tmpdir(), 'w-')), 'heartbeat')
@@ -144,6 +146,22 @@ test('worker registers a handler for each configured queue', async () => {
     queues: ['system.selftest'],
   })
   expect(q.workedQueues).toEqual(['system.selftest'])
+  await w.stop()
+})
+
+test('the publishing calls at once come from the configuration (plan 11 Task 7)', async () => {
+  const q = fakeQueue()
+  const w = await startWorker({
+    queue: q.queue,
+    logger: silentLogger,
+    services,
+    heartbeatPath: heartbeatPath(),
+    heartbeatEveryMs: 1000,
+    queues: ['target.publish', 'target.prepare'],
+    publishConcurrency: 17,
+  })
+  expect(q.concurrency.get('target.publish')).toBe(17)
+  expect(q.concurrency.get('target.prepare')).toBe(QUEUE_CONCURRENCY['target.prepare'])
   await w.stop()
 })
 

@@ -113,6 +113,7 @@ const RESOLVABLE = [
   'LOG_LEVEL',
   'DATABASE_RUNTIME_ROLE',
   'WORKER_QUEUES',
+  'WORKER_PUBLISH_CONCURRENCY',
   'NODE_ENV',
   'APP_TEST_ROUTES',
 ] as const
@@ -257,6 +258,12 @@ const appSchema = z
     SENTRY_DSN: optional(url),
     LOG_LEVEL: withDefault(z.enum(LOG_LEVELS), 'info'),
     WORKER_QUEUES: withDefault(z.string(), 'all'),
+    WORKER_PUBLISH_CONCURRENCY: withDefault(
+      z.coerce.number().int({ error: 'deve essere un intero' }).min(1).max(50, {
+        error: 'deve essere tra 1 e 50',
+      }),
+      20,
+    ),
     APP_TEST_ROUTES: withDefault(z.enum(['0', '1'], { error: 'deve essere 0 o 1' }), '0'),
   })
   .check((ctx) => {
@@ -359,6 +366,11 @@ export interface AppConfig {
   sentryDsn: string | null
   logLevel: (typeof LOG_LEVELS)[number]
   workerQueues: 'all' | readonly string[]
+  /**
+   * Publishing calls of one worker at once (`target.publish`, plan 11 Task 7): 400 destinations
+   * in the same minute need about 20; Meta's slowing down still applies to each (§8.6).
+   */
+  workerPublishConcurrency: number
   /** The `__test` routes of the web role (APP_TEST_ROUTES=1, only with NODE_ENV=test). */
   testRoutes: boolean
   /** Required for the web role, null for the worker. */
@@ -556,6 +568,7 @@ export function loadConfig(
     testRoutes: v.APP_TEST_ROUTES === '1',
     logLevel: v.LOG_LEVEL,
     workerQueues,
+    workerPublishConcurrency: v.WORKER_PUBLISH_CONCURRENCY,
     betterAuth,
   }
 }

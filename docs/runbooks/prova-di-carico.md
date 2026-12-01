@@ -15,7 +15,7 @@ Se un obiettivo manca il job diventa rosso e GitHub manda l'email al proprietari
    - **letture del calendario** di una persona dell'agenzia: mese e settimana di un cliente e di «Tutti i clienti» (10 clienti), 20 richieste in parallelo per 2 minuti; il tempo è quello del server (intestazione `Server-Timing`). Obiettivo: **p95 sotto 500 ms**;
    - **costo della RLS**: le stesse letture con 1 agenzia sola nel database (30 secondi) e con tutte e 50. Solo un numero, nessun obiettivo;
    - **LCP** di «Oggi» e «Calendario» su un telefono simulato (CPU 4 volte più lenta, rete «Slow 4G»), 5 prove ciascuna. Obiettivo: **p75 sotto 2,5 s** (RNF-05);
-   - **picco di pubblicazione**: 200 post (400 destinazioni, una Pagina e il suo Instagram) programmati dal pannello per lo stesso minuto, il primo minuto intero dopo 5 minuti. Obiettivo: **ogni destinazione `published` entro 60 secondi dall'ora** (p100);
+   - **picco di pubblicazione**: 200 post (400 destinazioni, una Pagina e il suo Instagram) programmati dal pannello per lo stesso minuto, il primo minuto intero dopo 17 minuti, così le preparazioni partono 15 minuti prima come per un post programmato il giorno prima. Obiettivo: **ogni destinazione `published` entro 60 secondi dall'ora** (p100);
    - **CPU e memoria** di ogni container (`docker stats` ogni 5 secondi), solo come numero.
 
 **Job `zap`** (circa 15 minuti): alza lo stack e lancia la scansione «baseline» di ZAP (passiva, senza accesso) sul pannello (`http://localhost:3000/`) e sull'ingresso pubblico (`http://127.0.0.1:3001/robots.txt`). Ogni avviso che non è in `scripts/ci/zap-rules.tsv` fa il job rosso.
@@ -34,8 +34,8 @@ In locale serve Docker e l'immagine: `docker build -f docker/Dockerfile -t app:c
 ## Se è rossa
 
 1. Apri il riepilogo e guarda quale riga ha ❌. Se manca la tabella, la prova si è fermata prima delle misure: in fondo al log ci sono gli ultimi messaggi di web e worker.
-2. **Pubblicazione**: la nota dice quante destinazioni non sono uscite e in che stato. Nel JSON, `publishing.delaysMs` dà il ritardo di ognuna. Un ritardo alto su tutte indica la coda o la concorrenza di `target.publish`; poche fallite indicano un errore (cerca `target` nel log del worker).
-3. **Calendario**: confronta con la settimana prima (artefatto precedente). Se il rapporto della RLS cresce, una query non usa un indice che inizia con `organization_id`: `EXPLAIN ANALYZE` della lettura del calendario su un database con i dati della prova.
+2. **Pubblicazione**: la nota dice quante destinazioni non sono uscite e in che stato. Nel JSON, `publishing.delaysMs` dà il ritardo di ognuna. Un ritardo alto su tutte indica la coda o la concorrenza di `target.publish` (`WORKER_PUBLISH_CONCURRENCY`, 20 di base); poche fallite indicano un errore (cerca `target` nel log del worker).
+3. **Calendario**: confronta con la settimana prima (artefatto precedente). Se la settimana è lenta quanto il mese, il costo è fisso per richiesta (query ripetute per cliente, CPU del container `web`), non nei dati. Se il rapporto della RLS cresce, una query non usa un indice che inizia con `organization_id`: `EXPLAIN ANALYZE` della lettura del calendario su un database con i dati della prova.
 4. **LCP**: apri «Oggi» o «Calendario» con gli strumenti di Chrome (Lighthouse, telefono) e guarda cosa arriva tardi.
 5. **ZAP**: apri `zap-pannello.html` o `zap-pubblico.html`. Per ogni avviso nuovo: o si corregge, o, se non è un problema per Feedway, si aggiunge una riga a `scripts/ci/zap-rules.tsv` con l'id della regola, `IGNORE` e il perché.
 6. Un rosso isolato con numeri vicini al limite può essere il runner di GitHub (macchina condivisa): rilanciala a mano prima di cercare la causa. Due rossi di fila vanno sempre capiti.

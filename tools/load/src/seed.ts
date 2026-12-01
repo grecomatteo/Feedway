@@ -3,7 +3,7 @@ import { copyFile, mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import pg from 'pg'
 import { createPost, schedulePost, type PostsDeps } from '@app/application'
-import { instantToZoned, type OrgActor } from '@app/domain'
+import { PREPARE_LEAD_MINUTES, instantToZoned, type OrgActor } from '@app/domain'
 import { createPasswordHasher, type Runtime } from '@app/infrastructure'
 import { jpegOfSizeWithGps, seed } from '@app/infrastructure/testing'
 import { LOAD, META_MOCK } from '@app/meta-mock'
@@ -417,8 +417,14 @@ export interface PeakPost {
 }
 
 /** The next whole minute at least five minutes from now, as a person would schedule it. */
+/**
+ * The peak's minute: past the preparations' lead, so they start PREPARE_LEAD_MINUTES before the
+ * time as they do for a post scheduled the day before, plus two minutes to schedule the 200
+ * posts. Five minutes, as at first, crowded the preparations into the publishing minute.
+ */
 export function peakMinute(now = new Date()): Date {
-  return new Date(Math.ceil((now.getTime() + 5 * 60_000) / 60_000) * 60_000)
+  const lead = (PREPARE_LEAD_MINUTES + 2) * 60_000
+  return new Date(Math.ceil((now.getTime() + lead) / 60_000) * 60_000)
 }
 
 /**

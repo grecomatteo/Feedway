@@ -1606,4 +1606,10 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   4. **Letture:** una persona con ruolo Member e Manager in tutti i 10 clienti (un Owner o un Admin dovrebbe attivare il secondo fattore); LCP come p75 di 5 prove per pagina.
   5. **ZAP:** scansione passiva «baseline» senza accesso; ogni avviso non elencato in `scripts/ci/zap-rules.tsv` fa il job rosso.
   6. Il workflow parte anche sulle PR che cambiano la prova, oltre al lunedì e a mano: un workflow nuovo non si lancia a mano da un ramo. Sulle PR gli obiettivi non sono vincolanti (il job resta verde e mostra i numeri), il lunedì e a mano sì.
-- **Stato:** scelte provvisorie.
+- **Correzioni del Task 7** (prima prova con 50 agenzie: calendario p95 ~1 s, LCP ~9,5 s, picco p100 174 s):
+  - file del pannello compressi in build e risposte (pagina, traduzioni, JSON) compresse dal server: in locale LCP di «Oggi» da 9,4 a 4,5 s, «Calendario» da 10,7 a 5,3 s. Il proxy di Tailscale non comprime, quindi niente doppia compressione;
+  - il calendario legge i file dei post in 2 query invece che 2 per cliente;
+  - `target.publish` 20 alla volta invece di 5, configurabile con `WORKER_PUBLISH_CONCURRENCY` (1–50). Le chiamate aspettano fuori dalle transazioni; il rallentamento per account e per app (§8.6) vale per ogni chiamata. Con 20 insieme partono fino a 20 chiamate prima di leggere l'uso di Meta: ogni agenzia ha la sua app, e 20 chiamate stanno molto sotto i limiti per ora di Meta;
+  - la prova programma il picco dopo i 15 minuti di preparazione, come per un post programmato il giorno prima: prima cadeva a 5 minuti e le preparazioni finivano nel minuto della pubblicazione.
+- **In programma:** «Oggi» e «Calendario» chiedono i dati solo dal browser (`useAgenda` con `server: false`), quindi l'LCP aspetta JavaScript, traduzioni e una chiamata in più. Per scendere sotto 2,5 s vanno resi sul server. Lo fa questo filone in una PR separata, dopo che tutte le PR del design sono in main (coordinatore, 1/12).
+- **Stato:** scelte provvisorie; correzioni del Task 7 nella PR dei colli di bottiglia.

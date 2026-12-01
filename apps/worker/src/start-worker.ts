@@ -60,6 +60,8 @@ export interface WorkerDeps {
   queues: readonly QueueName[]
   /** Overrides for tests; the real handlers are the default. */
   handlers?: Partial<JobHandlers>
+  /** `target.publish` jobs at once (WORKER_PUBLISH_CONCURRENCY); the table's value without it. */
+  publishConcurrency?: number
 }
 
 const STOP_TIMEOUT_MS = 30_000
@@ -93,11 +95,13 @@ export const DRAFTS_CLEANUP_CRON = '45 3 * * *'
 /**
  * Jobs of one queue at once in this worker. The preparations are limited per agency in the
  * database (plan 07 «Lavori pesanti»); the calls that publish are short and must not wait for
- * each other at 18:00 (CS1).
+ * each other at 18:00 (CS1). The load test's peak, 400 destinations in the same minute at about
+ * 2.5 s a call, needs 20 at once: with 5 the last went out after 3 minutes (plan 11 Task 7).
+ * The calls wait outside the database's transactions, so they do not hold its connections.
  */
 export const QUEUE_CONCURRENCY: Partial<Record<QueueName, number>> = {
   'target.prepare': 3,
-  'target.publish': 5,
+  'target.publish': 20,
 }
 
 export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<void> }> {
@@ -171,7 +175,10 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
   const handlerDeps: JobHandlerDeps = { ...deps.services, logger, queue }
 
   const consume = async <N extends QueueName>(name: N, handler: JobHandler<N>) => {
-    const concurrency = QUEUE_CONCURRENCY[name]
+    const concurrency =
+      name === 'target.publish'
+        ? (deps.publishConcurrency ?? QUEUE_CONCURRENCY[name])
+        : QUEUE_CONCURRENCY[name]
     await queue.work(
       name,
       (job) => handler(job, handlerDeps),
