@@ -132,9 +132,18 @@ export function useCalendar(scope: {
     return replace ? router.replace(to) : router.push(to)
   }
   const setView = (v: PeriodView | 'grid') => go({ view: v })
-  /** «Eliminati» on or off; on, the quick filters (about dated posts) are put away */
-  const setTrash = (on: boolean) =>
-    go(on ? { filters: { ...filters.value, quick: null } } : {}, true, on)
+  /**
+   * «Eliminati» on or off; on, the quick filters (about dated posts) are put away and the view
+   * becomes the list, from whichever view it is asked (pre-1.0 review, 1): a new step back then
+   */
+  const setTrash = (on: boolean) => {
+    const inList = !grid.value && view.value === 'list'
+    return go(
+      on ? { view: 'list', filters: { ...filters.value, quick: null } } : {},
+      !on || inList,
+      on,
+    )
+  }
   const step = (by: -1 | 1) => go({ date: shiftDate(view.value, date.value, by) })
   const toToday = () => go({ date: null })
   const setFilters = (change: Partial<CalendarFilters>) =>
