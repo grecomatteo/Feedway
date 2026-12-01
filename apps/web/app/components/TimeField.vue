@@ -6,7 +6,8 @@ import { joinTime, stepHours, stepMinutes, typeHours, typeMinutes } from '~/util
  * An hour written, not picked from a list (review 1/12): two boxes «18 : 07» on a 24-hour clock.
  * The cursor moves to the minutes by itself; ↑/↓ change the value (minutes by 5); «:», «.» and →
  * go to the minutes; a paste of «18:07» or «1807» fills both. With `emptyLabel` the field may
- * stay empty and has a ✕ to empty it. The model changes when the field is left or full.
+ * stay empty and has a ✕ to empty it. The model changes when the field is left or typed full, not
+ * at each arrow, so stepping to an hour does not save every hour on the way.
  */
 const props = defineProps<{
   /** what the field is, for a screen reader («Ora») */
@@ -92,13 +93,13 @@ function step(which: 'h' | 'm', by: number) {
   else mm.value = stepMinutes(mm.value, by)
   if (hh.value === '') hh.value = '00'
   if (mm.value === '') mm.value = '00'
-  commit()
 }
 const arrow = (e: KeyboardEvent) => (e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0)
 
 function keyHours(e: KeyboardEvent) {
   const by = arrow(e)
-  if (by) {
+  if (e.key === 'Enter') commit()
+  else if (by) {
     e.preventDefault()
     step('h', by)
     // the digits stay chosen, so the next ones typed replace them
@@ -111,7 +112,8 @@ function keyHours(e: KeyboardEvent) {
 }
 function keyMinutes(e: KeyboardEvent) {
   const by = arrow(e)
-  if (by) {
+  if (e.key === 'Enter') commit()
+  else if (by) {
     e.preventDefault()
     step('m', by)
     void nextTick(() => minutes.value?.select())

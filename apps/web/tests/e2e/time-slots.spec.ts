@@ -53,11 +53,23 @@ test('a Manager sets the usual times; an Editor takes the next free one', async 
   await signIn(m.request, manager)
   await m.goto(`/${org}/spazi/${client.slug}/contenuti`)
   const section = m.locator('[data-content-slots]')
+  // without slots the group is one row (review 1/12, 24); its button opens the days on Monday
+  await expect(section.locator('[data-slot-day]')).toHaveCount(0)
+  await expect(section.locator('[data-no-slots]')).toContainText('Nessuna fascia')
+  await expect(section.getByRole('button', { name: 'Copia il lunedì su mar–ven' })).toHaveCount(0)
+  expect((await axe(m)).violations).toEqual([])
+  await section.getByRole('button', { name: 'Aggiungi una fascia' }).click()
   await expect(section.locator('[data-slot-day]')).toHaveCount(7)
-  await expect(section.getByRole('button', { name: 'Copia il lunedì su mar–ven' })).toBeDisabled()
+  await expect(
+    section
+      .getByRole('group', { name: 'Aggiungi una fascia di Lunedì' })
+      .locator('[data-time-hours]'),
+  ).toBeFocused()
+  // the hour is written: once whole it is added, and the day shows its «Aggiungi» again
   for (const time of ['12:30', '18:00']) {
-    await section.getByRole('combobox', { name: 'Aggiungi una fascia di Lunedì' }).click()
-    await m.getByRole('option', { name: time, exact: true }).click()
+    if (time !== '12:30')
+      await section.getByRole('button', { name: 'Aggiungi una fascia di Lunedì' }).click()
+    await m.keyboard.type(time.replace(':', ''))
     await expect(
       section.locator('[data-slot-day="1"] [data-time-slot]', { hasText: time }),
     ).toBeVisible()
@@ -69,6 +81,24 @@ test('a Manager sets the usual times; an Editor takes the next free one', async 
   await section.getByRole('button', { name: 'Togli le 18:00 di Venerdì' }).click()
   await expect(section.locator('[data-time-slot]')).toHaveCount(9)
   await expect(section.locator('[data-slot-day="5"] [data-time-slot]')).toHaveText(['12:30'])
+  // the arrows step to an hour without adding each one on the way; Enter adds it
+  const saturday = section.locator('[data-slot-day="6"]')
+  await saturday.getByRole('button', { name: 'Aggiungi una fascia di Sabato' }).click()
+  await m.keyboard.press('ArrowUp')
+  await m.keyboard.press('ArrowUp')
+  await expect(saturday.locator('[data-time-field]')).toBeVisible()
+  await expect(saturday.locator('[data-time-slot]')).toHaveCount(0)
+  await m.keyboard.press('Enter')
+  await expect(saturday.locator('[data-time-slot]')).toHaveCount(1)
+  await expect(saturday.locator('[data-time-field]')).toHaveCount(0)
+  // Escape leaves the day as it was
+  await saturday.getByRole('button', { name: 'Aggiungi una fascia di Sabato' }).click()
+  await m.keyboard.type('9')
+  await m.keyboard.press('Escape')
+  await expect(saturday.locator('[data-time-field]')).toHaveCount(0)
+  await expect(saturday.locator('[data-time-slot]')).toHaveCount(1)
+  await saturday.locator('[data-remove-slot]').click()
+  await expect(section.locator('[data-time-slot]')).toHaveCount(9)
   expect((await axe(m)).violations).toEqual([])
   await mctx.close()
 
@@ -84,7 +114,7 @@ test('a Manager sets the usual times; an Editor takes the next free one', async 
   const read = e.locator('[data-content-slots]')
   await expect(read.locator('[data-time-slot]')).toHaveCount(9)
   await expect(read.locator('[data-remove-slot]')).toHaveCount(0)
-  await expect(read.getByRole('combobox')).toHaveCount(0)
+  await expect(read.locator('[data-add-slot]')).toHaveCount(0)
 
   const answer = e.waitForResponse((r) => r.url().includes('/next-free-slot'))
   await e.goto(`/${org}/spazi/${client.slug}/post/nuovo`)

@@ -1537,6 +1537,9 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   3. **Una cifra sola nei minuti, lasciando il campo, vale «0x»** («18:3» diventa 18:03). Lo stesso per le ore («2» diventa 02).
   4. **L'ora cambia quando i minuti sono pieni o si esce dal campo**, non a ogni tasto: passare dalle ore ai minuti non salva un'ora a metà.
   5. **Fondo della riga evidenziata dei menu** con il raggio dei controlli (8 px), come le altre righe del pannello.
+  6. **Post nuovo (22): «Mancano: file · account», senza «testo».** Il testo vuoto non blocca un post (Instagram e Facebook lo accettano), quindi non compare nella riga, anche se la tavola di Pencil lo mostra. Prima di «Programma» le righe degli account dicono «Da completare» in grigio, non «Bloccato». Il primo clic su «Programma» porta ai Controlli e da lì in poi ciò che manca è in rosso. Una data passata o un account da ricollegare sono in rosso da subito. Vale solo per una bozza: in un post programmato che perde il suo file ciò che manca è in rosso da subito.
+  7. **«Riprendi» di un post in pausa è contornato**, non arancio: l'arancio della pagina è «Nuovo post». «Annulla su questo account» va nel «⋯» della riga dell'account, in rosso.
+  8. **Fasce orarie (24):** «Aggiungi una fascia» apre i sette giorni con l'ora del lunedì già pronta da scrivere. Un'ora intera si aggiunge da sola; Esc o un'uscita dal campo vuoto tornano ad «Aggiungi». Le frecce cambiano l'ora senza salvarla a ogni passo: si salva con Invio, uscendo dal campo o scrivendola intera (vale per ogni campo dell'ora, anche l'ora abituale del cliente).
 - **Stato:** scelta provvisoria.
 
 ## Tappa 11 · Operazioni

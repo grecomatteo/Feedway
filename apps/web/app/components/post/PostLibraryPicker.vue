@@ -122,6 +122,7 @@ const thumb = (f: MediaDto) => {
   return variant ? lib.fileUrl(f, variant) : null
 }
 function done() {
+  if (chosen.value.length === 0) return
   emit('pick', chosen.value)
 }
 
@@ -256,8 +257,8 @@ function uploaded(event: Event) {
               variant="outline"
               icon="i-lucide-upload"
               class="min-h-control"
-              :disabled="full"
-              @click="input?.click()"
+              :aria-disabled="full || undefined"
+              @click="!full && input?.click()"
             >
               {{ $t('library.upload') }}
             </UButton>
@@ -346,7 +347,11 @@ function uploaded(event: Event) {
         <UButton color="neutral" variant="ghost" class="min-h-control" @click="open = false">
           {{ $t('security.cancel') }}
         </UButton>
-        <UButton class="min-h-control" :disabled="chosen.length === 0" @click="done">
+        <UButton
+          class="min-h-control"
+          :aria-disabled="chosen.length === 0 || undefined"
+          @click="done"
+        >
           {{ $t('posts.library.add', { n: chosen.length }, chosen.length) }}
         </UButton>
       </div>
