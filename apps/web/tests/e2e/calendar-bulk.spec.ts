@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { expectTime } from './support/time-field.ts'
 
 // «In blocco» and «Duplica» from the calendar (plan 09 Task 10): the client's calendar leads to
 // the table, and a card's menu copies its post on other days, as the post's page does.
@@ -48,7 +49,7 @@ test('the client calendar leads to «In blocco»; «Duplica» from a card makes 
   const dialog = page.getByRole('dialog', { name: 'Duplica il post' })
   await expect(dialog).toBeVisible()
   // the copy at the post's own time
-  await expect(dialog.locator('[data-time-field]')).toHaveAccessibleName(/11:00/)
+  await expectTime(dialog.locator('[data-time-field]'), '11:00')
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'calendario-duplica')
   await dialog.locator('[data-duplicate-drafts]').click()

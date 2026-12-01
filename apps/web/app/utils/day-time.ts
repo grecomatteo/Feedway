@@ -80,10 +80,3 @@ export function parseTime(input: string): string | null {
   if (h > 23 || m > 59) return null
   return `${pad(h)}:${pad(m)}`
 }
-
-/** «00:00», «00:15» … «23:45»: the hours offered in the list, every `step` minutes. */
-export function timeSteps(step = 15): string[] {
-  const out: string[] = []
-  for (let t = 0; t < 24 * 60; t += step) out.push(`${pad(Math.floor(t / 60))}:${pad(t % 60)}`)
-  return out
-}

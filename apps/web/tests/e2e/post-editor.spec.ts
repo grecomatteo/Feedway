@@ -11,6 +11,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { expectTime, writeTime } from './support/time-field.ts'
 
 // The editor of a post (plan 06 Task 5, spec §11.2, §11.9; brief F02; design E1–E6): the type
 // that follows the files until the person chooses, the files in their order, the text per
@@ -217,17 +218,15 @@ test('schedule, back to draft, cancel: the actions of a Publisher and up', async
   await expect(page.locator('[data-day-field]')).toHaveAccessibleName(
     /^Giorno: \p{L}+ \d{1,2} \p{L}+/u,
   )
-  await expect(page.locator('[data-time-field]')).toHaveAccessibleName(/^Ora: \d{1,2}:\d\d$/)
+  await expectTime(page.locator('[data-time-field]'), /^\d\d:\d\d$/)
   // the next day with the keyboard, then an hour written as people write it
   const day = await page.locator('[data-day-field]').getAttribute('aria-label')
   await page.locator('[data-day-field]').click()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
   await expect(page.locator('[data-day-field]')).not.toHaveAccessibleName(day ?? '')
-  await page.locator('[data-time-field]').click()
-  await page.getByRole('textbox', { name: "Scrivi un'ora" }).fill('1830')
-  await page.keyboard.press('Enter')
-  await expect(page.locator('[data-time-field]')).toHaveAccessibleName('Ora: 18:30')
+  await writeTime(page.locator('[data-time-field]'), '18:30')
+  await expectTime(page.locator('[data-time-field]'), '18:30')
   // two accounts: no search, «Gruppi» or «Seleziona tutti» above them (from six up)
   await expect(page.locator('[data-destinations-tools]')).toHaveCount(0)
   await expect(page.getByText(/ora di Roma/)).toHaveCount(0)
@@ -511,9 +510,7 @@ test('the day from the calendar, then the time: one person is never «another pe
   const days = page.locator('[data-day-picker] [data-day]')
   await days.nth(20).click()
   await expect(saveState(page)).toContainText('Bozza salvata alle', { timeout: 10_000 })
-  await page.locator('[data-time-field]').click()
-  await page.getByRole('textbox', { name: "Scrivi un'ora" }).fill('1130')
-  await page.keyboard.press('Enter')
+  await writeTime(page.locator('[data-time-field]'), '11:30')
   await text.fill('Una bozza, poi l’ora')
   await expect(saveState(page)).toContainText('Bozza salvata alle', { timeout: 10_000 })
   await expect(page.getByText('Modificato da un')).toHaveCount(0)
@@ -536,24 +533,18 @@ test('in the evening the post goes to tomorrow, and «Quando» says it (D-120.5)
   const day = page.locator('[data-day-field]')
   const tomorrow = await day.getAttribute('aria-label')
   // a time still ahead tonight: the day the editor proposed comes back to today (D-131.4)
-  await page.locator('[data-time-field]').click()
-  await page.getByRole('textbox', { name: "Scrivi un'ora" }).fill('2300')
-  await page.keyboard.press('Enter')
+  await writeTime(page.locator('[data-time-field]'), '23:00')
   await expect(line).toHaveCount(0)
   await expect(day).not.toHaveAttribute('aria-label', tomorrow ?? '')
   // a time already gone today goes to tomorrow again, and «Quando» says it
-  await page.locator('[data-time-field]').click()
-  await page.getByRole('textbox', { name: "Scrivi un'ora" }).fill('0930')
-  await page.keyboard.press('Enter')
+  await writeTime(page.locator('[data-time-field]'), '09:30')
   await expect(line).toContainText('alle 09:30')
   await expect(day).toHaveAttribute('aria-label', tomorrow ?? '')
   // a day the person chose stays, whatever the time
   await day.click()
   await page.locator('[data-day-picker] [data-day]').nth(25).click()
   const chosen = await day.getAttribute('aria-label')
-  await page.locator('[data-time-field]').click()
-  await page.getByRole('textbox', { name: "Scrivi un'ora" }).fill('2300')
-  await page.keyboard.press('Enter')
+  await writeTime(page.locator('[data-time-field]'), '23:00')
   await expect(day).toHaveAttribute('aria-label', chosen ?? '')
   expect((await axe(page)).violations).toEqual([])
 })

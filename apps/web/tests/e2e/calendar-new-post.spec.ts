@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
 import { newWorkspace, send } from './support/meta.ts'
 import { newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { expectTime } from './support/time-field.ts'
 
 // The «+» of a day and «Libreria» of the calendar (plan 09 Task 4, Scelte 4 and 5): the «+»
 // opens a new post of that day, with the client's first free slot of the day or its usual time,
@@ -80,11 +81,11 @@ test('the «+» of a day opens its new post, with the first free slot of that da
   await expect(page.locator('[data-day-field]')).toHaveAccessibleName(
     new RegExp(`^Giorno: ${long(slotDay)}`),
   )
-  await expect(page.locator('[data-time-field]')).toHaveAccessibleName('Ora: 10:30')
+  await expectTime(page.locator('[data-time-field]'), '10:30')
 
   // another day without a slot: the client's usual time
   await page.goto(`/${org}/spazi/${forno.slug}/post/nuovo?giorno=${d.next(11)}`)
-  await expect(page.locator('[data-time-field]')).toHaveAccessibleName('Ora: 14:00')
+  await expectTime(page.locator('[data-time-field]'), '14:00')
 })
 
 test('from «Tutti i clienti» the «+» asks the client, then opens its post of that day', async ({
