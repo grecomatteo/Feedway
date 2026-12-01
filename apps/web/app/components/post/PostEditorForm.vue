@@ -526,7 +526,11 @@ const confirmText = computed(() => {
               :groups="settings.groups.value"
             />
             <PostWhenPicker :editor="editor" :client="client" />
-            <PostCollaboratorsField :editor="editor" :instagram="hasInstagram" />
+            <PostCollaboratorsField
+              :editor="editor"
+              :instagram="hasInstagram"
+              :facebook="platforms.includes('facebook')"
+            />
             <PostLabelsAndNotes
               :editor="editor"
               :labels="settings.labels.value"

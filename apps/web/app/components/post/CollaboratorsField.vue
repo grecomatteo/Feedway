@@ -12,10 +12,20 @@ const props = defineProps<{
   editor: PostEditor
   /** the client has an Instagram account: without one the row is not there */
   instagram: boolean
+  /** the post also goes to Facebook: only then «su Facebook esce senza» says something */
+  facebook: boolean
 }>()
 const e = props.editor
 
 const story = computed(() => e.type.value === 'story')
+/** A help that holds in one case shows only in that case (review 1/12, 6). */
+const help = computed(() =>
+  story.value
+    ? 'posts.collaborators.notOnStory'
+    : props.facebook
+      ? 'posts.collaborators.onlyInstagram'
+      : null,
+)
 const names = computed(() => e.collaborators.value)
 const shown = computed(() => names.value.length > 0 || (props.instagram && !story.value))
 const mayAdd = computed(
@@ -115,7 +125,7 @@ function remove(i: number) {
           autocapitalize="none"
           spellcheck="false"
           :placeholder="$t('posts.collaborators.placeholder')"
-          aria-describedby="post-collaborators-help"
+          :aria-describedby="help ? 'post-collaborators-help' : undefined"
           class="h-full min-w-0 flex-1 bg-transparent outline-none! placeholder:text-(--app-text-muted)"
           @input="onInput"
           @blur="add"
@@ -137,11 +147,12 @@ function remove(i: number) {
         {{ $t('posts.collaborators.none') }}
       </p>
       <p
+        v-if="help"
         id="post-collaborators-help"
         class="flex items-center gap-1.5 text-detail text-(--app-text-muted)"
       >
         <UIcon name="i-lucide-instagram" class="size-3.5 shrink-0" aria-hidden="true" />
-        {{ story ? $t('posts.collaborators.notOnStory') : $t('posts.collaborators.onlyInstagram') }}
+        {{ $t(help) }}
       </p>
     </div>
   </PostEditorRow>

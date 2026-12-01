@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { Folder, LibraryFile } from '~/composables/useLibrary'
-import { THUMB_SIZES } from '~/composables/useLibraryView'
 
 /**
  * The library of one client (spec §11.8, plan 04 Task 12; brief F03): folders on the left (a
@@ -137,14 +136,39 @@ const kindOptions = computed(() => [
   { value: 'image' as const, label: t('library.kind.image') },
   { value: 'video' as const, label: t('library.kind.video') },
 ])
-const tagItems = computed(() => [
-  { value: '*', label: t('library.tag.all') },
-  ...lib.tags.value.map((tag) => ({ value: tag, label: `#${tag}` })),
+/** «Filtri» (revisione 1.0, 14): the use in the posts and, when there are some, the tags */
+const filterGroups = computed(() => [
+  {
+    key: 'inPosts',
+    title: t('library.inPosts.filter'),
+    value: filter.inPosts ? 'in' : 'all',
+    items: [
+      { value: 'all', label: t('library.inPosts.any') },
+      { value: 'in', label: t('library.inPosts.only') },
+    ],
+  },
+  ...(lib.tags.value.length > 0
+    ? [
+        {
+          key: 'tag',
+          title: t('library.tag.label'),
+          value: filter.tag ?? '*',
+          items: [
+            { value: '*', label: t('library.tag.all') },
+            ...lib.tags.value.map((tag) => ({ value: tag, label: `#${tag}` })),
+          ],
+        },
+      ]
+    : []),
 ])
-const tagValue = computed({
-  get: () => filter.tag ?? '*',
-  set: (v: string) => (filter.tag = v === '*' ? null : v),
-})
+const filterCount = computed(() => (filter.inPosts ? 1 : 0) + (filter.tag !== null ? 1 : 0))
+function setFilter(key: string, value: string) {
+  if (key === 'inPosts') filter.inPosts = value === 'in'
+  else if (key === 'tag') filter.tag = value === '*' ? null : value
+}
+function clearMoreFilters() {
+  Object.assign(filter, { tag: null, inPosts: false })
+}
 const folderItems = computed(() => [
   { value: 'all', label: t('library.folders.all') },
   { value: 'none', label: t('library.folders.none') },
@@ -156,11 +180,6 @@ const folderValue = computed({
 })
 // ---- grid or list, and the size of the thumbnails (E-1)
 const { view, columns } = useLibraryView()
-const layoutOptions = computed(() => [
-  { value: 'grid' as const, icon: 'i-lucide-layout-grid', label: t('library.view.grid') },
-  { value: 'list' as const, icon: 'i-lucide-list', label: t('library.view.list') },
-])
-const sizeText = computed(() => t(`library.view.sizes.${view.size}`))
 const gridStyle = computed(() =>
   view.layout === 'grid' ? { gridTemplateColumns: columns.value } : undefined,
 )
@@ -743,14 +762,8 @@ defineExpose({
     </nav>
 
     <div class="min-w-0">
-      <!-- the tools of the agency's library (screen 19), in the same order and look -->
+      <!-- one row of tools (revisione 1.0, 14): type, search and «Filtri», the view, «Carica» -->
       <div class="mb-5 flex flex-wrap items-center gap-3 max-md:gap-2" data-library-tools>
-        <SegmentedFilter
-          v-model="filter.kind"
-          :label="$t('library.kind.label')"
-          :options="kindOptions"
-          class="max-md:flex max-md:w-full max-md:[&>*]:flex-1"
-        />
         <USelect
           v-if="clients"
           v-model="clientValue"
@@ -783,86 +796,38 @@ defineExpose({
             {{ $t('library.folders.new') }}
           </UButton>
         </div>
-        <SearchField v-model="filter.q" :label="$t('library.search')" class="md:max-w-52!" />
-        <USelect
-          v-if="lib.tags.value.length > 0"
-          v-model="tagValue"
-          :items="tagItems"
-          :aria-label="$t('library.tag.label')"
-          icon="i-lucide-tag"
-          color="neutral"
-          variant="outline"
-          class="min-w-36 font-medium max-md:flex-1"
+        <SegmentedFilter
+          v-model="filter.kind"
+          :label="$t('library.kind.label')"
+          :options="kindOptions"
+          class="max-md:flex max-md:w-full max-md:[&>*]:flex-1"
         />
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-calendar-check"
-          class="shrink-0 font-medium aria-pressed:bg-(--app-nav-hover) aria-pressed:font-semibold"
-          :aria-pressed="filter.inPosts"
-          data-in-posts
-          @click="filter.inPosts = !filter.inPosts"
-        >
-          {{ $t('library.inPosts.filter') }}
-        </UButton>
+        <div class="flex min-w-0 items-center gap-2 max-md:w-full md:contents">
+          <SearchField v-model="filter.q" :label="$t('library.search')" class="md:max-w-52!" />
+          <LibraryFilters
+            :groups="filterGroups"
+            :count="filterCount"
+            @change="setFilter"
+            @clear="clearMoreFilters"
+          />
+        </div>
         <span class="flex-1 max-md:hidden" />
-        <div
-          class="ms-auto flex items-center gap-3 max-md:w-full max-md:justify-between"
-          data-view-controls
-        >
-          <div
-            v-if="view.layout === 'grid'"
-            class="flex min-h-11 items-center gap-2 text-(--app-text-muted) md:min-h-0"
-            data-thumb-size
+        <div class="flex items-center gap-3 max-md:w-full max-md:justify-between">
+          <LibraryViewMenu v-model:view="view" />
+          <UDropdownMenu
+            v-if="!readOnly && !uploadInHeader"
+            :items="uploadItems"
+            :content="{ align: 'end' }"
           >
-            <UIcon name="i-lucide-image" class="size-3.5 shrink-0" aria-hidden="true" />
-            <USlider
-              v-model="view.size"
-              :min="0"
-              :max="THUMB_SIZES.length - 1"
-              :step="1"
-              color="neutral"
-              class="w-16"
-              :ui="{ root: 'max-md:h-11', track: 'bg-(--app-border-strong)' }"
-              :aria-label="$t('library.view.size')"
-              :aria-valuetext="sizeText"
-            />
-            <UIcon name="i-lucide-image" class="size-5 shrink-0" aria-hidden="true" />
-          </div>
-          <div
-            role="group"
-            :aria-label="$t('library.view.label')"
-            class="ms-auto inline-flex gap-0.5 rounded-control border border-(--app-border) bg-(--app-surface-sunken) p-[3px]"
-          >
-            <button
-              v-for="o in layoutOptions"
-              :key="o.value"
-              type="button"
-              :aria-pressed="view.layout === o.value"
-              :aria-label="o.label"
-              :title="o.label"
-              class="flex size-11 items-center justify-center rounded-[6px] text-(--app-text-muted) md:h-7 md:w-8"
-              :class="
-                view.layout === o.value
-                  ? 'bg-(--app-surface) text-(--app-text) shadow-[0_0_0_1px_var(--app-border)]'
-                  : 'hover:text-(--app-text)'
-              "
-              @click="view.layout = o.value"
-            >
-              <UIcon :name="o.icon" class="size-4" aria-hidden="true" />
-            </button>
-          </div>
-          <UDropdownMenu v-if="!readOnly && !uploadInHeader" :items="uploadItems">
             <UButton
               color="neutral"
               variant="outline"
               icon="i-lucide-upload"
               trailing-icon="i-lucide-chevron-down"
-              class="shrink-0"
+              class="shrink-0 font-medium"
               data-upload-menu
             >
-              <!-- on a phone the icon alone: the row has the size and the view too -->
-              <span class="max-md:sr-only">{{ $t('upload.menu') }}</span>
+              {{ $t('upload.menu') }}
             </UButton>
           </UDropdownMenu>
         </div>

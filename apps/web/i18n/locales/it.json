@@ -840,6 +840,9 @@
       "plan": "Piano editoriale"
     }
   },
+  "clientChooser": {
+    "title": "Per quale cliente?"
+  },
   "context": {
     "label": "Contesto",
     "all": "Tutti i clienti",
@@ -1699,7 +1702,8 @@
       "library": "Libreria",
       "people": "Persone",
       "posts": "Post",
-      "content": "Contenuti"
+      "content": "Contenuti",
+      "more": "Altro"
     },
     "profiles": "Profili",
     "loading": "Carico i profili del cliente",
@@ -1945,6 +1949,8 @@
     },
     "inPosts": {
       "filter": "Nei post",
+      "any": "Tutti i file",
+      "only": "Solo i file nei post",
       "scheduled": "Nel post di {when}",
       "draft": "In una bozza",
       "cancelled": "In un post annullato",
@@ -1960,8 +1966,6 @@
     "allClients": "Tutti i clienti",
     "clientFilter": "Cliente",
     "useFilter": {
-      "label": "Nei post",
-      "all": "Nei post: tutti",
       "any": "In un post",
       "scheduled": "In un post programmato",
       "draft": "Solo in bozze",
@@ -2076,7 +2080,7 @@
       "empty": "vuoto",
       "size": "troppo grande"
     },
-    "zipNote": "Lo zip si apre un file alla volta: lascia aperta la pagina finché non è finito, perché un caricamento da zip non riprende dopo averla ricaricata.",
+    "zipNote": "Tieni aperta la pagina finché il caricamento non finisce.",
     "go": "Carica",
     "running": "Metto in coda {done} di {n} file…",
     "done": "Nessun file caricato. | Un file in caricamento. | {n} file in caricamento.",
@@ -2564,6 +2568,12 @@
       "ownText": "testo per la piattaforma",
       "notGoing": "Non esce",
       "blocked": "Bloccato",
+      "incomplete": "Da completare",
+      "gaps": "Mancano: {what}",
+      "gap": {
+        "no_media": "file",
+        "no_destinations": "account"
+      },
       "toChoose": "Nessuna scelta | 1 scelta da fare | {n} scelte da fare",
       "ready": "Pronto",
       "missingPhoto": "la foto al {place}",
@@ -2705,7 +2715,7 @@
       "withCollaborators": "{name} e altri {count}"
     },
     "choose": {
-      "title": "Nuovo post: per quale cliente?",
+      "title": "Scegli un cliente per il nuovo post",
       "loading": "Carico i clienti…"
     },
     "list": {
@@ -2789,7 +2799,6 @@
       "failed": "La copertina non si è caricata: riprova.",
       "uploading": "Carico {name}…",
       "shareToFeed": "Mostra anche nel feed",
-      "shareToFeedHelp": "Anche nella griglia del profilo",
       "fromComputer": "Dal computer",
       "facebookFirstFrame": "Su Facebook la copertina è il primo fotogramma del video: per mandare quella scelta servono due permessi in più dell’utente di sistema, da aggiungere in Integrazioni → Meta."
     },
@@ -2991,7 +3000,9 @@
     },
     "slots": {
       "title": "Fasce orarie",
-      "text": "Gli orari in cui di solito esce un post. Nell'editor «Prossima fascia libera» propone la prima senza un post programmato.",
+      "text": "Gli orari in cui di solito esce un post.",
+      "none": "Nessuna fascia",
+      "addFirst": "Aggiungi una fascia",
       "loadError": "Le fasce orarie non si sono caricate.",
       "copyMonday": "Copia il lunedì su mar–ven",
       "add": "Aggiungi",
@@ -3748,8 +3759,7 @@
     "readOnly": "Puoi leggere il piano di questo cliente, non cambiarlo.",
     "addOn": "Aggiungi un contenuto il {day}",
     "choose": {
-      "title": "Per quale cliente fai il piano?",
-      "text": "Il piano è di un cliente alla volta.",
+      "title": "Scegli un cliente per vedere il piano",
       "readOnly": "Solo lettura",
       "none": "Non vedi nessun cliente in cui fare il piano.",
       "again": "Scegli il cliente"
@@ -3811,7 +3821,7 @@
     "entry": "Tanti file? Programmali in blocco",
     "drop": {
       "title": "Un file, un post",
-      "text": "Trascina qui fino a 50 foto o video: ognuno diventa una riga, con testo, account, giorno e ora. Le righe scelte si uniscono in un carosello.",
+      "text": "Trascina qui fino a 50 file: ognuno diventa un post.",
       "choose": "Scegli i file",
       "more": "Aggiungi file",
       "over": "Rilascia per aggiungere",

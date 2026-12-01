@@ -9,7 +9,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
-import { expectTime } from './support/time-field.ts'
+import { expectTime, writeTime } from './support/time-field.ts'
 
 // Labels, templates, account groups and notes (plan 06 Task 7, spec §11.7; design E8, E8c, E1):
 // a Manager sets them up in «Impostazioni dei contenuti», an Editor uses them in the editor and
@@ -36,6 +36,7 @@ const accountId = async (org: string, name: string, platform: string) =>
 test('a Manager sets up labels, a template and a group; an Editor uses them and adds a note', async ({
   page,
   browser,
+  isMobile,
 }) => {
   const owner = await newPerson('Olga Contenuti', 'owner')
   await signInWithTotp(page.request, owner)
@@ -79,7 +80,7 @@ test('a Manager sets up labels, a template and a group; an Editor uses them and 
   const settingsRead = o.waitForResponse((r) => r.url().endsWith('/settings'))
   await o.goto(`/${org}/spazi/${client.slug}/contenuti`)
   await settingsRead
-  await expect(o.getByRole('combobox', { name: 'I nuovi post partono da' })).toBeVisible()
+  await expect(o.getByRole('group', { name: 'I nuovi post partono da' })).toBeVisible()
   await expect(o.getByText(/ora di Roma|fuso/)).toHaveCount(0)
   await octx.close()
   // from London the same Owner is told the times are Rome's
@@ -104,16 +105,19 @@ test('a Manager sets up labels, a template and a group; an Editor uses them and 
   await ownAddress(m)
   await signIn(m.request, manager)
   await m.goto(`/${org}/spazi/${client.slug}`)
-  await m.getByRole('link', { name: 'Contenuti', exact: true }).click()
+  // on a phone «Contenuti» is in «Altro ▾» (revisione 1.0, 27)
+  if (isMobile) {
+    await m.locator('[data-client-tabs-more]').click()
+    await m.getByRole('menuitem', { name: 'Contenuti' }).click()
+  } else await m.getByRole('link', { name: 'Contenuti', exact: true }).click()
   await expect(m).toHaveURL(/\/contenuti$/)
   await expect(m.getByText('Ancora nessuna etichetta')).toBeVisible()
   // a Manager cannot read the agency's settings: no zone is named, rather than a wrong one
   await expect(m.getByText(/nel fuso dell'agenzia/)).toBeVisible()
   expect((await axe(m)).violations).toEqual([])
 
-  // the time is a choice of its own, saved as soon as it is picked
-  await m.getByRole('combobox', { name: 'I nuovi post partono da' }).click()
-  await m.getByRole('option', { name: '09:30', exact: true }).click()
+  // the time is written (review 1/12, 24), saved as soon as it is whole
+  await writeTime(m.getByRole('group', { name: 'I nuovi post partono da' }), '09:30')
   await expect(m.getByRole('status').filter({ hasText: 'Salvato' })).toBeVisible()
 
   await m.getByRole('button', { name: 'Nuova etichetta' }).click()

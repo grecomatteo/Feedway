@@ -86,24 +86,20 @@ test('the client page: from Clienti, with its profiles, its tabs and the old add
   )
   await expect(tabs.getByRole('link', { name: 'Libreria' })).toBeVisible()
   await expect(tabs.getByRole('link', { name: 'Post', exact: true })).toHaveCount(0)
-  // the tabs scroll sideways on a narrow screen, never up and down (prova 0.10.0, R-10)
+  // the tabs never scroll up and down (prova 0.10.0, R-10)
   expect(await tabs.evaluate((n) => n.scrollHeight - n.clientHeight)).toBe(0)
-  // on a phone they fade at the edge where more of them is hidden (D-102.8)
+  // on a phone the first three are tabs and the others are in «Altro ▾», named after the one
+  // open (revisione 1.0, 27)
   if (phone) {
-    const size = page.viewportSize()
-    await page.setViewportSize({ width: 340, height: size?.height ?? 800 })
-    await expect(tabs).toHaveAttribute('data-more-end', '')
-    await expect(tabs).not.toHaveAttribute('data-more-start')
-    await tabs.evaluate((n) => {
-      n.scrollTo({ left: n.scrollWidth })
-    })
-    await expect(tabs).toHaveAttribute('data-more-start', '')
-    await expect(tabs).not.toHaveAttribute('data-more-end')
-    await tabs.evaluate((n) => {
-      n.scrollTo({ left: 0 })
-    })
-    if (size) await page.setViewportSize(size)
-  } else await expect(tabs).not.toHaveAttribute('data-more-end')
+    await expect(tabs.getByRole('link')).toHaveCount(3)
+    const more = tabs.locator('[data-client-tabs-more]')
+    await expect(more).toHaveText('Altro')
+    await more.click()
+    await expect(page.getByRole('menuitem', { name: 'Persone' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Contenuti' })).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  await fitsTheScreen(page)
 
   // one row for the Page and its Instagram, named by its Instagram
   const list = profiles(page)
@@ -113,17 +109,25 @@ test('the client page: from Clienti, with its profiles, its tabs and the old add
   await expect(list.locator('[data-profile-picture] [data-avatar]')).toHaveCount(1)
   // a profile that works says so on a computer: the column is never empty (D-102.6)
   if (!phone) await expect(list.locator('[data-linked]')).toHaveText('Collegato')
-  // on a computer the quota and the last sync have their columns
+  // a column the same for every profile is not drawn (revisione 1.0): no quota read yet, so no
+  // «Pubblicati in 24 ore»; the last sync, one moment for all, is said once beside the title
   if (!phone) {
-    await expect(list.getByRole('columnheader', { name: 'Ultima sincronizzazione' })).toBeVisible()
-    await expect(list.getByRole('columnheader', { name: 'Pubblicati in 24 ore' })).toBeVisible()
+    await expect(list.getByRole('columnheader', { name: 'Pubblicati in 24 ore' })).toHaveCount(0)
+    await expect(list.getByRole('columnheader', { name: 'Ultima sincronizzazione' })).toHaveCount(0)
+    await expect(page.locator('[data-profiles-synced]')).toHaveText(/^sincronizzato /)
   }
   await expect(page.getByRole('heading', { level: 2, name: 'Chi ci lavora' })).toBeVisible()
   await fitsTheScreen(page)
   expect((await axe(page)).violations).toEqual([])
 
-  // Persone is a tab of the same page
-  await tabs.getByRole('link', { name: 'Persone' }).click()
+  // Persone is a tab of the same page; on a phone it is in «Altro», which then takes its name
+  if (phone) {
+    await tabs.locator('[data-client-tabs-more]').click()
+    await page.getByRole('menuitem', { name: 'Persone' }).click()
+    await expect(tabs.locator('[data-client-tabs-more]')).toHaveText('Persone')
+    await expect(tabs.locator('[data-client-tabs-more]')).toHaveAttribute('aria-current', 'page')
+    await fitsTheScreen(page)
+  } else await tabs.getByRole('link', { name: 'Persone' }).click()
   await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/membri$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Forno Luce' })).toBeVisible()
   expect((await axe(page)).violations).toEqual([])

@@ -4,6 +4,7 @@ import {
   contentKey,
   createAutosave,
   passedToTomorrow,
+  quietGaps,
   confirmSent,
   rememberSent,
   sentByThisTab,
@@ -583,5 +584,24 @@ describe('what this tab sent (D-131.1)', () => {
     expect(sentByThisTab('post-c', old)).toBe(false)
     expect(sentByThisTab('post-c', kept)).toBe(true)
     expect(sentByThisTab('post-c', after)).toBe(true)
+  })
+})
+
+describe('a post just begun is not in red (review 1/12, 22)', () => {
+  test('no file and no account are one quiet line until «Programma» is tried', () => {
+    expect(quietGaps(['no_destinations', 'no_media'], false)).toEqual([
+      'no_media',
+      'no_destinations',
+    ])
+    expect(quietGaps(['no_media'], true)).toEqual([])
+  })
+
+  test('a post no longer a draft has no quiet gaps', () => {
+    expect(quietGaps(['no_media'], false, false)).toEqual([])
+  })
+
+  test('any other block stays a fault', () => {
+    expect(quietGaps(['scheduled_in_past', 'account_unhealthy'], false)).toEqual([])
+    expect(quietGaps(['scheduled_in_past', 'no_media'], false)).toEqual(['no_media'])
   })
 })
