@@ -197,6 +197,8 @@ export function usePostEditor(opts: {
   /** the files the report was made on: its indices point into these (the preview, Task 6) */
   const reportMedia = ref<string[]>([])
   const checking = ref(false)
+  /** «Programma» was pressed once: what is missing is then a fault, in red (review 1/12, 22) */
+  const tried = ref(false)
   const checkProblem = ref<string | null>(null)
   /** the answer of a «Programma» or «Salva modifiche» the server refused */
   const actionProblem = ref<string | null>(null)
@@ -1040,6 +1042,7 @@ export function usePostEditor(opts: {
   return {
     may,
     post,
+    tried,
     loadState,
     status,
     editable,

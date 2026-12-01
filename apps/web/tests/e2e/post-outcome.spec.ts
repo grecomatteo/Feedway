@@ -187,7 +187,7 @@ test('a post in pause: a Manager resumes it, a Publisher is told to ask', async 
   ])
   await page.locator('[data-outcome-resume]').click()
   await expect(page.locator('[data-outcome-resume-when]')).toBeVisible()
-  await expect(page.locator('[data-outcome-resume]')).toBeDisabled()
+  await expect(page.locator('[data-outcome-resume]')).toHaveAttribute('aria-disabled', 'true')
 })
 
 test('a post in preparation: «Modifica» opens the editor and saves it as a scheduled one (R13)', async ({

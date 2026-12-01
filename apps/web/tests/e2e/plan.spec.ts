@@ -72,10 +72,18 @@ test('a month planned in a row, moved, prepared and given back', async ({ page, 
 
   // «Tutti i clienti»: the window asks for the client, and the choice becomes the context
   await page.goto(`/${org}/piano`)
-  const ask = page.getByRole('dialog', { name: 'Per quale cliente fai il piano?' })
+  const ask = page.getByRole('dialog', { name: 'Per quale cliente?' })
   await expect(ask).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
-  await ask.getByRole('button', { name: 'Forno Luce' }).click()
+  // closed, the page behind stays empty with its button (revisione 1.0, 12)
+  await page.keyboard.press('Escape')
+  await expect(ask).toHaveCount(0)
+  await page.getByRole('button', { name: 'Scegli il cliente' }).click()
+  await expect(ask).toBeVisible()
+  // the search finds the client; Enter picks it
+  await ask.getByRole('combobox', { name: 'Cerca un cliente' }).fill('forno')
+  await expect(ask.getByRole('option')).toHaveCount(1)
+  await ask.getByRole('combobox', { name: 'Cerca un cliente' }).press('Enter')
   await expect(page).toHaveURL(new RegExp(`spazio=${client.slug}`))
   await expect(page.locator('[data-page-aside]')).toHaveText('Forno Luce')
 
