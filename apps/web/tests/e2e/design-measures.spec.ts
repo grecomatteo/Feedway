@@ -97,7 +97,7 @@ const PAGES: MeasuredPage[] = [
       await newWorkspace(page.request, owner.organizationSlug, 'Cliente Misure')
       return `/${owner.organizationSlug}/libreria`
     },
-    control: '[data-library-tools] > div:has(input[type="search"])',
+    control: '[data-library-tools] div:has(> input[type="search"])',
   },
   {
     // the people of the agency (screen 21): the search, the outline «Invita», a row

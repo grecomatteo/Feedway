@@ -386,3 +386,44 @@ test('a search that finds nobody: Enter picks nothing', async ({ page }) => {
   await search.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/${org}/spazi/${client.slug}$`))
 })
+
+test('«Nuovo post» from «Tutti i clienti» asks the client in a window over the page', async ({
+  page,
+  isMobile,
+}) => {
+  const { org } = await ownerWithClient(page, 'Olga Finestra')
+  const second = await newWorkspace(page.request, org, 'Forno Luce')
+  await page.goto(`/${org}/spazi`)
+  // the clients read (before, an early click lands on the page with the same window)
+  await expect(page.getByRole('main').getByRole('link', { name: 'Forno Luce' })).toBeVisible()
+  // the sidebar on a computer, the + of the bar on a phone: the page stays, the window opens
+  // (revisione 1.0, 13)
+  const newPost = isMobile
+    ? mainNav(page).getByRole('link', { name: 'Nuovo post' })
+    : page.getByRole('complementary').getByRole('link', { name: 'Nuovo post' })
+  await newPost.click()
+  const ask = page.getByRole('dialog', { name: 'Per quale cliente?' })
+  await expect(ask).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/${org}/spazi$`))
+  await expect(ask.getByRole('option')).toHaveCount(2)
+  expect((await axe(page)).violations).toEqual([])
+  await ask.getByRole('option', { name: 'Forno Luce' }).click()
+  await expect(page).toHaveURL(new RegExp(`/${org}/spazi/${second.slug}/post/nuovo$`))
+
+  // the address opened directly: the same window over an empty page, with what the post starts
+  // with kept for the editor
+  await page.goto(`/${org}/post/nuovo?giorno=2099-03-05`)
+  await expect(ask).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ask).toHaveCount(0)
+  await page.getByRole('button', { name: 'Scegli il cliente' }).click()
+  await ask.getByRole('combobox', { name: 'Cerca un cliente' }).fill('forno')
+  await ask.getByRole('combobox', { name: 'Cerca un cliente' }).press('Enter')
+  await expect(page).toHaveURL(
+    new RegExp(`/${org}/spazi/${second.slug}/post/nuovo\\?giorno=2099-03-05$`),
+  )
+  // the editor took the place of `…/post/nuovo`: «Indietro» goes past it, without the window
+  await page.goBack()
+  await expect(page).toHaveURL(new RegExp(`/${org}/spazi/${second.slug}/post/nuovo$`))
+  await expect(ask).toHaveCount(0)
+})
