@@ -77,4 +77,6 @@ export interface ShareLinksRepository {
    * One more opening, at most one a minute per link (not one per picture): true if counted.
    */
   recordView(organizationId: string, id: string, now: Date): Promise<boolean>
+  /** The links of the agency expired or revoked before `before` (plan 11 Task 3), `limit` at most. */
+  purgeEnded(organizationId: string, before: Date, limit: number): Promise<number>
 }

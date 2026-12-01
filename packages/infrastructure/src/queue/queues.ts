@@ -239,6 +239,13 @@ const REGISTRY: { [N in QueueName]: Omit<QueueDefinition<N>, 'name'> } = {
     scope: 'organization',
     retention: { retentionSeconds: 3600, deleteAfterSeconds: 86_400 },
   },
+  // every night at 04:15, one run at a time (plan 11 Task 3): each entry removes only what is
+  // past its time, so a night missed is done by the next one
+  'maintenance.cleanup': {
+    policy: 'singleton',
+    scope: 'system',
+    retention: { retentionSeconds: 86_400, deleteAfterSeconds: 7 * 86_400 },
+  },
 }
 
 export const QUEUES: readonly QueueDefinition[] = (Object.keys(REGISTRY) as QueueName[]).map(

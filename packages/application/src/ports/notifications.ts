@@ -168,6 +168,17 @@ export interface NotificationsRepository {
    * agency and the platform's, with their deliveries. Returns how many went.
    */
   deleteAllForUser(userId: string): Promise<number>
+  /**
+   * The night's clean-up (plan 11 Task 3, D-130 R6), in the agency's scope, or in the system's
+   * for the platform's rows (`organizationId` null): the deliveries sent, failed or skipped
+   * before `deliveriesBefore`, then the notifications read before `readBefore` or written before
+   * `allBefore`, with their deliveries. At most `limit` of each; returns how many went.
+   */
+  purgeOld(
+    organizationId: string | null,
+    cut: { readBefore: Date; allBefore: Date; deliveriesBefore: Date },
+    limit: number,
+  ): Promise<{ notifications: number; deliveries: number }>
 }
 
 /** A person's choices (P4): without a row, the defaults. */

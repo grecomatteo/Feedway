@@ -1,6 +1,6 @@
 import type { IdGenerator, Outbox } from '@app/application'
 import type { OutboxEventType, OutboxPayload } from '@app/domain'
-import { and, asc, desc, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
 import type { DbExecutor } from '../client.js'
 import type { TxContext } from '../tx-context.js'
 import { outboxEvents } from './schema.js'
@@ -80,6 +80,32 @@ export function drizzleOutbox(db: DbExecutor, ids: IdGenerator, ctx: TxContext):
         })
         .returning()
       return row ? pendingOf(row) : null
+    },
+
+    async purgeDispatched(cut, limit) {
+      assertSystem(ctx, 'the outbox is purged')
+      const rows = await db
+        .delete(outboxEvents)
+        .where(
+          inArray(
+            outboxEvents.id,
+            db
+              .select({ id: outboxEvents.id })
+              .from(outboxEvents)
+              .where(
+                and(
+                  isNotNull(outboxEvents.dispatchedAt),
+                  or(
+                    and(isNull(outboxEvents.dedupeKey), lt(outboxEvents.dispatchedAt, cut.before)),
+                    lt(outboxEvents.dispatchedAt, cut.keyedBefore),
+                  ),
+                ),
+              )
+              .limit(limit),
+          ),
+        )
+        .returning({ id: outboxEvents.id })
+      return rows.length
     },
 
     async latestPlatform(types) {

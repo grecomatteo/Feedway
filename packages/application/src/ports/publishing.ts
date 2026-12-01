@@ -224,4 +224,10 @@ export interface Outbox {
   recordDispatched(event: OutboxEvent, at: Date): Promise<PendingOutboxEvent | null>
   /** The system scope only: the platform's latest event of one of these types, sent or not. */
   latestPlatform(types: readonly OutboxEventType[]): Promise<PendingOutboxEvent | null>
+  /**
+   * The system scope only (the night's clean-up, plan 11 Task 3): the events dispatched before
+   * `before`, or before `keyedBefore` for those with a dedupe key, which keeps a reminder from
+   * being written again. At most `limit`; returns how many went.
+   */
+  purgeDispatched(cut: { before: Date; keyedBefore: Date }, limit: number): Promise<number>
 }

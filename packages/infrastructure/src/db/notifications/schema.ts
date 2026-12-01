@@ -11,6 +11,7 @@ import {
   primaryKey,
   smallint,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -44,14 +45,19 @@ export const notifications = pgTable(
     // ids and codes only, as the event's (P3)
     payload: jsonb('payload').notNull().default({}),
     readAt: tz('read_at'),
-    createdAt: createdAt(),
+    // to the millisecond, the centre's cursor precision (D-130 R6): the order is the index's
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).defaultNow().notNull(),
     updatedAt: updatedAt(),
   },
   (t) => [
     // a dispatch run again writes nothing new
     unique('notifications_user_event').on(t.userId, t.eventId),
-    // the bell and the centre: a person's newest first, the unread ones
-    index('notifications_user_idx').on(t.userId, t.createdAt),
+    // the bell and the centre: a person's newest first, read from the index (D-130 R6)
+    index('notifications_user_created_idx').on(
+      t.userId,
+      t.createdAt.desc().nullsFirst(),
+      t.id.desc().nullsFirst(),
+    ),
     index('notifications_user_unread_idx')
       .on(t.userId, t.createdAt)
       .where(sql`${t.readAt} is null`),
