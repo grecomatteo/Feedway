@@ -51,6 +51,78 @@ La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che 
 - **Le pagine fuori dal pannello** (accedi, scegli l'agenzia, la pagina d'ingresso `/`, i link delle email `/conferma-email` e `/sicurezza/non-sono-stato-io`, l'email di sistema `/piattaforma/email`) usano il guscio `auth`: logo e una colonna in mezzo, nessuna barra in alto. Un modulo lungo chiede la colonna larga (`authWide`). Il guscio `default` con la barra in alto resta solo per la pagina di prova dei componenti (`/__test/componenti`).
 - **Strumenti di un elenco in una riga sola:** a sinistra il filtro a schede, la ricerca e i filtri; a destra vista e azione. Su un portatile stretto la parte destra va a capo allineata a destra.
 
+## Revisione prima della 1.0 (1 dicembre 2026, Matteo)
+
+Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revisione toglie peso **senza togliere funzioni né informazioni**. Tavole prima/dopo ed elenco delle 30 modifiche approvate in `design/reviews/2026-12-01-revisione-pre-1.0/`. Le regole sotto valgono per ogni pagina, anche futura, e si aggiungono a «Regole del ridisegno per ogni pagina».
+
+### Ridurre senza perdere
+
+- **Ogni cosa che si toglie da una schermata dice dove va.** Una proposta che sposta o accorpa porta la tabella «oggi → dove va». Se una cosa non va da nessuna parte, è una funzione persa: non si toglie.
+- **Prima di approvare si confronta il «dopo» con il «prima», riga per riga.** Tabelle, colonne, impostazioni, stati, azioni e informazioni devono esserci tutti. Si sposta in «Dettagli tecnici» solo il linguaggio da sviluppatore (nomi dei permessi, ID, note per chi programma), mai i dati che la persona usa.
+
+### Barre degli elenchi e del calendario
+
+- **Niente filtri rapidi a schede.** Gli stati («Da pubblicare», «Pubblicati») e «Mostra: Post · Piano» stanno in «Filtri». «Tutti» è la vista normale e non si scrive. «Oggi» e «Questa settimana» li fanno le frecce e i gruppi dell'Elenco.
+- **Un problema compare solo quando c'è:** «● 2 con problema» accanto alla barra, con il pallino `danger`. Un clic mostra solo quelli, un altro torna a tutti.
+- **Le azioni secondarie vanno nel «⋯» della barra:** Condividi, In blocco, Libreria, Eliminati. «Eliminati» c'è in ogni vista e apre l'elenco.
+- **Una riga sola:** al computer frecce, periodo, «Oggi», viste, «Filtri» e «⋯» stanno su una riga. Sul telefono le righe sono due: il periodo, poi viste, «⋯» e «Filtri» (solo l'icona). Con quattro viste le etichette scendono a 13 px, come il controllo segmentato di iOS. Un controllo non va mai da solo su una riga.
+- **La ricerca c'è solo dove si legge un elenco** (Elenco del calendario, Libreria, Utenti).
+
+### Testi
+
+- **Un aiuto resta solo se dice una conseguenza che non si vede** («Non si può annullare», «Il cliente non lo vede») **o un limite** («Almeno 12 caratteri»). Se ripete il titolo, spiega come funziona l'interfaccia o parla da tecnico, si toglie.
+- **Un aiuto che vale solo in un caso compare solo in quel caso.** Per esempio, la nota sulla collaborazione («su Facebook il post esce senza») compare solo se il post va anche su Facebook. La data per esteso sotto «Quando» compare solo con un altro fuso orario.
+- **Un testo si scrive una volta:** non nella pagina e di nuovo nella finestra che si apre da lì.
+- **Lo stato atteso non si scrive:** né «Programmato» su ogni riga dell'Elenco né «Attivo» su ogni profilo in ordine. Si scrive solo uno stato diverso, compreso «In pubblicazione».
+- **Un testo lungo che si legge una volta** (informativa privacy, condizioni) è una riga con «Leggi», che lo apre in una finestra.
+- **Le guide passo per passo stanno sotto ciò che servono e sono chiuse:** «› Come si collega, passo per passo». Prima viene l'elenco (agenti, token), poi le regole, poi la guida. Un vuoto che rimanda alla guida dice «qui sotto».
+
+### Campi e liste
+
+- **L'ora si scrive, non si sceglie da un elenco:** `TimeField`, due caselle «HH : MM» nel formato 24 ore.
+  - Le ore arrivano al massimo a 23 e i minuti a 59. Una prima cifra delle ore sopra il 2 diventa «0x».
+  - Il cursore passa da solo ai minuti.
+  - ↑/↓ cambiano il valore (i minuti di 5 in 5). «:», «.» e → portano ai minuti.
+  - Si può incollare «18:07» o «1807».
+  - Con `emptyLabel` il campo può restare vuoto e ha la ✕.
+  - Vale per ogni ora: editor, piano, in blocco, sposta, notifiche, orario abituale, fasce orarie. Nessuna tendina di 96 quarti d'ora.
+- **Menu e tendine sono curati, mai quelli di base** (`app.config.ts`, `dropdownMenu`, `select`, `selectMenu`, `inputMenu`):
+  - la superficie è quella delle card: raggio `card`, bordo `border`, ombra 2, margine interno 6 px, larghezza minima 13 rem;
+  - le righe sono alte come un controllo (36 px, 44 sul telefono), con il testo a 14 px, l'icona a 16 px in `text-muted` e 10 px di spazio;
+  - la riga evidenziata ha il fondo `nav-hover` con il suo raggio, senza l'anello del focus intorno;
+  - la scelta fatta è in semigrassetto, con la spunta in `text`;
+  - le azioni pericolose sono in rosso, in fondo, dopo un separatore.
+- **Una domanda, una finestra:** «Per quale cliente?» è sempre la stessa finestra con ricerca, uguale al selettore del cliente: per «Nuovo post», nel Piano e ovunque serva un cliente. Non è mai una pagina intera. Dietro la finestra la pagina resta vuota, con il suo pulsante, per chi la chiude.
+
+### Errori, avvisi e vuoti
+
+- **Un avviso rosso compare solo quando c'è davvero un problema** (Matteo, 1/12). Un post nuovo non parte con i riquadri rosa. Finché la persona non preme «Programma», quello che manca è una riga neutra («Mancano: file · testo · account»). Il rosa arriva dopo il primo tentativo, o quando il problema è vero (data passata, account da ricollegare).
+- **Un errore sta dentro la superficie che non si carica, con la sua azione:** una frase che dice cosa succede, l'azione che lo risolve («Ricollega», contornata) e «Riprova». Mai una frase senza via d'uscita.
+- **Un percorso finito esce dal menu:** quando i passi di «Configurazione» sono fatti, la voce sparisce. Resta una riga «Configurazione completata · Rivedi» dove serve (Integrazioni → Meta).
+
+### Telefono
+
+- **Le schede di una pagina che non ci stanno sulla riga:** restano visibili le prime tre e le altre vanno in «Altro ▾», a destra, con un menu che si apre sotto. Quando una di quelle è aperta, «Altro» prende il suo nome («Contenuti ▾») e ha la riga arancio. Le schede del cliente si fanno così, e le schede non scorrono mai di lato senza un segno.
+- **La settimana parte da oggi.** I giorni passati senza post diventano una riga sola («lun 16 – mer 18 · nessun post»), che si apre con un tocco.
+- **I filtri di un elenco stanno in «Filtri»** (icona accanto al filtro a schede), non in tre tendine a tutta larghezza: vale per Notifiche e per ogni elenco nuovo.
+
+### Impostazioni
+
+- **Ogni gruppo che si salva finisce con il suo «Salva»**, che si chiama sempre così. Un «Salva» non deve sembrare di un solo gruppo se ne salva due.
+- **Un gruppo senza voci è una riga sola con l'azione:** «Nessuna fascia · Aggiungi una fascia», non sette righe vuote.
+- **Un avviso è un pallino, mai un riquadro:** «Da ricollegare» ha il pallino ambra (`warning`), e lo stato in testa alla pagina dice la stessa cosa delle righe.
+- **Le schede del pannello delle Impostazioni hanno nomi che non si confondono:** «I miei agenti» e «Agenti dell'agenzia». Le notifiche personali hanno una scheda propria, «Notifiche», con 4 famiglie e «Personalizza».
+
+### Gusci
+
+- **Le pagine di errore (404, 403, 500) usano il guscio `auth`:** logo, una colonna al centro, titolo, una frase e «Torna alla home». Non usano più la barra in alto del pannello di prima.
+
+### Come si propone una modifica visibile
+
+- Una tavola per proposta, con il numero, un titolo breve e una riga di perché. A sinistra «Prima», a destra «Dopo».
+- Il «Dopo» si cattura dall'app con le modifiche provate (`pnpm design:shots`), o si disegna su Pencil quando la pagina non c'è ancora.
+- Matteo risponde sì, no o cambia, numero per numero. Le regole approvate si scrivono qui nella stessa PR.
+
 ## Tela unica (18 novembre 2026)
 
 Dal 19/11 il pannello nuovo è su `design/feedway-ui-v2.pen` (sezione sopra); email, landing, direzione hub e bozze restano solo qui. Il 18/11 c'era un solo file di design, `design/feedway-ui.pen`, solo con l'ultima versione di ogni cosa: marchio, variabili, componenti, pannello, email, landing, direzione hub e bozze delle funzioni future. Ha assorbito `design/feedway-ui-hallmark.pen`; le versioni superate (prima tela del 15/10, coppie Prima/Dopo del 26/10, landing e tavole hub superate dal codice) sono state tolte, con le loro esportazioni, e restano nella storia di Git (Matteo, 18/11). Tavole esportate in `design/tavole/2026-11-18-tela-unica/`.
@@ -400,7 +472,7 @@ Niente tavole su Pencil: Matteo le ha tolte (D-123.1, chiusa il 27/11) e ha appr
 
 ### Calendario (D-123.2, 25, 27, 30)
 
-- **Barra:** frecce, periodo (14 px semigrassetto) e «Oggi»; a destra «In blocco» (dentro un cliente, per chi programma), «Libreria» (dai 768 px) e le viste «Mese · Settimana · Elenco», più «Griglia» dentro un cliente. Sotto, filtri rapidi «Tutti · Da pubblicare · Pubblicati · Con problema» (in Elenco anche «Eliminati»), «Filtri» e, con il piano acceso, «Mostra: Post · Piano · Entrambi». Sul telefono viste e «Filtri» vanno su una riga loro e i filtri rapidi stanno nel foglio dei filtri.
+- **Barra (rivista il 1/12, vedi «Revisione prima della 1.0»):** frecce, periodo (14 px semigrassetto), «Oggi», le viste «Mese · Settimana · Elenco» (più «Griglia» dentro un cliente), «Filtri» e «⋯» su una riga. Nel «⋯» ci sono Condividi, In blocco, Libreria ed Eliminati. Stati e «Mostra: Post · Piano · Entrambi» stanno in «Filtri». Non ci sono filtri rapidi. «● N con problema» compare solo quando c'è un problema. La ricerca c'è solo in Elenco. Sul telefono le righe sono due: il periodo, poi viste, «⋯» e l'icona di «Filtri».
 - **Mese:** fino a quattro schede per giorno; quando non ci stanno, tre e «+N». Il numero del giorno e «+N» aprono il giorno intero (finestra, sul telefono foglio dal basso). Oggi ha il numero su fondo arancio (segno, `data-accent`). Sul telefono un giorno è il numero e un pallino per post nel colore dello stato, e la lista del giorno scelto sta sotto.
 - **Settimana a colonne, non a ore:** sette colonne con le schede in ordine d'ora e la foto 4:5; sotto i 56 rem i giorni vanno uno sotto l'altro. Oggi ha un filetto arancio sotto il giorno.
 - **Scheda:** icona del formato (`PostTypeIcon`, mai un pallino), ora e cliente in «Tutti i clienti», ora e testo dentro un cliente. Lo stato si scrive solo dove serve guardarlo: fondo e bordo rosso per ciò che non è uscito, bordo pieno e «Bozza» in grigio per una bozza con il giorno, i post usciti più chiari; «Programmato» non si ripete.
@@ -411,14 +483,14 @@ Niente tavole su Pencil: Matteo le ha tolte (D-123.1, chiusa il 27/11) e ha appr
 
 ### Piano editoriale (D-123.23, 26)
 
-- **Pagina:** voce sotto «Calendario» (sul telefono nel menu «Tu»), con il cliente del contesto; da «Tutti i clienti» la finestra «Per quale cliente fai il piano?». Barra con frecce, mese, «Oggi» (solo fuori dal mese di oggi) e il conteggio «9 contenuti · 4 preparati». Al computer il mese a griglia, sul telefono l'elenco dei giorni.
+- **Pagina:** voce sotto «Calendario» (sul telefono nel menu «Tu»), con il cliente del contesto; da «Tutti i clienti» la finestra «Per quale cliente?» (la stessa di «Nuovo post», dal 1/12). Barra con frecce, mese, «Oggi» (solo fuori dal mese di oggi) e il conteggio «9 contenuti · 4 preparati». Al computer il mese a griglia, sul telefono l'elenco dei giorni.
 - **Scheda nei suoi stati, sempre tratteggiata finché non è preparata:** «Da preparare» bordo `border-strong`; «Meno di 36 ore» bordo e riga in `warning`; «In ritardo» bordo `danger` su `danger-soft`; «Preparato» bordo pieno su `surface-sunken` con la riga in `success`. Icona del tipo, titolo, «Reel · 18:00» o «18:00 · In ritardo». La scheda apre il suo menu («Modifica», «Sposta…», «Prepara questo contenuto» o «Apri il post», «Togli dal piano»).
 - **Modulo breve:** finestra al centro (sul telefono foglio dal basso) con tipo, titolo, giorno, ora e nota; Invio salva e la finestra resta aperta per il contenuto dopo.
 - **Riga «Dal piano» nell'editor:** prima riga dell'editor di un post nato da «Prepara»: icona del tipo, titolo, cosa chiedeva il piano, «Apri nel piano» e la nota in evidenza; dice senza bloccare se il post esce in un altro giorno o con un altro tipo.
 
 ### Fasce orarie (D-123.20)
 
-- Nelle «Impostazioni dei contenuti» del cliente, sotto l'orario abituale: una riga per giorno della settimana con gli orari come chip (× per togliere), «Aggiungi» ogni quarto d'ora e «Copia il lunedì su mar–ven». Ogni cambio si salva subito, senza «Salva». Nell'editor «Prossima fascia libera» c'è solo se il cliente ne ha una.
+- Nelle «Impostazioni dei contenuti» del cliente, sotto l'orario abituale: una riga per giorno della settimana con gli orari come chip (× per togliere), «Aggiungi» che apre l'ora scritta (`TimeField`, dal 1/12) e «Copia il lunedì su mar–ven». Senza fasce il gruppo è una riga sola, «Nessuna fascia · Aggiungi una fascia». Ogni cambio si salva subito, senza «Salva». Nell'editor «Prossima fascia libera» c'è solo se il cliente ne ha una.
 
 ### In blocco (D-123.28, 29, 31)
 
@@ -437,6 +509,6 @@ Niente tavole su Pencil: Matteo le ha tolte (D-123.1, chiusa il 27/11) e ha appr
 
 - **«Elimina»** nel «⋯» di una bozza manda subito negli «Eliminati», senza domanda, con «Bozza eliminata · Annulla» in basso. «Seleziona» nelle «Bozze» mette una casella davanti a ogni riga ed «Elimina (n)»; sul telefono si comincia anche con una pressione lunga sulla riga.
 - **Bozza dimenticata:** 7 giorni prima la riga dice «Va negli Eliminati tra N giorni» con l'orologio, in `warning`, al posto dello stato sul telefono.
-- **«Eliminati»:** filtro rapido dell'Elenco (`?eliminati=1`). Mostra solo gli eliminati, senza frecce, periodo né «Oggi», perché non dipendono dai giorni; sotto il titolo «Si cancellano da soli dopo 30 giorni.», su ogni riga «Si cancella tra N giorni» in `text-muted`; «Seleziona» e «Svuota» a destra del titolo. Nel «⋯» «Ripristina» ed «Elimina per sempre»; «Elimina per sempre» e «Svuota» chiedono conferma.
+- **«Eliminati»:** nel «⋯» della barra, in ogni vista; apre l'Elenco degli eliminati (`?eliminati=1`). Mostra solo gli eliminati, senza frecce, periodo né «Oggi», perché non dipendono dai giorni; sotto il titolo «Si cancellano da soli dopo 30 giorni.», su ogni riga «Si cancella tra N giorni» in `text-muted`; «Seleziona» e «Svuota» a destra del titolo. Nel «⋯» «Ripristina» ed «Elimina per sempre»; «Elimina per sempre» e «Svuota» chiedono conferma.
 - **Editor di un post eliminato:** in sola lettura con la riga «Questa bozza è negli Eliminati» e «Ripristina».
 - **«Bozze dimenticate»** nelle «Impostazioni dei contenuti»: dopo quanti giorni una bozza non toccata va negli Eliminati (30, 60, 90 o «Mai»).
