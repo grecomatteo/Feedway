@@ -840,6 +840,9 @@
       "plan": "Piano editoriale"
     }
   },
+  "clientChooser": {
+    "title": "Per quale cliente?"
+  },
   "context": {
     "label": "Contesto",
     "all": "Tutti i clienti",
@@ -1694,7 +1697,8 @@
       "library": "Libreria",
       "people": "Persone",
       "posts": "Post",
-      "content": "Contenuti"
+      "content": "Contenuti",
+      "more": "Altro"
     },
     "profiles": "Profili",
     "loading": "Carico i profili del cliente",
@@ -1940,6 +1944,8 @@
     },
     "inPosts": {
       "filter": "Nei post",
+      "any": "Tutti i file",
+      "only": "Solo i file nei post",
       "scheduled": "Nel post di {when}",
       "draft": "In una bozza",
       "cancelled": "In un post annullato",
@@ -2071,7 +2077,7 @@
       "empty": "vuoto",
       "size": "troppo grande"
     },
-    "zipNote": "Lo zip si apre un file alla volta: lascia aperta la pagina finché non è finito, perché un caricamento da zip non riprende dopo averla ricaricata.",
+    "zipNote": "Tieni aperta la pagina finché il caricamento non finisce.",
     "go": "Carica",
     "running": "Metto in coda {done} di {n} file…",
     "done": "Nessun file caricato. | Un file in caricamento. | {n} file in caricamento.",
@@ -2703,7 +2709,7 @@
       "withCollaborators": "{name} e altri {count}"
     },
     "choose": {
-      "title": "Nuovo post: per quale cliente?",
+      "title": "Scegli un cliente per il nuovo post",
       "loading": "Carico i clienti…"
     },
     "list": {
@@ -3746,8 +3752,7 @@
     "readOnly": "Puoi leggere il piano di questo cliente, non cambiarlo.",
     "addOn": "Aggiungi un contenuto il {day}",
     "choose": {
-      "title": "Per quale cliente fai il piano?",
-      "text": "Il piano è di un cliente alla volta.",
+      "title": "Scegli un cliente per vedere il piano",
       "readOnly": "Solo lettura",
       "none": "Non vedi nessun cliente in cui fare il piano.",
       "again": "Scegli il cliente"
@@ -3809,7 +3814,7 @@
     "entry": "Tanti file? Programmali in blocco",
     "drop": {
       "title": "Un file, un post",
-      "text": "Trascina qui fino a 50 foto o video: ognuno diventa una riga, con testo, account, giorno e ora. Le righe scelte si uniscono in un carosello.",
+      "text": "Trascina qui fino a 50 file: ognuno diventa un post.",
       "choose": "Scegli i file",
       "more": "Aggiungi file",
       "over": "Rilascia per aggiungere",

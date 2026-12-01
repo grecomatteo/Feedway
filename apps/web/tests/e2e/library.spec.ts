@@ -105,15 +105,21 @@ test('«Libreria» shows the files of the clients by day, filtered by type, use 
   await page.getByRole('searchbox', { name: 'Cerca per nome o tag' }).fill('')
   await expect(today.getByRole('listitem')).toHaveCount(3)
 
-  if (!isPhone(page)) {
-    await page.getByRole('combobox', { name: 'Nei post' }).click()
-    await page.getByRole('option', { name: 'Solo in bozze' }).click()
-    await expect(today.getByRole('listitem')).toHaveCount(1)
-    await expect(today.getByRole('listitem')).toContainText('cornetti.jpg')
-    await page.getByRole('combobox', { name: 'Nei post' }).click()
-    await page.getByRole('option', { name: 'Nei post: tutti' }).click()
-    await expect(today.getByRole('listitem')).toHaveCount(3)
+  // «Nei post» is in «Filtri», beside the search (revisione 1.0, 14)
+  const filters = page.locator('[data-filters-open]')
+  await filters.click()
+  const window = page.getByRole('dialog', { name: 'Filtri' })
+  await window.getByRole('radio', { name: 'Solo in bozze' }).check()
+  await window.getByRole('button', { name: 'Fatto' }).click()
+  await expect(today.getByRole('listitem')).toHaveCount(1)
+  await expect(today.getByRole('listitem')).toContainText('cornetti.jpg')
+  await expect(filters).toHaveAccessibleName('Filtri, 1 attivo')
+  await filters.click()
+  await window.getByRole('button', { name: 'Togli i filtri' }).click()
+  await window.getByRole('button', { name: 'Fatto' }).click()
+  await expect(today.getByRole('listitem')).toHaveCount(3)
 
+  if (!isPhone(page)) {
     // the detail open: the files make room beside it, none under it (screen 20, B7)
     await today
       .getByRole('listitem')
@@ -342,22 +348,23 @@ test('the library shows a grid with thumbnails of the chosen size, or a list, an
   const columns = () =>
     grid(page).evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length)
   const before = await columns()
-  const size = page.getByRole('slider', { name: 'Dimensione delle miniature' })
-  await expect(size).toHaveAttribute('aria-valuetext', 'Medie')
+  // the size of the thumbnails is in the menu of the view (revisione 1.0, 14)
+  const size = view.getByRole('button', { name: 'Dimensione delle miniature' })
   if (isPhone(page)) {
     // a target of 44 px on a phone
-    const box = await page.locator('[data-thumb-size] [data-slot="root"]').boundingBox()
+    const box = await size.boundingBox()
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
   }
-  await size.focus()
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('ArrowRight')
-  await expect(size).toHaveAttribute('aria-valuetext', 'Molto grandi')
+  await size.click()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Medie' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await page.getByRole('menuitemcheckbox', { name: 'Molto grandi' }).click()
   await expect.poll(columns).toBeLessThan(before)
 
   await view.getByRole('button', { name: 'Elenco' }).click()
   await expect(view.getByRole('button', { name: 'Elenco' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(size).toHaveCount(0)
   await expect(grid(page)).toHaveAttribute('data-layout', 'list')
   // the list gives the whole name, the weight and the day
   await expect(tile(page, 'IMG_0221.HEIC')).toContainText('IMG_0221.HEIC')
@@ -370,9 +377,10 @@ test('the library shows a grid with thumbnails of the chosen size, or a list, an
   await page.reload()
   await expect(grid(page)).toHaveAttribute('data-layout', 'list')
   await view.getByRole('button', { name: 'Griglia' }).click()
-  await expect(page.getByRole('slider', { name: 'Dimensione delle miniature' })).toHaveAttribute(
-    'aria-valuetext',
-    'Molto grandi',
+  await size.click()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Molto grandi' })).toHaveAttribute(
+    'aria-checked',
+    'true',
   )
 })
 
@@ -492,11 +500,17 @@ test('the post a file is in is said the same way with every filter (D-80.7)', as
   const label = /Nel post di gio 10 giu 2027, 18:00/
   await expect(tile(page, 'pane-01.jpg')).toContainText(label)
 
-  await page.getByRole('button', { name: 'Nei post' }).click()
+  const filters = page.locator('[data-filters-open]')
+  const window = page.getByRole('dialog', { name: 'Filtri' })
+  await filters.click()
+  await window.getByRole('radio', { name: 'Solo i file nei post' }).check()
+  await window.getByRole('button', { name: 'Fatto' }).click()
   await expect(grid(page).getByRole('listitem')).toHaveCount(1)
   await expect(tile(page, 'pane-01.jpg')).toContainText(label)
 
-  await page.getByRole('button', { name: 'Nei post' }).click()
+  await filters.click()
+  await window.getByRole('radio', { name: 'Tutti i file' }).check()
+  await window.getByRole('button', { name: 'Fatto' }).click()
   await page.getByRole('searchbox', { name: 'Cerca per nome' }).fill('pane')
   await expect(grid(page).getByRole('listitem')).toHaveCount(1)
   await expect(tile(page, 'pane-01.jpg')).toContainText(label)
