@@ -1,5 +1,16 @@
 import { spawn } from 'node:child_process'
-import { link, mkdir, open, readdir, rename, rm, stat, statfs, writeFile } from 'node:fs/promises'
+import {
+  chmod,
+  link,
+  mkdir,
+  open,
+  readdir,
+  rename,
+  rm,
+  stat,
+  statfs,
+  writeFile,
+} from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   BackupStepError,
@@ -107,6 +118,8 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
   const folder = async (name: string) => {
     const dir = join(backupDir, name)
     await mkdir(dir, { recursive: true })
+    // rclone runs as the owner's user: the copies are encrypted, so everyone may read them
+    await chmod(dir, 0o755)
     return dir
   }
   const nice = (command: string, args: readonly string[]) =>
@@ -258,6 +271,7 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
             text,
           )
         }
+        await chmod(partial, 0o644)
         // on the disk before the rename: a crash never leaves a short file under the real name
         const handle = await open(partial, 'r')
         try {
@@ -295,7 +309,8 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
 
     async markSuccess(at) {
       const tmp = join(await folder(TMP), 'last_success')
-      await writeFile(tmp, `${at.toISOString()}\n`)
+      await writeFile(tmp, `${at.toISOString()}\n`, { mode: 0o644 })
+      await chmod(tmp, 0o644)
       await rename(tmp, join(backupDir, 'last_success'))
     },
 

@@ -147,13 +147,17 @@ prepare_backup_dir() {
   fi
 }
 
-# share_postgres_password: the backup's container (user 10001) reads the password of `postgres`
-# through group 10001; the owner stays the database's user (70). Never fails.
-share_postgres_password() {
-  [ -e secrets/postgres_password ] || return 0
-  [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ] || return 0
-  if ! { as_root chown 70:10001 secrets/postgres_password &&
-    as_root chmod 640 secrets/postgres_password; } 2>/dev/null; then
-    warn "non riesco a far leggere secrets/postgres_password al backup: lancia 'sudo chown 70:10001 secrets/postgres_password && sudo chmod 640 secrets/postgres_password'."
+# ensure_backup_secret: secrets/database_backup_url, the backup's connection as `postgres`
+# (plan 11), made from secrets/postgres_password when missing and given to the backup's user
+# (10001). The password stays in this shell: printf is a builtin, never in a command line.
+ensure_backup_secret() {
+  local file="secrets/database_backup_url" password
+  [ ! -s "$file" ] || return 0
+  password="$(cat secrets/postgres_password 2>/dev/null || as_root cat secrets/postgres_password 2>/dev/null)" ||
+    password=""
+  [ -n "$password" ] || die "Non riesco a leggere secrets/postgres_password per creare $file: rilancia con sudo."
+  (umask 077 && printf 'postgres://postgres:%s@postgres:5432/app' "$password" >"$file")
+  if [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ] && ! as_root chown 10001:10001 "$file" 2>/dev/null; then
+    warn "non riesco a dare $file all'utente 10001 del backup: lancia 'sudo chown 10001:10001 $file'."
   fi
 }

@@ -10,8 +10,6 @@ export interface HeartbeatRecord {
   process: string
   instance: string
   lastBeatAt: Date
-  /** when the instance first beat (its row was written) */
-  firstBeatAt: Date
   details: HeartbeatDetails | null
 }
 

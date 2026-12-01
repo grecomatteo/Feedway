@@ -3,12 +3,12 @@ import type { Clock } from '../ports/clock.js'
 import type { Logger } from '../ports/logger.js'
 import type { ExclusiveLock } from '../ports/media-processing.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
-import { BACKUP_PROCESS } from './backup-run.js'
 
 // The web's watch over the backup (plan 11 P2), every minute next to the worker's: the alarm
 // comes even when the backup's container is down or never starts. `system.backup_failed` once
-// for each failed run, and once when no run has been good for 26 hours (counted from the
-// service's first beat on a new install). A failed run each night is one alarm a night: the
+// for each failed run, and once when no run has been good for 26 hours (counted from the last
+// good run, or from when the backup came to this installation: also when the service never
+// starts, and never beats). A failed run each night is one alarm a night: the
 // «missing» alarm waits 26 hours from the last alarm, so the nightly failures cover it.
 // The events go through the outbox like the others: the worker's dispatcher sends them (when the
 // worker is the one that stopped, its own alarm says so).
@@ -56,17 +56,15 @@ export async function watchBackup(deps: BackupWatchDeps): Promise<BackupWatchRep
           last === null || now.getTime() - last.createdAt.getTime() > BACKUP_MISSING_MS
         if (failed === 0 && quietSince) {
           const lastOkAt = await tx.backups.lastOkAt()
-          const beats = (await tx.heartbeats.list()).filter((b) => b.process === BACKUP_PROCESS)
-          const watchingSince = beats.reduce<Date | null>(
-            (first, b) => (first === null || b.firstBeatAt < first ? b.firstBeatAt : first),
-            null,
-          )
-          if (backupMissing({ lastOkAt, watchingSince }, now)) {
+          const installedAt = await tx.backups.installedAt()
+          if (backupMissing({ lastOkAt, installedAt }, now)) {
             const day = instantToZoned(now, deps.timeZone).localDate
             missing = await tx.outbox.record({
               organizationId: null,
               type: 'system.backup_failed',
               payload: { reason: 'missing', lastOkAt: lastOkAt?.toISOString() ?? null, day },
+              // one a day at most, whatever runs at the same minute (index NULLS NOT DISTINCT)
+              dedupeKey: `backup_missing:${day}`,
             })
           }
         }

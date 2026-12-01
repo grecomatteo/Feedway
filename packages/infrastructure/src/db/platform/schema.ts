@@ -16,6 +16,7 @@ import {
   inet,
   integer,
   pgTable,
+  smallint,
   text,
   uuid,
 } from 'drizzle-orm/pg-core'
@@ -114,6 +115,20 @@ export const backupRuns = pgTable(
     ),
     check('backup_runs_finished', sql`(${t.status} = 'running') = (${t.finishedAt} is null)`),
   ],
+)
+
+/**
+ * When the backup came to this installation: the migration writes its one row. The alarm of
+ * the missing backup counts 26 hours from here when no run went well yet, also when the
+ * service never starts (plan 11 Task 1).
+ */
+export const backupInstallation = pgTable(
+  'backup_installation',
+  {
+    id: smallint('id').primaryKey().default(1),
+    installedAt: tz('installed_at').notNull().defaultNow(),
+  },
+  (t) => [check('backup_installation_one_row', sql`${t.id} = 1`)],
 )
 
 /** «Fai un backup adesso»: the service takes every request still open with its next run. */

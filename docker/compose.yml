@@ -185,12 +185,12 @@ services:
     image: *image
     command: [backup]
     environment:
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      DATABASE_BACKUP_URL_FILE: /run/secrets/database_backup_url
       BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT manca (la scrive install.sh)}
       TZ_DEFAULT: ${TZ_DEFAULT:-Europe/Rome}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       WORKER_HEARTBEAT_FILE: /tmp/backup-heartbeat
-    secrets: [postgres_password]
+    secrets: [database_backup_url]
     volumes:
       - ${BACKUP_DIR:-/srv/backups/feedway}:/backups
       - backup-work:/backup-work
@@ -285,6 +285,9 @@ secrets:
     file: ./secrets/database_url
   database_migrator_url:
     file: ./secrets/database_migrator_url
+  # the backup's connection as `postgres` (plan 11): a file of uid 10001, like the app's secrets
+  database_backup_url:
+    file: ./secrets/database_backup_url
   app_encryption_key:
     file: ./secrets/app_encryption_key
   better_auth_secret:

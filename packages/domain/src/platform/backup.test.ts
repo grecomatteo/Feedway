@@ -193,16 +193,16 @@ test('the state of the backup: never, ok, late, failed', () => {
 test('the backup is missing after 26 hours, counted from the first beat on a new install', () => {
   const now = at('2026-12-03T12:00:00Z')
   const ago = (ms: number) => new Date(now.getTime() - ms)
-  expect(backupMissing({ lastOkAt: ago(BACKUP_MISSING_MS - 1), watchingSince: null }, now)).toBe(
+  expect(backupMissing({ lastOkAt: ago(BACKUP_MISSING_MS - 1), installedAt: null }, now)).toBe(
     false,
   )
-  expect(backupMissing({ lastOkAt: ago(BACKUP_MISSING_MS + 1), watchingSince: null }, now)).toBe(
-    true,
+  expect(backupMissing({ lastOkAt: ago(BACKUP_MISSING_MS + 1), installedAt: null }, now)).toBe(true)
+  expect(backupMissing({ lastOkAt: null, installedAt: ago(3600_000) }, now)).toBe(false)
+  expect(backupMissing({ lastOkAt: null, installedAt: ago(BACKUP_MISSING_MS + 1) }, now)).toBe(true)
+  // nothing to compare with
+  expect(backupMissing({ lastOkAt: null, installedAt: null }, now)).toBe(false)
+  // an old good run before a new installation (a restored database): from the installation
+  expect(backupMissing({ lastOkAt: ago(40 * 3600_000), installedAt: ago(3600_000) }, now)).toBe(
+    false,
   )
-  expect(backupMissing({ lastOkAt: null, watchingSince: ago(3600_000) }, now)).toBe(false)
-  expect(backupMissing({ lastOkAt: null, watchingSince: ago(BACKUP_MISSING_MS + 1) }, now)).toBe(
-    true,
-  )
-  // no service ever started: nothing to compare with
-  expect(backupMissing({ lastOkAt: null, watchingSince: null }, now)).toBe(false)
 })

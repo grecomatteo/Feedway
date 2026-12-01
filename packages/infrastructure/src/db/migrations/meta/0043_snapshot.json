@@ -1,5 +1,5 @@
 {
-  "id": "0e7c3805-5ed8-4a2a-aa54-e1dc1f39c616",
+  "id": "f5d82bcd-7b63-4296-b24c-3c7d84f417ac",
   "prevId": "666595af-d368-4808-bea1-415efba69c55",
   "version": "7",
   "dialect": "postgresql",
@@ -3194,6 +3194,38 @@
         "api_tokens_revoked": {
           "name": "api_tokens_revoked",
           "value": "(\"api_tokens\".\"revoked_at\" is null) = (\"api_tokens\".\"revoked_reason\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.backup_installation": {
+      "name": "backup_installation",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "installed_at": {
+          "name": "installed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "backup_installation_one_row": {
+          "name": "backup_installation_one_row",
+          "value": "\"backup_installation\".\"id\" = 1"
         }
       },
       "isRLSEnabled": false

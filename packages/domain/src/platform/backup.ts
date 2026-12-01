@@ -116,15 +116,18 @@ export function backupState(
 }
 
 /**
- * No good run for 26 hours, counted from the last good one or, when there never was one, from
- * when the backup service first beat: an installation just updated is not alarmed at once.
+ * No good run for 26 hours, counted from the latest of the last good run and the moment the
+ * backup came to this installation (its migration): an installation just updated is not
+ * alarmed at once, and one whose service never starts is, a day later.
  */
 export function backupMissing(
-  input: { lastOkAt: Date | null; watchingSince: Date | null },
+  input: { lastOkAt: Date | null; installedAt: Date | null },
   now: Date,
 ): boolean {
-  const since = input.lastOkAt ?? input.watchingSince
-  return since !== null && now.getTime() - since.getTime() > BACKUP_MISSING_MS
+  const times = [input.lastOkAt, input.installedAt].filter((d): d is Date => d !== null)
+  if (times.length === 0) return false
+  const since = Math.max(...times.map((d) => d.getTime()))
+  return now.getTime() - since > BACKUP_MISSING_MS
 }
 
 export const BACKUP_KINDS = ['scheduled', 'requested'] as const

@@ -49,6 +49,8 @@ export interface BackupsRepository {
   latestRuns(limit: number): Promise<BackupRunRecord[]>
   /** When the last good run ended. */
   lastOkAt(): Promise<Date | null>
+  /** When the backup came to this installation (migration 0043); null if the row is missing. */
+  installedAt(): Promise<Date | null>
   /** Failed runs that ended after `since`, oldest first. */
   failedSince(since: Date): Promise<BackupRunRecord[]>
   /** «Fai un backup adesso» (Piattaforma → Stato). */
