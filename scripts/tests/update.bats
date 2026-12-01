@@ -196,6 +196,17 @@ teardown() {
   grep -q "^BACKUP_DIR=$INSTALL_BACKUP_DIR\$" .env
 }
 
+@test "update to a release with the backup writes its secret from the password of postgres" {
+  rm secrets/database_backup_url
+  printf 'segreta-di-prova' >secrets/postgres_password
+  ./scripts/update.sh v0.2.0 >/dev/null 2>&1
+  [ "$(cat secrets/database_backup_url)" = "postgres://postgres:segreta-di-prova@postgres:5432/app" ]
+  [ "$(stat -c %a secrets/database_backup_url)" = "600" ]
+  # never on a command line
+  run grep -q 'segreta-di-prova' "$STUB_LOG"
+  [ "$status" -ne 0 ]
+}
+
 @test "update to a release without the backup leaves .env as it is" {
   git checkout -q main
   sed -i '/^  backup:$/,/^$/d' docker/compose.yml

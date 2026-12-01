@@ -3,7 +3,7 @@ import type { BackupErrorCode, BackupKind, BackupRunStatus } from '@app/domain'
 import { and, asc, desc, eq, gt, isNull, max } from 'drizzle-orm'
 import type { DbExecutor } from '../client.js'
 import type { TxContext } from '../tx-context.js'
-import { backupRequests, backupRuns } from './schema.js'
+import { backupInstallation, backupRequests, backupRuns } from './schema.js'
 
 function assertSystem(ctx: TxContext): void {
   if (ctx.kind !== 'system') throw new Error('the backup runs only in the system scope')
@@ -90,6 +90,15 @@ export function drizzleBackups(
         .select({ at: max(backupRuns.finishedAt) })
         .from(backupRuns)
         .where(eq(backupRuns.status, 'ok'))
+      return row?.at ?? null
+    },
+
+    async installedAt() {
+      assertSystem(ctx)
+      const [row] = await db
+        .select({ at: backupInstallation.installedAt })
+        .from(backupInstallation)
+        .limit(1)
       return row?.at ?? null
     },
 

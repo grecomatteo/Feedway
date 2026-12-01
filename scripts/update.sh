@@ -44,6 +44,10 @@ required="$(printf '%s\n' "$compose" | grep -oE '\./secrets/[A-Za-z0-9_.-]+' | s
 if [ ! -e secrets/ts_public_authkey ]; then
   (umask 077 && printf 'non-usata' >secrets/ts_public_authkey)
 fi
+# The nightly backup's own secret (0.17.0, plan 11), for the installations made before it.
+if printf '%s\n' "$required" | grep -qx './secrets/database_backup_url'; then
+  ensure_backup_secret
+fi
 missing=""
 for secret in $required; do
   [ -s "$secret" ] || missing="$missing ${secret#./secrets/}"
@@ -95,11 +99,10 @@ put_back() {
   exit 1
 }
 
-# The nightly backup (0.17.0, plan 11): its folder and the password it reads, for the
-# installations made before it existed. Nothing here fails the update.
+# The nightly backup (0.17.0, plan 11): its folder, for the installations made before it
+# existed. Nothing here fails the update.
 if printf '%s\n' "$compose" | grep -q '^  backup:'; then
   prepare_backup_dir
-  share_postgres_password
 fi
 
 log "Scarico le immagini di $target…"

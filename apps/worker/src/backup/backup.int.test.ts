@@ -5,6 +5,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
   chmodSync,
 } from 'node:fs'
@@ -175,6 +176,10 @@ test('the night run dumps, tests the restore, encrypts and the copy restores wit
   expect(files('.tmp')).toEqual([])
   expect(readdirSync(workDir)).toEqual([])
   expect(readFileSync(join(backupDir, 'last_success'), 'utf8')).toBe(`${night.toISOString()}\n`)
+  // readable by the owner's rclone: encrypted files 0644, folders 0755
+  expect(statSync(join(backupDir, 'daily', name)).mode & 0o777).toBe(0o644)
+  expect(statSync(join(backupDir, 'daily')).mode & 0o777).toBe(0o755)
+  expect(statSync(join(backupDir, 'last_success')).mode & 0o777).toBe(0o644)
   // encrypted: no plain text of the dump in it
   const encrypted = readFileSync(join(backupDir, 'daily', name))
   expect(encrypted.subarray(0, 21).toString()).toBe('age-encryption.org/v1')
@@ -346,4 +351,13 @@ test('the service beats in its own row', async () => {
     `select process, instance from system_heartbeats where process = 'backup'`,
   )
   expect(rows).toEqual([{ process: 'backup', instance: 'backup-1' }])
+})
+
+test('pg_dump has the major version of the server it copies', async () => {
+  const client = execFileSync(commands.pgDump, ['--version']).toString()
+  const { rows } = await admin.query<{ v: string }>(
+    `select current_setting('server_version_num') as v`,
+  )
+  const server = Math.floor(Number(rows[0]?.v) / 10_000)
+  expect(/\(PostgreSQL\) (\d+)/.exec(client)?.[1]).toBe(String(server))
 })

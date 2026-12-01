@@ -5,7 +5,9 @@ import { vScrollEdges } from '~/utils/scroll-edges'
  * The client's page (spec §14.7, screens 16–18 of the new direction): the «home» of a client,
  * where the selector leads (D-5). At the top its square picture, name and the names of its profiles
  * on one line («Nuovo post» is the shell's, which already writes for this client); then the tabs
- * Panoramica, Calendario, Libreria, Persone and Contenuti. The tabs are child pages: Panoramica is
+ * Panoramica, Calendario, Libreria, Persone and Contenuti. On a phone the five do not fit
+ * (revisione 1.0, 27): the first three stay tabs, the others are in «Altro ▾», named after the
+ * one open. The tabs are child pages: Panoramica is
  * `index.vue`, Calendario `calendario.vue` (the editor of a post `post/[postId].vue`), Libreria `libreria.vue`, Persone `membri.vue`,
  * Impostazioni dei contenuti `contenuti.vue`.
  */
@@ -54,6 +56,21 @@ const tabs = computed(() => [
     : []),
 ])
 const current = (to: string) => route.path === to || route.path === `${to}/`
+const TAB_ICONS: Record<string, string> = {
+  people: 'i-lucide-users',
+  content: 'i-lucide-file-text',
+}
+const phoneTabs = computed(() => tabs.value.slice(0, 3))
+const moreTabs = computed(() => tabs.value.slice(3))
+const moreCurrent = computed(() => moreTabs.value.find((tab) => current(tab.to)) ?? null)
+const moreItems = computed(() =>
+  moreTabs.value.map((tab) => ({
+    label: tab.label,
+    icon: TAB_ICONS[tab.key],
+    to: { path: tab.to, query: keep.value },
+    active: current(tab.to),
+  })),
+)
 // on a phone the strip of tabs is wider than the screen: the open one is scrolled into view, not
 // left cut at the edge («Co…»)
 const tabStrip = ref<HTMLElement | null>(null)
@@ -124,14 +141,14 @@ const bare = computed(() => route.meta['editor'] === true)
           ref="tabStrip"
           v-scroll-edges
           :aria-label="$t('client.tabs.label')"
-          class="overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--app-border)] max-md:-mx-gutter max-md:px-gutter"
+          class="overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--app-border)] max-md:hidden"
         >
           <ul class="flex min-w-max gap-1">
             <li v-for="tab in tabs" :key="tab.key">
               <NuxtLink
                 :to="{ path: tab.to, query: keep }"
                 :aria-current="current(tab.to) ? 'page' : undefined"
-                class="relative flex h-[38px] items-center px-3 font-medium whitespace-nowrap text-(--app-text-muted) hover:text-(--app-text) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text) max-md:h-11"
+                class="relative flex h-[38px] items-center px-3 font-medium whitespace-nowrap text-(--app-text-muted) hover:text-(--app-text) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text)"
               >
                 {{ tab.label }}
                 <span
@@ -141,6 +158,55 @@ const bare = computed(() => route.meta['editor'] === true)
                   data-accent
                 />
               </NuxtLink>
+            </li>
+          </ul>
+        </nav>
+        <nav
+          :aria-label="$t('client.tabs.label')"
+          class="-mx-gutter px-gutter shadow-[inset_0_-1px_0_var(--app-border)] md:hidden"
+          data-client-tabs-phone
+        >
+          <ul class="flex">
+            <li v-for="tab in phoneTabs" :key="tab.key" class="shrink-0">
+              <NuxtLink
+                :to="{ path: tab.to, query: keep }"
+                :aria-current="current(tab.to) ? 'page' : undefined"
+                class="relative flex h-11 items-center px-2 font-medium whitespace-nowrap text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text) max-[379px]:px-1.5"
+              >
+                {{ tab.label }}
+                <span
+                  v-if="current(tab.to)"
+                  class="absolute inset-x-2 bottom-0 h-0.5 bg-(--app-brand)"
+                  aria-hidden="true"
+                  data-accent
+                />
+              </NuxtLink>
+            </li>
+            <li v-if="moreTabs.length > 0" class="ms-auto min-w-0">
+              <UDropdownMenu :items="moreItems" :content="{ align: 'end', sideOffset: 4 }">
+                <button
+                  type="button"
+                  class="relative flex h-11 max-w-full min-w-0 items-center gap-1 px-2 whitespace-nowrap"
+                  :class="
+                    moreCurrent
+                      ? 'font-semibold text-(--app-text)'
+                      : 'font-medium text-(--app-text-muted)'
+                  "
+                  :aria-current="moreCurrent ? 'page' : undefined"
+                  data-client-tabs-more
+                >
+                  <span class="min-w-0 truncate">{{
+                    moreCurrent?.label ?? $t('client.tabs.more')
+                  }}</span>
+                  <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" aria-hidden="true" />
+                  <span
+                    v-if="moreCurrent"
+                    class="absolute inset-x-2 bottom-0 h-0.5 bg-(--app-brand)"
+                    aria-hidden="true"
+                    data-accent
+                  />
+                </button>
+              </UDropdownMenu>
             </li>
           </ul>
         </nav>

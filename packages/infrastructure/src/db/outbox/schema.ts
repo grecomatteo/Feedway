@@ -30,7 +30,9 @@ export const outboxEvents = pgTable(
       .on(t.createdAt)
       .where(sql`${t.dispatchedAt} is null`),
     index('outbox_events_organization_idx').on(t.organizationId, t.createdAt),
-    // per agency: a key of one agency never hides another's event
+    // per agency: a key of one agency never hides another's event. NULLS NOT DISTINCT, so a
+    // key holds for the platform's events too (no agency): written by hand in migration 0043,
+    // drizzle has no word for it on an index
     uniqueIndex('outbox_events_dedupe_idx')
       .on(t.organizationId, t.dedupeKey)
       .where(sql`${t.dedupeKey} is not null`),

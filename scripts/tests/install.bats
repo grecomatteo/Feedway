@@ -13,12 +13,17 @@ teardown() {
 
 @test "install generates all secrets with strict permissions" {
   run_install_noninteractive
-  for f in postgres_password db_migrator_password db_runtime_password database_url database_migrator_url app_encryption_key better_auth_secret ts_authkey; do
+  for f in postgres_password db_migrator_password db_runtime_password database_url database_migrator_url database_backup_url app_encryption_key better_auth_secret ts_authkey; do
     [ -s "secrets/$f" ]
     [ "$(stat -c %a "secrets/$f")" = "600" ]
   done
   [ "$(stat -c %a secrets)" = "700" ]
   [ "$(base64 -d secrets/app_encryption_key | wc -c)" -eq 32 ]
+}
+
+@test "install gives the backup its own connection as postgres" {
+  run_install_noninteractive
+  [ "$(cat secrets/database_backup_url)" = "postgres://postgres:$(cat secrets/postgres_password)@postgres:5432/app" ]
 }
 
 @test "install creates every secret the compose file needs" {

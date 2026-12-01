@@ -4,8 +4,14 @@ import { BackupConfigError, backupDatabaseUrl, loadBackupConfig } from './config
 const RECIPIENT = 'age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p'
 const files = (content: string) => () => content
 
-test('the backup reads the password of postgres from its file and has defaults for the rest', () => {
-  const config = loadBackupConfig({ BACKUP_AGE_RECIPIENT: RECIPIENT }, files('segreta\n'))
+const URL_FILE = 'postgres://postgres:segreta@postgres:5432/app\n'
+
+test('the backup reads its connection from its own secret and has defaults for the rest', () => {
+  const read = (path: string) => {
+    expect(path).toBe('/run/secrets/database_backup_url')
+    return URL_FILE
+  }
+  const config = loadBackupConfig({ BACKUP_AGE_RECIPIENT: RECIPIENT }, read)
   expect(config).toEqual({
     database: { host: 'postgres', port: 5432, user: 'postgres', password: 'segreta', name: 'app' },
     backupDir: '/backups',
@@ -21,7 +27,7 @@ test('the backup reads the password of postgres from its file and has defaults f
 test('with STORAGE_DRIVER=s3 the library is read from the bucket, its keys from their files', () => {
   const read = (path: string) =>
     ({
-      '/run/secrets/postgres_password': 'segreta\n',
+      '/run/secrets/database_backup_url': URL_FILE,
       '/run/secrets/s3_access_key_id': 'GKprova\n',
       '/run/secrets/s3_secret_access_key': 'segreto-di-prova\n',
     })[path] ?? ''
@@ -50,11 +56,11 @@ test('s3 without its bucket and keys names what is missing, never a value', () =
   expect(() =>
     loadBackupConfig(
       { BACKUP_AGE_RECIPIENT: RECIPIENT, STORAGE_DRIVER: 's3', S3_ENDPOINT: 'ftp://u:p@host' },
-      files('segreta'),
+      files(URL_FILE),
     ),
   ).toThrow(/S3_BUCKET[\s\S]*S3_ACCESS_KEY_ID[\s\S]*S3_SECRET_ACCESS_KEY/)
   expect(() =>
-    loadBackupConfig({ BACKUP_AGE_RECIPIENT: RECIPIENT, STORAGE_DRIVER: 'ftp' }, files('segreta')),
+    loadBackupConfig({ BACKUP_AGE_RECIPIENT: RECIPIENT, STORAGE_DRIVER: 'ftp' }, files(URL_FILE)),
   ).toThrow(/STORAGE_DRIVER/)
 })
 
@@ -79,12 +85,36 @@ test('the errors name the variables, never their values', () => {
   expect(message).toContain('BACKUP_AGE_RECIPIENT')
   expect(message).toContain('BACKUP_DIR')
   expect(message).toContain('TZ_DEFAULT')
-  expect(message).toContain('POSTGRES_PASSWORD_FILE')
+  expect(message).toContain('DATABASE_BACKUP_URL_FILE')
   expect(message).not.toContain('AGE-SECRET-KEY')
 })
 
 test('the public key is required', () => {
-  expect(() => loadBackupConfig({}, files('x'))).toThrow(/BACKUP_AGE_RECIPIENT: manca/)
+  expect(() => loadBackupConfig({}, files(URL_FILE))).toThrow(/BACKUP_AGE_RECIPIENT: manca/)
+})
+
+test('a connection that is not a postgres URL is refused without showing it', () => {
+  for (const wrong of ['segreta', 'mysql://u:segreta@h/app', 'postgres://postgres@h/app']) {
+    let message = ''
+    try {
+      loadBackupConfig({ BACKUP_AGE_RECIPIENT: RECIPIENT }, files(wrong))
+    } catch (e) {
+      message = (e as Error).message
+    }
+    expect(message).toContain('DATABASE_BACKUP_URL_FILE')
+    expect(message).not.toContain('segreta')
+  }
+  const encoded = loadBackupConfig(
+    { BACKUP_AGE_RECIPIENT: RECIPIENT },
+    files('postgres://postgres:a%2Fb%40c@db:6543/altro'),
+  )
+  expect(encoded.database).toEqual({
+    host: 'db',
+    port: 6543,
+    user: 'postgres',
+    password: 'a/b@c',
+    name: 'altro',
+  })
 })
 
 test('the connection string escapes the password', () => {

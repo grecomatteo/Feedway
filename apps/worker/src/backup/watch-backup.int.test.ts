@@ -9,7 +9,8 @@ import { testClock } from '../../tests/publishing.js'
 import { notifyDeps } from '../handlers/notify.js'
 
 // The web's watch over the backup (plan 11 P2): an alarm for each failed run, one when no run
-// has been good for 26 hours, none on a new install in its first 26 hours, never one a minute.
+// has been good for 26 hours, none on a new install in its first 26 hours (counted from the
+// migration that brought the backup, also when the service never starts), never one a minute.
 
 let tdb: TestDatabase
 let mock: MetaMock
@@ -44,7 +45,12 @@ beforeEach(async () => {
   await admin.query('delete from notification_deliveries')
   await admin.query('delete from notifications')
   await admin.query('delete from outbox_events')
+  // an installation that has had the backup for a month
+  await installed(new Date(Date.now() - 30 * 24 * HOUR))
 })
+
+const installed = (at: Date) =>
+  admin.query('update backup_installation set installed_at = $1', [at])
 
 function watch(at: Date): BackupWatchDeps & { clock: ReturnType<typeof testClock> } {
   return {
@@ -61,14 +67,6 @@ async function run(status: 'ok' | 'failed', finishedAt: Date): Promise<void> {
     `insert into backup_runs (id, kind, started_at, finished_at, status, error_code)
      values (gen_random_uuid(), 'scheduled', $1, $1, $2, $3)`,
     [finishedAt, status, status === 'failed' ? 'dump_failed' : null],
-  )
-}
-
-async function backupBeat(since: Date): Promise<void> {
-  await admin.query(
-    `insert into system_heartbeats (process, instance, last_beat_at, created_at)
-     values ('backup', 'backup-1', now(), $1)`,
-    [since],
   )
 }
 
@@ -107,7 +105,6 @@ test('a failed run is told once, and reaches the platform admin', async () => {
 test('a good run says nothing', async () => {
   const now = new Date()
   await run('ok', new Date(now.getTime() - 2 * HOUR))
-  await backupBeat(new Date(now.getTime() - 30 * 24 * HOUR))
   expect(await watchBackup(watch(now))).toMatchObject({ outcome: 'quiet' })
   expect(await alarms()).toEqual([])
 })
@@ -119,19 +116,21 @@ test('no good run for 26 hours: one alarm, then one a day while it lasts', async
   expect(await watchBackup(w)).toMatchObject({ outcome: 'alarm', missing: true })
   w.clock.set(new Date(now.getTime() + 60_000))
   expect(await watchBackup(w)).toMatchObject({ outcome: 'quiet' })
-  // a day later, the backup still silent
+  // the alarm is older than 26 hours but it is still the same day: its key keeps it one
   await age(27 * HOUR)
+  expect(await watchBackup(w)).toMatchObject({ outcome: 'quiet', missing: false })
+  // a day later, the backup still silent
+  w.clock.set(new Date(now.getTime() + 27 * HOUR))
   expect(await watchBackup(w)).toMatchObject({ outcome: 'alarm', missing: true })
   expect(await alarms()).toEqual([{ reason: 'missing' }, { reason: 'missing' }])
 })
 
-test('a new install is not alarmed in the first 26 hours of its backup service', async () => {
+test('a new install is not alarmed in its first 26 hours, and is after, if the service never ran', async () => {
   const now = new Date()
+  await installed(new Date(now.getTime() - 3 * HOUR))
   expect(await watchBackup(watch(now))).toMatchObject({ outcome: 'quiet' })
-  await backupBeat(new Date(now.getTime() - 3 * HOUR))
-  expect(await watchBackup(watch(now))).toMatchObject({ outcome: 'quiet' })
-  await admin.query('delete from system_heartbeats')
-  await backupBeat(new Date(now.getTime() - 27 * HOUR))
+  // no run and no beat at all: the service never started
+  await installed(new Date(now.getTime() - 27 * HOUR))
   expect(await watchBackup(watch(now))).toMatchObject({ outcome: 'alarm', missing: true })
 })
 

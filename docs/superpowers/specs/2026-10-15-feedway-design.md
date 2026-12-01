@@ -1506,7 +1506,7 @@ services:
               depends_on: { migrate: { condition: service_completed_successfully } } }
   backup:   { image: ghcr.io/grecomatteo/feedway:<versione>, command: backup, networks: [internal],  # ADR 028
               volumes: ["${BACKUP_DIR}:/backups", "backup-work:/backup-work", "media:/media:ro"],
-              secrets: [postgres_password] }
+              secrets: [database_backup_url] }
   cloudflared / tailscale: { networks: [edge] }
 networks:
   internal: { internal: true }
@@ -1523,7 +1523,7 @@ Copiare i file di Postgres a database acceso non dà un backup affidabile. Quind
    - Ogni notte, prima di cifrare, il dump si ripristina in un database temporaneo (`app_restore_check`, poi cancellato) e si confrontano le righe delle tabelle principali, contate dalla stessa istantanea del dump, e le politiche RLS; se il disco non ha spazio per la copia la prova si salta e la riga lo dice. Il dump in chiaro sta solo sul volume `backup-work`, fuori da rclone (piano 11 P3).
 2. Il tuo rclone include `BACKUP_DIR` e lo porta su Google Drive.
 3. Da escludere da rclone il volume `pgdata`.
-4. Un giro fallito genera una notifica critica (`system.backup_failed`), una per giro; la stessa arriva una volta al giorno quando non c'è un giro riuscito da 26 ore (contate dal primo battito del servizio su un'installazione nuova). La scrive il controllo del web di ogni minuto, così arriva anche se il container di backup è fermo (piano 11 P2).
+4. Un giro fallito genera una notifica critica (`system.backup_failed`), una per giro; la stessa arriva una volta al giorno quando non c'è un giro riuscito da 26 ore (contate dall'ultimo giro riuscito o, se è più recente, dall'istante in cui la migrazione ha portato il backup: l'avviso arriva anche se il servizio non parte mai). La scrive il controllo del web di ogni minuto, così arriva anche se il container di backup è fermo (piano 11 P2).
 5. Dump e copia della libreria **sempre cifrati** con `age` (contengono dati personali e finiscono su Google Drive). `install.sh` genera la coppia di chiavi, scrive la pubblica in `BACKUP_AGE_RECIPIENT` e mostra la privata una sola volta, da conservare fuori dalla VPS (gestore di password).
 
 Ripristino: runbook in `docs/runbooks/` e `restore-check.sh`, che ripristina l'ultimo dump in un database temporaneo e ne verifica la leggibilità; da lanciare una volta al mese. I media temporanei non vanno nel backup. I file della **libreria** sì: il container `backup` li copia ogni notte in `BACKUP_DIR/library` (copia incrementale), così finiscono su Google Drive con il resto.

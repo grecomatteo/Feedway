@@ -5,9 +5,10 @@ import type { StorageConfig } from '@app/config'
 import type { BackupDatabase } from '@app/infrastructure'
 
 // The backup command's settings (plan 11 P1, ADR 028): a handful of variables, read here and not
-// by @app/config, which knows the app's roles. It never sees the app's secrets: only the
-// password of `postgres` (as a file), the public key of `age` and, for the library's copy, the
-// storage (the disk, read only, or the bucket's keys).
+// by @app/config, which knows the app's roles. It never sees the app's secrets: only its own
+// connection as `postgres` (the secret `database_backup_url`, a file of uid 10001: the password
+// file of `postgres` belongs to the database's uid 70), the public key of `age` and, for the
+// library's copy, the storage (the disk, read only, or the bucket's keys).
 
 export interface BackupConfig {
   database: BackupDatabase
@@ -44,17 +45,17 @@ export function loadBackupConfig(
     if (!isAbsolute(v)) problems.push(`${name}: deve essere un percorso assoluto`)
     return v
   }
-  let password = ''
-  const passwordFile = value('POSTGRES_PASSWORD_FILE', '/run/secrets/postgres_password')
+  let database: BackupDatabase = { host: '', port: 5432, user: '', password: '', name: '' }
+  const urlFile = value('DATABASE_BACKUP_URL_FILE', '/run/secrets/database_backup_url')
   try {
-    password = readFile(passwordFile).replace(/\r?\n$/, '')
-    if (!password) problems.push('POSTGRES_PASSWORD_FILE: il file è vuoto')
-  } catch {
-    problems.push('POSTGRES_PASSWORD_FILE: il file non si legge')
+    database = parseDatabaseUrl(readFile(urlFile).replace(/\r?\n$/, ''))
+  } catch (error) {
+    problems.push(
+      error instanceof BackupConfigError
+        ? `DATABASE_BACKUP_URL_FILE: ${error.message}`
+        : 'DATABASE_BACKUP_URL_FILE: il file non si legge',
+    )
   }
-  const port = Number(value('BACKUP_DATABASE_PORT', '5432'))
-  if (!Number.isInteger(port) || port < 1 || port > 65_535)
-    problems.push('BACKUP_DATABASE_PORT: non è una porta')
   const ageRecipient = value('BACKUP_AGE_RECIPIENT')
   if (ageRecipient && !AGE_RECIPIENT.test(ageRecipient))
     problems.push('BACKUP_AGE_RECIPIENT: non è una chiave pubblica di age (age1…)')
@@ -68,13 +69,7 @@ export function loadBackupConfig(
   if (!LOG_LEVELS.includes(logLevel)) problems.push('LOG_LEVEL: valore non ammesso')
   const storage = storageOf(env, readFile, value, problems)
   const config: BackupConfig = {
-    database: {
-      host: value('BACKUP_DATABASE_HOST', 'postgres'),
-      port,
-      user: value('BACKUP_DATABASE_USER', 'postgres'),
-      password,
-      name: value('BACKUP_DATABASE_NAME', 'app'),
-    },
+    database,
     backupDir: dir('BACKUP_DIR', '/backups'),
     workDir: dir('BACKUP_WORK_DIR', '/backup-work'),
     ageRecipient,
@@ -135,6 +130,28 @@ function storageOf(
       secretAccessKey: secret('S3_SECRET_ACCESS_KEY'),
     },
     forcePathStyle: forcePathStyle === '1',
+  }
+}
+
+/** `postgres://user:password@host:port/name`; the error never holds the URL (it has the password). */
+function parseDatabaseUrl(text: string): BackupDatabase {
+  let url: URL
+  try {
+    url = new URL(text.trim())
+  } catch {
+    throw new BackupConfigError('non è un indirizzo postgres://')
+  }
+  const name = decodeURIComponent(url.pathname.replace(/^\//, ''))
+  const port = url.port === '' ? 5432 : Number(url.port)
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || !name)
+    throw new BackupConfigError('non è un indirizzo postgres://utente:password@host/database')
+  if (!url.username || !url.password) throw new BackupConfigError('mancano utente o password')
+  return {
+    host: url.hostname,
+    port,
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    name,
   }
 }
 
