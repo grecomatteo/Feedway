@@ -43,6 +43,12 @@ printf '%s' "$migrator_pw" >"$work/secrets/db_migrator_password"
 printf '%s' "$runtime_pw" >"$work/secrets/db_runtime_password"
 printf 'postgres://app_runtime:%s@postgres:5432/app' "$runtime_pw" >"$work/secrets/database_url"
 printf 'postgres://app_migrator:%s@postgres:5432/app' "$migrator_pw" >"$work/secrets/database_migrator_url"
+# the nightly backup of the stack (plan 11 Task 1): it runs here too, idle. The public half of
+# a key made for the tests only: what it would encrypt is never read
+printf 'postgres://postgres:%s@postgres:5432/app' "$postgres_pw" >"$work/secrets/database_backup_url"
+export BACKUP_DIR="$work/backups"
+mkdir -m 777 "$BACKUP_DIR"
+export BACKUP_AGE_RECIPIENT=age1yasssj7zt8dehdy4fz79qm6fuc77mgdfsgg9j52nuu4fdgz7qscsfhv5w0
 encryption_key="$(openssl rand -base64 32 | tr -d '\n')"
 printf '%s' "$encryption_key" >"$work/secrets/app_encryption_key"
 openssl rand -base64 32 | tr -d '\n' >"$work/secrets/better_auth_secret"
