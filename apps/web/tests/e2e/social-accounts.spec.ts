@@ -56,7 +56,7 @@ test('social accounts: profiles, reminders, sync and a new token', async ({ page
   )
   await expect(list).toContainText('Non assegnato a nessun cliente')
 
-  const reminders = page.getByRole('region', { name: 'Da sistemare su Meta' })
+  const reminders = page.getByRole('region', { name: 'Da fare su Meta' })
   await expect(reminders).toContainText("Il Data Use Checkup dell'app Meta scade il")
   await expect(reminders).toContainText('tra 10 giorni')
 

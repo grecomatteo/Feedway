@@ -90,7 +90,10 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
 
 <template>
   <div class="grid gap-8">
-    <SettingsGroup :title="$t('telegramBot.title')">
+    <!-- the page is already «Bot Telegram»: the agency's group says whose bot it is (review 1/12) -->
+    <SettingsGroup
+      :title="scope === 'agency' ? $t('telegramBot.agencyTitle') : $t('telegramBot.title')"
+    >
       <template #aside>
         <p v-if="saved" role="status" class="text-detail text-(--app-success)">
           {{ $t(`telegramBot.${saved}`) }}

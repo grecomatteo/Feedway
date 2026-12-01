@@ -71,4 +71,6 @@ export interface UploadLinksRepository {
     failure: UploadLinkFailure,
     opts: { used: boolean; at: Date },
   ): Promise<void>
+  /** The agency's links expired before `before` (plan 11 Task 3), `limit` at most. */
+  purgeExpired(organizationId: string, before: Date, limit: number): Promise<number>
 }

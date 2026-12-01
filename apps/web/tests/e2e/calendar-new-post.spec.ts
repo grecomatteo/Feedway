@@ -4,6 +4,7 @@ import { libraryFile } from './support/media.ts'
 import { newWorkspace, send } from './support/meta.ts'
 import { newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { expectTime } from './support/time-field.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // The «+» of a day and «Libreria» of the calendar (plan 09 Task 4, Scelte 4 and 5): the «+»
 // opens a new post of that day, with the client's first free slot of the day or its usual time,
@@ -126,10 +127,13 @@ test('«Libreria» beside the calendar: a file dragged onto a day, or «Usa in u
   await expect(page.locator('[data-ready]').first()).toBeVisible()
   // closed until asked
   await expect(page.locator('[data-calendar-library]')).toHaveCount(0)
-  await page.locator('[data-calendar-library-toggle]').click()
+  // «Libreria» is in the «⋯» of the bar (pre-1.0 review, 1)
+  await page.locator('[data-calendar-more]').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Libreria' }).click()
   const panel = page.locator('[data-calendar-library]')
   const tile = panel.locator(`[data-library-file="${file}"]`)
   await expect(tile).toContainText('pane.jpg')
+  await overlaysClosed(page)
   expect((await axe(page)).violations).toEqual([])
 
   await dragOnto(
@@ -141,7 +145,8 @@ test('«Libreria» beside the calendar: a file dragged onto a day, or «Usa in u
   await expect(page.locator('[data-entry]')).toHaveCount(1)
 
   await page.goBack()
-  await page.locator('[data-calendar-library-toggle]').click()
+  await page.locator('[data-calendar-more]').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Libreria' }).click()
   await page.locator(`[data-library-file="${file}"] [data-library-use]`).click()
   await expect(page).toHaveURL(new RegExp(`post/nuovo\\?file=${file}`))
   await expect(page.locator('[data-entry]')).toHaveCount(1)

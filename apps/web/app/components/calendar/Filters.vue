@@ -98,7 +98,8 @@ const colorOf = (key: ListKey, id: string) =>
       "
       data-filters-open
     >
-      {{ $t('calendar.filters.title') }}
+      <!-- on a phone its icon, beside the views (pre-1.0 review, 3) -->
+      <span class="max-md:sr-only">{{ $t('calendar.filters.title') }}</span>
       <span
         v-if="count > 0"
         class="ms-0.5 h-5 min-w-5 rounded-full bg-(--app-text) px-1.5 text-center text-caption leading-5 font-semibold text-(--app-bg) tabular-nums"

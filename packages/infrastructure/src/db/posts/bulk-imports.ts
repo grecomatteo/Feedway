@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, lt, ne, sql } from 'drizzle-orm'
 import type {
   AgentOrigin,
   BulkImportRecord,
@@ -94,6 +94,30 @@ export function drizzleBulkImports(db: DbExecutor): BulkImportsRepository {
         0,
       )
     },
+    async clearRowsFinishedBefore(organizationId, before, limit) {
+      const rows = await db
+        .update(bulkImports)
+        .set({ rows: sql`'[]'::jsonb` })
+        .where(
+          inArray(
+            bulkImports.id,
+            db
+              .select({ id: bulkImports.id })
+              .from(bulkImports)
+              .where(
+                and(
+                  eq(bulkImports.organizationId, organizationId),
+                  lt(bulkImports.finishedAt, before),
+                  ne(bulkImports.rows, sql`'[]'::jsonb`),
+                ),
+              )
+              .limit(limit),
+          ),
+        )
+        .returning({ id: bulkImports.id })
+      return rows.length
+    },
+
     async deletePending(organizationId, id) {
       const deleted = await db
         .delete(bulkImports)

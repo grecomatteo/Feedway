@@ -552,7 +552,12 @@ const columns = computed<DataColumn[]>(() => [
               {{ sheet.on ? $t('clients.match.notAClient') : $t('clients.match.makeClient') }}
             </button>
           </div>
-          <UButton class="min-h-12 w-full justify-center" @click="sheet = null">
+          <UButton
+            class="min-h-12 w-full justify-center"
+            color="neutral"
+            variant="outline"
+            @click="sheet = null"
+          >
             {{ $t('clients.match.done') }}
           </UButton>
         </div>

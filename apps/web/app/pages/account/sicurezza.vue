@@ -224,11 +224,12 @@ const regenerateCodes = () =>
     </div>
 
     <template v-else-if="factors">
-      <p
-        v-if="onlyPasskey"
-        class="flex items-start gap-3 rounded-card border border-(--app-border-strong) bg-(--app-surface-sunken) p-4"
-      >
-        <UIcon name="i-lucide-shield-alert" class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+      <!-- a notice is a dot, not a box (review 1/12) -->
+      <p v-if="onlyPasskey" class="flex items-start gap-2.5" data-only-passkey>
+        <span
+          class="mt-[7px] size-2 shrink-0 rounded-full bg-(--app-warning-dot) ring-3 ring-(--app-warning-soft)"
+          aria-hidden="true"
+        />
         <span>{{ $t('security.onlyPasskey') }}</span>
       </p>
 

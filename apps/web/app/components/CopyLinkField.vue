@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A text to hand over by hand, with a copy button: a link (a reset link, shown once) or, with
- * `multiline`, a message to send.
+ * `multiline`, a message to send. «Copia» is outlined: the page's one orange is its own action.
  */
 const props = defineProps<{ url: string; label: string; multiline?: boolean; copied?: string }>()
 const done = ref(false)
@@ -36,9 +36,14 @@ async function copy() {
           autoresize
           @focus="($event.target as HTMLTextAreaElement).select()"
         />
-        <UButton class="min-h-control" icon="i-lucide-copy" @click="copy">{{
-          $t('copyLink.copy')
-        }}</UButton>
+        <UButton
+          class="min-h-control"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-copy"
+          @click="copy"
+          >{{ $t('copyLink.copy') }}</UButton
+        >
       </div>
       <div v-else class="flex gap-2">
         <UInput
@@ -48,9 +53,14 @@ async function copy() {
           size="xl"
           @focus="($event.target as HTMLInputElement).select()"
         />
-        <UButton class="min-h-control" icon="i-lucide-copy" @click="copy">{{
-          $t('copyLink.copy')
-        }}</UButton>
+        <UButton
+          class="min-h-control"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-copy"
+          @click="copy"
+          >{{ $t('copyLink.copy') }}</UButton
+        >
       </div>
     </UFormField>
     <p v-if="done" role="status" class="text-sm text-(--app-success)">

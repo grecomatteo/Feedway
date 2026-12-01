@@ -195,7 +195,9 @@ test('the client’s calendar prints from «Condividi», with the options chosen
 }) => {
   const { org, client } = await printedClient(page)
   await page.goto(`/${org}/spazi/${client.slug}/calendario`)
-  await page.getByRole('button', { name: 'Condividi' }).click()
+  // «Condividi» is in the «⋯» of the calendar's bar (pre-1.0 review, 1)
+  await page.locator('[data-calendar-more]').click()
+  await page.getByRole('menuitem', { name: 'Condividi' }).click()
   const panel = page.getByRole('dialog').filter({ has: page.locator('[data-share-body]') })
   await panel.getByRole('button', { name: 'Stampa o salva PDF' }).click()
   await expect(panel.locator('[data-share-print-form]')).toBeVisible()

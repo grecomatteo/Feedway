@@ -79,8 +79,10 @@ export async function runMigrations(opts: RunMigrationsOptions): Promise<void> {
       `REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON backup_runs, restore_checks, backup_installation FROM ${role}`,
     )
     await grants.query(`REVOKE UPDATE, DELETE, TRUNCATE ON backup_requests FROM ${role}`)
+    // the worker writes the night's clean-up row; nothing else touches it
+    await grants.query(`REVOKE DELETE, TRUNCATE ON maintenance_runs FROM ${role}`)
     await grants.query(
-      `GRANT EXECUTE ON FUNCTION audit_shorten_ips(timestamptz), shares_active_organization(uuid, uuid), organization_count(uuid) TO ${role}`,
+      `GRANT EXECUTE ON FUNCTION audit_shorten_ips(timestamptz), audit_purge(boolean, integer), shares_active_organization(uuid, uuid), organization_count(uuid) TO ${role}`,
     )
   } finally {
     await grants.end()

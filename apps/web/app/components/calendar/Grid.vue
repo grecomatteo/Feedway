@@ -128,6 +128,14 @@ const unread = computed(() => {
   const out = data.value?.published
   return out && !out.ok ? out.reason : null
 })
+/** «Ricollega»: the account's connection, in Integrazioni → Meta, for who manages the accounts */
+const reconnectTo = computed(() =>
+  (unread.value === 'rejected' || unread.value === 'unreachable') &&
+  org.may.value.manageAccounts &&
+  accountId.value
+    ? { path: org.to('/impostazioni/integrazioni/meta'), query: { account: accountId.value } }
+    : null,
+)
 
 // ---- swapping two scheduled posts
 const swapPostOf = (s: ScheduledPlace): GridSwapPost => ({
@@ -270,31 +278,41 @@ const name = computed(() => {
 
       <LoadFailed v-if="failed" :text="$t('calendar.grid.failedRead')" @retry="grid.load()" />
       <template v-else>
-        <p
+        <!-- the posts out did not arrive: what happens, «Ricollega» where the connection is the
+             cause and the person may fix it, and «Riprova» (pre-1.0 review, 25) -->
+        <div
           v-if="unread"
-          class="flex items-start gap-2 text-(--app-text-muted)"
           role="status"
+          class="grid justify-items-start gap-2.5 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 max-md:px-3.5"
           data-grid-unread
           :data-reason="unread"
         >
-          <UIcon
-            name="i-lucide-info"
-            class="mt-0.5 size-4 shrink-0"
-            :class="unread === 'unavailable' ? '' : 'text-(--app-warning)'"
-            aria-hidden="true"
+          <StatusDot
+            :tone="unread === 'unavailable' ? 'neutral' : 'warning'"
+            :label="$t(`calendar.grid.unread.${unread}`)"
+            class="font-medium"
           />
-          <span>
-            {{ $t(`calendar.grid.unread.${unread}`) }}
+          <div class="flex flex-wrap items-center gap-2">
             <UButton
-              v-if="unread === 'unavailable'"
+              v-if="reconnectTo"
+              :to="reconnectTo"
               color="neutral"
-              variant="link"
-              class="px-0 underline underline-offset-3"
+              variant="outline"
+              size="sm"
+              data-grid-reconnect
+              >{{ $t('workspaces.reconnect') }}</UButton
+            >
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              icon="i-lucide-refresh-cw"
+              data-grid-retry
               @click="grid.load()"
               >{{ $t('calendar.grid.retry') }}</UButton
             >
-          </span>
-        </p>
+          </div>
+        </div>
         <p
           v-if="problem"
           role="alert"

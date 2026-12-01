@@ -441,4 +441,9 @@ export interface MediaRepository {
    * (0 for the workspace when none is named).
    */
   storageUsed(organizationId: string, workspaceId: string | null): Promise<StorageUsed>
+  /**
+   * The stored keys the rows of these files still name: the original and every copy, whatever
+   * the file's state (plan 11 Task 3, the files left without a row). A file with no row has none.
+   */
+  storedKeysOf(organizationId: string, mediaIds: readonly string[]): Promise<string[]>
 }

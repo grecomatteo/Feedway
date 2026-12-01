@@ -233,11 +233,10 @@ const PERMISSIONS = [
         12 mesi senza uso.
       </li>
       <li>
-        Registro attività dell’agenzia: resta finché l’agenzia usa Feedway, perché serve a
-        ricostruire chi ha fatto cosa. Dopo 90 giorni l’indirizzo IP delle voci si accorcia, così
-        non indica più un singolo dispositivo, e chi ha eliminato il proprio account compare come
-        «Utente rimosso».
+        Registro attività dell’agenzia: ogni voce si cancella dopo un mese. Fino ad allora chi ha
+        eliminato il proprio account compare come «Utente rimosso».
       </li>
+      <li>Notifiche: cancellate 90 giorni dopo essere state lette, e comunque dopo 180 giorni.</li>
       <li>
         Quando un’agenzia smette di usare Feedway, cancelliamo i suoi dati come previsto
         dall’accordo con lei.

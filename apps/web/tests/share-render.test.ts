@@ -103,6 +103,11 @@ describe('the calendar page', () => {
     expect(page).toContain('&lt;script&gt;alert(1)&lt;/script&gt;&quot;&#39;')
   })
 
+  test('the title stands 32 px under the bar, on a phone too (pre-1.0 review, 19)', () => {
+    expect(render.SHARE_CSS).toContain('main.wrap{padding-top:32px;padding-bottom:48px}')
+    expect(render.SHARE_CSS).not.toMatch(/main\.wrap\{padding-top:(?!32px)/)
+  })
+
   test('without posts says so', () => {
     const base = view()
     const empty = { ...base, months: base.months.map((m) => ({ ...m, posts: [], plan: [] })) }

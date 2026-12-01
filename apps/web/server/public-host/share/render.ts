@@ -77,8 +77,7 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;g
 .btn-main:hover{background:var(--brand-hover)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 main{display:grid;gap:40px}
-main.wrap{padding-top:24px;padding-bottom:48px}
-@media (min-width:640px){main.wrap{padding-top:32px}}
+main.wrap{padding-top:32px;padding-bottom:48px}
 .intro{display:flex;align-items:center;gap:16px}
 .intro .logo{width:56px;height:56px;border-radius:10px}
 .muted{color:var(--text-muted)}

@@ -166,4 +166,22 @@ test('a connection that stopped working: the scheduled posts, and a word on the 
   await expect(page.locator('[data-grid-unread]')).toHaveAttribute('data-reason', 'unreachable')
   await expect(page.locator(`[data-grid-scheduled][data-post="${far}"]`)).toBeVisible()
   await expect(page.locator('[data-grid-published]')).toHaveCount(0)
+  // what happens, «Ricollega» to the account's connection, «Riprova» (pre-1.0 review, 25)
+  const unread = page.locator('[data-grid-unread]')
+  await expect(unread).toContainText('Il collegamento di questo account non funziona')
+  await expect(unread.locator('[data-grid-retry]')).toHaveText('Riprova')
+  await expect(unread.locator('[data-grid-reconnect]')).toHaveText('Ricollega')
+  await expect(unread.locator('[data-grid-reconnect]')).toHaveAttribute(
+    'href',
+    /\/impostazioni\/integrazioni\/meta\?account=/,
+  )
+  expect((await axe(page)).violations).toEqual([])
+  // the grid's bar: the views and the «⋯» of the client, on one line
+  const bar = page.locator('[data-calendar-bar]')
+  await bar.locator('[data-calendar-more]').click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Condividi', 'In blocco', 'Eliminati'])
+  // «Eliminati» from the grid opens the list of the deleted posts
+  await page.getByRole('menuitem', { name: 'Eliminati' }).click()
+  await expect(page).toHaveURL(/vista=elenco&eliminati=1|eliminati=1.*vista=elenco/)
+  await expect(page.locator('[data-list-trash]')).toBeVisible()
 })

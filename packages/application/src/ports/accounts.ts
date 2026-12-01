@@ -163,6 +163,8 @@ export interface SocialAccountsRepository {
    * already (the quota's window): true when this call noted it, so the event is written once.
    */
   markQuotaLow(organizationId: string, id: string, at: Date, since: Date): Promise<boolean>
+  /** The pictures' keys these accounts of the agency still name (plan 11 Task 3). */
+  avatarKeysOf(organizationId: string, accountIds: readonly string[]): Promise<string[]>
 }
 
 /** A row of `account_connections` without its token. */

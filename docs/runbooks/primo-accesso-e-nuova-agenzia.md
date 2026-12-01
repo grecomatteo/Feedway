@@ -17,7 +17,7 @@ while read -r slug; do fw suspend-organization "$slug" < /dev/null; done < agenz
 1. Alla fine di `install.sh` (o di `update.sh`, finché nessuno ha creato il primo account) lo script stampa un link del tipo `https://feedway.<rete>.ts.net/attiva/…`. **Vale un'ora** e si usa una volta sola.
 2. Aprilo da un dispositivo della rete Tailscale. Scrivi nome e soprannome, poi scegli password o passkey. Il nome della prima agenzia è quello chiesto da `install.sh` (variabile `BOOTSTRAP_ORGANIZATION_NAME` in `.env`); si cambia poi dalle Impostazioni dell'agenzia.
 3. Il pannello chiede subito il secondo passaggio (app di autenticazione o passkey): per Owner e Admin è obbligatorio. Conserva i codici di riserva nel gestore di password.
-4. Da «Il mio account» → «Sicurezza» aggiungi una passkey anche dal telefono.
+4. Da **Impostazioni → Sicurezza** aggiungi una passkey anche dal telefono.
 5. In **Impostazioni** dell'agenzia compila **Informativa privacy** (titolare e contatto): la pagina Privacy, anche quella pubblica collegata dall'accesso, li mostra.
 
 Link scaduto o perso:

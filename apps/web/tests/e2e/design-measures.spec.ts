@@ -2,7 +2,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { META_MOCK } from '@app/meta-mock'
 import { connectedAgency, newWorkspace, send } from './support/meta.ts'
-import { adminQuery, newMember, newPerson, signIn, signInWithTotp } from './support/people.ts'
+import {
+  addPerson,
+  adminQuery,
+  newMember,
+  newPerson,
+  signIn,
+  signInWithTotp,
+} from './support/people.ts'
 
 // The measures of the new direction (D-81, base.css of the exploration), read from the computed
 // styles of the pages already redrawn: controls 36 on a computer and 44 on a phone, rows 52 / 60,
@@ -115,6 +122,28 @@ const PAGES: MeasuredPage[] = [
     name: 'Profilo e preferenze',
     path: '/account',
     control: '[data-settings-row] input[type="text"]',
+  },
+  {
+    // the notifications (pre-1.0 review, 29): the level's list on a computer, «Filtri» on a phone
+    name: 'Notifiche',
+    path: async (page) => {
+      const owner = await newPerson('Mara Notifiche', 'owner')
+      await signInWithTotp(page.request, owner)
+      return `/${owner.organizationSlug}/notifiche`
+    },
+    control: ':is([data-level-filter], [data-notification-filters]):visible',
+  },
+  {
+    // the people of a client: «Aggiungi», outlined, off until a person is chosen (aria-disabled)
+    name: 'Persone del cliente',
+    path: async (page) => {
+      const owner = await newPerson('Mara Persone', 'owner')
+      await signInWithTotp(page.request, owner)
+      const ws = await newWorkspace(page.request, owner.organizationSlug, 'Cliente Misure')
+      await addPerson(owner.organizationSlug, 'Rino Membro', 'member')
+      return `/${owner.organizationSlug}/spazi/${ws.slug}/membri`
+    },
+    control: 'form button[type="submit"]',
   },
   {
     // the activity log (screen 26): the search and a row
@@ -236,7 +265,11 @@ test('the pages not redrawn keep one orange', async ({ page }) => {
     `/${org}/impostazioni/integrazioni/meta`,
     `/${org}/spazi/${ws.slug}/libreria`,
     `/${org}/spazi/${ws.slug}/membri`,
+    `/${org}/notifiche`,
+    `/${org}/condividi`,
     '/account/privacy',
+    // the 404 in the shell of the pages before the panel (pre-1.0 review, 26)
+    '/pagina/che-non-esiste',
   ]) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')

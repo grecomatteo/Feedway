@@ -236,8 +236,13 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
   await signInWithTotp(page.request, owner)
   await page.goto(`/${owner.organizationSlug}/impostazioni/agenti`)
   await expect(page.getByRole('heading', { name: 'Collega una chat' })).toBeVisible()
-  // the guide of each chat (plan 10 Task M10): Claude first, the others one click away
+  // the list and the rules first, the guide last and closed (review 1/12, n. 7)
   const guide = page.getByRole('region', { name: 'Collega una chat' })
+  const order = await page.locator('[data-settings-group] > div > h2').allTextContents()
+  expect(order.indexOf('Collega una chat')).toBeGreaterThan(order.indexOf('Regole dell’agenzia'))
+  await expect(guide.getByText('Aggiungi connettore personalizzato', { exact: false })).toBeHidden()
+  await guide.getByText('Come si collega, passo per passo').click()
+  // the guide of each chat (plan 10 Task M10): Claude first, the others one click away
   await expect(
     guide.getByText('Aggiungi connettore personalizzato', { exact: false }),
   ).toBeVisible()

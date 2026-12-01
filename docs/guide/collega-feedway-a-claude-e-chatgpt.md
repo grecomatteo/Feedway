@@ -2,12 +2,12 @@
 
 Con Feedway collegato, dalla chat puoi chiedere «cosa esce domani?», «programma questa foto per Forno Luce giovedì alle 18» o «carica questo calendario come piano editoriale». La chat usa gli strumenti di Feedway con il tuo ruolo e i permessi che scegli: ogni azione compare nel pannello con l'icona degli agenti e nel registro attività.
 
-Questa è la guida completa. Nel pannello, in **Impostazioni → Agenti collegati → Collega una chat**, c'è la versione corta con l'indirizzo da copiare.
+Questa è la guida completa. Nel pannello, in **Impostazioni → Agenti dell'agenzia → Collega una chat**, c'è la versione corta con l'indirizzo da copiare.
 
 ## Prima di cominciare
 
 - **L'indirizzo pubblico.** Le chat chiamano Feedway dai loro server, quindi serve l'indirizzo pubblico del server MCP: finisce con `/mcp` e lo trovi in **Collega una chat** con il pulsante «Copia». Se lì c'è scritto «Manca l'indirizzo pubblico», chi gestisce il server deve impostare `PUBLIC_URL` (vedi la guida della VPS).
-- **Gli agenti accesi.** L'Owner li accende in **Impostazioni → Agenti collegati → Regole dell'agenzia** e sceglie il permesso massimo e quanti post al giorno gli agenti possono programmare.
+- **Gli agenti accesi.** L'Owner li accende in **Impostazioni → Agenti dell'agenzia → Regole dell'agenzia** e sceglie il permesso massimo e quanti post al giorno gli agenti possono programmare.
 - **Un account della chat che ammette i connettori.** Claude: anche l'account gratuito ne ammette uno. ChatGPT: vedi sotto.
 - **Tailscale acceso al primo collegamento.** La pagina dove accedi e scegli i permessi è quella del pannello, che sta dietro Tailscale. Sul computer o sul telefono da cui colleghi la chat tieni Tailscale acceso, altrimenti il browser dice «sito non raggiungibile». Serve di nuovo quando la chat chiede di ricollegarsi (dopo un mese senza usarla) o chiede un permesso in più. Il resto, cioè le chiamate della chat a Feedway, passa dall'indirizzo pubblico e non ha bisogno di Tailscale.
 
@@ -64,7 +64,7 @@ Non serve più la «modalità sviluppatore». Quando la chat crea una bozza non 
 
 Per un'automazione o per `claude -p` su un server, dove non si può aprire il browser, si usa un **token personale**:
 
-1. In **Il mio account → Agenti e token** premi **Nuovo token**, scegli agenzia, permessi e scadenza. Il token (`fwp_…`) si vede una volta sola: copialo in un posto sicuro.
+1. In **Impostazioni → I miei agenti** premi **Nuovo token**, scegli agenzia, permessi e scadenza. Il token (`fwp_…`) si vede una volta sola: copialo in un posto sicuro.
 2. Claude Code senza browser, con il token nella variabile `FEEDWAY_TOKEN`:
 
    ```sh
@@ -107,7 +107,7 @@ Prima di programmare, spostare, annullare o eliminare, la chat ti mostra cosa fa
 
 ## Togliere un collegamento
 
-- Nel pannello: **Impostazioni → Agenti collegati** (l'Owner e l'Admin vedono quelli di tutti) o **Il mio account → Agenti e token**, poi **Scollega**. La chat smette subito di funzionare; per usarla di nuovo si ricollega da capo.
+- Nel pannello: **Impostazioni → Agenti dell'agenzia** (l'Owner e l'Admin vedono quelli di tutti) o **Impostazioni → I miei agenti**, poi **Scollega**. La chat smette subito di funzionare; per usarla di nuovo si ricollega da capo.
 - Un collegamento si chiude da solo quando cambi la password, premi «Esci da tutti i dispositivi», scatta un blocco di sicurezza, vieni tolto dall'agenzia o l'Owner spegne gli agenti o abbassa il permesso massimo sotto quelli del collegamento.
 
 ## Se non funziona

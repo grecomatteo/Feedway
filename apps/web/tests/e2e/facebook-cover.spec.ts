@@ -56,9 +56,12 @@ test('Integrazioni → Meta names the two permissions of the cover, until the to
   const row = page.locator(`[data-connection="${connectionId}"]`)
   await expect(row).toBeVisible()
   await shot(page, 'integrazioni-permessi', isMobile)
-  const note = row.locator('[data-cover-permissions]')
-  await expect(note).toContainText('pages_manage_engagement')
-  await expect(note).toContainText('pages_read_user_content')
+  // the row says what happens; the names of the permissions wait in «Dettagli tecnici» (n. 15)
+  await expect(row.locator('[data-cover-permissions]')).toContainText('Dettagli tecnici')
+  await page.getByText('Dettagli tecnici', { exact: true }).click()
+  const missing = page.locator('[data-cover-missing]')
+  await expect(missing).toContainText('pages_manage_engagement')
+  await expect(missing).toContainText('pages_read_user_content')
   expect((await axe(page)).violations).toEqual([])
   const width = await page.evaluate(() => document.documentElement.scrollWidth)
   expect(width).toBeLessThanOrEqual(isMobile ? 412 : 1440)
@@ -71,6 +74,7 @@ test('Integrazioni → Meta names the two permissions of the cover, until the to
   await page.reload()
   await expect(row).toBeVisible()
   await expect(row.locator('[data-cover-permissions]')).toHaveCount(0)
+  await expect(page.locator('[data-cover-missing]')).toHaveCount(0)
 })
 
 /** A reel with a cover image, published now on Instagram and Facebook, as the worker leaves it. */
