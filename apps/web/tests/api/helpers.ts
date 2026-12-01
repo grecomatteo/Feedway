@@ -51,12 +51,37 @@ export function buildWebOnce(): void {
   }
 }
 
-/** Builds the app once and starts the production server against the given database. */
+/** Tries to start the server when a port picked free was taken first: three times at most. */
+const START_ATTEMPTS = 3
+
+/**
+ * Builds the app once and starts the production server against the given database.
+ * Ports not given are picked free, and that leaves a gap: between the pick and the server's
+ * listen, another test file running in parallel can take the same port (its own pick or
+ * server). The server then never answers; this starts it again on new ports instead.
+ */
 export async function startWeb(
   env: Record<string, string>,
   opts: { port?: number } = {},
 ): Promise<RunningWeb> {
-  buildWebOnce()
+  const portsGiven = opts.port !== undefined || env['PUBLIC_PORT'] !== undefined
+  for (let attempt = 1; ; attempt++) {
+    const started = await startWebOnce(env, opts)
+    if (started.web) return started.web
+    if (!started.portTaken || portsGiven || attempt >= START_ATTEMPTS) {
+      throw new Error(`the test server did not start: ${started.reason}`)
+    }
+  }
+}
+
+type StartAttempt =
+  | { web: RunningWeb; portTaken?: never; reason?: never }
+  | { web?: never; portTaken: boolean; reason: string }
+
+async function startWebOnce(
+  env: Record<string, string>,
+  opts: { port?: number },
+): Promise<StartAttempt> {
   const port = opts.port ?? (await freePort())
   // the public entry listens only with PUBLIC_URL, on a port of its own
   const publicPort = env['PUBLIC_URL'] ? (env['PUBLIC_PORT'] ?? String(await freePort())) : null
@@ -77,6 +102,13 @@ export async function startWeb(
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let output = ''
+  let exited = false
+  const exit = new Promise<void>((resolve) => {
+    child.once('exit', () => {
+      exited = true
+      resolve()
+    })
+  })
   child.stdout?.on('data', (chunk: Buffer) => {
     output += chunk.toString('utf8')
     process.stdout.write(chunk)
@@ -85,30 +117,49 @@ export async function startWeb(
     output += chunk.toString('utf8')
     process.stderr.write(chunk)
   })
+  const stop = async (signal: NodeJS.Signals = 'SIGTERM') => {
+    if (!exited) child.kill(signal)
+    await exit
+  }
   const base = `http://127.0.0.1:${String(port)}`
   const publicBase = publicPort === null ? null : `http://127.0.0.1:${publicPort}`
+  // whoever holds a taken port may accept and never answer
   const answers = (url: string) =>
-    fetch(url).then(
+    fetch(url, { signal: AbortSignal.timeout(2_000) }).then(
       (r) => r.ok,
       () => false,
     )
-  await waitFor(() => answers(`${base}/api/health`), 60_000)
-  if (publicBase !== null) await waitFor(() => answers(`${publicBase}/robots.txt`), 60_000)
+  // the panel's listener logs a port taken and stays up without listening; the public one exits
+  const failed = () => exited || output.includes('EADDRINUSE')
+  const up = async (url: string) => {
+    const deadline = Date.now() + 60_000
+    while (!(await answers(url))) {
+      if (failed()) return false
+      if (Date.now() > deadline) return false
+      await sleep(200)
+    }
+    return true
+  }
+  const ready =
+    (await up(`${base}/api/health`)) &&
+    (publicBase === null || (await up(`${publicBase}/robots.txt`)))
+  if (!ready) {
+    const portTaken = output.includes('EADDRINUSE')
+    const reason = portTaken ? 'a port was taken' : failed() ? 'it exited' : 'no answer in 60 s'
+    // a server that never listened does not close gracefully: nothing of it to keep
+    await stop('SIGKILL')
+    return { portTaken, reason }
+  }
   return {
-    url: (path) => `${base}${path}`,
-    publicUrl(path) {
-      if (publicBase === null) throw new Error('started without PUBLIC_URL')
-      return `${publicBase}${path}`
-    },
-    mediaRoot,
-    output: () => output,
-    stop() {
-      return new Promise((resolve) => {
-        child.once('exit', () => {
-          resolve()
-        })
-        child.kill('SIGTERM')
-      })
+    web: {
+      url: (path) => `${base}${path}`,
+      publicUrl(path) {
+        if (publicBase === null) throw new Error('started without PUBLIC_URL')
+        return `${publicBase}${path}`
+      },
+      mediaRoot,
+      output: () => output,
+      stop: () => stop(),
     },
   }
 }
