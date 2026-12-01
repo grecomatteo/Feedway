@@ -1,5 +1,6 @@
 import { addDays, type LocalDate, type LocalMonth } from '../calendar/dates.js'
 import type { PublishingPostStatus } from '../publishing/post-status.js'
+import { instantToZoned } from '../time/zoned.js'
 import type { ShareNextDays } from './share-link.js'
 
 // What the client sees through the link (spec §11.10, plan 10 Task 5): the posts from
@@ -21,6 +22,13 @@ export const CLIENT_POST_STATUSES = [
 /** «Programmato», «In uscita», «Pubblicato»: never an error (P6). */
 export type ClientPostState = 'scheduled' | 'going_out' | 'published'
 
+/**
+ * How long a post not out stays «In uscita» after its time; then the link no longer shows it,
+ * so it never promises what will not come (revisione di fine tappa 10, punto 8, option b).
+ * `null` keeps it «In uscita» for good (option a).
+ */
+export const CLIENT_NOT_OUT_SHOWN_FOR_MS: number | null = 24 * 60 * 60 * 1000
+
 export function clientPostState(
   status: PublishingPostStatus,
   scheduledAt: Date,
@@ -29,7 +37,17 @@ export function clientPostState(
   if (!(CLIENT_POST_STATUSES as readonly string[]).includes(status)) return null
   if (status === 'published') return 'published'
   if (status === 'scheduled' && scheduledAt.getTime() > now.getTime()) return 'scheduled'
+  if (
+    CLIENT_NOT_OUT_SHOWN_FOR_MS !== null &&
+    now.getTime() - scheduledAt.getTime() >= CLIENT_NOT_OUT_SHOWN_FOR_MS
+  )
+    return null
   return 'going_out'
+}
+
+/** The agency's day at `now`: where «da oggi» starts for the link and its print (§11.10). */
+export function clientViewToday(now: Date, timeZone: string): LocalDate {
+  return instantToZoned(now, timeZone).localDate
 }
 
 /** The months a link shows at most (Matteo, 30/11). */

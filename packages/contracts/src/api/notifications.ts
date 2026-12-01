@@ -31,6 +31,7 @@ export const NotificationKindName = z.enum([
   'system.backup_failed',
   'plan.due_soon',
   'bulk.completed',
+  'agent.posts_scheduled',
 ])
 export type NotificationLevel = z.infer<typeof NotificationLevel>
 export type NotificationChannel = z.infer<typeof NotificationChannel>

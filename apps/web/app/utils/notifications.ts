@@ -25,6 +25,7 @@ export const NOTIFICATION_KINDS: readonly NotificationKindName[] = [
   'system.backup_failed',
   'plan.due_soon',
   'bulk.completed',
+  'agent.posts_scheduled',
 ]
 export const NOTIFICATION_LEVELS: readonly NotificationLevel[] = [
   'info',
@@ -51,6 +52,7 @@ const ICONS: Record<NotificationKindName, string> = {
   'system.backup_failed': 'i-lucide-database-backup',
   'plan.due_soon': 'i-lucide-calendar-check',
   'bulk.completed': 'i-lucide-calendar-plus',
+  'agent.posts_scheduled': 'i-lucide-bot',
 }
 
 export const notificationIcon = (kind: NotificationKindName) => ICONS[kind]
@@ -60,7 +62,8 @@ export const kindKey = (kind: NotificationKindName) => kind.replace('.', '_')
 
 /** The group of a kind in the preferences: by the module that writes it. */
 export function kindGroup(kind: NotificationKindName): 'post' | 'plan' | 'account' | 'system' {
-  if (kind.startsWith('post.') || kind.startsWith('bulk.')) return 'post'
+  if (kind.startsWith('post.') || kind.startsWith('bulk.') || kind.startsWith('agent.'))
+    return 'post'
   if (kind.startsWith('plan.')) return 'plan'
   if (kind.startsWith('system.')) return 'system'
   return 'account'

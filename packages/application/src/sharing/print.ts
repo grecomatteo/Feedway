@@ -2,7 +2,7 @@ import {
   DEFAULT_SHARE_LINK_OPTIONS,
   DomainError,
   can,
-  instantToZoned,
+  clientViewToday,
   isModuleEnabled,
   planPrintMonths,
   storedTimeZone,
@@ -69,7 +69,7 @@ async function printOf(
   const organization = await tx.organizations.findById(organizationId)
   if (!organization) throw notFound()
   const timeZone = storedTimeZone(organization.settings)
-  const today = instantToZoned(input.now, timeZone).localDate
+  const today = clientViewToday(input.now, timeZone)
   const planOn = isModuleEnabled(organization.settings, 'plan')
   const months = await input.read({ timeZone, today, planOn })
   const branding = await getBranding(tx, organizationId)

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import type { ClientView, ClientViewPost } from '@app/application'
+import { clientViewToday } from '@app/domain'
 import { FEEDWAY_MARK_SVG } from '../server/public-host/share/feedway-mark.js'
 import * as render from '../server/public-host/share/render.js'
 
@@ -229,6 +230,35 @@ describe('the print of the link', () => {
       '<td class="out"><div class="cell"><span class="num">3</span></div></td>',
     )
     expect(sheets).toContain('<td class="today"><div class="cell"><span class="num">10</span>')
+  })
+
+  test('«da oggi» at midnight in Rome: 22:59Z prints the day, 23:00Z starts from the next', () => {
+    // December only, one post on the 10th late in the evening: only the agency's day decides
+    const at = (iso: string) =>
+      sheetsOf(
+        renderClientCalendar(
+          {
+            ...twoMonths(),
+            today: clientViewToday(new Date(iso), 'Europe/Rome'),
+            months: twoMonths()
+              .months.slice(0, 1)
+              .map((m) => ({
+                ...m,
+                posts: [post({ id: 'p-ten', localDate: '2026-12-10', localTime: '23:30' })],
+              })),
+          },
+          paths,
+        ),
+      )
+    const evening = at('2026-12-10T22:59:00Z')
+    expect(evening).toContain('23:30')
+    expect(evening).toContain('<td class="today"><div class="cell"><span class="num">10</span>')
+    const midnight = at('2026-12-10T23:00:00Z')
+    expect(midnight).not.toContain('23:30')
+    expect(midnight).toContain(
+      '<td class="out"><div class="cell"><span class="num">10</span></div></td>',
+    )
+    expect(midnight).toContain('<td class="today"><div class="cell"><span class="num">11</span>')
   })
 
   test('no button, no link to open: paper only', () => {

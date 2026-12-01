@@ -91,3 +91,11 @@ test('a content of the plan to prepare by tomorrow goes to who prepares it, in t
 test('an import in bulk done goes to who started it, in the panel only', () => {
   expect(deliveries('bulk.completed')).toEqual({ gino: ['panel'] })
 })
+
+test('what the agents scheduled goes to Owner and Admin, off until they turn it on (D-143.4)', () => {
+  expect(deliveries('agent.posts_scheduled')).toEqual({ carla: [] })
+  const kind = MODULES.flatMap((m) => m.notificationKinds ?? []).find(
+    (k) => k.type === 'agent.posts_scheduled',
+  )
+  expect(kind?.recipients).toEqual(['org_admins'])
+})

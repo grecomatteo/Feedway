@@ -3178,6 +3178,10 @@
         "line": "{scheduled} programmati, {drafts} da sistemare",
         "lineAll": "{scheduled} programmati, niente da sistemare",
         "undone": "Annullata: i post non toccati sono stati tolti"
+      },
+      "agent_posts_scheduled": {
+        "one": "Un agente ha programmato un post",
+        "many": "Gli agenti hanno programmato {n} post"
       }
     },
     "open": {
@@ -3350,7 +3354,8 @@
       "system_worker_up": "Worker ripartito",
       "system_backup_failed": "Backup non riuscito",
       "plan_due_soon": "Contenuto del piano da preparare, a meno di 36 ore",
-      "bulk_completed": "Programmazione in blocco completata"
+      "bulk_completed": "Programmazione in blocco completata",
+      "agent_posts_scheduled": "Post programmati da un agente o da un token"
     },
     "groups": {
       "post": "Post",

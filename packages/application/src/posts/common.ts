@@ -315,6 +315,15 @@ export async function recordPost(
       ? { data: { scheduledAt: post.scheduledAt.toISOString() } }
       : {}),
   })
+  // D-143 punto 4: a post an agent or a token put on its way tells Owner and Admin, who chose to
+  // know; posts of the same minute become one message («Gli agenti hanno programmato 12 post»)
+  const byAgent = request.source !== undefined && request.source !== 'panel'
+  if ((action === 'post.scheduled' || action === 'post.published_now') && byAgent)
+    await tx.outbox.record({
+      organizationId: actor.organizationId,
+      type: 'agent.posts_scheduled',
+      payload: { postId: post.id, workspaceId: post.workspaceId, userId: actor.userId },
+    })
 }
 
 export interface PostsDeps {
