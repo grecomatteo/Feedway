@@ -71,30 +71,32 @@ const signIn = () => clearError({ redirect: '/accedi' })
 
 <template>
   <UApp>
-    <!-- never the layout of the address: an agency's layout would draw that agency around it -->
-    <NuxtLayout name="default">
-      <section class="py-8 sm:py-16" aria-labelledby="error-title">
-        <p class="mb-2 text-sm font-medium text-(--app-text-muted)">
+    <!-- never the layout of the address: an agency's layout would draw that agency around it.
+         The pages before the panel (pre-1.0 review, 26): the logo and one column in the middle -->
+    <NuxtLayout name="auth">
+      <section class="text-center" aria-labelledby="error-title" data-error-page>
+        <p class="mb-2 text-detail font-medium text-(--app-text-muted)">
           {{ t('errorPage.statusLabel', { status }) }}
         </p>
-        <h1 id="error-title" ref="heading" tabindex="-1" class="mb-3 text-3xl outline-none">
+        <h1 id="error-title" ref="heading" tabindex="-1" class="mb-2 outline-none">
           {{ t(`errorPage.${kind}.title`) }}
         </h1>
-        <p class="mb-6 max-w-prose text-(--app-text-muted)">
+        <p class="mb-6 text-(--app-text-muted)">
           {{ t(`errorPage.${kind}.description`) }}
         </p>
         <p
           v-if="requestId && kind === 'generic'"
-          class="mb-6 rounded-lg border border-(--app-border) bg-(--app-surface) p-3 text-sm"
+          class="mb-6 rounded-control border border-(--app-border) bg-(--app-surface) p-3 text-start text-detail"
         >
           {{ t('errorPage.requestId') }}:
           <code class="break-all font-mono" data-testid="request-id">{{ requestId }}</code>
         </p>
-        <div class="flex flex-wrap gap-3">
-          <UButton v-if="kind === 'unauthenticated'" class="min-h-control" @click="signIn">
+        <div class="grid gap-3">
+          <UButton v-if="kind === 'unauthenticated'" block class="min-h-control" @click="signIn">
             {{ t('errorPage.signIn') }}
           </UButton>
           <UButton
+            block
             class="min-h-control"
             :color="kind === 'unauthenticated' ? 'neutral' : 'primary'"
             :variant="kind === 'unauthenticated' ? 'outline' : 'solid'"

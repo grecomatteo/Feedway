@@ -130,6 +130,11 @@ export interface UsersRepository {
   anonymize(id: string, change: { email: string; name: string; at: Date }): Promise<void>
   /** Disabled by the platform before `before`, not anonymized, oldest first. System scope only. */
   listDisabledBefore(before: Date): Promise<UserRecord[]>
+  /**
+   * The system scope only (plan 11 Task 3): the photos' keys these people still name, whatever
+   * their status: a disabled person's photo is kept until the anonymization removes it.
+   */
+  storedAvatarKeysOf(ids: readonly string[]): Promise<string[]>
 }
 
 export interface ProfileFields {

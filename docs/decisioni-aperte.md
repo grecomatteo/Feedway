@@ -718,7 +718,7 @@ Esiti della prova del 19 novembre 2026 sulla VPS (nelle consegne della tappa 6, 
 
 - **Origine:** rilascio della 0.14.0 (tappa 8, Task 12, 24 novembre 2026), punti R6, R10.2, R11 e R12 della revisione di fine tappa (`REVISIONE-finale.md`). Le correzioni R1–R5, R7–R9 e R10.1 sono fatte (D-126, D-129, D-121 punti 12 e 16, D-120 punto 9).
 - **Da decidere:**
-  1. **R6, dati che crescono e indice del centro notifiche:** non fatta (era il thread F5, con una migrazione). Notifiche, consegne ed eventi dell'outbox già mandati non si puliscono mai, e la campanella ordina tutte le notifiche della persona invece di leggere le sue 20 righe dall'indice. Oggi le tabelle sono piccole: il rallentamento arriva con mesi di uso. Opzioni: (a) migrazione con `created_at` al millisecondo e l'indice `(user_id, created_at desc, id desc)`; (b) pulizia notturna (lette dopo 90 giorni, tutte dopo 180, eventi mandati dopo 30); (c) rimandare al partizionamento. Consigliata: (a) e (b) insieme, in una PR della tappa 9 o al più tardi della tappa 11, con i giorni da confermare.
+  1. **R6, dati che crescono e indice del centro notifiche:** non fatta (era il thread F5, con una migrazione). Notifiche, consegne ed eventi dell'outbox già mandati non si puliscono mai, e la campanella ordina tutte le notifiche della persona invece di leggere le sue 20 righe dall'indice. Oggi le tabelle sono piccole: il rallentamento arriva con mesi di uso. Opzioni: (a) migrazione con `created_at` al millisecondo e l'indice `(user_id, created_at desc, id desc)`; (b) pulizia notturna (lette dopo 90 giorni, tutte dopo 180, eventi mandati dopo 30); (c) rimandare al partizionamento. Consigliata: (a) e (b) insieme, in una PR della tappa 9 o al più tardi della tappa 11, con i giorni da confermare. **Fatta nella tappa 11, Task 3 (1/12):** (a) con la migrazione 0043 (`created_at` al millisecondo, indice `notifications_user_created_idx`, la campanella legge dall'indice) e (b) con `maintenance.cleanup` (lette 90 giorni, tutte 180, consegne ed eventi mandati 30). Chiuso.
   2. **ADR 022 (app Meta in Live):** ancora «Proposta». Matteo la accetta o la cambia; l'app è in Live dal 24/11.
 - **Scelte provvisorie:**
   1. **R10.2, bot d'agenzia rifiutato:** nessun avviso all'Owner finché non arriva la dashboard della tappa 11 (opzione c della revisione). Con il solo bot della piattaforma, com'è la VPS oggi, il caso non capita.
@@ -873,7 +873,7 @@ Esiti della prova del 19 novembre 2026 sulla VPS (nelle consegne della tappa 6, 
       - le date di «Duplica» sono giorno e ora nel fuso dell'agenzia, fino a 31, ognuna una volta.
       - «Annulla» toglie un programmato solo se chi annulla può ancora programmare nel cliente (un Publisher diventato Editor nei 10 secondi lo trova «tenuto»); il lavoro `bulk.import` scrive solo per chi ha avviato l'importazione;
       - **«Duplica e programma»** crea le copie in una sola transazione: il blocco della programmazione dell'agenzia resta preso finché tutte (fino a 31) hanno fatto i controlli, e per quel tempo un altro «Programma» dell'agenzia aspetta. Se pesa, si programma una copia per transazione come fa `bulk.import`;
-      - le righe (testi compresi) restano in `bulk_imports.rows` senza scadenza, anche dopo «Annulla»: al più circa 1 MB per importazione. Da decidere una pulizia (per esempio togliere le righe dopo 30 giorni) con la conservazione dei dati della tappa 11.
+      - le righe (testi compresi) restano in `bulk_imports.rows` senza scadenza, anche dopo «Annulla»: al più circa 1 MB per importazione. Da decidere una pulizia (per esempio togliere le righe dopo 30 giorni) con la conservazione dei dati della tappa 11. **Fatta nella tappa 11, Task 3 (1/12):** `maintenance.cleanup` svuota le righe delle importazioni finite da 30 giorni; restano stato e riepilogo.
   29. **Programmazione in blocco e «Duplica», pannello (Task 10, seconda PR, scelte provvisorie):**
       - «In blocco» è una pagina a sé come l'editor (`…/spazi/<cliente>/post/in-blocco`), senza barra laterale, così «Programma N post» è l'unico arancio. Ci si arriva da «Nuovo post» (il collegamento «Tanti file? Programmali in blocco» prima del primo file, per chi programma) e dal calendario del cliente; i due agganci nel calendario (pulsante e voce «Duplica» nel menu della scheda) arrivano dopo il Task 4, che lavora sugli stessi file;
       - solo file dal computer, fino a 50: «Dalla libreria» non c'è ancora nella tabella. Una riga nuova prende l'account della riga sopra; «Account per tutte» lo mette sulle righe scelte, o su tutte. L'account è uno solo o un gruppo salvato, come dice §11.6: per più account sparsi c'è il gruppo;
@@ -1522,6 +1522,20 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Da fare:** costruire le 30 modifiche e le correzioni alle regole già decise elencate nel README della cartella (un solo arancio, `aria-disabled`, pallini al posto dei riquadri, email, rifiniture). Il cruscotto (20) è della tappa 11. Il coordinatore divide il lavoro in thread per aree che non si toccano.
 - **Stato:** decisa; resta qui finché le modifiche non sono nel codice.
 
+### D-147C · Impostazioni e account (modifiche 7, 8, 9, 10, 11, 15, 18, 28, 30): scelte provvisorie
+
+- **Origine:** costruzione delle modifiche del thread «Impostazioni e account» della revisione prima della 1.0 (1/12/2026).
+- **Scelte provvisorie:**
+  1. **Notifiche, quinta famiglia:** chi amministra la piattaforma riceve anche worker fermo e ripartito e backup non riuscito. Sulla tavola non ci sono: compaiono come quinta famiglia, «Piattaforma», solo a chi le riceve.
+  2. **Notifiche, casella di una famiglia:** è piena se tutti i tipi hanno quel canale, a metà se solo alcuni. Un clic accende il canale per tutti i tipi della famiglia (anche da «a metà»), un altro lo spegne.
+  3. **«Tutto ovunque»:** sparisce dalla pagina come chiede la tavola, ma chi l'ha ancora acceso vede la riga per poterlo spegnere. Il campo resta nel contratto per le prove.
+  4. **Colonna Telegram:** compare quando Telegram è collegato. I canali del riepilogo restano Email e Telegram anche prima, come oggi.
+  5. **Informativa dell'agenzia:** il link «Vedi l'informativa» di Generali porta a Privacy con la finestra già aperta (`#informativa`).
+  6. **Meta, «Da fare su Meta»:** «Apri su Meta» c'è sulle righe che si risolvono nella dashboard dell'app (Data Use Checkup, App Secret rifiutato). Il token si sostituisce dai Collegamenti. Il pallino è rosso solo per ciò che ferma già le pubblicazioni (scaduto, accesso tolto, app rifiutata).
+  7. **Meta, «Dettagli tecnici»:** dentro ci sono l'ID del Business Manager, i permessi del token, quelli che mancano per la copertina dei reel e le note per sviluppatori. La data del Data Use Checkup resta una riga dell'app.
+  8. **Registro attività:** una tabella per giorno («Oggi», «Ieri», «lun 16 nov»), con l'ora sulla riga.
+- **Stato:** scelte provvisorie; Matteo può cambiarle.
+
 ### D-147 B · Menu, tendine e ora scritta (21, 6): scelte provvisorie
 
 - **Origine:** revisione prima della 1.0, thread B, prima PR (1/12/2026): il 21 (menu e tendine) e il campo `TimeField` per il 6.
@@ -1546,6 +1560,26 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   5. **Panoramica, «le colonne uguali»** (rifinitura del README, dal resoconto: «colonne uguali per tutti, da togliere»): una colonna dei profili uguale per tutti non si disegna. «Pubblicati in 24 ore» compare solo se almeno un profilo ha il conteggio; l'ultima sincronizzazione, quando è la stessa per tutti, si scrive una volta accanto al titolo «Profili» («sincronizzato oggi, 10:00»). Nessun dato perso.
 - **Stato:** scelta provvisoria.
 
+### D-147.A · Calendario (modifiche 1, 2, 3, 4, 23, 25): scelte provvisorie
+
+- **Origine:** costruzione del thread A della revisione prima della 1.0 (1/12/2026).
+- **Scelte provvisorie:**
+  1. **La settimana sul telefono parte da oggi senza cambiare il periodo.** La settimana resta da lunedì a domenica, con le frecce e l'indirizzo di sempre. I giorni da lunedì fino al primo con un post (o a oggi), passati e vuoti, diventano una riga sola («lun 16 – mer 18 · nessun post») che si apre con un tocco. La tavola di Pencil mostra il periodo «19–25 novembre»: una settimana che parte da oggi cambierebbe le frecce e i link copiati dal computer, quindi non l'ho fatta. Un giorno passato vuoto che viene dopo un giorno con post resta una riga sua (senza «Libero» è già una riga).
+  2. **Oggi segnato due volte nella Settimana:** restano la parola «Oggi» e il bordo arancio delle card (chiesto da Matteo il 25/11). Si toglie la riga arancio sotto il giorno.
+  3. **Filtri:** il gruppo «Quali post» (Tutti, Da pubblicare, Pubblicati, Con problema) e «Mostra» stanno nella finestra di «Filtri», al computer e al telefono. Un link vecchio con «Da preparare», «Oggi» o «Questa settimana» funziona ancora: la voce compare nel gruppo finché è attiva e «Filtri» la conta.
+  4. **«Eliminati»** è nel «⋯» di ogni vista, anche in «Tutti i clienti» e nella Griglia, e apre l'Elenco. «Torna al calendario», al posto delle frecce, riporta alla vista da cui si è aperto (all'Elenco dopo un ricaricamento); si esce anche scegliendo una vista.
+  5. **«● N con problema»** conta i post con un problema nei giorni letti (non uscito, uscito in parte, con problema, in pausa).
+  6. **Griglia con errore:** «Ricollega» compare per l'accesso rifiutato e per il collegamento che non funziona, solo a chi gestisce gli account, e porta a Integrazioni → Meta con l'account. «Instagram non risponde» ha solo «Riprova».
+  7. **«Programmato» non si scrive in nessuna riga dei post:** né nell'Elenco né nel giorno del Mese (foglio al computer, elenco sotto il mese sul telefono), perché la riga è la stessa.
+- **Stato:** scelte provvisorie, Matteo può cambiarle.
+
+### D-147 E · «Membro» nella scelta dell'agenzia
+
+- **Origine:** revisione prima della 1.0, regole senza chiedere: «"Membro" diventa uno dei cinque ruoli» (RESOCONTO P2-14, schermata R23). Thread delle rifiniture generali, 1/12/2026.
+- **Differenza:** la specifica (RF-10, §10.1) ha tre ruoli nell'agenzia (Owner, Admin, Member) e quattro per cliente (Manager, Publisher, Editor, Viewer). «Membro» è quindi un ruolo vero: è quello di chi lavora solo nei clienti a cui è aggiunto. La revisione lo dava per superato.
+- **Opzioni:** (a) lasciare «Membro», come dice la specifica; (b) sotto l'agenzia scrivere il ruolo nei clienti («Editor in 3 clienti»); (c) per un Membro non scrivere nessun ruolo.
+- **Stato:** decisa da Matteo (1/12): resta «Membro» (a), si rivede più avanti se serve. Nessun testo cambiato.
+
 ## Tappa 11 · Operazioni
 
 ### D-148 · Scelte del piano della tappa 11
@@ -1553,14 +1587,22 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Origine:** piano della tappa 11 (`docs/superpowers/plans/2026-10-15-11-operazioni.md`, «Scelte di questa tappa», 1/12/2026).
 - **Servono da Matteo:**
   1. **Cartella dei backup nel suo rclone** (scelta 1): proposta `BACKUP_DIR=/srv/backups/feedway`, inclusa in rclone, con i volumi `pgdata` e `media` esclusi. Serve il percorso che il suo rclone copia, o la conferma che aggiunge questo. Va saputo prima del Task 11 (guida della prova); il codice non ne dipende.
-  2. **Conservazione dei file per agenzia** (scelta 5): (a) «Sempre» predefinita, oppure 6, 12 o 24 mesi, con avviso all'Owner 7 giorni prima (proposta); (b) solo «Sempre» nella 1.0; (c) i file vanno in un cestino della libreria per 30 giorni (cestino da costruire). Prima del Task 4.
-  3. **Registro attività dopo 24 mesi** (scelta 6, specifica §15.7 «poi riassunto»): (a) le voci vecchie si tolgono e resta un conteggio per mese e tipo d'azione (proposta); (b) si tolgono e basta. Prima del Task 3.
-  4. **Scansione ZAP settimanale** (scelta 9): (a) sì, nel workflow della prova di carico (proposta); (b) no, solo il rapporto della revisione. Prima del Task 6.
-  5. **Prova con i lettori di schermo** (scelta 11): (a) Matteo prova VoiceOver su iPhone e NVDA su Windows con i passi della guida, circa 30 minuti (proposta); (b) solo i controlli automatici e da tastiera.
+  2. **Conservazione dei file per agenzia** (scelta 5): (a) «Sempre» predefinita, oppure 6, 12 o 24 mesi, con avviso all'Owner 7 giorni prima (proposta); (b) solo «Sempre» nella 1.0; (c) i file vanno in un cestino della libreria per 30 giorni (cestino da costruire). Prima del Task 4. **Matteo (1/12): «non lo so».** Scelta provvisoria **(b)**: i file della libreria restano finché qualcuno non li elimina, come oggi; nessuna impostazione, colonna o notifica nuova, e il **Task 4 non si fa** (tappa 11, thread B). Se Matteo sceglie (a) o (c) dopo la 1.0, il Task 4 del piano è pronto com'è scritto (migrazione `organizations.file_retention_months`, la voce nella pulizia notturna).
+  3. **Registro attività dopo 24 mesi** (scelta 6, specifica §15.7 «poi riassunto»): (a) le voci vecchie si tolgono e resta un conteggio per mese e tipo d'azione (proposta); (b) si tolgono e basta. Prima del Task 3. **Deciso da Matteo (1/12): il registro resta un mese, poi le voci si cancellano, senza conteggi.** Fatto nel Task 3: `maintenance.cleanup` toglie ogni notte le voci più vecchie di 31 giorni (il mese più lungo), dell'agenzia e della piattaforma; restano solo `user.anonymization_scheduled` e `user.anonymization_skipped`, che la pulizia giornaliera rilegge 30 giorni dopo per anonimizzare. Conseguenze: il registro del pannello, l'attività nella pagina dell'esito di un post e «Scarica i miei dati» mostrano solo l'ultimo mese; l'accorciamento degli IP dopo 90 giorni resta nel codice ma non trova più voci. Specifica §15.7 e informativa del sito (`apps/site`) aggiornate.
+  4. **Scansione ZAP settimanale** (scelta 9): (a) sì, nel workflow della prova di carico (proposta); (b) no, solo il rapporto della revisione. Prima del Task 6. **Deciso da Matteo (1/12): sì (a).**
+  5. **Prova con i lettori di schermo** (scelta 11): (a) Matteo prova VoiceOver su iPhone e NVDA su Windows con i passi della guida, circa 30 minuti (proposta); (b) solo i controlli automatici e da tastiera. **Deciso da Matteo (1/12): (b)**, nessuna prova manuale con i lettori di schermo.
+- **Scelte provvisorie del Task 3 (pulizia notturna, 1/12):** gli eventi dell'outbox con una chiave di deduplica restano un anno, non 30 giorni, perché la chiave impedisce di riscrivere un promemoria (`meta.reminder`, `account.unhealthy`): un'app rifiutata da Meta da più di un anno verrebbe ricordata di nuovo una volta l'anno; un file della libreria è «senza riga» solo se non è l'originale né una copia di una riga di `media` o `media_variants` (anche di un file eliminato in attesa della sua pulizia); la foto di una persona disattivata resta fino all'anonimizzazione; al più 5000 righe per voce, agenzia e notte (il resto la notte dopo); un giro con una voce fallita è `failed` in `maintenance_runs` e il lavoro si ripete. **Non verificato** sulla VPS: il tempo del giro con dati veri e l'elenco dei file della libreria (`storage.list('org/')`) con molti file.
+
 - **Scelte provvisorie** (Matteo può cambiarle prima del task che le usa): backup come sesto comando dell'immagine, con un volume di lavoro fuori da rclone per il dump in chiaro (P1, ADR 028); stato dei backup nel database e allarme dal web dopo un giro fallito o 26 ore senza giri (P2); prova del ripristino ogni notte sul dump in chiaro e una volta al mese con la chiave (scelta 3); copia della libreria con originali, loghi e foto, cifrati file per file, e file tolti tenuti 30 giorni (scelta 4); orari 03:10 e 04:15, rotazione 7/4/3 (scelta 2); tempi della pulizia (scelta 6); avvisi del disco a 90% con ritorno all'85% (scelta 7, P8); obiettivi e orario della prova di carico, job rosso senza issue automatica (scelta 8); D-35 con l'opzione (a) (scelta 10); il cruscotto solo in Piattaforma → Stato, nessuna pagina nuova per l'agenzia (P7, come la proposta 20 approvata); rilascio 0.17.0.
 - **Chiude con la tappa:** D-33 (Task 2), D-35 e D-38 (Task 8), D-130 punto R6 (Task 3).
 - **D-130, scelta provvisoria R10.2** (avviso all'Owner per un bot d'agenzia rifiutato, rimandato «alla dashboard della tappa 11»): resta fuori dalla tappa, perché lo stato tecnico va solo in Piattaforma → Stato e l'agenzia guarda «Oggi» (P7). Proposta per dopo la 1.0: una riga in Impostazioni → Agenzia → Telegram.
-- **Decisa da Matteo (1/12):** «ok» a tutte le proposte, compresi i punti 1–5 con l'opzione proposta: `BACKUP_DIR=/srv/backups/feedway` (rclone la include, esclusi `pgdata` e `media`), conservazione (a), registro (a), ZAP sì, VoiceOver e NVDA li prova lui con la guida. Ha chiesto di stare attenti a sovrapposizioni e problemi evidenti: il piano ha la tabella delle sovrapposizioni in «Come si divide il lavoro».
+- **Decisa da Matteo (1/12):** le proposte del piano, con le sue risposte delle 18:16 che prevalgono sul suo «ok» successivo:
+  1. cartella `/srv/backups/feedway` (rclone la include, esclusi `pgdata` e `media`);
+  2. **conservazione dei file per agenzia: nessuna** nella 1.0 («non lo so»): i file restano finché qualcuno non li elimina; il Task 4 non si fa;
+  3. **registro attività: 1 mese**, poi le voci si cancellano, senza riassunto. Conseguenza: dopo un mese non si vede più chi ha fatto cosa, né i login e i tentativi falliti; specifica §15.7, registro dei trattamenti e informativa si aggiornano nel Task 3;
+  4. scansione ZAP settimanale: sì;
+  5. **nessuna prova con VoiceOver o NVDA:** solo i controlli automatici e da tastiera del Task 10.
+- Ha chiesto di stare attenti a sovrapposizioni e problemi evidenti: il piano ha la tabella delle sovrapposizioni in «Come si divide il lavoro».
 - **Stato:** decisa; resta qui finché la tappa non è fatta.
 
 ### D-148 A · Backup (Task 1): scelte provvisorie e un passo a mano

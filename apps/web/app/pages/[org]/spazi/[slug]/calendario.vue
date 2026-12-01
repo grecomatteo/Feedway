@@ -22,6 +22,14 @@ const profile = computed(() => {
   return profiles.data.value?.items.find((p) => p.accounts.some((a) => a.id === id)) ?? null
 })
 const profileAccountIds = computed(() => profile.value?.accounts.map((a) => a.id) ?? null)
+/** «Condividi» open, from the «⋯» of the calendar */
+const sharing = ref(false)
+// its trigger was an item of the «⋯», gone with the menu: the focus goes back to the «⋯»
+watch(sharing, async (open) => {
+  if (open) return
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-calendar-more]')?.focus()
+})
 // `share_link.manage` (spec §10.2): Owner, Admin and the client's Manager; the server checks again
 const managesClient = computed(
   () => client.value !== null && ['owner', 'admin', 'manager'].includes(client.value.myRole),
@@ -44,11 +52,10 @@ const ready = computed(
       :profile-account-ids="profileAccountIds"
       :profiles="profiles.data.value?.items ?? []"
       :ready="ready"
-    >
-      <!-- the client's links, for who manages the client (plan 10 Task 6, Scelta 2) -->
-      <template v-if="client && managesClient" #actions>
-        <ShareLinks :client="client" />
-      </template>
-    </CalendarView>
+      :share="client && managesClient ? () => (sharing = true) : null"
+    />
+    <!-- the client's links, for who manages the client (plan 10 Task 6, Scelta 2): «Condividi»
+         is in the «⋯» of the calendar's bar (pre-1.0 review, 1) -->
+    <ShareLinks v-if="client && managesClient" v-model:open="sharing" :client="client" />
   </ClientOnly>
 </template>

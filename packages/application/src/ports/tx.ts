@@ -12,6 +12,7 @@ import type { IdempotencyKeysRepository } from './idempotency-keys.js'
 import type { BulkImportsRepository } from './bulk-imports.js'
 import type { BackupsRepository } from './backups.js'
 import type { SystemHeartbeatsRepository } from './heartbeats.js'
+import type { MaintenanceRunsRepository } from './maintenance-runs.js'
 import type { IntegrationsRepository } from './integration-store.js'
 import type { MediaRepository } from './media.js'
 import type { ContentSettingsRepository } from './content-settings.js'
@@ -94,5 +95,6 @@ export interface Tx {
   bulkImports: BulkImportsRepository
   heartbeats: SystemHeartbeatsRepository
   backups: BackupsRepository
+  maintenanceRuns: MaintenanceRunsRepository
   audit: AuditLog
 }

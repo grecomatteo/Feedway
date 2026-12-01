@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // «Eliminati» of a client (plan 09 Task 14, Scelta 12): «Elimina» from the «⋯» of a draft with no
 // question and «Annulla» in the notice, three drafts chosen and deleted together, the warning of
@@ -35,7 +36,6 @@ async function draft(request: APIRequestContext, path: string, text: string) {
 
 test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «Ripristina» and «Svuota»', async ({
   page,
-  isMobile,
 }) => {
   const owner = await newPerson('Elia Elimina', 'owner')
   await signInWithTotp(page.request, owner)
@@ -90,13 +90,11 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   await expect(drafts.locator('[data-post]')).toHaveCount(2)
   await expect(page.locator('[data-list-selection]')).toHaveCount(0)
 
-  // «Eliminati»: the three, with the day they go for good
-  if (isMobile) await page.goto(`/${org}/spazi/${client.slug}/calendario?vista=elenco&eliminati=1`)
-  else
-    await page
-      .getByRole('group', { name: 'Filtri rapidi' })
-      .getByRole('button', { name: 'Eliminati' })
-      .click()
+  // «Eliminati», from the «⋯» of the bar (pre-1.0 review, 1): the three, with the day they go
+  await page.locator('[data-calendar-more]').click()
+  await page.getByRole('menuitem', { name: 'Eliminati' }).click()
+  await expect(page).toHaveURL(/eliminati=1/)
+  await overlaysClosed(page)
   const trash = page.locator('[data-list-trash]')
   await expect(trash.locator('[data-post]')).toHaveCount(3)
   await expect(trash.locator('[data-trash-note]')).toHaveText(
@@ -138,6 +136,11 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
     [client.id],
   )
   expect(Number(left[0]?.n)).toBe(3)
+
+  // the way back from «Eliminati» to the days
+  await page.locator('[data-calendar-trash-leave]').click()
+  await expect(page).not.toHaveURL(/eliminati=/)
+  await expect(page.locator('[data-list-trash]')).toHaveCount(0)
 })
 
 test('«Bozze dimenticate» in the content settings, and a new draft left empty goes when leaving', async ({

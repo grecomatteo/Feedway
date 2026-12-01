@@ -21,9 +21,14 @@ const emit = defineEmits<{ pick: [key: string] }>()
 const org = useOrganization()
 
 const choice = ref<string | null>(null)
+/** «Sostituisci» pressed with no profile chosen: the list says what it waits for. */
+const asked = ref(false)
 watch(open, (v) => {
   // nothing is chosen for the person: the change waits for a click
-  if (v) choice.value = null
+  if (v) {
+    choice.value = null
+    asked.value = false
+  }
 })
 
 const handleOf = (a: ProfileWithoutClient['accounts'][number]) =>
@@ -32,14 +37,23 @@ const PLATFORM_ICON: Record<string, string> = {
   instagram: 'i-lucide-instagram',
   facebook: 'i-lucide-facebook',
 }
+const list = useTemplateRef<HTMLUListElement>('list')
+// the button stays pressable (aria-disabled): without a choice it leads to the list
 const submit = () => {
-  if (choice.value !== null && !props.busy) emit('pick', choice.value)
+  if (props.busy) return
+  if (choice.value === null) {
+    asked.value = true
+    list.value?.querySelector('input')?.focus()
+    return
+  }
+  emit('pick', choice.value)
 }
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="title" :description="description">
+  <UModal v-model:open="open" :title="title" :description="description" :ui="DIALOG_UI">
     <template #body>
+      <p class="mb-3 text-(--app-text-muted)">{{ description }}</p>
       <p v-if="profiles.length === 0" class="text-(--app-text-muted)">
         {{ $t('client.pickNone') }}
         <NuxtLink
@@ -51,18 +65,17 @@ const submit = () => {
       </p>
       <form v-else id="pick-profile" novalidate @submit.prevent="submit">
         <fieldset class="min-w-0">
-          <legend class="mb-2 text-sm font-semibold">{{ $t('client.pickLegend') }}</legend>
+          <!-- the sentence above names the list already: the legend is for a screen reader -->
+          <legend class="sr-only">{{ $t('client.pickLegend') }}</legend>
           <ul
-            class="max-h-72 divide-y divide-(--app-border) overflow-y-auto rounded-xl border border-(--app-border)"
+            ref="list"
+            class="max-h-72 divide-y divide-(--app-border) overflow-y-auto rounded-card border border-(--app-border)"
+            :aria-describedby="asked && choice === null ? 'pick-profile-missing' : undefined"
           >
             <li v-for="p in profiles" :key="p.key">
               <label
-                class="flex min-h-14 cursor-pointer items-center gap-3 px-4"
-                :class="
-                  choice === p.key
-                    ? 'bg-(--app-surface-sunken) shadow-[inset_3px_0_0_var(--app-brand)]'
-                    : ''
-                "
+                class="flex min-h-row cursor-pointer items-center gap-3 px-4 hover:bg-(--app-nav-hover)"
+                :class="choice === p.key ? 'bg-(--app-brand-soft)' : ''"
               >
                 <input
                   type="radio"
@@ -75,7 +88,7 @@ const submit = () => {
                 <RowAvatar :name="p.name" :src="p.accounts.find((a) => a.avatarUrl)?.avatarUrl" />
                 <span class="min-w-0">
                   <span class="block truncate font-semibold">{{ p.name }}</span>
-                  <span class="flex flex-wrap gap-x-3 text-[0.8125rem] text-(--app-text-muted)">
+                  <span class="flex flex-wrap gap-x-3 text-detail text-(--app-text-muted)">
                     <span
                       v-for="a in p.accounts"
                       :key="a.id"
@@ -97,25 +110,40 @@ const submit = () => {
             </li>
           </ul>
         </fieldset>
-        <p v-if="problem" role="alert" class="mt-3 text-sm text-(--app-danger)">{{ problem }}</p>
+        <p
+          v-if="asked && choice === null"
+          id="pick-profile-missing"
+          role="alert"
+          class="mt-3 text-detail text-(--app-danger)"
+        >
+          {{ $t('client.pickMissing') }}
+        </p>
+        <p v-if="problem" role="alert" class="mt-3 text-detail text-(--app-danger)">
+          {{ problem }}
+        </p>
       </form>
     </template>
+    <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton
-          v-if="profiles.length > 0"
-          type="submit"
-          form="pick-profile"
-          class="min-h-control"
-          :loading="busy"
-          :disabled="choice === null"
-        >
-          {{ confirm }}
-        </UButton>
-        <UButton class="min-h-control" color="neutral" variant="ghost" @click="open = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton
+        class="max-md:flex-1 max-md:justify-center"
+        color="neutral"
+        variant="outline"
+        @click="open = false"
+      >
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton
+        v-if="profiles.length > 0"
+        type="submit"
+        form="pick-profile"
+        class="max-md:flex-1 max-md:justify-center"
+        :loading="busy"
+        :aria-disabled="choice === null || undefined"
+        data-pick-confirm
+      >
+        {{ confirm }}
+      </UButton>
     </template>
   </UModal>
 </template>

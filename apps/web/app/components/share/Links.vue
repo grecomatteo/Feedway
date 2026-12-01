@@ -19,14 +19,15 @@ import {
  * computer, a sheet from the bottom on a phone. The client's links (name, what they show, «Aperto 3
  * volte, l'ultima ieri alle 18:04»), «Nuovo link» with its options, password and end, and the
  * address to copy right after the creation: the database has only its hash, so it is never shown
- * again. Who manages the client sees the button (`share_link.manage`); the server checks again.
+ * again. Who manages the client sees it (`share_link.manage`); the server checks again. The
+ * calendar opens it from the «⋯» of its bar (pre-1.0 review, 1), as `v-model:open`.
  */
 const props = defineProps<{ client: WorkspaceView }>()
 const org = useOrganization()
 const { call, failure } = useApi()
 const { t } = useI18n()
 
-const open = ref(false)
+const open = defineModel<boolean>('open', { default: false })
 type Mode = 'list' | 'form' | 'created' | 'print'
 const mode = ref<Mode>('list')
 
@@ -263,15 +264,6 @@ const ui = computed(() => ({
 </script>
 
 <template>
-  <UButton
-    color="neutral"
-    variant="outline"
-    icon="i-lucide-share-2"
-    data-share-open
-    @click="open = true"
-    >{{ $t('share.button') }}</UButton
-  >
-
   <USlideover
     v-model:open="open"
     :side="phone ? 'bottom' : 'right'"

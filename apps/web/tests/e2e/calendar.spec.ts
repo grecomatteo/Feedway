@@ -255,7 +255,89 @@ test('the list: the drafts without a date on top, the days in their groups, more
   ).toHaveCount(1)
 })
 
-test('the filters go into the address and narrow the read', async ({ page, isMobile }) => {
+test('one bar, «Eliminati» from the «⋯», the week from today, the expected state unsaid', async ({
+  page,
+  isMobile,
+}) => {
+  const { org, forno, ids } = await agency(page, 'Bea Barra')
+  await adminQuery("update posts set status = 'publishing' where id = $1", [
+    ids['La focaccia della sera'],
+  ])
+  const top = (l: Locator) => l.evaluate((el) => Math.round(el.getBoundingClientRect().top))
+
+  // the client's bar (pre-1.0 review, 1 and 3): the views, «⋯» and «Filtri» on one line, the
+  // arrows too on a computer; no quick filters
+  await page.goto(`/${org}/spazi/${forno.slug}/calendario?vista=mese`)
+  await ready(page)
+  const bar = page.locator('[data-calendar-bar]')
+  const views = bar.getByRole('group', { name: 'Vista' })
+  const more = bar.locator('[data-calendar-more]')
+  const filters = bar.locator('[data-filters-open]')
+  const line = await top(views)
+  expect(await top(more)).toBe(line)
+  expect(await top(filters)).toBe(line)
+  const arrows = await top(bar.locator('[data-calendar-next]'))
+  if (isMobile) expect(arrows).toBeLessThan(line)
+  else expect(arrows).toBe(line)
+  await expect(page.getByRole('group', { name: 'Quali post' })).toHaveCount(0)
+  await expect(page.locator('[data-calendar-toolbar]')).toHaveCount(0)
+  // on a phone «Filtri» is its icon
+  if (isMobile) expect((await filters.boundingBox())?.width).toBeLessThanOrEqual(48)
+  expect((await axe(page)).violations).toEqual([])
+  await more.click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Condividi', 'In blocco', 'Eliminati'])
+  if (!isMobile) await expect(page.getByRole('menuitemcheckbox')).toHaveText(['Libreria'])
+  else await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+
+  // «Eliminati» from the month: the list of the deleted posts, and the way back
+  await page.getByRole('menuitem', { name: 'Eliminati' }).click()
+  await expect(page).toHaveURL(/vista=elenco/)
+  await expect(page).toHaveURL(/eliminati=1/)
+  await expect(page.locator('[data-list-trash]')).toBeVisible()
+  await page.locator('[data-calendar-trash-leave]').click()
+  await expect(page).not.toHaveURL(/eliminati=/)
+  await expect(page.locator('[data-list-trash]')).toHaveCount(0)
+  // back to the month it was opened from
+  await expect(page).toHaveURL(/vista=mese/)
+  await expect(page.locator('[data-calendar-month]')).toBeVisible()
+
+  // the list does not repeat «Programmato»; «In pubblicazione» is said
+  await page.goto(`/${org}/calendario?vista=elenco`)
+  await ready(page)
+  const row = (title: string) =>
+    page.locator('[data-calendar-list] li').filter({ hasText: title }).first()
+  await expect(row('Il pane del giovedì').locator('span[data-tone]')).toHaveCount(0)
+  await expect(row('La focaccia della sera').locator('span[data-tone]')).toHaveText(
+    'In pubblicazione',
+  )
+  await expect(row('Una bozza con il giorno').locator('span[data-tone]')).toHaveText('Bozza')
+
+  // the week: an empty day says nothing; the days gone with no post are one row on a phone
+  await page.goto(`/${org}/calendario?vista=settimana&da=2026-11-09`)
+  await ready(page)
+  const week = page.locator('[data-calendar-week]')
+  await expect(week).not.toContainText('Libero')
+  const folded = week.locator('[data-week-folded]')
+  const monday = week.locator('[data-day="2026-11-09"]')
+  if (isMobile) {
+    await expect(folded).toHaveText(/lun 9 – dom 15\s*· nessun post/)
+    await expect(monday).toBeHidden()
+    await folded.click()
+    await expect(folded).toHaveCount(0)
+    await expect(monday).toBeVisible()
+    // the focus is on the first day shown, not lost with the row
+    await expect(monday.locator('[data-day-open]')).toBeFocused()
+  } else {
+    await expect(folded).toBeHidden()
+    await expect(monday).toBeVisible()
+  }
+  // this week: Monday 16 has no post but Tuesday 17 has, so nothing is folded
+  await page.locator('[data-calendar-today]').click()
+  await expect(week.locator('[data-day="2026-11-16"]')).toBeVisible()
+  await expect(folded).toHaveCount(0)
+})
+
+test('the filters go into the address and narrow the read', async ({ page }) => {
   const { org, forno } = await agency(page, 'Filippo Filtri')
   await page.goto(`/${org}/calendario?vista=settimana`)
   await ready(page)
@@ -264,44 +346,54 @@ test('the filters go into the address and narrow the read', async ({ page, isMob
   const open = page.locator('[data-filters-open]:visible')
   const dialog = page.getByRole('dialog', { name: 'Filtri' })
 
-  // «Con problema»: only the post that did not go out, and the reload keeps it; on a phone the
-  // quick filters are in the sheet
-  if (isMobile) {
-    await open.click()
-    await settled(dialog)
-    await dialog.getByRole('radio', { name: 'Con problema' }).click()
-    await dialog.getByRole('button', { name: 'Fatto' }).click()
-  } else
-    await page
-      .getByRole('group', { name: 'Filtri rapidi' })
-      .getByRole('button', { name: 'Con problema' })
-      .click()
+  // «● 1 con problema» beside the bar, only because one did not go out (pre-1.0 review, 1): a
+  // click shows only that one, and the reload keeps it; another click all of them again
+  const problems = page.locator('[data-calendar-problems]')
+  await expect(problems).toHaveText('1 con problema')
+  await expect(problems).toHaveAttribute('aria-pressed', 'false')
+  await problems.click()
   await expect(page).toHaveURL(/rapido=con-problema/)
   await expect(cards).toHaveCount(1)
   await page.reload()
   await ready(page)
   await expect(cards).toHaveCount(1)
-  if (isMobile) {
-    await open.click()
-    await dialog.locator('[data-filters-clear]').click()
-    await dialog.getByRole('button', { name: 'Fatto' }).click()
-  } else await page.locator('[data-calendar-clear]').click()
+  await expect(problems).toHaveAttribute('aria-pressed', 'true')
+  await expect(open).toHaveAccessibleName('Filtri, 1 attivo')
+  await problems.click()
+  await expect(page).not.toHaveURL(/rapido=/)
   await expect(cards).toHaveCount(6)
 
-  // «Mostra»: the posts without the plan, in the address, and back
+  // the states in «Filtri»: «Da pubblicare», with «Togli i filtri» in the sheet
+  await open.click()
+  await settled(dialog)
+  const states = dialog.locator('[data-filter="quick"]')
+  await expect(states.locator('label')).toHaveText([
+    'Tutti',
+    'Da pubblicare',
+    'Pubblicati',
+    'Con problema',
+  ])
+  await states.getByRole('radio', { name: 'Da pubblicare' }).click()
+  await expect(page).toHaveURL(/rapido=da-pubblicare/)
+  await expect(cards).toHaveCount(5)
+  await dialog.locator('[data-filters-clear]').click()
+  await expect(page).not.toHaveURL(/rapido=/)
+  await expect(cards).toHaveCount(6)
+
+  // «Mostra» in «Filtri»: the posts without the plan, in the address, and back
   const planned = page.locator('[data-calendar-week] [data-plan]')
   await expect(planned).toHaveCount(1)
-  if (!isMobile) {
-    const show = page.getByRole('group', { name: 'Mostra' })
-    await show.getByRole('button', { name: 'Post' }).click()
-    await expect(page).toHaveURL(/mostra=post/)
-    await expect(planned).toHaveCount(0)
-    await expect(cards).toHaveCount(6)
-    // «Togli i filtri» puts «Mostra» back too
-    await page.locator('[data-calendar-clear]').click()
-    await expect(page).not.toHaveURL(/mostra=/)
-    await expect(planned).toHaveCount(1)
-  }
+  await dialog.locator('[data-filter="show"]').getByRole('radio', { name: 'Post' }).click()
+  await expect(page).toHaveURL(/mostra=post/)
+  await expect(planned).toHaveCount(0)
+  await expect(cards).toHaveCount(6)
+  await dialog.getByRole('button', { name: 'Fatto' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(open).toHaveAccessibleName('Filtri, 1 attivo')
+  // «Togli i filtri» beside the bar puts «Mostra» back too
+  await page.locator('[data-calendar-clear]').click()
+  await expect(page).not.toHaveURL(/mostra=/)
+  await expect(planned).toHaveCount(1)
 
   // a client in «Filtri»
   await open.click()
@@ -349,13 +441,14 @@ test('a client of the selector, and a Viewer without pictures', async ({ page, b
   await ready(vera)
   await expect(vera.locator('[data-calendar-week] [data-post]')).toHaveCount(3)
   await expect(vera.locator('[data-day-add]')).toHaveCount(0)
-  await expect(vera.locator('[data-calendar-library-toggle]')).toHaveCount(0)
+  // the «⋯» of the bar has only «Eliminati» for her
+  await vera.locator('[data-calendar-more]').click()
+  await expect(vera.getByRole('menuitem')).toHaveText(['Eliminati'])
   await other.close()
 })
 
 test('«Da preparare», «Oggi» and «Questa settimana», and the filters of one client', async ({
   page,
-  isMobile,
 }) => {
   const { org, forno } = await agency(page, 'Rita Rapidi')
   await page.goto(`/${org}/calendario?vista=settimana`)
@@ -365,37 +458,28 @@ test('«Da preparare», «Oggi» and «Questa settimana», and the filters of on
   await expect(cards).toHaveCount(6)
   const open = page.locator('[data-filters-open]:visible')
   const dialog = page.getByRole('dialog', { name: 'Filtri' })
-  /** a quick filter: beside «Filtri» on a computer, in its sheet on a phone */
-  async function quick(name: string) {
-    if (isMobile) {
-      await open.click()
-      await settled(dialog)
-      await dialog.getByRole('radio', { name }).click()
-      await dialog.getByRole('button', { name: 'Fatto' }).click()
-      // gone, not fading out: axe reads a closing sheet as too faint
-      await expect(dialog).toHaveCount(0)
-    } else
-      await page
-        .getByRole('group', { name: 'Filtri rapidi' })
-        .getByRole('button', { name, exact: true })
-        .click()
-  }
-
-  // «Da preparare»: the plan's contents still to prepare, no post (§11.12)
-  await quick('Da preparare')
-  await expect(page).toHaveURL(/rapido=da-preparare/)
+  // the quick filters left the panel (pre-1.0 review, 1) but stay in the address, for the old
+  // links and the agents: «Da preparare» is «Mostra: Piano» …
+  await page.goto(`/${org}/calendario?vista=settimana&rapido=da-preparare`)
+  await ready(page)
   await expect(cards).toHaveCount(0)
   await expect(planned).toHaveCount(1)
   await expect(planned).toContainText('Le castagne della sera')
+  // … and «Filtri» says it is on, so it can be taken off
+  await expect(open).toHaveAccessibleName('Filtri, 1 attivo')
+  await open.click()
+  await settled(dialog)
+  await expect(dialog.getByRole('radio', { name: 'Da preparare' })).toBeChecked()
   expect((await axe(page)).violations).toEqual([])
+  await dialog.getByRole('radio', { name: 'Tutti' }).click()
+  await expect(page).not.toHaveURL(/rapido=/)
+  await expect(dialog.getByRole('radio', { name: 'Da preparare' })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Fatto' }).click()
+  await expect(dialog).toHaveCount(0)
 
-  // «Oggi» from another week: back to today's, with only today's posts and contents
-  await quick('Tutti')
-  await page.locator('[data-calendar-next]').click()
-  await expect(page).toHaveURL(/da=2026-11-26/)
-  await quick('Oggi')
-  await expect(page).toHaveURL(/rapido=oggi/)
-  await expect(page).not.toHaveURL(/da=/)
+  // «Oggi» of an old link: today's days, with only today's posts and contents
+  await page.goto(`/${org}/calendario?vista=settimana&rapido=oggi`)
+  await ready(page)
   await expect(page.locator('[data-calendar-period]')).toHaveText('16–22 novembre 2026')
   await expect(cards).toHaveCount(3)
   // its days are today's: no arrows to leave them, and a day in the address does not move them

@@ -93,6 +93,14 @@ test('first setup: the five steps, interrupted and taken up again', async ({ pag
 
   await page.goto(`/${org}`)
   await expect(page.getByRole('link', { name: 'Riprendi la prima configurazione' })).toHaveCount(0)
+  // done, it stays as one row in Integrazioni → Meta, with «Rivedi» (review 1/12, n. 28)
+  await page.goto(`/${org}/impostazioni/integrazioni/meta`)
+  const done = page.locator('[data-first-setup-done]')
+  await expect(done).toContainText('Configurazione completata')
+  await expect(done.getByRole('link', { name: 'Rivedi la prima configurazione' })).toHaveAttribute(
+    'href',
+    `/${org}/configurazione`,
+  )
 })
 
 test('first setup: only the Owner', async ({ page }) => {

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // The bell, the notification centre and the person's choices (plan 08 Task 6, screen 05):
 // the latest from the bell, every one on their page, the channels in «Profilo e preferenze».
@@ -99,24 +100,77 @@ test('every notification on its page, with the channels and the filters', async 
   expect((await axe(page)).violations).toEqual([])
 })
 
+// pre-1.0 review, 29: on a phone the level, the kind and the agency are in «Filtri», next to the
+// filter of what to read, not three lists the width of the screen
+test('on a phone the lists are in «Filtri», on a computer on the line', async ({
+  page,
+  isMobile,
+}) => {
+  const owner = await newPerson('Olga Filtri', 'owner')
+  await notify(owner.organizationSlug, owner.userId, 5)
+  await signInWithTotp(page.request, owner)
+  await page.goto(`/${owner.organizationSlug}/notifiche`)
+  const rows = page.locator('[data-notification-list] [data-notification]')
+  await expect(rows).toHaveCount(1)
+
+  const levelOnLine = page.locator('[data-level-filter]')
+  const open = page.locator('[data-notification-filters]')
+  if (!isMobile) {
+    await expect(levelOnLine).toBeVisible()
+    await expect(open).toBeHidden()
+    return
+  }
+  await expect(levelOnLine).toBeHidden()
+  // the filter of what to read and «Filtri» share one line
+  const show = await page.getByRole('group', { name: 'Mostra' }).boundingBox()
+  const button = await open.boundingBox()
+  expect(Math.abs((show?.y ?? 0) - (button?.y ?? -100))).toBeLessThanOrEqual(4)
+
+  await page.getByRole('button', { name: 'Filtri', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Filtri' })
+  await dialog.getByRole('combobox', { name: 'Livello' }).click()
+  await page.getByRole('option', { name: 'Informazione' }).click()
+  await expect(page.getByText('Nessuna notifica con questi filtri')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Fatto' }).click()
+  await expect(page.getByRole('button', { name: 'Filtri, 1 attivo' })).toBeVisible()
+  await overlaysClosed(page)
+  expect((await axe(page)).violations).toEqual([])
+
+  await page.getByRole('button', { name: 'Filtri, 1 attivo' }).click()
+  await dialog.getByRole('button', { name: 'Togli i filtri' }).click()
+  await expect(rows).toHaveCount(1)
+})
+
 test('the choices: channels per kind, quiet hours, the email that always goes', async ({
   page,
 }) => {
   const owner = await newPerson('Olga Scelte', 'owner')
   await signInWithTotp(page.request, owner)
+  // a tab of its own, out of «Profilo e preferenze» (review 1/12, n. 10)
   await page.goto('/account')
+  await expect(page.locator('[data-notification-kinds]')).toHaveCount(0)
+  await page.goto('/account/notifiche')
 
-  // D-74, D-95 punto 4: on and not to be turned off
+  // D-74, D-95 punto 4: a line, not a switch, since it cannot be turned off
   const always = page.locator('[data-always-email]')
-  await expect(always).toBeChecked()
-  await expect(always).toBeDisabled()
+  await expect(always).toContainText('Arriva sempre a chi ha programmato il post.')
+  await expect(always.getByRole('switch')).toHaveCount(0)
 
   const kinds = page.locator('[data-notification-kinds]')
-  const confirmed = kinds
+  // Telegram not linked yet: no column for it, the line under the title says where it comes from
+  await expect(kinds).toContainText('Telegram compare qui quando lo colleghi')
+  await expect(kinds.locator('[data-channel="telegram"]')).toHaveCount(0)
+  // four families; the single kinds under «Personalizza»
+  const publishing = kinds.locator('[data-family="publishing"]')
+  await expect(kinds.locator('[data-family]')).toHaveCount(4)
+  const confirmed = publishing
     .locator('[data-kind-row]')
     .filter({ hasText: 'Post uscito su tutti gli account' })
-  await expect(confirmed.getByRole('checkbox', { name: 'Telegram' })).toBeChecked()
-  await confirmed.getByRole('checkbox', { name: 'Telegram' }).click()
+  await expect(confirmed).toBeHidden()
+  await publishing.getByRole('button', { name: 'Personalizza' }).click()
+  const confirmedEmail = confirmed.getByRole('checkbox', { name: /^Email:/ })
+  await expect(confirmedEmail).not.toBeChecked()
+  await confirmedEmail.click()
   await expect(kinds.getByRole('status')).toHaveText('Modifiche salvate.')
   await expect
     .poll(async () =>
@@ -125,9 +179,22 @@ test('the choices: channels per kind, quiet hours, the email that always goes', 
         [owner.userId],
       ),
     )
-    .toEqual([{ channels: ['panel'] }])
+    .toEqual([{ channels: ['panel', 'telegram', 'email'] }])
+  // only some kinds of the family by email: its box is half
+  await expect(
+    publishing.getByRole('checkbox', { name: 'Email: Pubblicazione', exact: true }),
+  ).toHaveAttribute('aria-checked', 'mixed')
   await confirmed.getByRole('button', { name: /Torna ai canali predefiniti/ }).click()
-  await expect(confirmed.getByRole('checkbox', { name: 'Telegram' })).toBeChecked()
+  await expect(confirmedEmail).not.toBeChecked()
+  // the family's box sets the channel for all its kinds
+  const planEmail = kinds
+    .locator('[data-family="plan"]')
+    .getByRole('checkbox', { name: 'Email: Piano e bozze', exact: true })
+  await planEmail.click()
+  await expect(planEmail).toBeChecked()
+  await expect(kinds.getByRole('status')).toHaveText('Modifiche salvate.')
+  await page.reload()
+  await expect(planEmail).toBeChecked()
 
   const settings = page.locator('[data-notification-settings]')
   await settings.getByRole('switch', { name: 'Ore di silenzio' }).click()

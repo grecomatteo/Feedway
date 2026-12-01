@@ -225,4 +225,12 @@ export interface AuditLog {
     from: Date
     to: Date
   }): Promise<number>
+  /**
+   * The night's clean-up (plan 11 Task 3, Matteo 1/12): removes the entries older than a month
+   * (`MAINTENANCE_KEEP.auditMs`), except `AUDIT_ACTIONS_KEPT` for 25 months, `limit` at most.
+   * The times are the database's own (`audit_purge`), so no caller can ask for more. In an
+   * agency's scope its entries; in the system scope with `platformOnly` the entries of no agency
+   * (the platform's and the personal ones). The log is append-only: this is its only delete.
+   */
+  purgeOld(q: { platformOnly: boolean; limit: number }): Promise<number>
 }

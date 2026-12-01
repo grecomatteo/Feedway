@@ -221,3 +221,28 @@ test('the centre is read only in the person’s own scope', async () => {
     ),
   ).rejects.toThrow(/own scope/)
 })
+
+test('the bell reads the person’s newest rows from the index, never sorting them all (D-130 R6)', async () => {
+  const admin = new (await import('pg')).default.Client({ connectionString: tdb.adminUrl })
+  await admin.connect()
+  try {
+    await admin.query('begin')
+    // the planner prefers the index only past a few rows: as with months of use
+    await admin.query('set local enable_seqscan = off')
+    await admin.query('set local enable_bitmapscan = off')
+    // a sort still shows if no index gives the order: off, it only costs more
+    await admin.query('set local enable_sort = off')
+    const { rows } = await admin.query<{ 'QUERY PLAN': string }>(
+      `explain select * from notifications
+        where user_id = $1 and (organization_id = any($2) or organization_id is null)
+        order by created_at desc, id desc limit 20`,
+      [giulia, [a, b]],
+    )
+    const plan = rows.map((r) => r['QUERY PLAN']).join('\n')
+    expect(plan).toContain('notifications_user_created_idx')
+    expect(plan).not.toMatch(/\bSort\b/)
+    await admin.query('rollback')
+  } finally {
+    await admin.end()
+  }
+})

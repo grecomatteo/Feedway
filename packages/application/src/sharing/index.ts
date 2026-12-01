@@ -29,3 +29,4 @@ export {
 export type { ShareAccess, ShareAccessDeps, ShareFileDeps, ShareUnlock } from './access.js'
 export { getClientPrint, getPlanPrint } from './print.js'
 export type { ClientPrint, ClientPrintOptions } from './print.js'
+export { purgeEndedShareLinks } from './purge.js'
