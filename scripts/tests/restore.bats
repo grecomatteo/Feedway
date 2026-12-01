@@ -85,7 +85,7 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
 }
 
 @test "restore asks the written confirmation and changes nothing without it" {
-  RESTORE_CONFIRM=si run ./scripts/restore.sh <"$keyfile"
+  FEEDWAY_TEST_RESTORE_CONFIRM=si run ./scripts/restore.sh <"$keyfile"
   [ "$status" -ne 0 ]
   [[ "$output" == *"Conferma non data"* ]]
   run grep -q 'stop web\|drop database' "$STUB_LOG"
@@ -93,7 +93,7 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
 }
 
 @test "restore with the wrong key stops before anything" {
-  STUB_AGE_KEY="AGE-SECRET-KEY-1ALTRA" RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
+  STUB_AGE_KEY="AGE-SECRET-KEY-1ALTRA" FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
   [ "$status" -ne 0 ]
   [[ "$output" == *"Non ho cambiato nulla"* ]]
   run grep -q 'stop web' "$STUB_LOG"
@@ -101,7 +101,7 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
 }
 
 @test "restore stops the app, restores database and library, starts it and checks ready" {
-  RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
+  FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
   [ "$status" -eq 0 ]
   [[ "$output" == *"Ripristino completato dalla copia feedway-2026-11-30-0310.dump.age"* ]]
   stop="$(line_of 'stop web worker mcp backup')"
@@ -114,6 +114,8 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   [ "$library" -lt "$up" ] && [ "$up" -lt "$ready" ]
   grep -q -- "$(cd "$backups" && pwd)/library:/restore-library:ro" "$STUB_LOG"
   grep -q 'GRANT USAGE ON SCHEMA public TO app_runtime' "$STUB_LOG"
+  # the files deleted before the copy (03:10 in Rome, 02:10 UTC) stay out
+  grep -q -- 'restore-library /restore-library --copy-at 2026-11-30T02:10:00Z' "$STUB_LOG"
   run grep -q 'AGE-SECRET-KEY' "$STUB_LOG"
   [ "$status" -ne 0 ]
 }
@@ -122,7 +124,7 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   from="$work/../drive-$$"
   mkdir -p "$from/monthly"
   touch "$from/monthly/feedway-2026-10-01-0310.dump.age"
-  RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh --from "$from" <"$keyfile"
+  FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh --from "$from" <"$keyfile"
   rm -rf "$from"
   [ "$status" -eq 0 ]
   [[ "$output" == *"ripristino solo il database"* ]]
@@ -132,11 +134,19 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
 }
 
 @test "a failed database restore leaves the services stopped, and a new key is pointed out" {
-  STUB_PG_RESTORE_FAILS=1 STUB_AGE_RECIPIENT=age1altra RESTORE_CONFIRM=RIPRISTINA \
+  STUB_PG_RESTORE_FAILS=1 STUB_AGE_RECIPIENT=age1altra FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA \
     run ./scripts/restore.sh <"$keyfile"
   [ "$status" -ne 0 ]
   [[ "$output" == *"BACKUP_AGE_RECIPIENT=age1altra"* ]]
   [[ "$output" == *"i servizi restano fermi"* ]]
   run grep -q 'up -d --wait$' "$STUB_LOG"
+  [ "$status" -ne 0 ]
+}
+
+@test "restore with a library copied with another key stops before anything" {
+  STUB_AGE_LIBRARY_FAILS=1 FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"non apre la copia della libreria"* ]]
+  run grep -q 'stop web\|drop database' "$STUB_LOG"
   [ "$status" -ne 0 ]
 }

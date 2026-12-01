@@ -29,6 +29,23 @@ export interface LibraryIndexEntry {
   contentType: string
 }
 
+/**
+ * The entries a restore brings back, with the database of the copy made at `copyAt` (its minute,
+ * as in the copy's name). A file found gone by that same run or an earlier one was deleted
+ * before the database's copy: it stays out, so a deletion (a person's account, a request from
+ * Meta) never comes back with a restore. A run marks files gone at its own start, and runs are
+ * a minute apart at least. Without `copyAt`, only the files still in the library.
+ */
+export function libraryToRestore(
+  index: readonly LibraryIndexEntry[],
+  copyAt: Date | null,
+): LibraryIndexEntry[] {
+  const after = copyAt === null ? null : copyAt.getTime() + 60_000
+  return index.filter(
+    (e) => e.goneAt === null || (after !== null && new Date(e.goneAt).getTime() >= after),
+  )
+}
+
 export interface StoredFile {
   key: string
   size: number

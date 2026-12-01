@@ -19,7 +19,7 @@ La cartella `BACKUP_DIR` (in `.env`, di solito `/srv/backups/feedway`):
 | Cosa | Contenuto |
 |---|---|
 | `daily/`, `weekly/`, `monthly/` | `feedway-AAAA-MM-GG-HHMM.dump.age`: il database, cifrato |
-| `library/` | `org/…/<file>.age`, `users/…/<file>.age` e `index.json` (nome, dimensione e data di ogni file, nessun contenuto) |
+| `library/` | `org/…/<file>.age`, `users/…/<file>.age` e `index.json` (percorso, dimensione e data di ogni file: identificativi, nessun nome né contenuto) |
 | `last_success` | l'ora dell'ultimo giro riuscito |
 | `.tmp/` | file in scrittura: **non va copiata** |
 
@@ -86,7 +86,7 @@ Lo script:
 4. ricrea il database dalla copia e rimette i file della libreria (quelli già presenti con la stessa dimensione restano);
 5. riavvia tutto, con le migrazioni, e controlla `/api/ready`.
 
-Ciò che è stato fatto dopo la copia va perso. I file della libreria tornano dalla copia più recente; quelli che il database ripristinato non conosce più li toglie la pulizia della notte. Se la libreria non torna tutta (un errore su qualche file), rilancia lo script: rimette solo quelli che mancano. Se la cancellazione di qualcuno era stata fatta dopo la copia, ripetila ([cancellazione-dati.md](cancellazione-dati.md), passo 5).
+Ciò che è stato fatto dopo la copia va perso. I file della libreria tornano com'erano all'ora della copia del database: quelli tolti prima non tornano, quelli tolti dopo sì (il database li conosce ancora). Prima di fermare qualcosa lo script prova la chiave anche su un file della libreria. Se la libreria non torna tutta (un errore su qualche file), rilancia lo script: rimette solo quelli che mancano. Se la cancellazione di qualcuno era stata fatta dopo la copia, ripetila ([cancellazione-dati.md](cancellazione-dati.md), passo 5).
 
 ## Ripristino su una VPS nuova
 
@@ -110,6 +110,8 @@ Ciò che è stato fatto dopo la copia va perso. I file della libreria tornano da
 
 Con `STORAGE_DRIVER=s3` i file tornano nel bucket scritto in `.env`: deve esistere ed essere raggiungibile.
 
+Le copie sono cifrate ma non firmate: `--from` si fida della cartella. Scarica solo dalla tua cartella di Drive, e se pensi che qualcuno vi abbia scritto (accesso a Google rubato) non ripristinare da lì.
+
 ## Chiave persa
 
 Senza la chiave privata **le copie non si aprono**: nessuno può decifrarle, nemmeno Feedway. Fai subito una coppia nuova, così almeno da oggi le copie sono buone:
@@ -121,7 +123,7 @@ age-keygen            # sulla tua macchina, non sulla VPS: mostra la privata e l
 1. Salva la privata nel gestore di password.
 2. Sulla VPS scrivi la pubblica in `.env` come `BACKUP_AGE_RECIPIENT=age1…` e lancia `./scripts/compose.sh up -d backup`.
 3. In Piattaforma → Stato, «Fai un backup adesso»; il mese dopo, la prova con la chiave nuova.
-4. Le copie vecchie sono inutili: quando hai 7 giorni di copie nuove puoi toglierle (`daily/`, `weekly/`, `monthly/` più vecchie del cambio). La copia della libreria si rifà da sola solo per i file cambiati: per rifarla tutta con la chiave nuova, togli `library/` e lascia girare il backup della notte.
+4. Le copie vecchie sono inutili: quando hai 7 giorni di copie nuove puoi toglierle (`daily/`, `weekly/`, `monthly/` più vecchie del cambio). La copia della libreria si rifà da sola solo per i file cambiati: per rifarla tutta con la chiave nuova, togli `library/` e lascia girare il backup della notte (finché non lo fai, `restore.sh` si ferma prima di toccare qualcosa: la chiave nuova non apre i file vecchi).
 
 ## Problemi
 
@@ -130,6 +132,6 @@ age-keygen            # sulla tua macchina, non sulla VPS: mostra la privata e l
 | «Backup non riuscito», `dump_failed` | Il database non risponde o la password è cambiata: `./scripts/compose.sh logs backup`; controlla `secrets/database_backup_url` (uid 10001). |
 | `write_failed` | Disco pieno: libera spazio in `BACKUP_DIR`, poi «Fai un backup adesso». |
 | `restore_check_skipped` | Non c'era spazio per la prova notturna: la copia c'è, non è provata. Libera spazio. |
-| `library_failed`, «lo storage elenca N file invece di M» | Lo storage ha risposto con meno della metà dei file (volume non montato, bucket irraggiungibile): nessun file è stato segnato come sparito. Controlla il volume `media` o il bucket, poi «Fai un backup adesso». |
+| `library_failed`, «lo storage elenca N file invece di M» | Lo storage ha risposto con meno della metà dei file (volume non montato, bucket irraggiungibile): nessun file è stato segnato come sparito. Controlla il volume `media` o il bucket, poi «Fai un backup adesso». Se la libreria si è davvero più che dimezzata (un'agenzia grande cancellata), sposta `BACKUP_DIR/library` fuori dalla cartella (tienila finché la copia nuova non c'è) e premi «Fai un backup adesso»: la copia della libreria si rifà da capo. |
 | `library_failed`, «N file della libreria non copiati» | Alcuni file non si leggevano: il prossimo giro li riprova. Se resta, guarda i log. |
 | Nessun avviso ma `last_success` vecchio | Controlla che il servizio giri: `./scripts/compose.sh ps backup`. |

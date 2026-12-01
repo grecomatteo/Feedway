@@ -160,6 +160,7 @@ function suite(
       const wrong = await restoreLibrary({
         storage,
         libraryDir,
+        copyAt: null,
         identity:
           readFileSync(otherKey, 'utf8')
             .split('\n')
@@ -173,7 +174,12 @@ function suite(
         readFileSync(identity, 'utf8')
           .split('\n')
           .find((l) => l.startsWith('AGE-')) ?? ''
-      const back = await restoreLibrary({ storage, libraryDir, identity: identityLine })
+      const back = await restoreLibrary({
+        storage,
+        libraryDir,
+        identity: identityLine,
+        copyAt: null,
+      })
       expect(back.failed).toEqual([])
       expect(back.files).toBe(1)
       expect(back.skipped).toBe(index.length - 1)
@@ -183,6 +189,29 @@ function suite(
       for await (const chunk of object?.body ?? []) chunks.push(chunk)
       expect(Buffer.concat(chunks).toString()).toBe('ritorno')
     })
+
+    test('a storage that refuses a file does not leave the restore waiting', async () => {
+      const key = `org/${ORG}/media/big/original.jpg`
+      // more than a pipe holds: age would block on it if no one read
+      await storage.put(key, Buffer.alloc(512 * 1024, 7), { contentType: 'image/jpeg' })
+      await run(new Date('2027-06-01T02:10:00Z'))
+      const identityLine =
+        readFileSync(identity, 'utf8')
+          .split('\n')
+          .find((l) => l.startsWith('AGE-')) ?? ''
+      const refusing: Storage = {
+        ...storage,
+        list: () => Promise.resolve([]),
+        put: () => Promise.reject(new Error('disco pieno')),
+      }
+      const report = await restoreLibrary({
+        storage: refusing,
+        libraryDir: join(backupDir, 'library'),
+        identity: identityLine,
+        copyAt: null,
+      })
+      expect(report.failed.map((f) => f.key)).toContain(key)
+    }, 60_000)
 
     test('a listing that fails or comes back nearly empty marks nothing gone', async () => {
       const at = new Date('2027-05-01T02:10:00Z')

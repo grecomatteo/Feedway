@@ -107,14 +107,11 @@ if [ "$library" = 1 ]; then
   if [ ! -f "$index" ]; then
     problems+=("la copia della libreria non c'è ($index)")
   else
-    picked="$(grep -o '"key":"[^"]*","size":[0-9]*' "$index" | shuf -n 5)" || picked=""
+    picked="$(library_sample "$folder" 5)" || picked=""
     [ -n "$picked" ] || problems+=("la copia della libreria è vuota")
-    while IFS= read -r entry; do
-      [ -n "$entry" ] || continue
-      key="$(printf '%s' "$entry" | sed 's/^"key":"\([^"]*\)".*/\1/')"
-      size="${entry##*:}"
-      # the key names a path: only the library's own keys
-      if ! [[ "$key" =~ ^(org|users)/[0-9a-f-]{36}/[^[:space:]]+$ ]] || [[ "$key" == *..* ]]; then
+    while read -r key size; do
+      [ -n "$key" ] || continue
+      if [ "$key" = invalid ]; then
         problems+=("chiave della libreria non valida")
         continue
       fi

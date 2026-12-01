@@ -746,6 +746,13 @@ test('cli restore-library puts the copy back in the library, with the key from s
     expect(await runCli(['restore-library', join(backupDir, 'library')], env, notAKey)).toBe(1)
     expect(wrong.err.join('\n')).toContain('Non è una chiave privata di age')
     expect(await runCli(['restore-library', 'relativa'], env, notAKey)).toBe(64)
+    expect(
+      await runCli(
+        ['restore-library', join(backupDir, 'library'), '--copy-at', 'ieri'],
+        env,
+        notAKey,
+      ),
+    ).toBe(64)
 
     const c = capture()
     const io = { ...c.io, readSecret: () => Promise.resolve(keyText) }

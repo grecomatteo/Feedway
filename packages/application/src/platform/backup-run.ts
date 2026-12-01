@@ -146,7 +146,13 @@ async function runBackup(
     // the database's copy is safe now: the library comes after, and a file that fails does
     // not take it away
     try {
-      library = await copyLibrary({ ...deps.library, clock: deps.clock, logger })
+      // a file found gone is dated with the run's start: a restore of this run's database
+      // leaves it out (libraryToRestore)
+      library = await copyLibrary({
+        ...deps.library,
+        clock: { now: () => startedAt },
+        logger,
+      })
     } catch (error) {
       if (error instanceof BackupStepError) throw error
       logger.error({ err: error }, 'library copy failed')

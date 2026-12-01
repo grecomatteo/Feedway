@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest'
-import { LIBRARY_GONE_KEEP_MS, isLibraryBackupKey, libraryPlan } from './library-backup.js'
+import {
+  LIBRARY_GONE_KEEP_MS,
+  isLibraryBackupKey,
+  libraryPlan,
+  libraryToRestore,
+} from './library-backup.js'
 
 const ORG = '018f0000-0000-7000-8000-000000000001'
 const MEDIA = '018f0000-0000-7000-8000-000000000002'
@@ -108,4 +113,25 @@ test('a file that comes back is copied again', () => {
   )
   expect(plan.copy).toHaveLength(1)
   expect(plan.next[0]?.goneAt).toBe(null)
+})
+
+test('a restore leaves out the files deleted before the copy of the database', () => {
+  const entry = (key: string, goneAt: string | null) => ({
+    key,
+    size: 1,
+    modifiedAt: '2026-11-01T00:00:00.000Z',
+    goneAt,
+    contentType: 'image/jpeg',
+  })
+  const index = [
+    entry('org/a/there', null),
+    // found gone by an earlier run, and by the run of the copy itself (dated with its start)
+    entry('org/a/earlier', '2026-11-30T02:10:00.000Z'),
+    entry('org/a/same-run', '2026-12-01T02:10:30.000Z'),
+    // deleted after the copy: the restored database still points to it
+    entry('org/a/later', '2026-12-02T02:10:00.000Z'),
+  ]
+  const copyAt = new Date('2026-12-01T02:10:00.000Z') // feedway-2026-12-01-0310
+  expect(libraryToRestore(index, copyAt).map((e) => e.key)).toEqual(['org/a/there', 'org/a/later'])
+  expect(libraryToRestore(index, null).map((e) => e.key)).toEqual(['org/a/there'])
 })

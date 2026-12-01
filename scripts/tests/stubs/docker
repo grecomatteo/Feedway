@@ -21,6 +21,14 @@ case "$1" in
               echo "age: error: no identity matched any of the recipients" >&2
               exit 1
             }
+            case "$*" in
+              *"/restore/library/"*)
+                [ -z "${STUB_AGE_LIBRARY_FAILS:-}" ] || {
+                  echo "age: error: no identity matched any of the recipients" >&2
+                  exit 1
+                }
+                ;;
+            esac
             case "${STUB_AGE:-ok}" in
               ok) printf '%s' "${STUB_AGE_BODY:-PGDMP-dump-di-prova}" ;;
               *)

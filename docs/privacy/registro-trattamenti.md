@@ -111,7 +111,7 @@ I periodi di conservazione sono quelli che il codice applica (`RETENTION` in `pa
 | Dati | Copia del database e dei file della libreria (§4 ter), esclusi i file in caricamento e gli archivi dei dati delle persone |
 | Misure | Cifrati con `age` sulla VPS; la chiave privata non sta sul server ✎ (dove è custodita) |
 | Conservazione | Rotazione 7 giornaliere, 4 settimanali, 3 mensili: un dato cancellato esce dall'ultima copia al massimo dopo 3 mesi (un file tolto dalla libreria dopo 30 giorni), più i 30 giorni del cestino di Google Drive |
-| Destinatari | Google Drive (Google Ireland Ltd.), dove il rclone del titolare porta `BACKUP_DIR`: riceve solo file cifrati |
+| Destinatari | Google Drive (Google Ireland Ltd.), dove il rclone del titolare porta `BACKUP_DIR`: riceve file cifrati e l'indice della libreria (identificativi, dimensioni e date dei file, senza nomi né contenuti) |
 
 ## Misure di sicurezza (art. 32)
 

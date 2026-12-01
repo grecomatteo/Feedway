@@ -57,6 +57,15 @@ read_identity
 log "Controllo che la chiave apra $dump…"
 bytes="$(age_in_image "$folder" "/restore/$dump" 2>/dev/null | wc -c)" || bytes=0
 [ "$bytes" -gt 0 ] || die "La chiave non apre $dump, o il file è rovinato. Non ho cambiato nulla."
+if [ "$has_library" = 1 ]; then
+  # a library copied with an older key would stop the restore half way, the app stopped
+  read -r key size <<<"$(library_sample "$folder" 1)" || key=""
+  [ -n "$key" ] && [ "$key" != invalid ] ||
+    die "La copia della libreria in $folder non si legge (index.json). Non ho cambiato nulla."
+  got="$(age_in_image "$folder" "/restore/library/$key.age" 2>/dev/null | wc -c)" || got=-1
+  [ "$got" -eq "$size" ] || die "La chiave non apre la copia della libreria in $folder/library (copiata con un'altra chiave?). Non ho cambiato nulla: vedi «Chiave persa» nel runbook."
+fi
+copy_at="$(copy_instant "${dump##*/}")" || die "Non riesco a leggere la data di ${dump##*/}."
 
 # the copies made from now on should open with the same key
 recipient="$(printf '%s\n' "$identity" |
@@ -71,7 +80,8 @@ log ""
 log "Stai per sostituire il database di Feedway con la copia ${dump##*/}"
 [ "$has_library" = 0 ] || log "e rimettere i file della libreria dalla copia in $folder/library."
 log "Ciò che è stato fatto dopo quella copia va perso."
-confirm="${RESTORE_CONFIRM:-}"
+# only the tests answer for the person (bats, compose-smoke.sh)
+confirm="${FEEDWAY_TEST_RESTORE_CONFIRM:-}"
 if [ -z "$confirm" ]; then
   { [ -r /dev/tty ] && printf 'Scrivi %s per continuare: ' "$CONFIRM_WORD" >/dev/tty; } ||
     die "Serve la conferma scritta: lancia lo script da un terminale."
@@ -108,7 +118,7 @@ if [ "$has_library" = 1 ]; then
   log "Rimetto i file della libreria (può volerci un po')…"
   printf '%s\n' "$identity" |
     dc run --rm --no-deps -T -v "$folder/library:/restore-library:ro" worker \
-      cli restore-library /restore-library ||
+      cli restore-library /restore-library --copy-at "$copy_at" ||
     die "Alcuni file della libreria non sono tornati (vedi sopra). Rilancia lo script: rimette solo quelli che mancano."
 fi
 

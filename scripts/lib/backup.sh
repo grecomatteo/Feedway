@@ -78,6 +78,29 @@ age_in_image() {
       --decrypt --identity - "$@"
 }
 
+# library_sample FOLDER N: N entries of FOLDER/library/index.json at random, one "KEY SIZE" a
+# line; a key that is not one of the library's own (the folder may come from Drive) stops here.
+library_sample() {
+  local index="$1/library/index.json" entry key size
+  grep -o '"key":"[^"]*","size":[0-9]*' "$index" | shuf -n "$2" | while IFS= read -r entry; do
+    key="$(printf '%s' "$entry" | sed 's/^"key":"\([^"]*\)".*/\1/')"
+    size="${entry##*:}"
+    if ! [[ "$key" =~ ^(org|users)/[0-9a-f-]{36}/[^[:space:]]+$ ]] || [[ "$key" == *..* ]]; then
+      printf 'invalid 0\n'
+      continue
+    fi
+    printf '%s %s\n' "$key" "$size"
+  done
+}
+
+# copy_instant NAME: the instant of a copy's name (its minute in TZ_DEFAULT), ISO in UTC.
+copy_instant() {
+  local stamp tz
+  stamp="$(printf '%s' "$1" | sed -E 's/^feedway-([0-9]{4}-[0-9]{2}-[0-9]{2})-([0-9]{2})([0-9]{2}).*/\1 \2:\3/')"
+  tz="$(env_get TZ_DEFAULT)"
+  TZ=UTC date -d "TZ=\"${tz:-Europe/Rome}\" $stamp" +%Y-%m-%dT%H:%M:00Z
+}
+
 # psql_app ARGS...: psql as postgres in the postgres container, stopping at the first error.
 psql_app() {
   dc exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -q -At "$@"

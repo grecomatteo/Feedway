@@ -1,16 +1,16 @@
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import type { Storage } from '@app/application'
-import { isLibraryBackupKey } from '@app/domain'
+import { isLibraryBackupKey, libraryToRestore } from '@app/domain'
 import { readLibraryIndex } from './library-vault.js'
 
 // The way back of the library's copy (plan 11 Task 2): every file of the index, decrypted with
 // the private key and written into the storage the app uses (the disk or the bucket). The key
 // reaches `age` on its standard input, never in a file or in the arguments. A file already in
 // the storage with its size is left alone, so a restore cut half way starts again where it was.
-// Files that went from the library less than 30 days before the copy come back too: the
-// restored database may be older than the copy, and the nightly clean-up removes a file that no
-// row points to.
+// Which files come back depends on the database restored with them (`copyAt`): a file deleted
+// after that copy comes back (the database still points to it), one deleted before stays out
+// (libraryToRestore), so an erased person's photo never returns.
 
 const STDERR_MAX = 4096
 
@@ -20,6 +20,8 @@ export interface LibraryRestoreOptions {
   libraryDir: string
   /** the private key of age (`AGE-SECRET-KEY-1…`) */
   identity: string
+  /** when the database restored with the library was copied (the minute of its name) */
+  copyAt: Date | null
   /** the program, for the tests */
   ageCommand?: string
   onFile?: (done: number, total: number) => void
@@ -35,8 +37,9 @@ export interface LibraryRestoreReport {
 
 export async function restoreLibrary(opts: LibraryRestoreOptions): Promise<LibraryRestoreReport> {
   const age = opts.ageCommand ?? 'age'
-  const index = await readLibraryIndex(opts.libraryDir)
-  if (index.length === 0) throw new Error('la copia della libreria è vuota o manca index.json')
+  const all = await readLibraryIndex(opts.libraryDir)
+  if (all.length === 0) throw new Error('la copia della libreria è vuota o manca index.json')
+  const index = libraryToRestore(all, opts.copyAt)
   const there = new Map<string, number>()
   for (const prefix of ['org/', 'users/'])
     for (const f of await opts.storage.list(prefix)) there.set(f.key, f.size)
@@ -96,7 +99,12 @@ async function decryptInto(
   // `put` is atomic: a decryption that stops half way leaves nothing in the storage
   const put = opts.storage.put(key, child.stdout, { contentType }).then(
     (r) => r,
-    (error: unknown) => error,
+    (error: unknown) => {
+      // a storage that refuses before reading would leave age blocked on a full pipe
+      child.stdout.destroy()
+      child.kill()
+      return error
+    },
   )
   const [code, written] = await Promise.all([exited, put])
   if (code !== 0) {

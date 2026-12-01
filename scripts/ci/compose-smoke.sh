@@ -241,7 +241,7 @@ restore_from_copy() {
   in_install exec -T worker rm -f "$file" || return 1
   (
     cd "$work/install" || exit 1
-    COMPOSE_FILE=docker/compose.yml:docker/compose.ci.yml RESTORE_CONFIRM=RIPRISTINA \
+    COMPOSE_FILE=docker/compose.yml:docker/compose.ci.yml FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA \
       env -u BACKUP_DIR -u BACKUP_AGE_RECIPIENT ./scripts/restore.sh <"$work/age.key" >"$output" 2>&1
   ) || code=$?
   cat "$output" >&2
