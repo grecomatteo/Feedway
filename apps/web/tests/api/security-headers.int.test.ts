@@ -60,3 +60,24 @@ test('pages cannot be framed and no origin may read them', async () => {
   expect(preflight.headers.get('access-control-allow-origin')).toBeNull()
   expect(preflight.headers.get('access-control-allow-methods')).toBeNull()
 })
+
+test('pages and files go compressed when the browser takes it (plan 11 Task 7)', async () => {
+  const page = await fetch(web.url('/accedi'), {
+    headers: { accept: 'text/html', 'accept-encoding': 'br, gzip' },
+  })
+  expect(page.headers.get('content-encoding')).toBe('br')
+  expect(page.headers.get('vary')?.toLowerCase()).toContain('accept-encoding')
+  // the body is still the page (fetch decodes it)
+  expect(await page.text()).toMatch(/^<!DOCTYPE html>/i)
+  const script = /\/_nuxt\/[\w.-]+\.js/.exec(
+    await (await fetch(web.url('/accedi'), { headers: { accept: 'text/html' } })).text(),
+  )?.[0]
+  expect(script).toBeDefined()
+  const file = await fetch(web.url(script ?? ''), { headers: { 'accept-encoding': 'gzip' } })
+  expect(file.headers.get('content-encoding')).toBe('gzip')
+  // nothing asked, nothing compressed
+  const plain = await fetch(web.url('/accedi'), {
+    headers: { accept: 'text/html', 'accept-encoding': 'identity' },
+  })
+  expect(plain.headers.get('content-encoding')).toBeNull()
+})

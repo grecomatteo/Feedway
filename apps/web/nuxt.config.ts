@@ -102,6 +102,9 @@ export default defineNuxtConfig({
   },
   telemetry: false,
   nitro: {
+    // the panel's files are sent compressed (gzip and brotli made at build time): nothing in front
+    // of the server compresses them, and on a slow phone the bytes are the LCP (plan 11 Task 7)
+    compressPublicAssets: true,
     errorHandler: fileURLToPath(new URL('./server/error.ts', import.meta.url)),
     // workspace packages are TypeScript sources: bundle them instead of importing them at runtime
     externals: {
