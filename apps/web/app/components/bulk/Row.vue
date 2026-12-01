@@ -259,7 +259,7 @@ const menu = computed(() => [
           v-model="time"
           :label="$t('bulk.row.time', { n })"
           :empty-label="$t('bulk.row.noTime')"
-          class="w-28 min-w-0 @min-[60rem]:w-auto"
+          class="shrink-0"
           data-bulk-time
         />
       </div>
