@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PostEditor } from '~/composables/usePostEditor'
+import { quietGaps } from '~/utils/post-editor'
 
 /**
  * The actions of the editor: in the row at the top on a computer (screens 08 and 09), in a bar
@@ -56,11 +57,16 @@ const TONE: Record<string, string> = {
 }
 
 const report = computed(() => e.report.value)
-const blocks = computed(() => report.value?.outcomes.filter((o) => o.level === 'block').length ?? 0)
+const blockCodes = computed(
+  () => report.value?.outcomes.filter((o) => o.level === 'block').map((o) => o.code) ?? [],
+)
+/** What a post just begun lacks: not counted as blocks until «Programma» is tried (22). */
+const gaps = computed(() => quietGaps(blockCodes.value, e.tried.value))
+const blocks = computed(() => blockCodes.value.length - gaps.value.length)
 const open = computed(() => report.value?.unresolved.length ?? 0)
 const busyFiles = computed(() => e.entries.value.filter((x) => !x.file).length)
 /** What keeps «Programma» off, in one line that leads to the checks; a choice or a block in amber. */
-const missing = computed(() => {
+const missing = computed<{ text: string; warn: boolean; gaps?: boolean } | null>(() => {
   if (busyFiles.value > 0)
     return {
       text: t('posts.actions.waitFiles', { n: busyFiles.value }, busyFiles.value),
@@ -71,6 +77,14 @@ const missing = computed(() => {
     return { text: t('posts.actions.choose', { n: open.value }, open.value), warn: true }
   if (blocks.value > 0)
     return { text: t('posts.actions.fix', { n: blocks.value }, blocks.value), warn: true }
+  if (gaps.value.length > 0)
+    return {
+      text: t('posts.summary.gaps', {
+        what: gaps.value.map((g) => t(`posts.summary.gap.${g}`)).join(' · '),
+      }),
+      warn: false,
+      gaps: true,
+    }
   return null
 })
 const canSchedule = computed(
@@ -84,12 +98,17 @@ const canSchedule = computed(
  * «Programma» off because of a choice or a block still reads as off, but a click on it leads to
  * what is missing, as «Manca 1 scelta» does: an off button that answers nothing reads as broken.
  */
-const leadsToMissing = computed(() => !canSchedule.value && !!missing.value?.warn)
+const leadsToMissing = computed(
+  () => !canSchedule.value && (!!missing.value?.warn || !!missing.value?.gaps),
+)
 /** «Pubblica subito» (Scelta 2): the same button, which asks first */
 const now = computed(() => e.mode.value === 'now')
 function scheduleOrShow() {
-  if (leadsToMissing.value) emit('goto', 'post-summary')
-  else if (now.value) emit('publishNow')
+  if (leadsToMissing.value) {
+    // from now on what is missing is a fault, in red (22)
+    e.tried.value = true
+    emit('goto', 'post-summary')
+  } else if (now.value) emit('publishNow')
   else emit('schedule')
 }
 const draft = computed(() => e.status.value === 'draft')
@@ -140,6 +159,26 @@ onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('scroll', measure)
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
+/** The two rare actions of a scheduled post go in its «⋯» (review 1/12): the dangerous one last. */
+const scheduledMenu = computed(() => [
+  [
+    {
+      label: t('posts.actions.unschedule'),
+      icon: 'i-lucide-undo-2',
+      disabled: e.acting.value === 'unschedule',
+      onSelect: () => void e.unschedule(),
+    },
+  ],
+  [
+    {
+      label: t('posts.actions.cancel'),
+      icon: 'i-lucide-calendar-x',
+      color: 'error' as const,
+      disabled: e.acting.value === 'cancel',
+      onSelect: () => emit('cancel'),
+    },
+  ],
+])
 </script>
 
 <template>
@@ -182,7 +221,7 @@ const scheduled = computed(() => e.status.value === 'scheduled')
     <slot />
     <div class="flex shrink-0 items-center gap-3" data-action-bar>
       <button
-        v-if="missing && e.editable.value && e.may.value.publish"
+        v-if="missing && !missing.gaps && e.editable.value && e.may.value.publish"
         type="button"
         class="inline-flex min-h-control items-center gap-1.5 text-detail font-medium hover:underline"
         :class="missing.warn ? 'text-(--app-warning)' : 'text-(--app-text-muted)'"
@@ -233,22 +272,12 @@ const scheduled = computed(() => e.status.value === 'scheduled')
         </UButton>
       </template>
       <template v-else-if="scheduled && e.editable.value">
-        <UButton
-          color="error"
-          variant="ghost"
-          :loading="e.acting.value === 'cancel'"
-          @click="emit('cancel')"
-        >
-          {{ $t('posts.actions.cancel') }}
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          :loading="e.acting.value === 'unschedule'"
-          @click="e.unschedule()"
-        >
-          {{ $t('posts.actions.unschedule') }}
-        </UButton>
+        <RowActions
+          :name="''"
+          :label="$t('posts.actions.more')"
+          :items="scheduledMenu"
+          data-editor-more
+        />
         <UButton
           :disabled="!e.save.value.dirty"
           :loading="e.acting.value === 'saveScheduled'"
@@ -370,22 +399,12 @@ const scheduled = computed(() => e.status.value === 'scheduled')
         </UButton>
       </template>
       <template v-else-if="scheduled && e.editable.value">
-        <UButton
-          color="error"
-          variant="ghost"
-          :loading="e.acting.value === 'cancel'"
-          @click="emit('cancel')"
-        >
-          {{ $t('posts.actions.cancel') }}
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          :loading="e.acting.value === 'unschedule'"
-          @click="e.unschedule()"
-        >
-          {{ $t('posts.actions.unschedule') }}
-        </UButton>
+        <RowActions
+          :name="''"
+          :label="$t('posts.actions.more')"
+          :items="scheduledMenu"
+          data-editor-more
+        />
         <UButton
           :disabled="!e.save.value.dirty"
           :loading="e.acting.value === 'saveScheduled'"

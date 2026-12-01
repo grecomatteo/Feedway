@@ -2564,6 +2564,12 @@
       "ownText": "testo per la piattaforma",
       "notGoing": "Non esce",
       "blocked": "Bloccato",
+      "incomplete": "Da completare",
+      "gaps": "Mancano: {what}",
+      "gap": {
+        "no_media": "file",
+        "no_destinations": "account"
+      },
       "toChoose": "Nessuna scelta | 1 scelta da fare | {n} scelte da fare",
       "ready": "Pronto",
       "missingPhoto": "la foto al {place}",
@@ -2789,7 +2795,6 @@
       "failed": "La copertina non si è caricata: riprova.",
       "uploading": "Carico {name}…",
       "shareToFeed": "Mostra anche nel feed",
-      "shareToFeedHelp": "Anche nella griglia del profilo",
       "fromComputer": "Dal computer",
       "facebookFirstFrame": "Su Facebook la copertina è il primo fotogramma del video: per mandare quella scelta servono due permessi in più dell’utente di sistema, da aggiungere in Integrazioni → Meta."
     },
@@ -2991,7 +2996,9 @@
     },
     "slots": {
       "title": "Fasce orarie",
-      "text": "Gli orari in cui di solito esce un post. Nell'editor «Prossima fascia libera» propone la prima senza un post programmato.",
+      "text": "Gli orari in cui di solito esce un post.",
+      "none": "Nessuna fascia",
+      "addFirst": "Aggiungi una fascia",
       "loadError": "Le fasce orarie non si sono caricate.",
       "copyMonday": "Copia il lunedì su mar–ven",
       "add": "Aggiungi",

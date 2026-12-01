@@ -2,7 +2,7 @@
 import type { PostCheckResponse } from '@app/contracts'
 import type { PostEditor } from '~/composables/usePostEditor'
 import { CROP_MIN_SIDE, canCrop } from '~/utils/crop-box'
-import { missingFiles, properType, type PostType } from '~/utils/post-editor'
+import { missingFiles, properType, quietGaps, type PostType } from '~/utils/post-editor'
 import PostEditorRow from './EditorRow.vue'
 
 /**
@@ -112,7 +112,25 @@ const waiting = computed(() => [
       text: msg(o).text,
     })),
 ])
-const faults = computed(() => blocks.value.filter((o) => o.code !== 'media_processing'))
+/** What a post just begun lacks, said in one neutral line until «Programma» is tried (22). */
+const gaps = computed(() =>
+  quietGaps(
+    blocks.value.map((o) => o.code),
+    e.tried.value,
+  ),
+)
+const gapLine = computed(() =>
+  gaps.value.length > 0
+    ? t('posts.summary.gaps', {
+        what: gaps.value.map((g) => t(`posts.summary.gap.${g}`)).join(' · '),
+      })
+    : null,
+)
+const faults = computed(() =>
+  blocks.value.filter(
+    (o) => o.code !== 'media_processing' && !(gaps.value as string[]).includes(o.code),
+  ),
+)
 
 const rows = computed(() =>
   (report.value?.destinations ?? []).map((d) => {
@@ -122,8 +140,12 @@ const rows = computed(() =>
     )
     // a file not ready yet is a wait: the row says so, not «Bloccato» (D-80.1)
     const waits = mine.some((o) => o.code === 'media_processing')
+    const quiet = (o: Outcome) => (gaps.value as string[]).includes(o.code)
     const blocked =
-      mine.some((o) => o.level === 'block' && o.code !== 'media_processing') || d.format === null
+      mine.some((o) => o.level === 'block' && o.code !== 'media_processing' && !quiet(o)) ||
+      d.format === null
+    // only what a post just begun lacks: not a fault yet (22)
+    const incomplete = !blocked && mine.some(quiet)
     const open = mine.filter((o) => o.level === 'warning' && !o.chosen).length
     const missing =
       d.format === null || e.type.value === null
@@ -148,14 +170,16 @@ const rows = computed(() =>
         (e.caption[d.platform] ?? '').trim() !== '' &&
         e.caption[d.platform] !== e.caption.common,
       missing,
-      tone: blocked ? 'block' : waits || open > 0 ? 'warning' : 'ok',
+      tone: blocked ? 'block' : incomplete ? 'gap' : waits || open > 0 ? 'warning' : 'ok',
       state: blocked
         ? t('posts.summary.blocked')
-        : waits
-          ? t('posts.summary.waitingShort')
-          : open > 0
-            ? t('posts.summary.toChoose', { n: open }, open)
-            : t('posts.summary.ready'),
+        : incomplete
+          ? t('posts.summary.incomplete')
+          : waits
+            ? t('posts.summary.waitingShort')
+            : open > 0
+              ? t('posts.summary.toChoose', { n: open }, open)
+              : t('posts.summary.ready'),
     }
   }),
 )
@@ -172,6 +196,8 @@ const overall = computed<{ label: string; tone: 'success' | 'warning' | 'danger'
     }
   if (!report.value) return null
   const blocked = faults.value.length + (proposal.value ? 1 : 0)
+  // a post just begun with nothing else wrong: no state yet, the line says what is missing (22)
+  if (blocked === 0 && gaps.value.length > 0) return null
   if (blocked > 0)
     return { label: t('posts.summary.blocks', { n: blocked }, blocked), tone: 'danger' }
   if (pending.value > 0)
@@ -197,7 +223,7 @@ const ICON: Record<string, string> = {
   instagram: 'i-lucide-instagram',
   facebook: 'i-lucide-facebook',
 }
-const TONE = { ok: 'success', warning: 'warning', block: 'danger' } as const
+const TONE = { ok: 'success', warning: 'warning', block: 'danger', gap: 'neutral' } as const
 const pending = computed(() => report.value?.unresolved.length ?? 0)
 /** The shape warnings whose options get a drawing: the file's shape and the frame it goes in. */
 function shapes(o: Outcome): { source: number; target: number } | null {
@@ -349,6 +375,14 @@ const crop = computed(() => {
       <ListSkeleton v-else-if="!report && e.checking.value" />
       <p v-else-if="!report" class="text-(--app-text-muted)">{{ $t('posts.summary.empty') }}</p>
       <template v-else>
+        <!-- what a post just begun lacks: one neutral line, no red yet (22) -->
+        <p
+          v-if="gapLine"
+          class="rounded-card border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-(--app-text-muted)"
+          data-gaps
+        >
+          {{ gapLine }}
+        </p>
         <!-- the warnings to answer -->
         <fieldset
           v-for="o in warnings"

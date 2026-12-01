@@ -4,9 +4,10 @@ import type { TimeSlotDto } from '@app/contracts'
 /**
  * «Fasce orarie» (spec §11.6, plan 09 Task 9, Scelta 6): the client's usual times, one row per
  * weekday with its times as chips. Every change saves the whole list at once, as the usual time
- * above does: a chip's «×» takes it off, «Aggiungi» puts a quarter of an hour in, «Copia il
- * lunedì su mar–ven» gives Tuesday to Friday Monday's times. «Prossima fascia libera» in the
- * editor proposes the first one without a post. Who does not manage the client reads them.
+ * above does: a chip's «×» takes it off, «Aggiungi» opens a written hour on the day (review 1/12,
+ * 24), «Copia il lunedì su mar–ven» gives Tuesday to Friday Monday's times. Without any slot the
+ * group is one row, «Nessuna fascia · Aggiungi una fascia». «Prossima fascia libera» in the editor
+ * proposes the first one without a post. Who does not manage the client reads them.
  */
 const props = defineProps<{ base: string; manages: boolean }>()
 const { t } = useI18n()
@@ -76,27 +77,46 @@ const mondayCopied = computed(() => {
   return [2, 3, 4, 5].every((d) => timesOf(d).join(',') === monday)
 })
 
-// every quarter of an hour, as the usual time; the times already on the day are left out
-const QUARTERS = Array.from(
-  { length: 96 },
-  (_, i) =>
-    `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`,
-)
-const choicesFor = (day: number) => {
-  const taken = new Set(timesOf(day))
-  return QUARTERS.filter((q) => !taken.has(q)).map((q) => ({ value: q, label: formatTime(q) }))
-}
-// the select always shows its placeholder: a pick adds, and a new select takes its place
-const picks = ref(0)
 const root = ref<HTMLElement | null>(null)
-async function pick(day: number, value: string) {
-  picks.value++
-  add(day, value)
-  // the keyboard stays on the day's «Aggiungi»
+const dayRow = (day: number) =>
+  root.value?.querySelector<HTMLElement>(`[data-slot-day="${String(day)}"]`)
+
+// «Aggiungi» on a day becomes a written hour; the hour, once whole, is added and the keyboard
+// goes back to the day's «Aggiungi»
+const adding = ref<number | null>(null)
+const draft = ref('')
+async function startAdd(day: number) {
+  adding.value = day
+  draft.value = ''
   await nextTick()
-  root.value
-    ?.querySelector<HTMLElement>(`[data-slot-day="${String(day)}"] [data-add-slot]`)
-    ?.focus()
+  dayRow(day)?.querySelector<HTMLInputElement>('[data-time-hours]')?.focus()
+}
+async function stopAdd(focus: boolean) {
+  const day = adding.value
+  adding.value = null
+  draft.value = ''
+  if (!focus || day === null) return
+  await nextTick()
+  dayRow(day)?.querySelector<HTMLElement>('[data-add-slot]')?.focus()
+}
+watch(draft, (time) => {
+  if (adding.value === null || !time) return
+  add(adding.value, time)
+  void stopAdd(true)
+})
+/** The field is left without an hour: the day shows its «Aggiungi» again. */
+function leaveAdd(e: FocusEvent) {
+  const to = e.relatedTarget as Node | null
+  if (to && (e.currentTarget as HTMLElement).contains(to)) return
+  if (!draft.value) void stopAdd(false)
+}
+
+// no slot at all: one row instead of seven empty days, until the first is being added
+const opened = ref(false)
+const none = computed(() => slots.value !== null && slots.value.length === 0 && !opened.value)
+async function openDays() {
+  opened.value = true
+  await startAdd(1)
 }
 
 const dayName = (day: number) => t(`contentSettings.slots.days.${String(day)}`)
@@ -107,7 +127,7 @@ const count = computed(() => (slots.value ? slots.value.length : null))
   <section ref="root" :aria-label="$t('contentSettings.slots.title')" data-content-slots>
     <SectionHead :title="$t('contentSettings.slots.title')" :count="count" :level="3">
       <UButton
-        v-if="manages && slots"
+        v-if="manages && slots && !none"
         size="sm"
         color="neutral"
         variant="outline"
@@ -119,9 +139,32 @@ const count = computed(() => (slots.value ? slots.value.length : null))
         {{ $t('contentSettings.slots.copyMonday') }}
       </UButton>
     </SectionHead>
-    <p class="mb-3 text-detail text-(--app-text-muted)">{{ $t('contentSettings.slots.text') }}</p>
+    <p v-if="!none" class="mb-3 text-detail text-(--app-text-muted)">
+      {{ $t('contentSettings.slots.text') }}
+    </p>
     <LoadFailed v-if="failed" :text="$t('contentSettings.slots.loadError')" @retry="load()" />
     <ListSkeleton v-else-if="!slots" :rows="3" :action="false" />
+    <div
+      v-else-if="none"
+      class="rounded-card border border-(--app-border) bg-(--app-surface)"
+      data-no-slots
+    >
+      <SettingsRow
+        :label="$t('contentSettings.slots.none')"
+        :hint="$t('contentSettings.slots.text')"
+      >
+        <UButton
+          v-if="manages"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-plus"
+          data-add-first-slot
+          @click="openDays"
+        >
+          {{ $t('contentSettings.slots.addFirst') }}
+        </UButton>
+      </SettingsRow>
+    </div>
     <div v-else class="rounded-card border border-(--app-border) bg-(--app-surface)">
       <SettingsRow v-for="day in DAYS" :key="day" :label="dayName(day)" :data-slot-day="day">
         <ul
@@ -153,21 +196,33 @@ const count = computed(() => (slots.value ? slots.value.length : null))
           </li>
         </ul>
         <span v-else-if="!manages" class="text-(--app-text-muted)">—</span>
-        <USelect
-          v-if="manages"
-          :key="`${String(day)}-${String(picks)}`"
-          :model-value="undefined"
-          :items="choicesFor(day)"
-          :placeholder="$t('contentSettings.slots.add')"
-          icon="i-lucide-plus"
-          size="sm"
-          variant="ghost"
-          class="w-32"
-          :disabled="saving"
-          :aria-label="$t('contentSettings.slots.addTo', { day: dayName(day) })"
-          data-add-slot
-          @update:model-value="(v: string) => void pick(day, v)"
-        />
+        <template v-if="manages">
+          <span
+            v-if="adding === day"
+            class="contents"
+            @keydown.esc.stop="stopAdd(true)"
+            @focusout="leaveAdd"
+          >
+            <TimeField
+              v-model="draft"
+              :label="$t('contentSettings.slots.addTo', { day: dayName(day) })"
+              :disabled="saving"
+            />
+          </span>
+          <UButton
+            v-else
+            size="sm"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-plus"
+            :disabled="saving"
+            :aria-label="$t('contentSettings.slots.addTo', { day: dayName(day) })"
+            data-add-slot
+            @click="startAdd(day)"
+          >
+            {{ $t('contentSettings.slots.add') }}
+          </UButton>
+        </template>
       </SettingsRow>
     </div>
     <p

@@ -521,3 +521,17 @@ export function passedToTomorrow(
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
   return when.localDate === tomorrow.toISOString().slice(0, 10) && when.localTime <= time
 }
+
+/**
+ * What a post just begun has not got yet (review 1/12, 22): no file, no account. Until the person
+ * tries «Programma» these are not faults but one neutral line («Mancano: file · account»); after
+ * the first try, or for any other block (a day gone by, an account to reconnect), the red box.
+ */
+export const STARTING_GAPS = ['no_media', 'no_destinations'] as const
+export type StartingGap = (typeof STARTING_GAPS)[number]
+
+/** The blocks that stay quiet: the gaps of a post just begun, before the first try. */
+export function quietGaps(codes: readonly string[], tried: boolean): StartingGap[] {
+  if (tried) return []
+  return STARTING_GAPS.filter((gap) => codes.includes(gap))
+}

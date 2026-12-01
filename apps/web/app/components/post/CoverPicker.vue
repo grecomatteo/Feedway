@@ -285,7 +285,6 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
       :model-value="e.shareToFeed.value"
       :disabled="!e.editable.value"
       :label="t('posts.cover.shareToFeed')"
-      :description="t('posts.cover.shareToFeedHelp')"
       class="mt-4"
       @update:model-value="(v: boolean) => e.setShareToFeed(v)"
     />

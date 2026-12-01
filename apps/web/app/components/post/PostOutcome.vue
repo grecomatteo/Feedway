@@ -324,7 +324,12 @@ async function cancelConfirmed() {
 
 // ---- the pause (P5): «Riprendi» asks a new day and time when the old one passed
 const resumeWhen = ref<{ localDate: string; localTime: string } | null>(null)
+/** a new day and time asked, not both given yet: «Riprendi» reads as off and does nothing */
+const resumeIncomplete = computed(
+  () => !!resumeWhen.value && (!resumeWhen.value.localDate || !resumeWhen.value.localTime),
+)
 async function resume() {
+  if (resumeIncomplete.value) return
   busy.value = 'resume'
   problem.value = null
   latest++
@@ -443,10 +448,13 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             <TimeField v-model="resumeTime" :label="$t('posts.when.time')" />
           </div>
           <div class="flex flex-wrap gap-2">
+            <!-- not in the accent: the panel's own «Nuovo post» is the page's one orange -->
             <UButton
+              color="neutral"
+              variant="outline"
               icon="i-lucide-play"
               :loading="busy === 'resume'"
-              :disabled="!!resumeWhen && (!resumeWhen.localDate || !resumeWhen.localTime)"
+              :aria-disabled="resumeIncomplete || undefined"
               data-outcome-resume
               @click="resume"
             >
@@ -636,18 +644,24 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                     >
                       {{ $t('posts.outcome.markVerified') }}
                     </UButton>
-                    <UButton
+                    <!-- «Annulla su questo account» is rare and cannot be undone: in the «⋯» -->
+                    <RowActions
                       v-if="row.canCancel"
-                      color="neutral"
-                      variant="ghost"
-                      size="sm"
-                      class="max-md:min-h-control"
-                      :loading="busy === `cancel-${row.accountId}`"
-                      :aria-label="$t('posts.outcome.cancelOneOn', { account: row.name })"
-                      @click="cancelOne = row.accountId"
-                    >
-                      {{ $t('posts.outcome.cancelOne') }}
-                    </UButton>
+                      :name="row.name"
+                      :items="[
+                        [
+                          {
+                            label: $t('posts.outcome.cancelOne'),
+                            icon: 'i-lucide-circle-x',
+                            color: 'error',
+                            disabled: busy === `cancel-${row.accountId}`,
+                            onSelect: () => (cancelOne = row.accountId),
+                          },
+                        ],
+                      ]"
+                      class="ms-auto"
+                      data-outcome-more
+                    />
                   </div>
                 </div>
               </li>
