@@ -140,6 +140,7 @@ async function runBackup(
     try {
       library = await copyLibrary({ ...deps.library, clock: deps.clock, logger })
     } catch (error) {
+      if (error instanceof BackupStepError) throw error
       logger.error({ err: error }, 'library copy failed')
       throw new BackupStepError('library_failed', 'copia della libreria non riuscita: vedi i log')
     }

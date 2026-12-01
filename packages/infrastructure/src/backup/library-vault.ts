@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdir, open, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, open, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -76,10 +76,12 @@ export function createLibraryVault(opts: LibraryVaultOptions): LibraryVault {
     readIndex: () => readLibraryIndex(root),
 
     async writeIndex(entries) {
-      await mkdir(root, { recursive: true })
+      await mkdir(root, { recursive: true, mode: 0o755 })
       const path = await temporary(INDEX)
       const lines = entries.map((e) => JSON.stringify(e))
       await writeFile(path, `[\n${lines.join(',\n')}\n]\n`)
+      // read by the owner's rclone (plan 11): files 0644, folders 0755, as the dumps
+      await chmod(path, 0o644)
       await sync(path)
       await rename(path, join(root, INDEX))
     },
@@ -110,8 +112,9 @@ export function createLibraryVault(opts: LibraryVaultOptions): LibraryVault {
         const [code, piped] = await Promise.all([exited, fed])
         if (code !== 0) throw new Error(`age: ${stderr.trim().slice(0, 300) || 'non riuscito'}`)
         if (piped instanceof Error) throw piped
+        await chmod(partial, 0o644)
         await sync(partial)
-        await mkdir(dirname(target), { recursive: true })
+        await mkdir(dirname(target), { recursive: true, mode: 0o755 })
         await rename(partial, target)
       } finally {
         await rm(partial, { force: true })

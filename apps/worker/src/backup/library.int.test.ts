@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
@@ -91,6 +91,8 @@ function suite(
       expect(decrypt(copied(avatar)).toString()).toBe('volto')
       expect(existsSync(copied(`org/${ORG}/staging/u/part`))).toBe(false)
       expect(existsSync(copied(`users/${USER}/exports/e.zip`))).toBe(false)
+      expect(statSync(copied(original)).mode & 0o777).toBe(0o644)
+      expect(statSync(join(backupDir, 'library', 'index.json')).mode & 0o777).toBe(0o644)
       // the copy never holds the file in clear
       expect(readFileSync(copied(original)).includes('foto originale')).toBe(false)
 
@@ -180,6 +182,30 @@ function suite(
       const chunks: Uint8Array[] = []
       for await (const chunk of object?.body ?? []) chunks.push(chunk)
       expect(Buffer.concat(chunks).toString()).toBe('ritorno')
+    })
+
+    test('a listing that fails or comes back nearly empty marks nothing gone', async () => {
+      const at = new Date('2027-05-01T02:10:00Z')
+      await run(at)
+      const before = readFileSync(join(backupDir, 'library', 'index.json'), 'utf8')
+      const copyWith = (list: Storage['list']) =>
+        copyLibrary({
+          storage: { ...storage, list },
+          vault,
+          clock: { now: () => new Date(at.getTime() + 40 * DAY) },
+          logger: silent,
+        })
+      // the volume not mounted, or a bucket that answers empty
+      await expect(copyWith(() => Promise.resolve([]))).rejects.toThrow(
+        /nessun file segnato come sparito/,
+      )
+      // S3 down
+      await expect(copyWith(() => Promise.reject(new Error('503 Slow Down')))).rejects.toThrow(
+        '503',
+      )
+      expect(readFileSync(join(backupDir, 'library', 'index.json'), 'utf8')).toBe(before)
+      const held = (await vault.readIndex()).filter((e) => e.goneAt === null)
+      for (const e of held) expect(existsSync(copied(e.key))).toBe(true)
     })
 
     test('a run cut half way leaves the index of the one before', async () => {

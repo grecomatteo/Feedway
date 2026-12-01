@@ -32,6 +32,7 @@ dc() {
 
 cleanup() {
   dc down --volumes --remove-orphans >/dev/null 2>&1
+  [ ! -d "$work/install" ] || in_install down --volumes --remove-orphans >/dev/null 2>&1
   docker rmi "${IMAGE}:ci-next" >/dev/null 2>&1
   rm -rf "$work"
 }
@@ -212,10 +213,46 @@ install_from_scratch() {
   [ "$status" -eq 0 ] && ready &&
     grep -q 'http://localhost:3000/attiva/' "$output" &&
     [ "$(in_install run --rm --no-deps -T --entrypoint printenv worker BOOTSTRAP_ORGANIZATION_NAME)" = "$name" ]
-  local result=$?
-  in_install down --volumes --remove-orphans >/dev/null 2>&1
-  return "$result"
 }
 check "install from scratch" install_from_scratch
+
+# A full restore (plan 11 Task 2) on the installation just made: a person and a library file
+# before the copy, another person after it; restore.sh with the private key on stdin brings
+# back the first two, not the third, and the panel is ready again.
+in_install_psql() { in_install exec -T postgres psql -U postgres -d app -tAq -c "$1"; }
+restore_from_copy() {
+  local key="0193a1b2-0000-7000-8000-0000000000ab" status="" output="$work/restore.log" code=0
+  local file="/media/org/$key/media/m/original.jpg"
+  in_install_psql "insert into users (id, name, email) values (gen_random_uuid(), 'Prima', 'prima@example.invalid')" || return 1
+  in_install exec -T worker sh -c "mkdir -p /media/org/$key/media/m && printf '%s\\nfoto-di-prova' '{\"contentType\":\"image/jpeg\"}' >$file" || return 1
+  in_install_psql "insert into backup_requests (id, requested_at) values (gen_random_uuid(), now())" || return 1
+  for _ in $(seq 1 60); do
+    status="$(in_install_psql "select status || ':' || coalesce(error_code, '') from backup_runs where kind = 'requested' order by started_at desc limit 1")"
+    case "$status" in ok:* | failed:*) break ;; esac
+    sleep 5
+  done
+  if [ "${status%%:*}" != ok ]; then
+    echo "restore: the copy before it is '$status'" >&2
+    in_install logs --no-color --tail 40 backup >&2
+    return 1
+  fi
+  [ -s "$work/install-backups/library/index.json" ] || { echo "restore: no library copy" >&2; return 1; }
+  in_install_psql "insert into users (id, name, email) values (gen_random_uuid(), 'Dopo', 'dopo@example.invalid')" || return 1
+  in_install exec -T worker rm -f "$file" || return 1
+  (
+    cd "$work/install" || exit 1
+    COMPOSE_FILE=docker/compose.yml:docker/compose.ci.yml RESTORE_CONFIRM=RIPRISTINA \
+      env -u BACKUP_DIR -u BACKUP_AGE_RECIPIENT ./scripts/restore.sh <"$work/age.key" >"$output" 2>&1
+  ) || code=$?
+  cat "$output" >&2
+  [ "$code" -eq 0 ] && ready &&
+    [ "$(in_install_psql "select count(*) from users where email = 'prima@example.invalid'")" = 1 ] &&
+    [ "$(in_install_psql "select count(*) from users where email = 'dopo@example.invalid'")" = 0 ] &&
+    in_install exec -T worker grep -q 'foto-di-prova' "$file" &&
+    # the key never in the output
+    ! grep -q 'AGE-SECRET-KEY' "$output"
+}
+check "restore from an earlier copy" restore_from_copy
+in_install down --volumes --remove-orphans >/dev/null 2>&1
 
 exit "$failed"
