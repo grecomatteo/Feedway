@@ -1540,6 +1540,16 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   6. **Post nuovo (22): «Mancano: file · account», senza «testo».** Il testo vuoto non blocca un post (Instagram e Facebook lo accettano), quindi non compare nella riga, anche se la tavola di Pencil lo mostra. Prima di «Programma» le righe degli account dicono «Da completare» in grigio, non «Bloccato». Il primo clic su «Programma» porta ai Controlli e da lì in poi ciò che manca è in rosso. Una data passata o un account da ricollegare sono in rosso da subito. Vale solo per una bozza: in un post programmato che perde il suo file ciò che manca è in rosso da subito.
   7. **«Riprendi» di un post in pausa è contornato**, non arancio: l'arancio della pagina è «Nuovo post». «Annulla su questo account» va nel «⋯» della riga dell'account, in rosso.
   8. **Fasce orarie (24):** «Aggiungi una fascia» apre i sette giorni con l'ora del lunedì già pronta da scrivere. Un'ora intera si aggiunge da sola; Esc o un'uscita dal campo vuoto tornano ad «Aggiungi». Le frecce cambiano l'ora senza salvarla a ogni passo: si salva con Invio, uscendo dal campo o scrivendola intera (vale per ogni campo dell'ora, anche l'ora abituale del cliente).
+
+### D-147 D · Libreria, piano, nuovo post e cliente (12, 13, 14, 16, 17, 27): scelte provvisorie
+
+- **Origine:** revisione prima della 1.0, thread D (1/12/2026).
+- **Scelte provvisorie:**
+  1. **«Nuovo post» da «Tutti i clienti»:** il guscio dell'agenzia ferma il passaggio a `…/post/nuovo` e apre «Per quale cliente?» sopra la pagina in cui si è (barra laterale, «+» del telefono, «+» di un giorno del calendario, file trascinato su un giorno). Un indirizzo `…/post/nuovo` aperto da solo (link vecchi) mostra la stessa finestra sopra una pagina vuota con «Scegli il cliente». Con un cliente solo si va dritti al suo editor, come prima.
+  2. **Ordine nella finestra:** prima i clienti con un pallino (qualcosa da sistemare), poi gli altri, come nelle tavole 12 e 13. Niente ✕: si chiude con Esc o fuori dalla finestra.
+  3. **Libreria, «Filtri»:** «Nei post» e i tag sono scelte singole (una per gruppo), come le tendine di prima. La misura delle miniature è nel menu «▾» della vista anche nella libreria di tutti i clienti; con la misura «Medie» quella libreria resta a quattro colonne come oggi.
+  4. **La ricerca** tiene i nomi di oggi («Cerca per nome», «Cerca per nome o tag») e non diventa «Cerca per nome o testo» come nella tavola 14: la ricerca non legge altro testo.
+  5. **Panoramica, «le colonne uguali»** (rifinitura del README, dal resoconto: «colonne uguali per tutti, da togliere»): una colonna dei profili uguale per tutti non si disegna. «Pubblicati in 24 ore» compare solo se almeno un profilo ha il conteggio; l'ultima sincronizzazione, quando è la stessa per tutti, si scrive una volta accanto al titolo «Profili» («sincronizzato oggi, 10:00»). Nessun dato perso.
 - **Stato:** scelta provvisoria.
 
 ## Tappa 11 · Operazioni
