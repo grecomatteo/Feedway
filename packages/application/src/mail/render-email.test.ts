@@ -226,6 +226,8 @@ describe('the agency’s brand', () => {
     const { html } = renderEmail({ ...base, brand })
     expect(html).toContain('src="cid:agency-logo@feedway"')
     expect(html).toContain('alt="Studio &lt;Riva&gt;"')
+    // no background on the picture: it showed as two hairlines around the logo (prova 0.16.0)
+    expect(html).toMatch(/<img src="cid:agency-logo@feedway"[^>]*style="(?![^"]*background)[^"]*"/)
     expect(html).not.toContain('cid:logo@feedway')
     expect(html).toContain('data-brand-strip')
     expect(html).toMatch(/data-brand-strip[^>]*background-color:#1a237e/)

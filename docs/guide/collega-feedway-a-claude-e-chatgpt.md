@@ -13,10 +13,10 @@ Questa è la guida completa. Nel pannello, in **Impostazioni → Agenti collegat
 
 ## Claude (web, computer e telefono)
 
-1. Su [claude.ai](https://claude.ai) o nell'app di Claude per computer apri **Impostazioni → Connettori** e scegli **Aggiungi connettore personalizzato**.
+1. Su [claude.ai](https://claude.ai) o nell'app di Claude per computer apri **Impostazioni → Plugin**, premi **Aggiungi** e scegli **Aggiungi connettore personalizzato**.
 2. Come nome scrivi `Feedway`, come indirizzo incolla quello copiato dal pannello. Premi **Aggiungi**, poi **Connetti**.
 3. Si apre la pagina di Feedway, sull'indirizzo del pannello (con Tailscale acceso): accedi, scegli l'agenzia e i permessi (vedi «Al primo collegamento») e premi **Collega**. Torni a Claude.
-4. In una chat accendi Feedway dal menu **+ → Connettori**. Sul telefono il connettore aggiunto dal computer c'è già: non va aggiunto di nuovo.
+4. In una chat accendi Feedway dal menu **+**. Sul telefono il connettore aggiunto dal computer c'è già: non va aggiunto di nuovo. Compare da solo anche in Claude Code, se usi lo stesso account («claude.ai Feedway» in `claude mcp list`).
 
 Dal menu **+** trovi anche i comandi pronti di Feedway: «Pianifica il mese di un cliente», «Carica un calendario come piano editoriale», «Cosa devo fare oggi», «Prepara i post della settimana».
 
@@ -45,14 +45,18 @@ Poi, dentro Claude Code, scrivi `/mcp`, scegli **feedway** e accedi: si apre Fee
 
 ## ChatGPT
 
-> Non ancora provato con Feedway: si prova nella 0.16.0. I nomi dei menu possono cambiare.
+> Provato con ChatGPT Plus nella prova della 0.16.0 (1 dicembre 2026): legge e scrive. I nomi dei menu possono cambiare.
 
-1. Su [chatgpt.com](https://chatgpt.com) apri **Impostazioni → App → Impostazioni avanzate** e accendi la **modalità sviluppatore**.
-2. Premi **Crea app**: come nome scrivi `Feedway`, incolla l'indirizzo copiato dal pannello e scegli l'accesso **OAuth**.
-3. Si apre la pagina di Feedway, sull'indirizzo del pannello (con Tailscale acceso): accedi, scegli agenzia e permessi e premi **Collega**.
+1. Su [chatgpt.com](https://chatgpt.com) apri **Plugin**, premi **Aggiungi** e scegli **Aggiungi un server MCP personalizzato**.
+2. Come nome scrivi `Feedway`, incolla l'indirizzo copiato dal pannello e scegli l'accesso **OAuth**. Spunta **Ho capito e voglio continuare** e premi **Crea come plugin**.
+3. Premi **Connetti Feedway**. Si apre la pagina di Feedway, sull'indirizzo del pannello (con Tailscale acceso): accedi, scegli agenzia e permessi e premi **Collega**.
 4. In una chat scegli Feedway dal menu **+**.
 
-**I piani:** la modalità sviluppatore si accende da chatgpt.com, sul web. Su alcuni piani ChatGPT può solo leggere: se rifiuta di creare una bozza o di programmare, fallo da Claude o dal pannello. Nei piani Business ed Enterprise l'app la crea un amministratore dello spazio di lavoro. Quali piani scrivono con Feedway si verifica nella prova della 0.16.0 (con ChatGPT Plus) e si scrive qui.
+Non serve più la «modalità sviluppatore». Quando la chat crea una bozza non chiede niente; prima di programmare, spostare o eliminare ChatGPT chiede «Consentire a ChatGPT di usare Feedway?»: scegli **Consenti una volta** se va bene.
+
+**I piani:** con **Plus** ChatGPT legge e scrive (provato). Gli altri piani non sono provati: se la chat rifiuta di creare una bozza o di programmare, fallo da Claude o dal pannello. Nei piani Business ed Enterprise il plugin lo crea un amministratore dello spazio di lavoro.
+
+**Le anteprime:** ChatGPT mostra le sue schede al posto delle anteprime di Feedway; le informazioni sono le stesse, in testo.
 
 **Le foto:** ChatGPT passa a Feedway le foto allegate alla chat.
 
@@ -87,6 +91,8 @@ Si apre una pagina di Feedway, nello stile del pannello, sull'indirizzo del pann
 
    Puoi dare tutto o solo una parte, entro il massimo che l'Owner permette. Se poi alla chat serve di più, te lo chiede di nuovo.
 
+   I permessi di un collegamento già fatto non si cambiano dal pannello: per darne di meno (o di più) scollegalo e collegalo di nuovo dalla chat, scegliendo quelli giusti.
+
 ## Cosa chiedere
 
 - «Cosa esce domani?» · «Cosa c'è da sistemare?» · «Com'è andato il reel di ieri?»
@@ -95,13 +101,13 @@ Si apre una pagina di Feedway, nello stile del pannello, sull'indirizzo del pann
 - «Prepara i post della settimana prossima con queste 4 foto, sulle fasce libere.»
 - «Carica questo calendario come piano editoriale di Forno Luce.»
 
-Prima di programmare, spostare o annullare, la chat ti mostra cosa farà e aspetta il tuo sì. Per più post insieme mostra un'anteprima con le righe pronte e quelle da sistemare.
+Prima di programmare, spostare, annullare o eliminare, la chat ti mostra cosa farà e aspetta il tuo sì. Per più post insieme mostra un'anteprima con le righe pronte e quelle da sistemare; dopo la conferma, per pochi secondi, l'anteprima offre **Annulla**.
 
 **Le anteprime in chat.** Nelle chat che le mostrano (Claude, ChatGPT) Feedway disegna dentro la conversazione il post come uscirà, il calendario del mese e la tabella della programmazione in blocco, con i pulsanti «Programma», «Apri in Feedway» e «Modifica». «Programma» chiede conferma dentro l'anteprima e usa le stesse regole della chat. Dove le anteprime non si vedono (Claude Code), le stesse informazioni arrivano come testo e miniature.
 
 ## Togliere un collegamento
 
-- Nel pannello: **Impostazioni → Agenti collegati** (l'Owner e l'Admin vedono quelli di tutti) o **Il mio account → Agenti e token**, poi **Revoca**. La chat smette subito di funzionare; per usarla di nuovo si ricollega da capo.
+- Nel pannello: **Impostazioni → Agenti collegati** (l'Owner e l'Admin vedono quelli di tutti) o **Il mio account → Agenti e token**, poi **Scollega**. La chat smette subito di funzionare; per usarla di nuovo si ricollega da capo.
 - Un collegamento si chiude da solo quando cambi la password, premi «Esci da tutti i dispositivi», scatta un blocco di sicurezza, vieni tolto dall'agenzia o l'Owner spegne gli agenti o abbassa il permesso massimo sotto quelli del collegamento.
 
 ## Se non funziona
@@ -111,7 +117,7 @@ Prima di programmare, spostare o annullare, la chat ti mostra cosa farà e aspet
 | «Sito non raggiungibile» quando si apre la pagina di Feedway | Accendi Tailscale su quel dispositivo e riprova dalla chat: la pagina del consenso sta sul pannello |
 | La chat non riesce ad aggiungere il connettore | Controlla di aver copiato l'indirizzo intero, con `/mcp` alla fine, e che sia l'indirizzo pubblico, non quello del pannello |
 | «Gli agenti sono spenti» o «Gli agenti non sono ancora attivi» | L'Owner li accende in Regole dell'agenzia; chi gestisce il server imposta `PUBLIC_URL` |
-| La chat dice che manca un permesso | Revoca e collega di nuovo scegliendo di più, entro il massimo dell'agenzia. Con un token personale: creane uno nuovo |
+| La chat dice che manca un permesso | Scollega e collega di nuovo scegliendo di più, entro il massimo dell'agenzia. Con un token personale: creane uno nuovo |
 | Dopo un cambio di password la chat non risponde | È normale: collegala di nuovo |
 | «Troppe richieste» | Aspetta un minuto: ogni collegamento ha un limite di letture e scritture al minuto |
 | Il post resta in bozza | Un controllo di Meta o di Feedway lo blocca: la chat dice quale; si sistema dalla chat o nel pannello |

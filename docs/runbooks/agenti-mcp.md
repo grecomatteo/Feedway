@@ -31,7 +31,7 @@ P=https://<nome>.ts.net
 curl -s $P/.well-known/oauth-protected-resource/mcp; echo                       # 200, "resource":"<P>/mcp"
 curl -s $P/.well-known/oauth-authorization-server/api/auth | head -c 300; echo  # 200, issuer <P>/api/auth
 curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'content-type: application/json' -d '{}' $P/mcp  # 401
-curl -s -o /dev/null -w '%{http_code}\n' -X POST $P/api/auth/oauth2/introspect                     # 404
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $P/api/auth/oauth2/introspect                     # 405 (o 404): non risponde, va bene
 curl -s -o /dev/null -w '%{http_code}\n' $P/accedi                                                  # 404: il pannello non è pubblico
 ```
 
@@ -50,7 +50,7 @@ Per controllare che arrivi davvero:
   "select client_name, last_ip, last_used_at from agent_connections order by last_used_at desc nulls last limit 5"
 ```
 
-`last_ip` deve essere un indirizzo pubblico (il tuo, o quelli dei server di Anthropic e OpenAI). Se vedi solo `172.x`, `100.x` o niente, Funnel non passa l'indirizzo: tutti i visitatori contano come uno, e una persona che sbaglia 30 password blocca le password di tutti i link per 15 minuti. In quel caso si toglie il limite per indirizzo e si tengono quelli per link e per collegamento (revisione della tappa 10, punto 3, opzione b).
+`last_ip` deve essere un indirizzo pubblico (il tuo, o quelli dei server di Anthropic e OpenAI). Provato nella prova della 0.16.0: Funnel passa l'indirizzo vero, anche IPv6. Un `100.x` è normale per un computer con Tailscale acceso (Claude Code sul PC raggiunge il nodo dentro la tailnet, senza passare da Funnel): con Tailscale spento lo stesso computer compare con il suo IP pubblico. Se invece vedi solo `172.x` o niente per tutte le chat, Funnel non passa l'indirizzo: tutti i visitatori contano come uno, e una persona che sbaglia 30 password blocca le password di tutti i link per 15 minuti. In quel caso si toglie il limite per indirizzo e si tengono quelli per link e per collegamento (revisione della tappa 10, punto 3, opzione b).
 
 ## Cambiare `PUBLIC_URL`
 

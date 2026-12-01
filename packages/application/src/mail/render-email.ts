@@ -220,7 +220,9 @@ const PREVIEW_FILLER = '&#847;&zwnj;&nbsp;'.repeat(40)
 /** Feedway's word mark, or the agency's square logo with its name, or its name alone. */
 function head(content: EmailContent): string {
   const { brand } = content
-  const imgStyle = `display:block;border:0;outline:none;text-decoration:none;background-color:${C.card};color:${C.text};font-family:${BODY_FONT};font-size:16px;`
+  // no background of its own (prova 0.16.0, nota 4): scaled down, a picture with one showed it as
+  // two light hairlines along its top and left edges; the card behind is the same colour anyway
+  const imgStyle = `display:block;border:0;outline:none;text-decoration:none;color:${C.text};font-family:${BODY_FONT};font-size:16px;`
   if (!brand) {
     const logo = escapeHtml(logoSource(content.logoUrl))
     return `<img src="${logo}" alt="${escapeHtml(content.productName)}" width="176" height="51" style="${imgStyle}width:176px;height:51px;">`

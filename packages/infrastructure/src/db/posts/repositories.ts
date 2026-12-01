@@ -118,6 +118,19 @@ const notesOf = (scope: PostScope, postId: string) =>
 const inScope = (scope: PostScope) =>
   and(eq(posts.organizationId, scope.organizationId), eq(posts.workspaceId, scope.workspaceId))
 
+/**
+ * Queries one after the other (prova 0.16.0, nota 17): a transaction holds one client, which runs
+ * one query at a time; handing it several at once is deprecated in pg 8 and refused in pg 9.
+ * Drizzle's queries start only when awaited, so none of them runs before its turn.
+ */
+async function inOrder<T extends readonly unknown[]>(queries: {
+  [K in keyof T]: PromiseLike<T[K]>
+}): Promise<T> {
+  const out: unknown[] = []
+  for (const query of queries) out.push(await query)
+  return out as unknown as T
+}
+
 /** The files, covers, destinations and labels of the posts read, in one query each. */
 async function complete(
   db: DbExecutor,
@@ -126,7 +139,7 @@ async function complete(
 ): Promise<PostRecord[]> {
   if (rows.length === 0) return []
   const ids = rows.map((r) => r.id)
-  const [files, targets, labels] = await Promise.all([
+  const [files, targets, labels] = await inOrder([
     db
       .select({
         postId: postMedia.postId,
@@ -475,7 +488,7 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
     async cleanupCandidates(organizationId, { now, trashedBefore, emptyBefore, limit }) {
       const ofAgency = and(eq(posts.organizationId, organizationId), workspaceNotArchived)
       const pick = { id: posts.id, workspaceId: posts.workspaceId }
-      const [expired, empty, stale] = await Promise.all([
+      const [expired, empty, stale] = await inOrder([
         db
           .select(pick)
           .from(posts)

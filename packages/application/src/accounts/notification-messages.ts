@@ -99,9 +99,12 @@ async function accountsMessage(
 ) {
   const place = await placeOf(ctx, [])
   if (!place) return null
-  const told = (await Promise.all(events.map((e) => lineOf(rule.type, ctx, e)))).filter(
-    (x) => x !== null,
-  )
+  // one after the other: they read through the same transaction (pg runs one query at a time)
+  const told = []
+  for (const e of events) {
+    const line = await lineOf(rule.type, ctx, e)
+    if (line !== null) told.push(line)
+  }
   if (told.length === 0) return null
   const toMeta = rule.type === 'account.token_invalid' || rule.type === 'meta.reminder'
   const link = toMeta

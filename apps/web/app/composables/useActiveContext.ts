@@ -168,6 +168,7 @@ export function useRememberAgency() {
       if (!slug) return
       agency.value = String(slug)
       last.value = { slug: String(slug), context: contextOf(route) }
+      if (import.meta.client) rememberDeviceAgency(String(slug))
     },
     { immediate: true },
   )

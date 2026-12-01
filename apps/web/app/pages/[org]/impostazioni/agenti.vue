@@ -121,7 +121,9 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           </template>
           <SettingsRow
             :label="$t('agents.rules.enabled')"
-            :hint="$t('agents.rules.enabledHint')"
+            :hint="
+              form.enabled ? $t('agents.rules.enabledHintOn') : $t('agents.rules.enabledHintOff')
+            "
             inline
           >
             <USwitch

@@ -152,7 +152,9 @@ async function postsMessage(
     organizationId: ctx.organizationId,
     userId: ctx.userId,
   })
-  const told = await Promise.all(events.map((e) => tell(ctx, titleOf, e)))
+  // one after the other: they read through the same transaction (pg runs one query at a time)
+  const told = []
+  for (const e of events) told.push(await tell(ctx, titleOf, e))
   const lines = told.map((x) => x.line)
   // a post that will not go out says when (D-74): before its time, or at it
   const [first] = events

@@ -165,6 +165,8 @@ export const createPostDraftTool = defineMcpTool({
     'account (id, nome utente o tutti), etichette e, se c’è, giorno e ora. Una bozza si salva anche',
     'con dei problemi: restituisce il post con i controlli (se ha una data) e il link al pannello.',
     'Mostra alla persona i blocchi e gli avvisi; per programmarla usa poi schedule_post.',
+    'Per due o più post insieme (per esempio sulle prossime fasce libere) non chiamarlo più volte:',
+    'usa preview_bulk_schedule, che mostra l’anteprima di tutti.',
     'Esempio: «questa foto per Forno Luce giovedì alle 18 su Instagram» → type photo, mediaIds,',
     'accounts ["@forno.luce"], localDate e localTime di giovedì.',
   ].join(' '),
@@ -489,7 +491,7 @@ export const deleteDraftTool = defineMcpTool({
   name: 'delete_draft',
   title: 'Elimina una bozza',
   description:
-    'Sposta una bozza (o un post annullato) negli «Eliminati» del pannello, da dove si può ripristinare. Un post programmato non si elimina: prima riportalo in bozza o annullalo. Chiedi conferma alla persona.',
+    'Sposta una bozza (o un post annullato) negli «Eliminati» del pannello, da dove si può ripristinare. Un post programmato non si elimina: prima riportalo in bozza o annullalo. Prima di chiamarlo mostra alla persona quale post elimini (cliente, giorno e testo) e aspetta il suo sì, anche se si può ripristinare.',
   scope: 'drafts',
   annotations: { readOnly: false, destructive: true, idempotent: true },
   input: z.strictObject({ clientId: clientIdInput, postId: postIdInput }),

@@ -53,6 +53,7 @@ export function useSession() {
   function forgetAgency() {
     agencySlug.value = ''
     agencyContext.value = { slug: '', context: {} }
+    if (import.meta.client) rememberDeviceAgency(null)
   }
 
   const stateNow = (): SessionView['state'] => view.value.state

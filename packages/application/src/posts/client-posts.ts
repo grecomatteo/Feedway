@@ -1,6 +1,5 @@
 import { CLIENT_POST_STATUSES, instantToZoned, type Platform, type PostType } from '@app/domain'
 import type { PublishingPostStatus } from '@app/domain'
-import { getAccountPlatforms } from '../accounts/index.js'
 import { getMediaForPosts } from '../media/index.js'
 import type { PostRecord } from '../ports/posts.js'
 import type { Tx } from '../ports/tx.js'
@@ -35,6 +34,8 @@ export interface ClientPostRecord {
   /** the common text */
   caption: string
   platforms: Platform[]
+  /** the accounts it goes out on, as the client knows them: «@nome» on Instagram, the page's name */
+  accounts: { platform: Platform; name: string }[]
   /** in the post's order, files deleted from the library left out */
   files: ClientPostFile[]
   /**
@@ -69,7 +70,13 @@ export async function listClientPosts(
     limit: CLIENT_POSTS_MAX,
   })
   if (records.length === 0) return []
-  const platforms = await getAccountPlatforms(tx, organizationId, [workspaceId])
+  const accounts = new Map(
+    (await tx.accounts.list(organizationId, { workspaceIds: [workspaceId] })).map((a) => [
+      a.id,
+      { platform: a.platform, name: a.username ? `@${a.username}` : a.name },
+    ]),
+  )
+  const platforms = new Map([...accounts].map(([id, a]) => [id, a.platform]))
   const media = await getMediaForPosts(
     tx,
     { organizationId, workspaceId },
@@ -116,6 +123,10 @@ export async function listClientPosts(
             }),
           ),
         ],
+        accounts: shownTargets(p.targets).flatMap((t) => {
+          const account = accounts.get(t.accountId)
+          return account ? [{ ...account }] : []
+        }),
         files,
         cover: (coverId !== null && fileOf(coverId)[0]) || null,
         permalinks: targets

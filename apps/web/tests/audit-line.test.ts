@@ -65,3 +65,21 @@ test('anything else: the sentence of its action, or the action itself', () => {
   expect(line('media.deleted', 'media', {})).toBe('ha eliminato un file della libreria')
   expect(line('something.new', null, {})).toBe('something.new')
 })
+
+test('the agents and the personal tokens say what happened, never the raw code', () => {
+  expect(line('agent.connected', 'agent_connection', { client: 'Claude', scopes: ['read'] })).toBe(
+    'ha collegato un agente',
+  )
+  expect(line('agent.revoked', 'agent_connection', { client: 'Claude', reason: 'user' })).toBe(
+    'ha scollegato un agente',
+  )
+  expect(line('organization.agents_changed', 'organization', {})).toBe(
+    'ha cambiato le regole degli agenti',
+  )
+  expect(line('api_token.created', 'api_token', { name: 'n8n' })).toBe(
+    'ha creato un token personale',
+  )
+  expect(line('api_token.revoked', 'api_token', { name: 'n8n' })).toBe(
+    'ha revocato un token personale',
+  )
+})

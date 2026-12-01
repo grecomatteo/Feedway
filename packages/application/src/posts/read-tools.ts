@@ -405,7 +405,8 @@ export const nextFreeSlotTool = defineMcpTool({
   description: [
     'La prossima fascia oraria libera di un cliente (le fasce sono nella sua scheda, get_client),',
     'da adesso o dopo il giorno e l’ora indicati. Restituisce null se il cliente non ha fasce o',
-    'sono tutte occupate nei prossimi mesi.',
+    'sono tutte occupate nei prossimi mesi. Per preparare più post sulle fasce libere non serve:',
+    'preview_bulk_schedule le sceglie da sé per ogni riga senza giorno e ora.',
   ].join(' '),
   scope: 'read',
   annotations: { readOnly: true, destructive: false, idempotent: true },

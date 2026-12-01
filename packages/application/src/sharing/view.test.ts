@@ -19,6 +19,7 @@ const post = (over: Partial<ClientPostRecord> = {}): ClientPostRecord =>
     localTime: '18:00',
     caption: 'Il pane di domani',
     platforms: ['instagram'],
+    accounts: [{ platform: 'instagram', name: '@forno.luce' }],
     files: [
       { mediaId: 'm1', kind: 'video', thumbnail: true, preview: true },
       { mediaId: 'm2', kind: 'image', thumbnail: false, preview: false },
@@ -37,6 +38,7 @@ describe('a post in the client’s view', () => {
   test('has the declared keys only', () => {
     const shown = toClientViewPost(post(), DEFAULT_SHARE_LINK_OPTIONS, now)
     expect(Object.keys(shown ?? {}).sort()).toEqual([
+      'accounts',
       'caption',
       'cover',
       'files',
@@ -50,6 +52,7 @@ describe('a post in the client’s view', () => {
     ])
     expect(Object.keys(shown?.files[0] ?? {}).sort()).toEqual(['kind', 'mediaId', 'playable'])
     expect(Object.keys(shown?.links[0] ?? {}).sort()).toEqual(['platform', 'url'])
+    expect(shown?.accounts).toEqual([{ platform: 'instagram', name: '@forno.luce' }])
   })
 
   test('shows only the files with a thumbnail; a video plays with its preview copy', () => {

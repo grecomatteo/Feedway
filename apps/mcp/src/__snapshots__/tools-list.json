@@ -3661,7 +3661,7 @@
   {
     "name": "next_free_slot",
     "title": "Prossima fascia libera",
-    "description": "La prossima fascia oraria libera di un cliente (le fasce sono nella sua scheda, get_client), da adesso o dopo il giorno e l’ora indicati. Restituisce null se il cliente non ha fasce o sono tutte occupate nei prossimi mesi.",
+    "description": "La prossima fascia oraria libera di un cliente (le fasce sono nella sua scheda, get_client), da adesso o dopo il giorno e l’ora indicati. Restituisce null se il cliente non ha fasce o sono tutte occupate nei prossimi mesi. Per preparare più post sulle fasce libere non serve: preview_bulk_schedule le sceglie da sé per ogni riga senza giorno e ora.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3984,7 +3984,7 @@
   {
     "name": "create_post_draft",
     "title": "Crea una bozza",
-    "description": "Crea una bozza di post per un cliente: tipo, file (mediaIds), testo comune o per piattaforma, account (id, nome utente o tutti), etichette e, se c’è, giorno e ora. Una bozza si salva anche con dei problemi: restituisce il post con i controlli (se ha una data) e il link al pannello. Mostra alla persona i blocchi e gli avvisi; per programmarla usa poi schedule_post. Esempio: «questa foto per Forno Luce giovedì alle 18 su Instagram» → type photo, mediaIds, accounts [\"@forno.luce\"], localDate e localTime di giovedì.",
+    "description": "Crea una bozza di post per un cliente: tipo, file (mediaIds), testo comune o per piattaforma, account (id, nome utente o tutti), etichette e, se c’è, giorno e ora. Una bozza si salva anche con dei problemi: restituisce il post con i controlli (se ha una data) e il link al pannello. Mostra alla persona i blocchi e gli avvisi; per programmarla usa poi schedule_post. Per due o più post insieme (per esempio sulle prossime fasce libere) non chiamarlo più volte: usa preview_bulk_schedule, che mostra l’anteprima di tutti. Esempio: «questa foto per Forno Luce giovedì alle 18 su Instagram» → type photo, mediaIds, accounts [\"@forno.luce\"], localDate e localTime di giovedì.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -5924,7 +5924,7 @@
   {
     "name": "delete_draft",
     "title": "Elimina una bozza",
-    "description": "Sposta una bozza (o un post annullato) negli «Eliminati» del pannello, da dove si può ripristinare. Un post programmato non si elimina: prima riportalo in bozza o annullalo. Chiedi conferma alla persona.",
+    "description": "Sposta una bozza (o un post annullato) negli «Eliminati» del pannello, da dove si può ripristinare. Un post programmato non si elimina: prima riportalo in bozza o annullalo. Prima di chiamarlo mostra alla persona quale post elimini (cliente, giorno e testo) e aspetta il suo sì, anche se si può ripristinare.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -6676,7 +6676,7 @@
   {
     "name": "preview_bulk_schedule",
     "title": "Anteprima della programmazione in blocco",
-    "description": "Prepara fino a 50 post di un cliente in una volta, come «Programma in blocco» del pannello: una riga per post, con i file, il testo e, se c’è, giorno e ora. Le righe senza giorno e ora prendono le prossime fasce libere del cliente (dopo `after`, se lo dai). Gli account comuni vanno in `accounts` o `allAccounts`; una riga può indicarne di suoi. Non crea niente: restituisce ogni riga con la data scelta e i controlli (ready: si programma; draft: un controllo blocca e resterà bozza; problem: non si crea), con un previewId valido 30 minuti. Mostra l’anteprima alla persona e, se dice sì, chiama confirm_bulk_schedule.",
+    "description": "Prepara fino a 50 post di un cliente in una volta, come «Programma in blocco» del pannello: una riga per post, con i file, il testo e, se c’è, giorno e ora. Le righe senza giorno e ora prendono le prossime fasce libere del cliente (dopo `after`, se lo dai). Gli account comuni vanno in `accounts` o `allAccounts`; una riga può indicarne di suoi. Non crea niente: restituisce ogni riga con la data scelta e i controlli (ready: si programma; draft: un controllo blocca e resterà bozza; problem: non si crea), con un previewId valido 30 minuti. Mostra l’anteprima alla persona e, se dice sì, chiama confirm_bulk_schedule. È lo strumento giusto ogni volta che la persona chiede due o più post insieme: non creare prima le bozze una per una con create_post_draft.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -7106,7 +7106,7 @@
   {
     "name": "confirm_bulk_schedule",
     "title": "Programma in blocco",
-    "description": "Programma le righe di un’anteprima di preview_bulk_schedule, dopo che la persona l’ha vista e ha detto sì: tutte quelle che si possono creare, o solo i numeri di riga dati in `rows`. Le righe ready vengono programmate, quelle draft restano bozze. Feedway crea i post in pochi secondi: segui l’avanzamento con get_bulk_import. Accetta solo un previewId di questa conversazione, non scaduto e non già usato; conta nel massimo di post al giorno degli agenti.",
+    "description": "Programma le righe di un’anteprima di preview_bulk_schedule, dopo che la persona l’ha vista e ha detto sì: tutte quelle che si possono creare, o solo i numeri di riga dati in `rows`. Le righe ready vengono programmate, quelle draft restano bozze. Feedway crea i post in pochi secondi: segui l’avanzamento con get_bulk_import. Accetta solo un previewId di questa conversazione, non scaduto e non già usato; conta nel massimo di post al giorno degli agenti. Crea post nuovi dai file dell’anteprima e non riusa bozze già create: se le bozze ci sono già, programmale con schedule_post, altrimenti resterebbero doppioni. La risposta dà l’importId: tienilo, serve a undo_bulk_import se la persona chiede di annullare.",
     "inputSchema": {
       "type": "object",
       "properties": {
