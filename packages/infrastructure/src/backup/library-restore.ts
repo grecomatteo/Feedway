@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
 import type { Storage } from '@app/application'
 import { isLibraryBackupKey, libraryToRestore } from '@app/domain'
 import { readLibraryIndex } from './library-vault.js'
@@ -95,12 +96,17 @@ async function decryptInto(
     })
     child.on('close', resolve)
   })
+  // read from the start: the storage may wait (a folder, a connection) before it reads the body
+  const body = new PassThrough()
+  child.stdout.pipe(body)
   child.stdin.end(`${opts.identity.trim()}\n`)
   // `put` is atomic: a decryption that stops half way leaves nothing in the storage
-  const put = opts.storage.put(key, child.stdout, { contentType }).then(
+  const put = opts.storage.put(key, body, { contentType }).then(
     (r) => r,
     (error: unknown) => {
       // a storage that refuses before reading would leave age blocked on a full pipe
+      child.stdout.unpipe(body)
+      body.destroy()
       child.stdout.destroy()
       child.kill()
       return error
