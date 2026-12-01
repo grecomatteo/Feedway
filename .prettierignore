@@ -15,3 +15,5 @@ docs
 packages/ui/tokens.css
 apps/site/app/assets/theme.css
 __snapshots__
+# rewritten by release-please at every release, with its own JSON layout
+integrations/claude-code/.claude-plugin/plugin.json
