@@ -20,6 +20,7 @@ const props = defineProps<{
 }>()
 
 const org = useOrganization()
+const formId = useId()
 const { t } = useI18n()
 const { call, failure } = useApi()
 
@@ -139,8 +140,8 @@ const footerLines = computed(() => form.footer.trim())
         {{ $t('account.retry') }}
       </UButton>
     </div>
-    <form v-else-if="data" novalidate data-brand-form @submit.prevent="save">
-      <SettingsRow :label="$t('brand.color')" :hint="$t('brand.colorHint')">
+    <form v-else-if="data" :id="formId" novalidate data-brand-form @submit.prevent="save">
+      <SettingsRow :label="$t('brand.color')">
         <fieldset class="min-w-0 space-y-3" :disabled="!canEdit">
           <legend class="sr-only">{{ $t('brand.colorLabel') }}</legend>
           <div class="flex flex-wrap gap-2">
@@ -218,7 +219,7 @@ const footerLines = computed(() => form.footer.trim())
         </UFormField>
       </SettingsRow>
 
-      <SettingsRow :label="$t('brand.preview')" :hint="$t('brand.previewHint')">
+      <SettingsRow :label="$t('brand.preview')">
         <!-- always light, as the email and a printed page; the colour is the one being chosen -->
         <div class="grid w-full gap-3 sm:grid-cols-2" data-brand-preview>
           <figure class="min-w-0 overflow-hidden rounded-[10px] border border-(--app-border)">
@@ -276,22 +277,24 @@ const footerLines = computed(() => form.footer.trim())
           </figure>
         </div>
       </SettingsRow>
-
-      <div class="flex flex-wrap items-center gap-3 border-t border-(--app-border) px-4 py-3">
+    </form>
+    <template v-if="data && (canEdit || state.done || state.problem)" #footer>
+      <!-- «Solo l'Owner può cambiarle» is said once, at the top of Generali (review 1/12, n. 18) -->
+      <div class="flex flex-wrap items-center gap-3">
         <UButton
           v-if="canEdit"
           type="submit"
+          :form="formId"
           color="neutral"
           variant="outline"
           :loading="state.sending"
           >{{ $t('brand.save') }}</UButton
         >
-        <p v-else class="text-detail text-(--app-text-muted)">{{ $t('brand.readOnly') }}</p>
         <p v-if="state.done" role="status" class="text-(--app-success)">
           {{ $t('brand.saved') }}
         </p>
         <p v-if="state.problem" role="alert" class="text-(--app-danger)">{{ state.problem }}</p>
       </div>
-    </form>
+    </template>
   </SettingsGroup>
 </template>

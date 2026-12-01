@@ -126,6 +126,8 @@ async function disconnect(bot: MyTelegramBot) {
             :to="opened[bot.bot]?.url"
             target="_blank"
             rel="noopener noreferrer"
+            color="neutral"
+            variant="outline"
             size="sm"
             icon="i-lucide-send"
             data-testid="telegram-open"
