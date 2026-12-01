@@ -64,28 +64,13 @@ async function saveTime(value: string | null) {
   }
 }
 const timeChanged = computed(() => (client.value?.defaultPostTime ?? '') !== time.value)
-// the time as a choice of its own, every quarter of an hour (no field of the browser, D-86.3);
-// a time saved before at another minute stays among the choices
-const NONE = 'none'
-const timeChoice = computed({
-  get: () => time.value || NONE,
+// the time is written (review 1/12, 24); empty means none, and new posts start at 14:00
+const timeModel = computed({
+  get: () => time.value,
   set: (v: string) => {
-    time.value = v === NONE ? '' : v
+    time.value = v
     if (timeChanged.value) void saveTime(time.value || null)
   },
-})
-const timeItems = computed(() => {
-  const quarters = Array.from(
-    { length: 96 },
-    (_, i) =>
-      `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`,
-  )
-  const saved = client.value?.defaultPostTime
-  const all = saved && !quarters.includes(saved) ? [...quarters, saved].sort() : quarters
-  return [
-    { value: NONE, label: t('contentSettings.time.noneChoice') },
-    ...all.map((v) => ({ value: v, label: formatTime(v) })),
-  ]
 })
 // the agency's zone, for whoever may read the agency's settings (Owner and Admin); a Manager
 // cannot, and is told «the agency's zone» rather than a zone that may be wrong
@@ -204,6 +189,8 @@ function openTemplate(x: CaptionTemplateDto | null) {
   templateOpen.value = true
 }
 function openGroup(g: AccountGroupDto | null) {
+  // «Nuovo gruppo» reads as off without accounts, and does nothing
+  if (g === null && accounts.value.size === 0) return
   editingGroup.value = g
   groupOpen.value = true
 }
@@ -287,14 +274,11 @@ const actions = (edit: () => void, remove: () => void) => [
       <SectionHead :title="$t('contentSettings.time.title')" :level="3" />
       <div class="rounded-card border border-(--app-border) bg-(--app-surface)">
         <SettingsRow :label="$t('contentSettings.time.label')">
-          <USelect
-            v-model="timeChoice"
-            :items="timeItems"
-            icon="i-lucide-clock"
-            class="w-44"
-            :disabled="!manages || timeState === 'saving'"
-            :aria-label="$t('contentSettings.time.label')"
-            :loading="timeState === 'saving'"
+          <TimeField
+            v-model="timeModel"
+            :label="$t('contentSettings.time.label')"
+            :empty-label="$t('contentSettings.time.noneChoice')"
+            :disabled="!manages"
           />
           <span v-if="zoneText" class="text-detail text-(--app-text-muted)">{{ zoneText }}</span>
           <span
@@ -482,7 +466,7 @@ const actions = (edit: () => void, remove: () => void) => [
             color="neutral"
             variant="outline"
             icon="i-lucide-plus"
-            :disabled="accounts.size === 0"
+            :aria-disabled="accounts.size === 0 || undefined"
             @click="openGroup(null)"
           >
             {{ $t('contentSettings.groups.new') }}

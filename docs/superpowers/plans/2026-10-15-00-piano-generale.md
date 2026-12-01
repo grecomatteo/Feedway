@@ -27,7 +27,8 @@
 | `08-notifiche.md` | Tappa 8, formato leggero, dodici task in otto thread più la revisione | Approvato da Matteo il 2026-11-23 |
 | `09-pianificazione.md` | Tappa 9, formato leggero, quindici task in dieci thread più la revisione | Approvato da Matteo il 2026-11-24 |
 | `10-condivisione.md` | Tappa 10, formato leggero, undici task in otto thread più la revisione | Approvato da Matteo il 2026-11-30 (scelte di D-136) |
-| `11-operazioni.md` … `12-produzione.md` | Tappe 11–12 | Il piano della tappa N+1 si scrive mentre si chiude la tappa N |
+| `11-operazioni.md` | Tappa 11, formato leggero, undici task in sei thread più la revisione | Scritto il 2026-12-01, da approvare da Matteo (scelte di D-148) |
+| `12-produzione.md` | Tappa 12 | Il piano della tappa N+1 si scrive mentre si chiude la tappa N |
 
 **Perché le tappe 3–12 non sono già dettagliate.** Un piano eseguibile fissa nomi di file, firme e test. Dalla tappa 3 queste scelte dipendono da cose che ancora non esistono: il codice reale delle tappe 1–2, le risposte vere di Meta (registrate nel primo contatto, tappa 3) e il prototipo grafico approvato. Scriverle oggi vorrebbe dire riscriverle. Questo documento fissa invece **ciò che non cambierà**: contenuto, confini, interfacce e criteri di fine di ogni tappa.
 

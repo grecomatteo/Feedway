@@ -55,6 +55,27 @@ async function client(page: Page) {
 const field = (page: Page) => page.getByRole('textbox', { name: 'Invita in collaborazione' })
 const chips = (page: Page) => page.locator('[data-collaborator-chip]')
 
+test('the note about Facebook shows only when the post also goes to Facebook', async ({ page }) => {
+  const { org, ws, ig, photo } = await client(page)
+  const draft = (await send(page.request, 'POST', `/api/v1/orgs/${org}/workspaces/${ws.id}/posts`, {
+    type: 'photo',
+    mediaIds: [photo],
+    caption: { common: 'Solo Instagram' },
+    destinations: [{ accountId: ig }],
+    when: { localDate: '2027-03-01', localTime: '12:30' },
+  })) as { id: string }
+  await page.goto(`/${org}/spazi/${ws.slug}/post/${draft.id}`)
+  const row = page.locator('[data-collaborators]')
+  await expect(field(page)).toBeVisible()
+  await expect(row).not.toContainText('Facebook')
+  // ticking the Facebook Page brings the note back
+  await page
+    .getByRole('checkbox', { name: /Facebook/ })
+    .first()
+    .click()
+  await expect(row).toContainText('La richiesta arriva solo su Instagram')
+})
+
 test('the editor invites up to 3 names, shows them in the preview, and keeps them', async ({
   page,
   isMobile,

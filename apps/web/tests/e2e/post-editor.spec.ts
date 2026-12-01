@@ -207,6 +207,23 @@ test('at most 10 files: the library stops at 10, and the files over them are lef
   await expect(page.locator('[data-media-left-out]')).toHaveCount(0)
 })
 
+test('a new post is not in red: what it lacks is one line until «Programma» (review 1/12, 22)', async ({
+  page,
+}) => {
+  const { org, client } = await clientWithFiles(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  const summary = page.locator('[data-checks]').filter({ visible: true }).first()
+  await expect(summary.locator('[data-gaps]')).toHaveText(/^Mancano: file/)
+  await expect(summary.locator('[data-outcome="no_media"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Risolvi/ })).toHaveCount(0)
+  expect((await axe(page)).violations).toEqual([])
+  // «Programma» leads to the checks, and from then on what is missing is a fault
+  // aria-disabled: off to see, still answering a click
+  await scheduleButton(page).filter({ visible: true }).first().click({ force: true })
+  await expect(summary.locator('[data-outcome="no_media"]')).toBeVisible()
+  await expect(summary.locator('[data-gaps]')).toHaveCount(0)
+})
+
 test('schedule, back to draft, cancel: the actions of a Publisher and up', async ({ page }) => {
   const { org, client } = await clientWithFiles(page)
   await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
@@ -244,7 +261,14 @@ test('schedule, back to draft, cancel: the actions of a Publisher and up', async
 
   // a change not saved yet is kept when the post goes back to draft
   await page.getByRole('textbox', { name: 'Testo comune' }).fill('Il pane del martedì')
-  await page.getByRole('button', { name: 'Riporta in bozza' }).click()
+  // the two rare actions of a scheduled post are in its «⋯» (review 1/12, 5)
+  await expect(page.getByRole('button', { name: 'Riporta in bozza' })).toHaveCount(0)
+  await page
+    .getByRole('button', { name: 'Altre azioni del post' })
+    .filter({ visible: true })
+    .first()
+    .click()
+  await page.getByRole('menuitem', { name: 'Riporta in bozza' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Il pane del martedì' })).toBeVisible()
   await expect(saveState(page)).toContainText('Bozza salvata alle', { timeout: 10_000 })
   await page.reload()
@@ -256,7 +280,12 @@ test('schedule, back to draft, cancel: the actions of a Publisher and up', async
   await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/calendario$`))
   await page.locator('[data-toast]').getByRole('link', { name: 'Apri' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Post programmato' })).toBeVisible()
-  await page.getByRole('button', { name: 'Annulla programmazione' }).click()
+  await page
+    .getByRole('button', { name: 'Altre azioni del post' })
+    .filter({ visible: true })
+    .first()
+    .click()
+  await page.getByRole('menuitem', { name: 'Annulla programmazione' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Annulla programmazione' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Post annullato' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Elimina post' })).toBeVisible()
