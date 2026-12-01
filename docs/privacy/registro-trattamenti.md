@@ -82,7 +82,7 @@ I periodi di conservazione sono quelli che il codice applica (`RETENTION` in `pa
 | Esposizione pubblica | Solo le copie da pubblicare, all'indirizzo `/m/<token>` dell'host pubblico, perché Meta le scarica senza accesso. Il token è casuale e non si ricava dal file; l'host pubblico non elenca nulla e chiede ai motori di ricerca di non indicizzare (`robots.txt`). Un file cancellato sparisce subito da `/m/`; una CDN davanti può tenerlo al più un'ora |
 | Dove stanno | Sul disco della VPS (`STORAGE_DRIVER=local`) o in un bucket S3 compatibile ✎ (fornitore e regione, se scelto) |
 | Conservazione | Finché l'agenzia non cancella il file o la cartella: allora file e copie si cancellano subito. File non in libreria, dopo la pubblicazione: `MEDIA_RETENTION_DAYS` (7 giorni), resta la miniatura (dalla tappa 7). Caricamenti interrotti: 24 ore. Si cancellerà con l'agenzia (la cancellazione dell'agenzia non c'è ancora) |
-| Copie di sicurezza | **Nessuna** fino alla tappa 11: il backup del database non contiene i file. Fino ad allora la libreria non deve tenere l'unica copia del materiale di un cliente |
+| Copie di sicurezza | Ogni notte, cifrate file per file con `age` in `BACKUP_DIR/library` (tutti i file: originali, copie, loghi, foto delle persone e degli account); un file tolto dalla libreria resta nella copia 30 giorni (§7) |
 | Chi la vede | Le persone dell'agenzia con accesso allo spazio del cliente; Meta, per le copie pubblicate |
 
 ### 5. Registro attività
@@ -108,10 +108,10 @@ I periodi di conservazione sono quelli che il codice applica (`RETENTION` in `pa
 |---|---|
 | Finalità | Ripristinare il servizio dopo un guasto |
 | Base giuridica | Legittimo interesse alla continuità (art. 6.1.f; art. 32.1.c) |
-| Dati | Copia del database. I file della libreria non ci sono ancora: arrivano con la tappa 11 (§4 ter) |
+| Dati | Copia del database e dei file della libreria (§4 ter), esclusi i file in caricamento e gli archivi dei dati delle persone |
 | Misure | Cifrati con `age` sulla VPS; la chiave privata non sta sul server ✎ (dove è custodita) |
-| Conservazione ✎ | Secondo la rotazione dei backup scelta |
-| Destinatari ✎ | Fornitore dello spazio dove finiscono i backup |
+| Conservazione | Rotazione 7 giornaliere, 4 settimanali, 3 mensili: un dato cancellato esce dall'ultima copia al massimo dopo 3 mesi (un file tolto dalla libreria dopo 30 giorni), più i 30 giorni del cestino di Google Drive |
+| Destinatari | Google Drive (Google Ireland Ltd.), dove il rclone del titolare porta `BACKUP_DIR`: riceve solo file cifrati |
 
 ## Misure di sicurezza (art. 32)
 

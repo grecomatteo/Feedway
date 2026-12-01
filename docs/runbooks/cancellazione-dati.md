@@ -83,4 +83,4 @@ Note:
 
 1. Scrivi a chi ha chiesto che la cancellazione è fatta, con la data. Ricorda che i post già pubblicati restano su Facebook e Instagram e si gestiscono da lì.
 2. Aggiungi la data della cancellazione alla nota del passo 1.
-3. Oggi il repository non fa copie di sicurezza automatiche (arrivano con la tappa 11, specifica §16.4). Se ne fai a mano e ripristini una copia più vecchia della cancellazione, **ripeti il passo 4** per le richieste annotate nel frattempo. Quando le copie automatiche ci saranno, l'informativa dovrà dire per quanto tengono i dati (D-122).
+3. I dati cancellati restano nelle copie di sicurezza cifrate finché la rotazione non le toglie: al massimo 3 mesi (un file della libreria 30 giorni), più i 30 giorni del cestino di Google Drive. L'informativa lo dice. Se ripristini una copia più vecchia della cancellazione ([backup-e-ripristino.md](backup-e-ripristino.md)), **ripeti il passo 4** per le richieste annotate dopo quella copia.

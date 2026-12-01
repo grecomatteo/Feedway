@@ -111,12 +111,6 @@ Ultimo aggiornamento: tappa 10, task M6–M8, strumenti dei post, del piano e in
 - **Il problema:** l'eliminazione di un'agenzia non esiste ancora. Quando arriverà, dovrà cancellare anche `org/<id>/` dall'archivio dei file (libreria, logo, foto dei clienti) oltre alle righe del database.
 - **Stato:** decisa, da fare nella tappa che introduce l'eliminazione delle agenzie.
 
-### D-33 · Nessun backup dei file della libreria fino alla tappa 11
-
-- **Origine:** revisione finale della tappa 4 (P9), specifica §16.4.
-- **Il problema:** il backup di oggi copre il database, non i file. Finché la tappa 11 non c'è, la libreria non va usata come unica copia del materiale dei clienti. Scritto nel runbook dei media.
-- **Stato:** decisa, da fare nella tappa 11.
-
 ### D-34 · Foto delle Pagine a 256 px e scaricamenti in modalità di prova
 
 - **Origine:** revisione finale della tappa 4 (P13).
@@ -1578,3 +1572,15 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   3. Tra le giornaliere resta una copia per giorno, la più recente: «Fai un backup adesso» nello stesso giorno sostituisce quella della notte nella cartella `daily/` (la settimanale e la mensile restano).
 - **Passo a mano per la 0.17.0:** il primo aggiornamento alla 0.17.0 gira con lo `update.sh` della 0.16, che non conosce il backup e si ferma perché manca il segreto `database_backup_url`. Prima di lanciarlo, dalla cartella dell'installazione: `sudo install -d -o 10001 -g 10001 -m 755 /srv/backups/feedway`, `echo BACKUP_DIR=/srv/backups/feedway >> .env`, poi `sudo sh -c 'printf "postgres://postgres:%s@postgres:5432/app" "$(cat secrets/postgres_password)" > secrets/database_backup_url' && sudo chown 10001:10001 secrets/database_backup_url && sudo chmod 600 secrets/database_backup_url`. Va nella guida della prova (Task 11); dalle versioni dopo lo fa `update.sh`.
 - **Stato:** scelte provvisorie; il passo a mano chiude con la guida della 0.17.0.
+
+### D-148 B · Copia della libreria e ripristino (Task 2): scelte provvisorie
+
+- **Origine:** Task 2 della tappa 11 (thread A, PR della copia della libreria, 1/12/2026). Chiude D-33 (la libreria ora ha le sue copie di sicurezza).
+- **Decisa dal coordinatore per Matteo (1/12):** si copiano **tutti** i file della libreria (originali, copie, loghi, foto delle persone e degli account), non solo gli originali come diceva il piano (P4): il codice non sa rifare le copie dagli originali, e un ripristino senza copie lascerebbe post programmati che falliscono. Esclusi `staging/` (file in scrittura) e `users/*/exports/` (archivi dei dati delle persone, che durano 24 ore). Piano e specifica aggiornati.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. L'indice tiene anche il tipo di ogni file (`contentType`): il ripristino lo rimette com'era, sul disco e su S3.
+  2. Il ripristino rimette anche i file tolti da meno di 30 giorni prima della copia: il database ripristinato può essere più vecchio della copia della libreria, e la pulizia della notte toglie i file che nessuna riga conosce. Un file già presente con la stessa dimensione resta: rilanciare `restore.sh` rimette solo quelli che mancano.
+  3. `restore-check.sh` confronta la copia ripristinata con il database in uso (politiche RLS e tabelle con RLS forzata uguali, almeno un'agenzia e una persona); le righe non si confrontano, perché il database in uso è andato avanti.
+  4. `restore.sh` controlla che la chiave apra la copia (la decifra tutta) prima di fermare qualcosa, e vuole `RIPRISTINA` scritto da un terminale. Se la chiave pubblica del server è diversa da quella della chiave usata (VPS nuova), lo dice e spiega come rimetterla: non cambia `.env` da solo.
+  5. Il ripristino nel compose di prova controlla una persona e un file della libreria fatti prima della copia e una persona fatta dopo; non entra nel pannello con un accesso vero (serve il primo account dal link, che lo smoke non crea).
+- **Stato:** scelte provvisorie.
