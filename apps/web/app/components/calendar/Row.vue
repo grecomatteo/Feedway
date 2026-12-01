@@ -30,6 +30,9 @@ const props = defineProps<{
 const emit = defineEmits<{ open: []; toggle: []; hold: [] }>()
 const { t } = useI18n()
 const plan = computed(() => cardLook(props.card) === 'plan')
+const expected = computed(
+  () => props.card.status === 'scheduled' && cardLook(props.card) !== 'alert',
+)
 const moving = inject(CALENDAR_MOVING, null)
 const actions = computed(() => (props.selecting ? [] : (moving?.actionsOf(props.card) ?? [])))
 
@@ -162,8 +165,11 @@ function click(e: MouseEvent) {
             :platforms="card.platforms"
             class="shrink-0 max-md:hidden"
           />
-          <!-- on a phone the note takes the state's place: the line holds one of them whole -->
+          <!-- on a phone the note takes the state's place: the line holds one of them whole.
+               «Programmato» is the expected state of a row with its time: not written (pre-1.0
+               review, 4); «In pubblicazione» and every other state are -->
           <StatusDot
+            v-if="!expected"
             :tone="card.tone"
             :label="card.state"
             class="shrink-0"

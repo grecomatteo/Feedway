@@ -1566,6 +1566,19 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   5. **Panoramica, «le colonne uguali»** (rifinitura del README, dal resoconto: «colonne uguali per tutti, da togliere»): una colonna dei profili uguale per tutti non si disegna. «Pubblicati in 24 ore» compare solo se almeno un profilo ha il conteggio; l'ultima sincronizzazione, quando è la stessa per tutti, si scrive una volta accanto al titolo «Profili» («sincronizzato oggi, 10:00»). Nessun dato perso.
 - **Stato:** scelta provvisoria.
 
+### D-147.A · Calendario (modifiche 1, 2, 3, 4, 23, 25): scelte provvisorie
+
+- **Origine:** costruzione del thread A della revisione prima della 1.0 (1/12/2026).
+- **Scelte provvisorie:**
+  1. **La settimana sul telefono parte da oggi senza cambiare il periodo.** La settimana resta da lunedì a domenica, con le frecce e l'indirizzo di sempre. I giorni da lunedì fino al primo con un post (o a oggi), passati e vuoti, diventano una riga sola («lun 16 – mer 18 · nessun post») che si apre con un tocco. La tavola di Pencil mostra il periodo «19–25 novembre»: una settimana che parte da oggi cambierebbe le frecce e i link copiati dal computer, quindi non l'ho fatta. Un giorno passato vuoto che viene dopo un giorno con post resta una riga sua (senza «Libero» è già una riga).
+  2. **Oggi segnato due volte nella Settimana:** restano la parola «Oggi» e il bordo arancio delle card (chiesto da Matteo il 25/11). Si toglie la riga arancio sotto il giorno.
+  3. **Filtri:** il gruppo «Quali post» (Tutti, Da pubblicare, Pubblicati, Con problema) e «Mostra» stanno nella finestra di «Filtri», al computer e al telefono. Un link vecchio con «Da preparare», «Oggi» o «Questa settimana» funziona ancora: la voce compare nel gruppo finché è attiva e «Filtri» la conta.
+  4. **«Eliminati»** è nel «⋯» di ogni vista, anche in «Tutti i clienti» e nella Griglia, e apre l'Elenco. «Torna al calendario», al posto delle frecce, riporta alla vista da cui si è aperto (all'Elenco dopo un ricaricamento); si esce anche scegliendo una vista.
+  5. **«● N con problema»** conta i post con un problema nei giorni letti (non uscito, uscito in parte, con problema, in pausa).
+  6. **Griglia con errore:** «Ricollega» compare per l'accesso rifiutato e per il collegamento che non funziona, solo a chi gestisce gli account, e porta a Integrazioni → Meta con l'account. «Instagram non risponde» ha solo «Riprova».
+  7. **«Programmato» non si scrive in nessuna riga dei post:** né nell'Elenco né nel giorno del Mese (foglio al computer, elenco sotto il mese sul telefono), perché la riga è la stessa.
+- **Stato:** scelte provvisorie, Matteo può cambiarle.
+
 ## Tappa 11 · Operazioni
 
 ### D-148 · Scelte del piano della tappa 11

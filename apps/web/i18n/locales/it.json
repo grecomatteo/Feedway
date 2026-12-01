@@ -3609,8 +3609,13 @@
     "noTime": "Senza ora",
     "posts": "Nessun post | 1 post | {n} post",
     "more": "Altri {n} post di {day} | Un altro post di {day} | Altri {n} post di {day}",
-    "free": "Libero",
     "emptyDay": "Nessun post in questo giorno.",
+    "actions": "Altre azioni",
+    "problems": "{n} con problema | {n} con problema | {n} con problema",
+    "trashLeave": "Torna al calendario",
+    "week": {
+      "noPosts": "nessun post"
+    },
     "add": "Nuovo post per {day}",
     "addHere": "Nuovo post in questo giorno",
     "failed": "Il calendario non si è caricato.",
@@ -3640,7 +3645,7 @@
       "list": "Giorni successivi"
     },
     "quick": {
-      "label": "Filtri rapidi",
+      "label": "Quali post",
       "all": "Tutti",
       "to_publish": "Da pubblicare",
       "published": "Pubblicati",
@@ -3756,9 +3761,9 @@
       "failedRead": "La griglia non si è caricata.",
       "retry": "Riprova",
       "unread": {
-        "unreachable": "Il collegamento di questo account non funziona: i post pubblicati non si vedono. I programmati sì.",
-        "rejected": "Instagram ha rifiutato l’accesso: ricollega l’account per vedere i post pubblicati.",
-        "unavailable": "Instagram non risponde: i post pubblicati non si vedono per ora."
+        "unreachable": "Il collegamento di questo account non funziona",
+        "rejected": "Instagram non ci fa più leggere il profilo",
+        "unavailable": "Instagram non risponde, per ora"
       },
       "publishedOn": "Pubblicato il {when}",
       "publishedItem": "Post pubblicato",
