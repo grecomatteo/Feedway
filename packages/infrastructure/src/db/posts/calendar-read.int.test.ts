@@ -361,3 +361,72 @@ test(`more than ${String(CALENDAR_MAX_ITEMS)} posts: the first ones, and truncat
   expect(r.posts).toHaveLength(CALENDAR_MAX_ITEMS)
   expect(r.truncated).toBe(true)
 }, 60_000)
+
+describe('the files of «Tutti i clienti»', () => {
+  // plan 11 Task 7: two queries per client made the calendar of every client slow
+  async function postWithPhoto(workspaceId: string, when: Date) {
+    const id = await post(workspaceId, { when })
+    let mediaId = ''
+    await seed(tdb.runtimeUrl, async (s) => {
+      mediaId = await s.media(org, workspaceId, {
+        uploadedBy: owner,
+        kind: 'image',
+        variants: [
+          { purpose: 'thumbnail', storageKey: `t/${id}`, mime: 'image/jpeg', sizeBytes: 9 },
+        ],
+      })
+    })
+    await admin.query(
+      `insert into post_media (organization_id, workspace_id, post_id, position, media_id)
+       values ($1, $2, $3, 0, $4)`,
+      [org, workspaceId, id, mediaId],
+    )
+    return { id, mediaId }
+  }
+
+  /** The statements that read the library's files while `read` runs. */
+  async function mediaReads(read: () => Promise<unknown>): Promise<number> {
+    let count = 0
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- put back as is, always called on its client
+    const original = pg.Client.prototype.query
+    pg.Client.prototype.query = function (this: pg.Client, ...args: unknown[]) {
+      const text = typeof args[0] === 'string' ? args[0] : (args[0] as { text?: string }).text
+      if (text?.includes('from "media"')) count += 1
+      return (original as (...a: unknown[]) => unknown).apply(this, args)
+    } as typeof original
+    try {
+      await read()
+    } finally {
+      pg.Client.prototype.query = original
+    }
+    return count
+  }
+
+  const week = { from: '2027-02-01', to: '2027-02-07' }
+  const when = new Date('2027-02-03T10:00:00Z')
+
+  test('are read in the same number of queries for two clients or six, each with its own', async () => {
+    const two = [await postWithPhoto(forno, when), await postWithPhoto(gino, when)]
+    const fewer = await mediaReads(() => getCalendar({ uow, clock, modules: [] }, actor(), week))
+
+    const more: string[] = []
+    await seed(tdb.runtimeUrl, async (s) => {
+      for (let i = 0; i < 4; i += 1)
+        more.push(await s.workspace(org, { name: `Cliente ${String(i)}` }))
+    })
+    for (const w of more) await postWithPhoto(w, when)
+    let read: Awaited<ReturnType<typeof getCalendar>> | undefined
+    const many = await mediaReads(async () => {
+      read = await getCalendar({ uow, clock, modules: [] }, actor(), week)
+    })
+
+    expect(fewer).toBeGreaterThan(0)
+    expect(many).toBe(fewer)
+    // each post shows its own photo, never another client's
+    for (const p of two) {
+      const row = read?.posts.find((r) => r.id === p.id)
+      expect(row?.thumbnail, p.id).toEqual(expect.objectContaining({ mediaId: p.mediaId }))
+    }
+    expect(read?.posts).toHaveLength(6)
+  })
+})

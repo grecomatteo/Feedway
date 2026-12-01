@@ -11,7 +11,7 @@ import {
 } from '@app/domain'
 import { getAccountPlatforms, getClientProfiles } from '../accounts/index.js'
 import { isUuid } from '../identity/index.js'
-import { getFailedMedia, getMediaForPosts, type PostMediaView } from '../media/index.js'
+import { getFailedMedia, getMediaForPostsIn, type PostMediaView } from '../media/index.js'
 import type { Clock } from '../ports/clock.js'
 import type { PostRecord } from '../ports/posts.js'
 import type { Tx } from '../ports/tx.js'
@@ -271,27 +271,28 @@ export function shownTargets<T extends { status: string }>(targets: readonly T[]
  */
 export async function detailsOf(tx: Tx, actor: OrgActor, records: readonly PostRecord[]) {
   const { organizationId } = actor
-  const media = new Map<string, PostMediaView>()
   const workspaceIds = [...new Set(records.map((p) => p.workspaceId))]
   // the accounts of every client in one query: an account has one platform wherever it is
   const platforms = await getAccountPlatforms(tx, organizationId, workspaceIds)
-  for (const workspaceId of workspaceIds) {
-    const scope = { organizationId, workspaceId }
-    if (!can(actor, 'media.upload', scope)) continue
-    const own = records.filter((p) => p.workspaceId === workspaceId)
-    for (const [id, file] of await getMediaForPosts(
-      tx,
-      scope,
-      own.flatMap((p) => p.mediaIds),
-    ))
-      media.set(id, file)
-  }
+  // the files of every client where the person uses the library, in two queries whatever their
+  // number (plan 11 Task 7: one pair per client made «Tutti i clienti» slow)
+  const withLibrary = workspaceIds.filter((workspaceId) =>
+    can(actor, 'media.upload', { organizationId, workspaceId }),
+  )
+  const byClient = await getMediaForPostsIn(
+    tx,
+    organizationId,
+    withLibrary,
+    records.filter((p) => withLibrary.includes(p.workspaceId)).flatMap((p) => p.mediaIds),
+  )
+  const none = new Map<string, PostMediaView>()
+  const mediaOf = (p: PostRecord) => byClient.get(p.workspaceId) ?? none
   return {
-    thumbnail: (p: PostRecord) => thumbnailOf(p, media),
+    thumbnail: (p: PostRecord) => thumbnailOf(p, mediaOf(p)),
     /** the first file still in the library, by its name (D-120.7) */
     firstFile: (p: PostRecord) => {
       for (const id of p.mediaIds) {
-        const file = media.get(id)
+        const file = mediaOf(p).get(id)
         if (file && file.status !== 'deleted') return fileTitle(file.originalName)
       }
       return null

@@ -413,6 +413,15 @@ export interface MediaRepository {
     workspaceId: string,
     mediaIds: readonly string[],
   ): Promise<MediaRecord[]>
+  /**
+   * The same over several workspaces in one query: the calendar of «Tutti i clienti» reads the
+   * files of every client at once (plan 11 Task 7).
+   */
+  findManyInWorkspaces(
+    organizationId: string,
+    workspaceIds: readonly string[],
+    mediaIds: readonly string[],
+  ): Promise<MediaRecord[]>
   /** Any status, deleted included. */
   findById(organizationId: string, mediaId: string): Promise<MediaRecord | null>
   /** the copies without a recipe, one per purpose; the copies to publish are read on their own */
