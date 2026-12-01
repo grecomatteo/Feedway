@@ -4,6 +4,7 @@ import type { DesignSample } from '../e2e/support/design-sample.ts'
 import { libraryFile } from '../e2e/support/media.ts'
 import { adminQuery } from '../e2e/support/people.ts'
 import { storedZip } from '../e2e/support/zip.ts'
+import { writeTime } from '../e2e/support/time-field.ts'
 
 /**
  * The screens of the references (design/esplorazioni/2026-11-19-nuova-direzione/schermate) that the
@@ -449,9 +450,7 @@ export const SCREENS: Screen[] = [
     prepare: async (page) => {
       await newPost(page, ['pane.jpg'], 'Il pane del lunedì è appena uscito dal forno.')
       await pickDay(page, 20)
-      await page.locator('[data-time-field]').click()
-      await page.getByRole('textbox', { name: "Scrivi un'ora" }).fill('800')
-      await page.keyboard.press('Enter')
+      await writeTime(page.locator('[data-time-field]'), '08:00')
       await tick(page, [/^@fornoluce ·/, /^Forno Luce ·/])
       const schedule = page.locator('[data-schedule]').locator('visible=true')
       await schedule.waitFor()

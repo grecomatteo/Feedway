@@ -276,3 +276,10 @@
 :where(#main) :where(p) {
   max-width: 75ch;
 }
+
+/* in an open menu or list the highlighted row is the focus, drawn as its fill: the ring of
+   :focus-visible around a row looked like a stray box (review 1/12) */
+[role='option']:focus-visible,
+[role^='menuitem']:focus-visible {
+  outline: none;
+}
