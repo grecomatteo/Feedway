@@ -1537,6 +1537,9 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   3. **Una cifra sola nei minuti, lasciando il campo, vale «0x»** («18:3» diventa 18:03). Lo stesso per le ore («2» diventa 02).
   4. **L'ora cambia quando i minuti sono pieni o si esce dal campo**, non a ogni tasto: passare dalle ore ai minuti non salva un'ora a metà.
   5. **Fondo della riga evidenziata dei menu** con il raggio dei controlli (8 px), come le altre righe del pannello.
+  6. **Post nuovo (22): «Mancano: file · account», senza «testo».** Il testo vuoto non blocca un post (Instagram e Facebook lo accettano), quindi non compare nella riga, anche se la tavola di Pencil lo mostra. Prima di «Programma» le righe degli account dicono «Da completare» in grigio, non «Bloccato». Il primo clic su «Programma» porta ai Controlli e da lì in poi ciò che manca è in rosso. Una data passata o un account da ricollegare sono in rosso da subito. Vale solo per una bozza: in un post programmato che perde il suo file ciò che manca è in rosso da subito.
+  7. **«Riprendi» di un post in pausa è contornato**, non arancio: l'arancio della pagina è «Nuovo post». «Annulla su questo account» va nel «⋯» della riga dell'account, in rosso.
+  8. **Fasce orarie (24):** «Aggiungi una fascia» apre i sette giorni con l'ora del lunedì già pronta da scrivere. Un'ora intera si aggiunge da sola; Esc o un'uscita dal campo vuoto tornano ad «Aggiungi». Le frecce cambiano l'ora senza salvarla a ogni passo: si salva con Invio, uscendo dal campo o scrivendola intera (vale per ogni campo dell'ora, anche l'ora abituale del cliente).
 
 ### D-147 D · Libreria, piano, nuovo post e cliente (12, 13, 14, 16, 17, 27): scelte provvisorie
 
@@ -1548,3 +1551,19 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   4. **La ricerca** tiene i nomi di oggi («Cerca per nome», «Cerca per nome o tag») e non diventa «Cerca per nome o testo» come nella tavola 14: la ricerca non legge altro testo.
   5. **Panoramica, «le colonne uguali»** (rifinitura del README, dal resoconto: «colonne uguali per tutti, da togliere»): una colonna dei profili uguale per tutti non si disegna. «Pubblicati in 24 ore» compare solo se almeno un profilo ha il conteggio; l'ultima sincronizzazione, quando è la stessa per tutti, si scrive una volta accanto al titolo «Profili» («sincronizzato oggi, 10:00»). Nessun dato perso.
 - **Stato:** scelta provvisoria.
+
+## Tappa 11 · Operazioni
+
+### D-148 · Scelte del piano della tappa 11
+
+- **Origine:** piano della tappa 11 (`docs/superpowers/plans/2026-10-15-11-operazioni.md`, «Scelte di questa tappa», 1/12/2026).
+- **Servono da Matteo:**
+  1. **Cartella dei backup nel suo rclone** (scelta 1): proposta `BACKUP_DIR=/srv/backups/feedway`, inclusa in rclone, con i volumi `pgdata` e `media` esclusi. Serve il percorso che il suo rclone copia, o la conferma che aggiunge questo. Va saputo prima del Task 11 (guida della prova); il codice non ne dipende.
+  2. **Conservazione dei file per agenzia** (scelta 5): (a) «Sempre» predefinita, oppure 6, 12 o 24 mesi, con avviso all'Owner 7 giorni prima (proposta); (b) solo «Sempre» nella 1.0; (c) i file vanno in un cestino della libreria per 30 giorni (cestino da costruire). Prima del Task 4.
+  3. **Registro attività dopo 24 mesi** (scelta 6, specifica §15.7 «poi riassunto»): (a) le voci vecchie si tolgono e resta un conteggio per mese e tipo d'azione (proposta); (b) si tolgono e basta. Prima del Task 3.
+  4. **Scansione ZAP settimanale** (scelta 9): (a) sì, nel workflow della prova di carico (proposta); (b) no, solo il rapporto della revisione. Prima del Task 6.
+  5. **Prova con i lettori di schermo** (scelta 11): (a) Matteo prova VoiceOver su iPhone e NVDA su Windows con i passi della guida, circa 30 minuti (proposta); (b) solo i controlli automatici e da tastiera.
+- **Scelte provvisorie** (Matteo può cambiarle prima del task che le usa): backup come sesto comando dell'immagine, con un volume di lavoro fuori da rclone per il dump in chiaro (P1, ADR 028); stato dei backup nel database e allarme dal web dopo un giro fallito o 26 ore senza giri (P2); prova del ripristino ogni notte sul dump in chiaro e una volta al mese con la chiave (scelta 3); copia della libreria con originali, loghi e foto, cifrati file per file, e file tolti tenuti 30 giorni (scelta 4); orari 03:10 e 04:15, rotazione 7/4/3 (scelta 2); tempi della pulizia (scelta 6); avvisi del disco a 90% con ritorno all'85% (scelta 7, P8); obiettivi e orario della prova di carico, job rosso senza issue automatica (scelta 8); D-35 con l'opzione (a) (scelta 10); il cruscotto solo in Piattaforma → Stato, nessuna pagina nuova per l'agenzia (P7, come la proposta 20 approvata); rilascio 0.17.0.
+- **Chiude con la tappa:** D-33 (Task 2), D-35 e D-38 (Task 8), D-130 punto R6 (Task 3).
+- **D-130, scelta provvisoria R10.2** (avviso all'Owner per un bot d'agenzia rifiutato, rimandato «alla dashboard della tappa 11»): resta fuori dalla tappa, perché lo stato tecnico va solo in Piattaforma → Stato e l'agenzia guarda «Oggi» (P7). Proposta per dopo la 1.0: una riga in Impostazioni → Agenzia → Telegram.
+- **Stato:** aperta per i punti 1–5; il resto scelte provvisorie.

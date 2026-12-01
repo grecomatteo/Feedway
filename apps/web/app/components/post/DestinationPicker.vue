@@ -173,7 +173,7 @@ const offWord = (a: ProfileAccount) =>
             color="neutral"
             variant="ghost"
             :icon="allPicked ? 'i-lucide-x' : 'i-lucide-check-check'"
-            :disabled="all.length === 0"
+            :aria-disabled="all.length === 0 || undefined"
             @click="
               set(
                 all.map((a) => a.id),

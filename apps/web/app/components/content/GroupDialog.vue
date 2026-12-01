@@ -44,6 +44,8 @@ function toggle(id: string, on: boolean) {
 }
 
 async function submit() {
+  // «Salva» reads as off without an account, and does nothing (aria-disabled keeps it focusable)
+  if (picked.value.length === 0) return
   sending.value = true
   problem.value = null
   try {
@@ -133,7 +135,7 @@ async function submit() {
           form="group-form"
           class="min-h-control"
           :loading="sending"
-          :disabled="picked.length === 0"
+          :aria-disabled="picked.length === 0 || undefined"
         >
           {{ group ? $t('contentSettings.save') : $t('contentSettings.groups.create') }}
         </UButton>
