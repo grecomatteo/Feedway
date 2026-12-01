@@ -22,7 +22,9 @@ const appUrl = computed(() =>
 const urgent = (r: MetaReminder) =>
   r.kind === 'app_rejected' ||
   r.kind === 'access_revoked' ||
-  (r.kind !== 'token_expiring' && 'daysLeft' in r && r.daysLeft < 0)
+  (r.kind === 'token_expiring'
+    ? new Date(r.expiresAt).getTime() <= Date.now()
+    : 'daysLeft' in r && r.daysLeft < 0)
 
 const lines = computed(() =>
   props.items.map((r) => {

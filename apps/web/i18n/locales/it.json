@@ -3218,7 +3218,7 @@
     "email": {
       "preheader": "{title}",
       "footer": "Ricevi questa email perché lavori con {product} e queste notifiche sono attive per te.",
-      "changeText": "Per scegliere quali notifiche ricevere e dove, apri «Profilo e preferenze»: {url}"
+      "changeText": "Per scegliere quali notifiche ricevere e dove, apri «Impostazioni → Notifiche»: {url}"
     },
     "errors": {
       "invalid_config": "Le impostazioni dell'email della piattaforma non vanno bene",

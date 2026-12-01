@@ -59,7 +59,9 @@ export function notificationEmail(
     })
   blocks.push({
     kind: 'paragraph',
-    text: t('notify.email.changeText', { url: new URL('account', deps.panelUrl).toString() }),
+    text: t('notify.email.changeText', {
+      url: new URL('account/notifiche', deps.panelUrl).toString(),
+    }),
     tone: 'muted',
   })
   const { html, text } = renderEmail({

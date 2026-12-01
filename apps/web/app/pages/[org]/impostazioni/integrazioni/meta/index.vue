@@ -254,10 +254,12 @@ async function setLive(value: boolean) {
               :for="editable ? 'meta-app-live' : undefined"
               :label="$t('metaIntegration.live')"
               :hint="appLive ? null : $t('metaIntegration.developmentHint')"
+              hint-id="meta-app-live-hint"
             >
               <USwitch
                 v-if="editable"
                 id="meta-app-live"
+                :aria-describedby="appLive ? undefined : 'meta-app-live-hint'"
                 :model-value="appLive"
                 :loading="live.sending"
                 :disabled="live.sending"

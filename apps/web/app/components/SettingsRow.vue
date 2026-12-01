@@ -6,8 +6,15 @@
  * il 3 ottobre»). `below` takes a line under both, across the row (the hours of a switch).
  */
 withDefaults(
-  defineProps<{ label: string; inline?: boolean; for?: string; hint?: string | null }>(),
-  { inline: false, for: undefined, hint: null },
+  defineProps<{
+    label: string
+    inline?: boolean
+    for?: string
+    hint?: string | null
+    /** the hint's id, for an `aria-describedby` on the control */
+    hintId?: string
+  }>(),
+  { inline: false, for: undefined, hint: null, hintId: undefined },
 )
 </script>
 
@@ -25,7 +32,9 @@ withDefaults(
       <component :is="$props.for ? 'label' : 'span'" :for="$props.for" class="block font-medium">
         {{ label }}
       </component>
-      <span v-if="hint" class="block text-detail text-(--app-text-muted)">{{ hint }}</span>
+      <span v-if="hint" :id="hintId" class="block text-detail text-(--app-text-muted)">{{
+        hint
+      }}</span>
       <slot name="hint" />
     </div>
     <div class="flex min-w-0 flex-wrap items-center gap-3" :class="inline ? 'justify-end' : ''">
