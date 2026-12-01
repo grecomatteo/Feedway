@@ -334,7 +334,7 @@ Piattaforma (installazione, amministratore della piattaforma)
 | Meta | App Meta propria dell'agenzia; collegamento per account con login Facebook, login Instagram o utente di sistema (§8.0). Nella 2.0 l'app comune passa la revisione Meta (§18.2) |
 | Email e Telegram | Valori predefiniti della piattaforma, sostituibili per organizzazione (mittente e bot propri) |
 | Brand | Logo, colore e piè di pagina email propri: pannello, email, link cliente |
-| Impostazioni | 2FA obbligatoria (mai meno restrittiva della piattaforma), conservazione file, fuso predefinito |
+| Impostazioni | 2FA obbligatoria (mai meno restrittiva della piattaforma), fuso predefinito. La conservazione dei file per agenzia non c'è nella 1.0: i file restano finché qualcuno non li elimina (D-148 punto 2) |
 | Limiti | Numero di spazi, account, utenti, spazio su disco, post al giorno; vuoti = illimitati. Controllati nei casi d'uso. Il limite di utenti conta tutti i membri dell'agenzia, anche disattivati, più gli inviti ancora aperti; un valore illeggibile vale 0 |
 | Cifratura | Una chiave dati propria, cifrata con la chiave della piattaforma: si può ruotare per agenzia, e cancellarla rende illeggibili i segreti di un'organizzazione eliminata |
 | File | Chiavi di archiviazione con prefisso `org/<id>/`: spazio occupato, esportazione e cancellazione per agenzia |
@@ -675,7 +675,7 @@ draft → scheduled → preparing → ready → publishing → published → ver
 | `accounts.sync` / `accounts.health` | Ogni giorno e a richiesta | §8.4 |
 | `posts.drafts_cleanup` | Ogni notte, alle 03:45 | Di sistema, uno alla volta (il lucchetto dell'installazione): per ogni agenzia, nel suo ambito, cancella gli «Eliminati» da più di 30 giorni e le bozze vuote non toccate da 24 ore, e sposta negli «Eliminati» le bozze non toccate da `draft_retention_days` giorni; ogni post si blocca e si rilegge prima, i clienti archiviati restano come sono. Nel registro `post.deleted` e `post.trashed` senza persona, con `reason: 'retention'` (§11.9, piano 09 P8) |
 | `posts.collaborators_refresh` | Dopo la conferma di un post di Instagram con collaboratori invitati, e a «Aggiorna» sulla pagina dell'esito | Dell'agenzia, uno in coda e uno in corso per post (`singletonKey`): legge `GET /{ig-media-id}/collaborators` di ogni destinazione il cui invito è uscito, fuori dalla transazione, e salva nomi e stati in `post_targets.collaborators`; le chiamate contano nel rallentamento (§8.6) e un account rallentato non si legge. Un errore temporaneo fa ripetere il lavoro (piano 09 Task 15, D-125) |
-| `maintenance.cleanup` | Ogni notte | §11.9, tranne le bozze (le toglie `posts.drafts_cleanup`) |
+| `maintenance.cleanup` | Ogni notte, alle 04:15 | Di sistema, uno alla volta (il lucchetto dell'installazione), con le funzioni pubbliche dei moduli e mai le loro tabelle; ogni agenzia nel suo ambito, una voce per transazione: notifiche lette da 90 giorni e tutte da 180, consegne mandate (o fallite, saltate) da 30 giorni, eventi dell'outbox mandati da 30 giorni (da un anno quelli con una chiave di deduplica, che evita di riscrivere un promemoria), voci del registro attività più vecchie di un mese (§15.7), link del cliente scaduti o revocati da 12 mesi, righe delle importazioni in blocco finite da 30 giorni (restano stato e riepilogo), link di caricamento scaduti da 7 giorni, e i file senza riga da più di 24 ore sotto un elenco chiuso di cartelle (file della libreria, foto degli account, logo dell'agenzia, foto delle persone). Una voce che fallisce non ferma le altre. Ogni giro scrive una riga di `maintenance_runs` con quanto ha tolto per voce. Le bozze le toglie `posts.drafts_cleanup`, le copie `media.publish_copies_cleanup`; i file della libreria restano finché qualcuno non li elimina (piano 11, P5 e D-148) |
 
 Ogni lavoro ha una chiave di unicità `<destinazione>:<passo>:<generazione>` (piano 07, P3): `post_targets.generation` cresce a ogni mossa della destinazione e a ogni nuova attesa, e il lavoro porta la generazione per cui è stato mandato, così il gestore non fa nulla se la destinazione è andata avanti. I lavori partono **dopo il commit** (pg-boss usa la sua connessione); `post_targets.next_attempt_at` è l'ora del passo successivo di ogni destinazione, e il riconciliatore ogni minuto manda di nuovo, con la stessa chiave, quelli arrivati alla loro ora: un processo caduto tra commit e invio ritarda il passo di al massimo un minuto. Modificare un post in preparazione riporta le destinazioni a `scheduled` in una generazione nuova; ciò che era pronto su Meta si butta via alla preparazione successiva (`meta_ids._discard`).
 
@@ -1306,7 +1306,7 @@ audit_log           id, organization_id (null = piattaforma), actor_id,
 | Pagina del cliente | chi vede il cliente; Admin per i profili, Manager per le persone | Schede Panoramica (profili con stato, quota e azioni; chi ci lavora), Calendario, Libreria, Persone; più avanti orario predefinito, fasce, etichette, modelli, gruppi, link cliente (§14.7) |
 | Utenti | Admin; Manager per inviti nei propri spazi | Inviti, ruoli, disattivazione nell'agenzia, reset (solo utenti della sola agenzia) |
 | Registro attività | Admin; Manager per il proprio spazio | Filtri per utente, azione, data, origine |
-| Impostazioni → Agenzia | Owner; Admin in sola lettura, tranne i collegamenti | Integrazioni (una voce per piattaforma: per Meta app, collegamenti, «Aggiungi account» e promemoria, §8.3), brand, 2FA obbligatoria, conservazione file dell'organizzazione |
+| Impostazioni → Agenzia | Owner; Admin in sola lettura, tranne i collegamenti | Integrazioni (una voce per piattaforma: per Meta app, collegamenti, «Aggiungi account» e promemoria, §8.3), brand, 2FA obbligatoria (la conservazione dei file dell'organizzazione non c'è nella 1.0, D-148 punto 2) |
 | Piattaforma | Amministratore della piattaforma | Nella 1.0: sezione **Integrazioni** nel pannello (valori predefiniti di email e Telegram, sorveglianza esterna), visibile solo a lui; organizzazioni e limiti da comando. Nella 2.0: anche organizzazioni, limiti, uso e sospensione dal pannello |
 | Impostazioni → Il tuo account | tutti | Nome, soprannome, foto, email, passkey, password, 2FA, dispositivi collegati, Telegram, notifiche, tema, "Scarica i miei dati", "Elimina il mio account" (§10.5) |
 | Privacy | tutti, anche senza accesso | Informativa dell'agenzia (§15.7) |
@@ -1423,7 +1423,7 @@ Deciso da Matteo il 14/11 (proposta P, `design/reviews/2026-11-13-clienti-e-prof
 - **Conservazione automatica**: sessioni scadute 30 giorni; dispositivi noti 12 mesi dall'ultimo uso; IP nel registro abbreviati dopo 90 giorni; contatori dei limiti di frequenza cancellati dopo 2 giorni senza uso (i tentativi di accesso sbagliati si dimenticano dopo 24 ore senza nuovi errori); account disattivati da più di 24 mesi anonimizzati, con avviso all'Owner 30 giorni prima.
 - Registro dei trattamenti (`docs/privacy/registro-trattamenti.md`) e procedura per le violazioni entro 72 ore (`docs/runbooks/violazione-dati.md`).
 - Esportazione e cancellazione di un'intera organizzazione nella 2.0 (resa semplice da `organization_id` ovunque e dai file con prefisso per organizzazione).
-- Registro attività conservato 24 mesi, poi riassunto.
+- **Registro attività conservato un mese** (Matteo, 1/12, D-148): ogni notte `maintenance.cleanup` cancella le voci più vecchie, senza riassunto; restano solo gli avvisi di anonimizzazione e i loro salti, che la pulizia giornaliera rilegge dopo 30 giorni. Notifiche: lette da 90 giorni o vecchie di 180, cancellate (§9.4).
 - I link cliente non mostrano nomi o dati del team.
 - Il sito pubblico non usa cookie e non ha moduli nella 1.0; Cloudflare, che lo ospita, tratta gli indirizzi IP come fornitore. Ha la propria informativa, con te come titolare (§14.5).
 
@@ -1504,7 +1504,9 @@ services:
   worker:   { image: ghcr.io/grecomatteo/feedway:<versione>, command: worker, networks: [internal, egress],
               volumes: [media:/data/media],
               depends_on: { migrate: { condition: service_completed_successfully } } }
-  backup:   { networks: [internal], volumes: ["${BACKUP_DIR}:/backups"] }
+  backup:   { image: ghcr.io/grecomatteo/feedway:<versione>, command: backup, networks: [internal],  # ADR 028
+              volumes: ["${BACKUP_DIR}:/backups", "backup-work:/backup-work", "media:/media:ro"],
+              secrets: [database_backup_url] }
   cloudflared / tailscale: { networks: [edge] }
 networks:
   internal: { internal: true }
@@ -1512,15 +1514,16 @@ networks:
   egress: {}
 ```
 
-Per ogni container applicativo: utente non root, file system in sola lettura con `/tmp` in memoria, `cap_drop: [ALL]`, `no-new-privileges`, limiti di CPU e memoria, healthcheck, `restart: unless-stopped`, nessuna porta sull'host. Un'immagine (Node 24 + ffmpeg) con quattro comandi: `web`, `worker`, `migrate`, `cli`; build in più fasi; versione fissata, mai `latest`.
+Per ogni container applicativo: utente non root, file system in sola lettura con `/tmp` in memoria, `cap_drop: [ALL]`, `no-new-privileges`, limiti di CPU e memoria, healthcheck, `restart: unless-stopped`, nessuna porta sull'host. Un'immagine (Node 24, ffmpeg, client di Postgres 18 e `age`) con sei comandi: `web`, `worker`, `mcp`, `migrate`, `backup`, `cli` (ADR 028; il backup era un container a sé, piano 11 P1); build in più fasi; versione fissata, mai `latest`.
 
 ### 16.4 Backup e ripristino
 
 Copiare i file di Postgres a database acceso non dà un backup affidabile. Quindi:
-1. Il container `backup` fa ogni notte un `pg_dump` coerente in `BACKUP_DIR`, con rotazione 7 giornalieri, 4 settimanali, 3 mensili, e scrive `last_success`.
+1. Il servizio `backup` (il comando `backup` dell'immagine, ADR 028) fa ogni notte alle 03:10 (`TZ_DEFAULT`) un `pg_dump` coerente come `postgres`, con la RLS ancora forzata nella copia, in `BACKUP_DIR`, con rotazione 7 giornalieri, 4 settimanali (la prima copia buona da domenica), 3 mensili (la prima del mese), contate e mai per età, così l'ultima copia buona resta anche dopo giri falliti; scrive `last_success` e una riga in `backup_runs` (inizio, fine, esito, byte, prova, errore in breve, spazio del disco). «Fai un backup adesso» scrive in `backup_requests` e il servizio lo fa entro un minuto (piano 11 P1–P2).
+   - Ogni notte, prima di cifrare, il dump si ripristina in un database temporaneo (`app_restore_check`, poi cancellato) e si confrontano le righe delle tabelle principali, contate dalla stessa istantanea del dump, e le politiche RLS; se il disco non ha spazio per la copia la prova si salta e la riga lo dice. Il dump in chiaro sta solo sul volume `backup-work`, fuori da rclone (piano 11 P3).
 2. Il tuo rclone include `BACKUP_DIR` e lo porta su Google Drive.
 3. Da escludere da rclone il volume `pgdata`.
-4. Un dump fallito genera una notifica critica.
+4. Un giro fallito genera una notifica critica (`system.backup_failed`), una per giro; la stessa arriva una volta al giorno quando non c'è un giro riuscito da 26 ore (contate dall'ultimo giro riuscito o, se è più recente, dall'istante in cui la migrazione ha portato il backup: l'avviso arriva anche se il servizio non parte mai). La scrive il controllo del web di ogni minuto, così arriva anche se il container di backup è fermo (piano 11 P2).
 5. Dump e copia della libreria **sempre cifrati** con `age` (contengono dati personali e finiscono su Google Drive). `install.sh` genera la coppia di chiavi, scrive la pubblica in `BACKUP_AGE_RECIPIENT` e mostra la privata una sola volta, da conservare fuori dalla VPS (gestore di password).
 
 Ripristino: runbook in `docs/runbooks/` e `restore-check.sh`, che ripristina l'ultimo dump in un database temporaneo e ne verifica la leggibilità; da lanciare una volta al mese. I media temporanei non vanno nel backup. I file della **libreria** sì: il container `backup` li copia ogni notte in `BACKUP_DIR/library` (copia incrementale), così finiscono su Google Drive con il resto.

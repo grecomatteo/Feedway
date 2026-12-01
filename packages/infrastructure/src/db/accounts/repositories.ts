@@ -124,6 +124,20 @@ export function drizzleSocialAccounts(db: DbExecutor, ids: IdGenerator): SocialA
         .limit(page.limit)
       return rows.map(accountOf)
     },
+    async avatarKeysOf(organizationId, accountIds) {
+      if (accountIds.length === 0) return []
+      const rows = await db
+        .select({ key: socialAccounts.avatarKey })
+        .from(socialAccounts)
+        .where(
+          and(
+            eq(socialAccounts.organizationId, organizationId),
+            inArray(socialAccounts.id, [...accountIds]),
+          ),
+        )
+      return rows.flatMap((r) => (r.key === null ? [] : [r.key]))
+    },
+
     async findById(organizationId, id) {
       const [row] = await db
         .select(accountColumns)

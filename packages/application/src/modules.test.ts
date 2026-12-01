@@ -56,6 +56,7 @@ const ALL_QUEUES: Record<QueueName, true> = {
   'posts.drafts_cleanup': true,
   'bulk.import': true,
   'posts.collaborators_refresh': true,
+  'maintenance.cleanup': true,
 }
 
 test('each module has its own name', () => {

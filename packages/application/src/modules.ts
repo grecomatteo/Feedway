@@ -3,6 +3,7 @@ import { agentsModule } from './agents/module.js'
 import { auditModule } from './audit/module.js'
 import { calendarModule } from './calendar/module.js'
 import { identityModule } from './identity/module.js'
+import { maintenanceModule } from './maintenance/module.js'
 import { mediaModule } from './media/module.js'
 import { notificationsModule } from './notifications/module.js'
 import type { McpTool } from './mcp-tool.js'
@@ -38,6 +39,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   agentsModule,
   notificationsModule,
   auditModule,
+  maintenanceModule,
 ]
 
 /**

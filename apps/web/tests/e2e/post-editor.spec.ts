@@ -12,6 +12,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { expectTime, writeTime } from './support/time-field.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // The editor of a post (plan 06 Task 5, spec §11.2, §11.9; brief F02; design E1–E6): the type
 // that follows the files until the person chooses, the files in their order, the text per
@@ -289,6 +290,7 @@ test('schedule, back to draft, cancel: the actions of a Publisher and up', async
   await page.getByRole('dialog').getByRole('button', { name: 'Annulla programmazione' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Post annullato' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Elimina post' })).toBeVisible()
+  await overlaysClosed(page)
   expect((await axe(page)).violations).toEqual([])
 })
 

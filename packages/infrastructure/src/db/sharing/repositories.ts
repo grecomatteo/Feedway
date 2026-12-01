@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import type { ShareLinkRecord, ShareLinksRepository, ShareLinkScope } from '@app/application'
 import { readShareLinkOptions } from '@app/domain'
 import type { DbExecutor } from '../client.js'
@@ -135,6 +135,28 @@ export function drizzleShareLinks(db: DbExecutor): ShareLinksRepository {
         .where(eq(shareLinks.tokenHash, tokenHash))
       return row ?? null
     },
+    async purgeEnded(organizationId, before, limit) {
+      const rows = await db
+        .delete(shareLinks)
+        .where(
+          inArray(
+            shareLinks.id,
+            db
+              .select({ id: shareLinks.id })
+              .from(shareLinks)
+              .where(
+                and(
+                  eq(shareLinks.organizationId, organizationId),
+                  or(lt(shareLinks.revokedAt, before), lt(shareLinks.expiresAt, before)),
+                ),
+              )
+              .limit(limit),
+          ),
+        )
+        .returning({ id: shareLinks.id })
+      return rows.length
+    },
+
     async recordView(organizationId, id, now) {
       if (!UUID.test(id)) return false
       const rows = await db

@@ -20,3 +20,4 @@ export {
   updateBranding,
 } from './branding.js'
 export type { AgencyBranding, BrandingDeps, BrandingInput } from './branding.js'
+export { logoFilesInUse } from './purge.js'

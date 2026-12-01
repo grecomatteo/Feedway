@@ -27,12 +27,14 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
   ne,
   notInArray,
   or,
   sql,
   type SQL,
 } from 'drizzle-orm'
+import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 import type { DbExecutor } from '../client.js'
 import type { TxContext } from '../tx-context.js'
 import {
@@ -303,25 +305,70 @@ export function drizzleNotifications(
       return rows.length
     },
 
+    async purgeOld(organizationId, cut, limit) {
+      if (organizationId === null) assertSystem(ctx, "the platform's notifications are purged")
+      const ofPlace = (column: AnyPgColumn) =>
+        organizationId === null ? isNull(column) : eq(column, organizationId)
+      const deliveries = await db
+        .delete(notificationDeliveries)
+        .where(
+          inArray(
+            notificationDeliveries.id,
+            db
+              .select({ id: notificationDeliveries.id })
+              .from(notificationDeliveries)
+              .where(
+                and(
+                  ofPlace(notificationDeliveries.organizationId),
+                  inArray(notificationDeliveries.status, ['sent', 'failed', 'skipped']),
+                  lt(notificationDeliveries.createdAt, cut.deliveriesBefore),
+                ),
+              )
+              .limit(limit),
+          ),
+        )
+        .returning({ id: notificationDeliveries.id })
+      // their deliveries go with them (on delete cascade)
+      const gone = await db
+        .delete(notifications)
+        .where(
+          inArray(
+            notifications.id,
+            db
+              .select({ id: notifications.id })
+              .from(notifications)
+              .where(
+                and(
+                  ofPlace(notifications.organizationId),
+                  or(
+                    lt(notifications.readAt, cut.readBefore),
+                    lt(notifications.createdAt, cut.allBefore),
+                  ),
+                ),
+              )
+              .limit(limit),
+          ),
+        )
+        .returning({ id: notifications.id })
+      return { notifications: gone.length, deliveries: deliveries.length }
+    },
+
     async listForUser(userId, filter, { after, limit }) {
       assertPerson(ctx, 'the notification centre is read')
-      // the cursor carries milliseconds and a batch shares now() to the microsecond: compare and
-      // sort at the cursor's precision, or the rows tied with a page's last one are skipped
-      const at = sql`date_trunc('milliseconds', ${notifications.createdAt})`
+      // `created_at` is stored to the millisecond, the cursor's precision (D-130 R6): the rows
+      // tied with a page's last one are never skipped, and the order is the index's
+      const at = sql`${after?.createdAt.toISOString() ?? null}::timestamptz`
       const cursor = after
-        ? or(
-            sql`${at} < ${after.createdAt.toISOString()}::timestamptz`,
-            and(
-              sql`${at} = ${after.createdAt.toISOString()}::timestamptz`,
-              lt(notifications.id, after.id),
-            ),
+        ? and(
+            lte(notifications.createdAt, at),
+            sql`(${notifications.createdAt}, ${notifications.id}) < (${at}, ${after.id}::uuid)`,
           )
         : undefined
       const rows = await db
         .select()
         .from(notifications)
         .where(and(centreWhere(userId, filter), cursor))
-        .orderBy(desc(at), desc(notifications.id))
+        .orderBy(desc(notifications.createdAt), desc(notifications.id))
         .limit(limit)
       return withDeliveries(db, rows)
     },

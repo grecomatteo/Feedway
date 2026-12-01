@@ -4,7 +4,10 @@ load helpers
 
 setup() {
   setup_workdir
-  printf 'IMAGE=ghcr.io/example/app\nIMAGE_TAG=v0.1.0\nPANEL_URL=http://localhost:3000\n' >.env
+  # the backup's folder in the test's directory, never /srv; no sudo for its owner
+  printf 'IMAGE=ghcr.io/example/app\nIMAGE_TAG=v0.1.0\nPANEL_URL=http://localhost:3000\nBACKUP_DIR=%s\n' \
+    "$INSTALL_BACKUP_DIR" >.env
+  export INSTALL_SKIP_CHOWN=1
   mkdir -m 700 secrets
   for f in $(grep -oE '\./secrets/[A-Za-z0-9_.-]+' docker/compose.yml | sort -u); do
     printf 'not-a-real-secret' >"$f"
@@ -187,4 +190,32 @@ teardown() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"Aggiornato a v0.3.0."* ]]
   [[ "$output" != *"script sostituito"* ]]
+}
+
+@test "update to a release with the backup prepares its folder in .env" {
+  ./scripts/update.sh v0.2.0 >/dev/null 2>&1
+  [ -d "$INSTALL_BACKUP_DIR" ]
+  grep -q "^BACKUP_DIR=$INSTALL_BACKUP_DIR\$" .env
+}
+
+@test "update to a release with the backup writes its secret from the password of postgres" {
+  rm secrets/database_backup_url
+  printf 'segreta-di-prova' >secrets/postgres_password
+  ./scripts/update.sh v0.2.0 >/dev/null 2>&1
+  [ "$(cat secrets/database_backup_url)" = "postgres://postgres:segreta-di-prova@postgres:5432/app" ]
+  [ "$(stat -c %a secrets/database_backup_url)" = "600" ]
+  # never on a command line
+  run grep -q 'segreta-di-prova' "$STUB_LOG"
+  [ "$status" -ne 0 ]
+}
+
+@test "update to a release without the backup leaves .env as it is" {
+  git checkout -q main
+  sed -i '/^  backup:$/,/^$/d' docker/compose.yml
+  ! grep -q '^  backup:' docker/compose.yml
+  git commit -qam "release 0.3.0" && git tag v0.3.0
+  git checkout -q v0.1.0
+  sed -i '/^BACKUP_DIR=/d' .env
+  ./scripts/update.sh v0.3.0 >/dev/null 2>&1
+  ! grep -q '^BACKUP_DIR=' .env
 }

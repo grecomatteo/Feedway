@@ -31,3 +31,4 @@ Ogni decisione importante ha una scheda: contesto, decisione, alternative scarta
 | [025](025-sdk-mcp-v2.md) | Server MCP con l'SDK ufficiale v2 (`@modelcontextprotocol/server`) | Accettata (Matteo, 2026-12-01) |
 | [026](026-server-di-autorizzazione-agenti.md) | Server di autorizzazione degli agenti con i plugin OAuth 2.1 Provider e CIMD di Better Auth (aggiorna ADR 012) | Accettata (Matteo, 2026-12-01) |
 | [027](027-token-degli-agenti-letti-da-apps-mcp.md) | `apps/mcp` controlla i token degli agenti leggendo le tabelle del plugin OAuth, senza client di servizio (completa ADR 026) | Accettata (Matteo, 2026-12-01) |
+| [028](028-backup-come-comando-dell-immagine.md) | Il backup come comando `backup` dell'immagine dell'app, con `pg_dump` come `postgres`, prova di ripristino e allarme dal web | Proposta |

@@ -83,3 +83,13 @@ export type {
   PlatformMonitoringDeps,
   PlatformMonitoringRequest,
 } from './monitoring.js'
+export {
+  BACKUP_PROCESS,
+  BACKUP_RUN_LOCK,
+  backupTick,
+  recordBackupBeat,
+  recoverInterruptedRuns,
+} from './backup-run.js'
+export type { BackupDeps, BackupTick } from './backup-run.js'
+export { BACKUP_WATCH_LOCK, watchBackup } from './watch-backup.js'
+export type { BackupWatchDeps, BackupWatchReport } from './watch-backup.js'

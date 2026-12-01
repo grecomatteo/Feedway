@@ -170,6 +170,17 @@ module.exports = {
       from: { path: '(^|/)packages/(domain|application|infrastructure)/src/(db/)?(posts|plan)/' },
       to: { path: '(^|/)packages/(domain|application|infrastructure)/src/(db/)?sharing/' },
     },
+    {
+      name: 'no-module-knows-maintenance',
+      comment:
+        "plan 11 Task 3: the general clean-up calls the modules' public functions, no module imports it",
+      severity: 'error',
+      from: {
+        path: '(^|/)packages/(domain|application|infrastructure)/src/(db/)?([^/]+)/',
+        pathNot: ['(^|/)packages/(domain|application|infrastructure)/src/(db/)?maintenance/'],
+      },
+      to: { path: '(^|/)packages/application/src/maintenance/' },
+    },
     { name: 'no-circular', severity: 'error', from: {}, to: { circular: true } },
     {
       name: 'no-orphans',

@@ -8,6 +8,8 @@ setup_workdir() {
   export STUB_LOG="$work/../stub-$$-$BATS_TEST_NUMBER.log"
   : >"$STUB_LOG"
   export PATH="$repo_root/scripts/tests/stubs:$PATH"
+  # the backup's folder (plan 11) in the test's own directory, never /srv
+  export INSTALL_BACKUP_DIR="$work/../backups-$$-$BATS_TEST_NUMBER"
 
   cp -r "$repo_root/scripts" "$repo_root/docker" "$work/"
   rm -rf "$work/scripts/tests/stubs" && cp -r "$repo_root/scripts/tests/stubs" "$work/scripts/tests/stubs"
@@ -25,7 +27,7 @@ setup_workdir() {
 
 teardown_workdir() {
   cd /
-  rm -rf "$work" "$origin" "$STUB_LOG"
+  rm -rf "$work" "$origin" "$STUB_LOG" "$INSTALL_BACKUP_DIR"
 }
 
 run_install_noninteractive() {
