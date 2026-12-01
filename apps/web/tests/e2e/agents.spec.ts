@@ -257,7 +257,7 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
   await guide.getByRole('button', { name: 'Script' }).click()
   await expect(guide.getByText('Bearer $FEEDWAY_TOKEN', { exact: false })).toBeVisible()
   await guide.getByRole('button', { name: 'ChatGPT' }).click()
-  await expect(guide.getByText('modalità sviluppatore', { exact: false })).toBeVisible()
+  await expect(guide.getByText('Su chatgpt.com apri', { exact: false })).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'agents-guide-chatgpt')
   await guide.getByRole('button', { name: 'Claude', exact: true }).click()

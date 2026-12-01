@@ -23,12 +23,15 @@ describe('the state the client sees (P6)', () => {
     const time = new Date('2026-12-09T12:00:00Z')
     const almost = new Date('2026-12-10T11:59:59Z')
     const day = new Date('2026-12-10T12:00:00Z')
-    for (const status of ['scheduled', 'publishing', 'partial', 'problem', 'failed'] as const) {
+    for (const status of ['scheduled', 'publishing', 'failed'] as const) {
       expect(clientPostState(status, time, almost), status).toBe('going_out')
       expect(clientPostState(status, time, day), status).toBeNull()
     }
-    // what is out stays, however old
-    expect(clientPostState('published', time, new Date('2027-03-01T00:00:00Z'))).toBe('published')
+    // what is out stays, however old: also a post out on some accounts only
+    const months = new Date('2027-03-01T00:00:00Z')
+    expect(clientPostState('published', time, months)).toBe('published')
+    for (const status of ['partial', 'problem'] as const)
+      expect(clientPostState(status, time, months), status).toBe('going_out')
   })
   test('«Pubblicato» once out everywhere; never the error', () => {
     expect(clientPostState('published', now, now)).toBe('published')

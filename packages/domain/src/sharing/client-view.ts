@@ -23,11 +23,18 @@ export const CLIENT_POST_STATUSES = [
 export type ClientPostState = 'scheduled' | 'going_out' | 'published'
 
 /**
- * How long a post not out stays «In uscita» after its time; then the link no longer shows it,
- * so it never promises what will not come (revisione di fine tappa 10, punto 8, option b).
- * `null` keeps it «In uscita» for good (option a).
+ * How long a post not out anywhere stays «In uscita» after its time; then the link no longer
+ * shows it, so it never promises what will not come (revisione di fine tappa 10, punto 8, option
+ * b). A post out on some accounts (`partial`, `problem`) stays. `null` keeps it for good (option a).
  */
 export const CLIENT_NOT_OUT_SHOWN_FOR_MS: number | null = 24 * 60 * 60 * 1000
+
+/** Not out on any account yet: what the cut-off above applies to. */
+const NOT_OUT_ANYWHERE: ReadonlySet<PublishingPostStatus> = new Set([
+  'scheduled',
+  'publishing',
+  'failed',
+])
 
 export function clientPostState(
   status: PublishingPostStatus,
@@ -39,6 +46,7 @@ export function clientPostState(
   if (status === 'scheduled' && scheduledAt.getTime() > now.getTime()) return 'scheduled'
   if (
     CLIENT_NOT_OUT_SHOWN_FOR_MS !== null &&
+    NOT_OUT_ANYWHERE.has(status) &&
     now.getTime() - scheduledAt.getTime() >= CLIENT_NOT_OUT_SHOWN_FOR_MS
   )
     return null
