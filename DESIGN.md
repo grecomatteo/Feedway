@@ -49,7 +49,7 @@ La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che 
 - **Impostazioni in gruppi e righe:** ogni pagina delle impostazioni usa `SettingsGroup` e `SettingsRow` (o righe con le stesse misure), mai un riquadro con il titolo dentro; l'aiuto va sotto l'etichetta del campo a cui serve, e un'etichetta sta su una riga nei 200 px.
 - **Un'azione che non risolve un problema va nel «⋯»** della riga (`RowActions`), come «Togli dal cliente».
 - **Le pagine fuori dal pannello** (accedi, scegli l'agenzia, la pagina d'ingresso `/`, i link delle email `/conferma-email` e `/sicurezza/non-sono-stato-io`, l'email di sistema `/piattaforma/email`) usano il guscio `auth`: logo e una colonna in mezzo, nessuna barra in alto. Un modulo lungo chiede la colonna larga (`authWide`). Il guscio `default` con la barra in alto resta solo per la pagina di prova dei componenti (`/__test/componenti`).
-- **Strumenti di un elenco in una riga sola:** a sinistra il filtro a schede, la ricerca e i filtri; a destra vista e azione. Su un portatile stretto la parte destra va a capo allineata a destra.
+- **Strumenti di un elenco in una riga sola:** a sinistra il filtro a schede dove c'è ancora (Notifiche: «Tutte / Da leggere»), la ricerca e i filtri; a destra vista e azione. Su un portatile stretto la parte destra va a capo allineata a destra.
 
 ## Revisione prima della 1.0 (1 dicembre 2026, Matteo)
 
@@ -62,7 +62,7 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
 
 ### Barre degli elenchi e del calendario
 
-- **Niente filtri rapidi a schede.** Gli stati («Da pubblicare», «Pubblicati») e «Mostra: Post · Piano» stanno in «Filtri». «Tutti» è la vista normale e non si scrive. «Oggi» e «Questa settimana» li fanno le frecce e i gruppi dell'Elenco.
+- **Niente filtri rapidi a schede nel calendario e negli elenchi dei post.** Gli stati («Da pubblicare», «Pubblicati») e «Mostra: Post · Piano» stanno in «Filtri». «Tutti» è la vista normale e non si scrive. «Oggi» e «Questa settimana» li fanno le frecce e i gruppi dell'Elenco.
 - **Un problema compare solo quando c'è:** «● 2 con problema» accanto alla barra, con il pallino `danger`. Un clic mostra solo quelli, un altro torna a tutti.
 - **Le azioni secondarie vanno nel «⋯» della barra:** Condividi, In blocco, Libreria, Eliminati. «Eliminati» c'è in ogni vista e apre l'elenco.
 - **Una riga sola:** al computer frecce, periodo, «Oggi», viste, «Filtri» e «⋯» stanno su una riga. Sul telefono le righe sono due: il periodo, poi viste, «⋯» e «Filtri» (solo l'icona). Con quattro viste le etichette scendono a 13 px, come il controllo segmentato di iOS. Un controllo non va mai da solo su una riga.
@@ -71,7 +71,7 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
 ### Testi
 
 - **Un aiuto resta solo se dice una conseguenza che non si vede** («Non si può annullare», «Il cliente non lo vede») **o un limite** («Almeno 12 caratteri»). Se ripete il titolo, spiega come funziona l'interfaccia o parla da tecnico, si toglie.
-- **Un aiuto che vale solo in un caso compare solo in quel caso.** Per esempio, la nota sulla collaborazione («su Facebook il post esce senza») compare solo se il post va anche su Facebook. La data per esteso sotto «Quando» compare solo con un altro fuso orario.
+- **Un aiuto che vale solo in un caso compare solo in quel caso.** Per esempio, la nota sulla collaborazione («su Facebook il post esce senza») compare solo se il post va anche su Facebook. La riga «Domani, …» sotto «Quando» compare solo quando l'ora scelta porta a domani (D-120.5), in ogni fuso: è una conseguenza che non si vede e resta.
 - **Un testo si scrive una volta:** non nella pagina e di nuovo nella finestra che si apre da lì.
 - **Lo stato atteso non si scrive:** né «Programmato» su ogni riga dell'Elenco né «Attivo» su ogni profilo in ordine. Si scrive solo uno stato diverso, compreso «In pubblicazione».
 - **Un testo lungo che si legge una volta** (informativa privacy, condizioni) è una riga con «Leggi», che lo apre in una finestra.
@@ -85,7 +85,7 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
   - ↑/↓ cambiano il valore (i minuti di 5 in 5). «:», «.» e → portano ai minuti.
   - Si può incollare «18:07» o «1807».
   - Con `emptyLabel` il campo può restare vuoto e ha la ✕.
-  - Vale per ogni ora: editor, piano, in blocco, sposta, notifiche, orario abituale, fasce orarie. Nessuna tendina di 96 quarti d'ora.
+  - Vale per ogni ora: editor, piano, in blocco, duplica, sposta, esito, notifiche, orario abituale, fasce orarie. Nessuna tendina di 96 quarti d'ora.
 - **Menu e tendine sono curati, mai quelli di base** (`app.config.ts`, `dropdownMenu`, `select`, `selectMenu`, `inputMenu`):
   - la superficie è quella delle card: raggio `card`, bordo `border`, ombra 2, margine interno 6 px, larghezza minima 13 rem;
   - le righe sono alte come un controllo (36 px, 44 sul telefono), con il testo a 14 px, l'icona a 16 px in `text-muted` e 10 px di spazio;
@@ -241,8 +241,8 @@ Logo orizzontale e simbolo (tracciati degli SVG originali), pulsante primario (a
 - **Campanella:** accanto al logo al computer, in alto a destra sul telefono; un punto arancio da 8 px quando c'è qualcosa da leggere (schermata 05). Il numero lo dicono il lettore di schermo e il titolo del riquadro («Notifiche 2»).
 - **Riquadro (computer) e foglio (telefono):** largo 400 px accanto alla barra laterale; «Notifiche» in Sora con «Segna tutte come lette» come link a destra; le ultime 8 righe; in fondo «Tutte le notifiche».
 - **Riga:** icona del tipo da 18 px nel colore del testo (mai colorata), titolo semigrassetto con il punto arancio attaccato all'ultima parola finché non è letta, sotto la riga del messaggio e il cliente in `text-muted` (al massimo due righe), a destra l'ora oggi e il giorno prima («ieri», «lun 16 nov»). Aprirla la segna come letta.
-- **Pagina `/<agenzia>/notifiche`:** titolo con il numero da leggere, «Segna tutte come lette» con il contorno, filtri in una riga (Tutte / Da leggere, livello, tipo, agenzia), elenco su una superficie, sotto ogni riga cosa è successo fuori dal pannello («Email mandata», «Telegram non collegato»), «Mostra altre».
-- **Preferenze:** in «Profilo e preferenze», gruppi «Notifiche» (una riga per tipo, tre caselle) e «Quando arrivano» (livello, ore di silenzio, riepilogo con i giorni come pulsanti tondi, «Tutto ovunque»). «Email quando un post non esce» sta in «Preferenze», accesa e non modificabile (schermata 23).
+- **Pagina `/<agenzia>/notifiche`:** titolo con il numero da leggere, «Segna tutte come lette» con il contorno, filtri in una riga (Tutte / Da leggere, livello, tipo, agenzia; sul telefono livello, tipo e agenzia stanno in «Filtri», revisione 1/12), elenco su una superficie, sotto ogni riga cosa è successo fuori dal pannello («Email mandata», «Telegram non collegato»), «Mostra altre».
+- **Preferenze:** dalla revisione 1/12 in una scheda propria, «Notifiche», con 4 famiglie e «Personalizza» per i singoli tipi; restano le ore di silenzio («Dalle» … «alle») e il riepilogo con ora, giorni e canali. «Tutto ovunque» non c'è più. «Email quando un post non esce» è una riga di testo, sempre accesa (schermata 23).
 
 ## Menu dell'utente (13 novembre 2026, Matteo)
 
@@ -256,7 +256,7 @@ Logo orizzontale e simbolo (tracciati degli SVG originali), pulsante primario (a
 
 - Una sola voce «Impostazioni» nel menu dell'utente, al posto di «Il mio account» e delle impostazioni dell'agenzia. Apre sempre «Profilo e preferenze», anche per chi non ha agenzie.
 - Un guscio comune (`SettingsShell`): titolo «Impostazioni», sotto il nome e l'email (o «Solo l'Owner può cambiarle.» nelle schede dell'agenzia), poi due gruppi di schede:
-  - «Il tuo account»: Profilo e preferenze, Sicurezza, Dispositivi, Privacy;
+  - «Il tuo account»: Profilo e preferenze, Notifiche, Sicurezza, Dispositivi, Privacy, I miei agenti (revisione 1/12);
   - «Agenzia · <nome>»: Generali, Integrazioni, solo per Owner e Admin (`organization.settings.view`) dell'agenzia attiva o ricordata.
 - Computer (da 1024 px): i gruppi sono una colonna a sinistra da 12rem, la scheda attiva su `brand-soft`. Sotto i 1024 px i gruppi stanno sopra il contenuto, in riquadri `surface-sunken`; sul telefono le schede sono in due colonne, così nessuna va a capo da sola.
 - Gli indirizzi non cambiano (`/account/*`, `/<agenzia>/impostazioni/*`): i link delle email continuano a funzionare.
@@ -437,7 +437,7 @@ Disegno del 18 novembre 2026, **approvato da Matteo il 18 novembre 2026** (tutte
   - Nella 0.12 (tappa 6) il segmento «Pubblica subito» è spento con la pillola «Presto» (E1, E2, E3); si accende con la tappa 7.
 - **Etichette e note:** etichette come pillole con il pallino del colore e la ×, «+ Etichetta»; note interne in un cartoncino con autore e ora, e una riga per scriverne una nuova.
 - **Riepilogo delle destinazioni:** prima gli avvisi da scegliere (bordo ambra, soggetto, spiegazione dai messaggi di `rules`, scelte come radio grandi), poi i blocchi (bordo rosso, con il pulsante che porta dove si risolve), poi una riga per destinazione con cosa esce e lo stato (pallino più parola), infine le correzioni automatiche in una frase con «Mostra i dettagli».
-- **Barra delle azioni** fissa in fondo, larga quanto la pagina: a sinistra lo stato del salvataggio («Salvataggio…», «Bozza salvata alle 18:04» con la nuvola verde, «Non salvata: riprova» in rosso con «Riprova»), poi cosa manca («Scegli cosa fare per 1 avviso», «Risolvi 1 blocco»), «Salva bozza» e «Programma su 3 account». Per un Editor c'è solo «Salva bozza» (principale), con un messaggio sopra il riepilogo. Un programmato ha «Annulla programmazione» (testo rosso), «Riporta in bozza» e «Salva modifiche»; un annullato è in sola lettura con «Elimina post».
+- **Barra delle azioni** fissa in fondo, larga quanto la pagina: a sinistra lo stato del salvataggio («Salvataggio…», «Bozza salvata alle 18:04» con la nuvola verde, «Non salvata: riprova» in rosso con «Riprova»), poi cosa manca («Scegli cosa fare per 1 avviso», «Risolvi 1 blocco»), «Salva bozza» e «Programma su 3 account». Per un Editor c'è solo «Salva bozza» (principale), con un messaggio sopra il riepilogo. Un programmato ha «Salva modifiche» e il «⋯» con «Riporta in bozza» e, in fondo in rosso, «Annulla programmazione» (revisione 1/12); un annullato è in sola lettura con «Elimina post».
 - **Telefono:** una colonna con margini 16 e sezioni a 32; in alto «←», titolo e cliente, e «Anteprima», che apre l'anteprima a tutta pagina con «← Modifica». La barra in basso del pannello lascia il posto alla barra delle azioni (stato e cosa manca sopra, «Salva bozza» e «Programma» sotto). Con la tastiera aperta la barra si riduce a una riga (stato e «Programma su 3») e sta sopra la tastiera.
 - **Anteprima:** sopra la cornice le schede (filtro a scanalatura, solo le pertinenti), il selettore dell'account e, per reel e storie, «Mostra le zone coperte». Niente telefono (Matteo, 18/11): un riquadro squadrato con bordo da 1 px e l'interfaccia della piattaforma, con i colori dell'app nel suo modo chiaro o scuro, come il tema del pannello (D-102.10: nel tema scuro era l'unico riquadro bianco); reel e storie sempre neri. Reel e storie stanno in un 9:16 esatto, mai più alto dello schermo sopra la barra delle azioni. Zone coperte in cremisi trasparente con «Coperto dall'interfaccia», misurate sul 9:16 e disegnate sotto i nomi e i pulsanti dell'app, che restano leggibili. «Sposta prima» e «Sposta dopo» del carosello stanno sotto il riquadro, fuori dall'interfaccia di Instagram. Sotto, «Anteprima approssimativa: Meta cambia spesso l'interfaccia». La copertina del reel si vede in 9:16 e nella griglia del profilo 3:4, con la nota di D-62.
 - **Ritaglio (D-61):** finestra sopra l'editor, perché il riquadro chiede attenzione e il fuoco protetto. A sinistra la foto su fondo scuro con il riquadro (bordo bianco, terzi, quattro maniglie, anello di focus arancio) e il resto velato; a destra il risultato, i tasti (frecce 1%, Maiusc+frecce 10%, + e − per la misura) e una riga per il mouse; in fondo «Rimetti al centro», «Annulla», «Usa questo ritaglio». Sul telefono è a tutto schermo, scuro, con «Annulla», «Ritaglia · 4:5», «Usa» e l'aiuto per il tocco. Il video del reel non 9:16 ha solo le scelte «Così com'è», «Con le bande», «Ritagliato al centro».
@@ -501,7 +501,7 @@ Niente tavole su Pencil: Matteo le ha tolte (D-123.1, chiusa il 27/11) e ha appr
 
 ### Griglia di Instagram (D-123.32, 33)
 
-- Quarta vista del calendario del cliente (`?vista=griglia`). La barra ha solo «In blocco» e le viste. Un account alla volta: il nome, o una tendina con più Instagram.
+- Quarta vista del calendario del cliente (`?vista=griglia`). La barra ha le viste e il «⋯» (con «In blocco»), come le altre viste (revisione 1/12). Un account alla volta: il nome, o una tendina con più Instagram.
 - Tre colonne 3:4, larghe al più 38 rem: in alto i programmati, il più lontano per primo, con giorno e ora su una sfumatura scura in basso; sotto gli ultimi usciti. Carosello, reel e video hanno il segno nell'angolo. Una foto che non arriva lascia il posto con un segno; se gli usciti non si leggono una riga dice perché, con «Riprova».
 - Lo scambio di due programmati si fa trascinando (computer) o con «Scambia con…» dal «⋯», sempre con una conferma che dice dove va ciascuno, poi «Annulla» per 5 secondi.
 

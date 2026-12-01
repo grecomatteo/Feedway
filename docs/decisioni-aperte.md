@@ -1520,10 +1520,10 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 ### D-147 · Revisione di design e usabilità prima della 1.0: 30 modifiche approvate, da costruire
 
 - **Origine:** revisione critica di tutto il pannello chiesta da Matteo prima della 1.0 (1/12/2026). Tavole, elenco ed esempio nel codice sono in `design/reviews/2026-12-01-revisione-pre-1.0/`. Le regole per le pagine future sono in `DESIGN.md` → «Revisione prima della 1.0».
-- **Decisa:** Matteo ha approvato le 30 proposte una per una (1/12). Ci sono tre cambi rispetto alla prima versione:
+- **Decisa:** Matteo ha approvato le 30 proposte una per una (1/12). Ci sono tre cambi rispetto alla prima versione, più una precisazione:
   - nella Libreria resta l'albero di clienti e cartelle (14);
   - in Meta restano profili, collegamenti e app (15);
   - sul telefono le schede del cliente sono tre più «Altro ▾», non un foglio (27).
-  - Per il 22, gli avvisi rossi compaiono solo quando c'è davvero un problema.
+- **Precisazione (22):** gli avvisi rossi compaiono solo quando c'è davvero un problema.
 - **Da fare:** costruire le 30 modifiche e le correzioni alle regole già decise elencate nel README della cartella (un solo arancio, `aria-disabled`, pallini al posto dei riquadri, email, rifiniture). Il cruscotto (20) è della tappa 11. Il coordinatore divide il lavoro in thread per aree che non si toccano.
 - **Stato:** decisa; resta qui finché le modifiche non sono nel codice.

@@ -5,8 +5,13 @@ Matteo ha approvato tutte e 30 le proposte, numero per numero, nel thread della 
 ## Dove trovare il materiale
 
 - **Tavole prima/dopo:** `tavole/`, una per numero. Il «Dopo» viene dall'app con le modifiche provate (`pnpm design:shots`) o, dove la pagina non c'è ancora, da Pencil.
-- **Prototipo nel codice:** `prototipo-codice.patch`, un diff da `main` 4a0e5f4 (0.16.0). **Non** è codice da unire così com'è. Mancano i test, ci sono variabili non usate (`QUARTERS`, `picks`, `choicesFor`) e ci sono commenti «PROTOTYPE» da togliere. È il riferimento visivo e di comportamento.
-- **Disegni Pencil:** nella tela `design/feedway-ui-v2.pen`, sezione «Approvate 1/12 · da costruire». Gli id delle tavole sono nella colonna «Fonte».
+- **Prototipo nel codice:** `prototipo-codice.patch`, un diff da `main` 4a0e5f4 (0.16.0). **Non** è codice da unire così com'è. Mancano i test, ci sono variabili non usate (`QUARTERS`, `picks`, `choicesFor`) e ci sono commenti «PROTOTYPE» da togliere. È il riferimento visivo e di comportamento. Si applica pulito su 4a0e5f4; su `main` di oggi `share/render.ts` va in conflitto, quindi si legge e non si applica.
+- **Testi del prototipo da non copiare così:** alcuni testi accorciati perdono una conseguenza che la regola «Un aiuto resta solo se dice una conseguenza che non si vede» chiede di tenere. Nel codice restano:
+  - Telegram dell'agenzia: cambiando il bot, tutti devono ricollegare Telegram;
+  - `suspendedOthers`: la via d'uscita con «Cambia agenzia»;
+  - Meta: dove si trova il Business ID e la data del controllo sull'uso dei dati;
+  - i percorsi «Impostazioni → …» si scrivono con i nomi nuovi delle schede (8: «I miei agenti», «Agenti dell'agenzia»).
+- **Disegni Pencil:** nella tela `design/feedway-ui-v2.pen`, sezione «Approvate 1/12 · da costruire». Gli id delle tavole sono nella colonna «Fonte». La tela riordinata arriva con una PR a parte: finché non è in `main`, per ogni numero vale la tavola in `tavole/`.
 - **Regole per le pagine future:** la sezione «Revisione prima della 1.0» di `DESIGN.md`.
 
 ## Le 30 modifiche
@@ -15,10 +20,10 @@ Matteo ha approvato tutte e 30 le proposte, numero per numero, nel thread della 
 |---|---|---|---|
 | 1 | Calendario del cliente: niente filtri rapidi. Gli stati e «Mostra» vanno in Filtri. Condividi, In blocco, Libreria ed Eliminati vanno nel «⋯». «● N con problema» compare solo se serve | patch `calendar/View.vue`, `Filters.vue`, `calendario.vue`, `share/Links.vue` | «Eliminati» va nel «⋯» in ogni vista e passa all'Elenco. «Da preparare» è uguale a «Mostra: Piano». «Oggi» e «Questa settimana» si tolgono dall'interfaccia, non dal contratto dell'API |
 | 2 | Calendario di tutti i clienti: una riga sola in Mese e Settimana | patch, come il 1 | |
-| 3 | Telefono: viste, «⋯» e Filtri (solo l'icona) sulla stessa riga | patch `View.vue:717`, `Filters.vue` | Con 4 viste le etichette scendono a 13 px. Tavola 03-v2 |
+| 3 | Telefono: viste, «⋯» e Filtri (solo l'icona) sulla stessa riga | patch `View.vue` (il `SegmentedFilter` delle viste), `Filters.vue` | Con 4 viste le etichette scendono a 13 px. Tavola `03-calendario-telefono-una-riga` |
 | 4 | Elenco: «Programmato» non si ripete | patch `calendar/Row.vue` | Si nasconde solo `status === 'scheduled'` senza problema. «In pubblicazione» resta |
 | 5 | Post programmato: «Annulla programmazione» e «Riporta in bozza» vanno nel «⋯» | patch `PostActionBar.vue` | Al computer e al telefono |
-| 6 | Editor: i tre aiuti si vedono solo quando servono. **L'ora si scrive** (`TimeField`) | patch `CollaboratorsField`, `WhenPicker`, `TimeField.vue`, testi | `TimeField` vale per editor, piano, in blocco, duplica, sposta, esito, notifiche, orario abituale, fasce. Tavola 06b |
+| 6 | Editor: i tre aiuti si vedono solo quando servono. **L'ora si scrive** (`TimeField`) | patch `CollaboratorsField`, `WhenPicker`, `TimeField.vue`, testi | `TimeField` vale per editor, piano, in blocco, duplica, sposta, esito, notifiche, orario abituale, fasce. Tavola 06b. Del `WhenPicker` **non** si porta `&& zone`: la riga «Domani, …» resta in ogni fuso quando l'ora porta a domani (D-120.5) |
 | 7 | Agenti dell'agenzia: prima l'elenco e le regole, poi la guida chiusa. «Copia» ha il contorno | patch `AgentGuide`, `impostazioni/agenti.vue`, `CopyLinkField` | |
 | 8 | I miei agenti: stesso schema del 7. Le schede si chiamano «I miei agenti» e «Agenti dell'agenzia» | patch `account/agenti.vue`; nomi da Pencil D8 | Il vuoto dice «Collegane uno con l'indirizzo qui sotto.» |
 | 9 | Telegram: un titolo solo, 2 righe di testo | patch `TelegramBotSettings` e testi | |
@@ -39,10 +44,10 @@ Matteo ha approvato tutte e 30 le proposte, numero per numero, nel thread della 
 | 24 | Fasce orarie: senza fasce una riga sola. L'ora si scrive anche in «Aggiungi» e in «Orario abituale» | patch `TimeSlots.vue`, `contenuti.vue` | |
 | 25 | Griglia con errore: la frase, «Ricollega» e «Riprova» | Pencil P25 (wEY5F / WqfRu) | |
 | 26 | Pagina 404 nel guscio `auth` | patch `error.vue` | |
-| 27 | Schede del cliente sul telefono: Panoramica, Calendario, Libreria e «Altro ▾» | patch `spazi/[slug].vue`; tavola 27-v2 | Vale la versione v2 nel codice, non il foglio di Pencil. «Altro» prende il nome della scheda aperta |
+| 27 | Schede del cliente sul telefono: Panoramica, Calendario, Libreria e «Altro ▾» | patch `spazi/[slug].vue`; tavola `27-schede-cliente-telefono` | Vale la versione v2 nel codice, non il foglio di Pencil. «Altro» prende il nome della scheda aperta |
 | 28 | Configurazione finita: sparisce dal menu, in Meta resta una riga | Pencil P28 (oIsCI / i1hSG6) | |
 | 29 | Notifiche sul telefono: livello, tipo e agenzia in Filtri | patch `notifiche.vue` | |
-| 30 | Generali: ogni gruppo ha il suo «Salva» | patch `impostazioni/index.vue`, testi | «Salva il brand» diventa «Salva» |
+| 30 | Generali: ogni gruppo ha il suo «Salva» | patch `impostazioni/index.vue`, testi | «Salva il brand» diventa «Salva». Nel prototipo i due «Salva» mandano lo stesso modulo: nel codice ogni «Salva» salva solo il suo gruppo |
 
 ## Senza chiedere (regole già decise)
 
@@ -58,7 +63,7 @@ Si fanno insieme alle modifiche sopra, secondo le regole di DESIGN.md:
   - Libreria: «Nel post» non è più in blu.
   - Esito del post: «Annulla su questo account» va nel «⋯».
   - Registro: i gruppi sono per giorno.
-  - Settimana: oggi segnato due volte, non tre.
+  - Settimana: oggi segnato due volte, non tre. Un giorno vuoto non scrive più «Libero» (lo stato atteso non si scrive): resta lo spazio per trascinarci un post.
 - **Testi da correggere:** «Membro» diventa uno dei cinque ruoli.
 - **Test:** `design-measures.spec.ts` va esteso alle pagine sopra.
 
