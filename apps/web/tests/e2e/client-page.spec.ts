@@ -171,6 +171,13 @@ test('«Togli dal cliente» sends the profile to «Sistemali»; «Sostituisci pr
   await profiles(page).getByRole('button', { name: 'Azioni per Forno Luce' }).click()
   await page.getByRole('menuitem', { name: 'Sostituisci profilo' }).click()
   const picker = page.getByRole('dialog', { name: 'Sostituisci Forno Luce con…' })
+  // with nothing chosen the button reads as off but answers: it says what is missing and leads
+  // to the list
+  const replace = picker.getByRole('button', { name: 'Sostituisci profilo' })
+  await expect(replace).toBeDisabled()
+  await replace.click({ force: true })
+  await expect(picker.getByRole('alert')).toHaveText('Scegli un profilo.')
+  await expect(picker.getByRole('radio').first()).toBeFocused()
   await picker.getByRole('radio', { name: /Bottega Verde/ }).check()
   await picker.getByRole('button', { name: 'Sostituisci profilo' }).click()
   await expect(picker).toHaveCount(0)
@@ -276,5 +283,22 @@ test('profiles that cannot be read: one row with «Riprova» at its end, nothing
   const row = await failed.boundingBox()
   const retry = await failed.getByRole('button', { name: 'Riprova' }).boundingBox()
   expect(row && retry && row.x + row.width - (retry.x + retry.width)).toBeLessThanOrEqual(20)
+  expect((await axe(page)).violations).toEqual([])
+})
+
+// «Aggiungi» with nobody chosen reads as off but answers: it says what is missing and leads to
+// the field (pre-1.0 review, aria-disabled instead of disabled)
+test('Persone: «Aggiungi» with nobody chosen says what is missing', async ({ page }) => {
+  const owner = await newPerson('Olga Persone', 'owner')
+  await signInWithTotp(page.request, owner)
+  const client = await newWorkspace(page.request, owner.organizationSlug, 'Forno Luce')
+  await addPerson(owner.organizationSlug, 'Rino Membro', 'member')
+  await page.goto(`/${owner.organizationSlug}/spazi/${client.slug}/membri`)
+  await expect(page.locator('[data-ready]')).toHaveCount(1)
+  const add = page.getByRole('button', { name: 'Aggiungi', exact: true })
+  await expect(add).toBeDisabled()
+  await add.click({ force: true })
+  await expect(page.getByText('Scegli chi aggiungere.')).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Persona' })).toBeFocused()
   expect((await axe(page)).violations).toEqual([])
 })

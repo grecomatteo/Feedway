@@ -1579,6 +1579,13 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   7. **«Programmato» non si scrive in nessuna riga dei post:** né nell'Elenco né nel giorno del Mese (foglio al computer, elenco sotto il mese sul telefono), perché la riga è la stessa.
 - **Stato:** scelte provvisorie, Matteo può cambiarle.
 
+### D-147 E · «Membro» nella scelta dell'agenzia
+
+- **Origine:** revisione prima della 1.0, regole senza chiedere: «"Membro" diventa uno dei cinque ruoli» (RESOCONTO P2-14, schermata R23). Thread delle rifiniture generali, 1/12/2026.
+- **Differenza:** la specifica (RF-10, §10.1) ha tre ruoli nell'agenzia (Owner, Admin, Member) e quattro per cliente (Manager, Publisher, Editor, Viewer). «Membro» è quindi un ruolo vero: è quello di chi lavora solo nei clienti a cui è aggiunto. La revisione lo dava per superato.
+- **Opzioni:** (a) lasciare «Membro», come dice la specifica; (b) sotto l'agenzia scrivere il ruolo nei clienti («Editor in 3 clienti»); (c) per un Membro non scrivere nessun ruolo.
+- **Stato:** decisa da Matteo (1/12): resta «Membro» (a), si rivede più avanti se serve. Nessun testo cambiato.
+
 ## Tappa 11 · Operazioni
 
 ### D-148 · Scelte del piano della tappa 11

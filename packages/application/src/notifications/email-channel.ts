@@ -26,6 +26,36 @@ export interface EmailChannelDeps {
 /** Failures that may pass on their own; the others need a person to change the settings. */
 const TRANSIENT: ReadonlySet<MailFailureKind> = new Set(['dns', 'timeout', 'tls', 'connection'])
 
+/**
+ * «Agenzia · Cliente» under the title, only for what the email does not say already (pre-1.0
+ * review: the names were read three times). The agency is dropped only where the head writes its
+ * name (no logo: a logo may be a symbol alone); the client only where the title or a line names it.
+ */
+function contextNotSaid(
+  t: Translate,
+  message: RenderedMessage,
+  brand: EmailBrand | undefined,
+): string | null {
+  const { context } = message
+  if (!context || !brand) return context
+  const agencyInHead = brand.logoUrl === null
+  if (context === brand.name) return agencyInHead ? null : context
+  const [prefix = ''] = t('notify.contextOf', { agency: brand.name, client: '\u0000' }).split(
+    '\u0000',
+  )
+  if (!prefix || !context.startsWith(prefix)) return context
+  const client = context.slice(prefix.length)
+  const said = [message.title, ...message.lines].some((line) => namesIn(line, client))
+  if (said) return agencyInHead ? null : brand.name
+  return agencyInHead ? client : context
+}
+
+/** `name` as a word of `line`, not inside another word («Luce» is not in «Lucerna»). */
+function namesIn(line: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(line)
+}
+
 export function notificationEmail(
   deps: Pick<EmailChannelDeps, 't' | 'productName' | 'panelUrl'>,
   message: RenderedMessage,
@@ -33,7 +63,8 @@ export function notificationEmail(
 ): { subject: string; html: string; text: string } {
   const { t } = deps
   const blocks: EmailBlock[] = []
-  if (message.context) blocks.push({ kind: 'paragraph', text: message.context, tone: 'muted' })
+  const context = contextNotSaid(t, message, brand)
+  if (context) blocks.push({ kind: 'paragraph', text: context, tone: 'muted' })
   // one line per notification, as a list: a paragraph with its line breaks
   const listed =
     message.more > 0
@@ -64,8 +95,11 @@ export function notificationEmail(
     }),
     tone: 'muted',
   })
+  const frame = emailFrame(t, deps.productName)
   const { html, text } = renderEmail({
-    ...emailFrame(t, deps.productName),
+    ...frame,
+    // the reason says these notifications are on: «only when your account needs it» is not so
+    chrome: { ...frame.chrome, serviceNotice: null },
     preheader: message.lines[0] ?? message.sections?.[0]?.title ?? message.title,
     title: message.title,
     blocks,

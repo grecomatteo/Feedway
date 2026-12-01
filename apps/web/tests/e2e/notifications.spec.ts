@@ -99,6 +99,46 @@ test('every notification on its page, with the channels and the filters', async 
   expect((await axe(page)).violations).toEqual([])
 })
 
+// pre-1.0 review, 29: on a phone the level, the kind and the agency are in «Filtri», next to the
+// filter of what to read, not three lists the width of the screen
+test('on a phone the lists are in «Filtri», on a computer on the line', async ({
+  page,
+  isMobile,
+}) => {
+  const owner = await newPerson('Olga Filtri', 'owner')
+  await notify(owner.organizationSlug, owner.userId, 5)
+  await signInWithTotp(page.request, owner)
+  await page.goto(`/${owner.organizationSlug}/notifiche`)
+  const rows = page.locator('[data-notification-list] [data-notification]')
+  await expect(rows).toHaveCount(1)
+
+  const levelOnLine = page.locator('[data-level-filter]')
+  const open = page.locator('[data-notification-filters]')
+  if (!isMobile) {
+    await expect(levelOnLine).toBeVisible()
+    await expect(open).toBeHidden()
+    return
+  }
+  await expect(levelOnLine).toBeHidden()
+  // the filter of what to read and «Filtri» share one line
+  const show = await page.getByRole('group', { name: 'Mostra' }).boundingBox()
+  const button = await open.boundingBox()
+  expect(Math.abs((show?.y ?? 0) - (button?.y ?? -100))).toBeLessThanOrEqual(4)
+
+  await page.getByRole('button', { name: 'Filtri', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Filtri' })
+  await dialog.getByRole('combobox', { name: 'Livello' }).click()
+  await page.getByRole('option', { name: 'Informazione' }).click()
+  await expect(page.getByText('Nessuna notifica con questi filtri')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Fatto' }).click()
+  await expect(page.getByRole('button', { name: 'Filtri, 1 attivo' })).toBeVisible()
+  expect((await axe(page)).violations).toEqual([])
+
+  await page.getByRole('button', { name: 'Filtri, 1 attivo' }).click()
+  await dialog.getByRole('button', { name: 'Togli i filtri' }).click()
+  await expect(rows).toHaveCount(1)
+})
+
 test('the choices: channels per kind, quiet hours, the email that always goes', async ({
   page,
 }) => {

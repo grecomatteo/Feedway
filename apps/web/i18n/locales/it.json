@@ -964,6 +964,7 @@
     "removed": "{name} tolto dal cliente.",
     "addTitle": "Aggiungi una persona",
     "person": "Persona",
+    "pickPerson": "Scegli chi aggiungere.",
     "role": "Ruolo",
     "add": "Aggiungi",
     "noCandidates": "Tutte le persone dell'agenzia con il ruolo Member sono già qui. Owner e Admin vedono già ogni cliente.",
@@ -1046,6 +1047,7 @@
   "transfer": {
     "button": "Passa la proprietà",
     "title": "Passa la proprietà dell'agenzia",
+    "pickAdmin": "Scegli a chi passarla.",
     "explain": "Scegli un Admin attivo con il secondo passaggio all'accesso. Diventerà Owner e tu diventerai Admin. Poi entrambi dovrete accedere di nuovo.",
     "to": "Nuovo Owner",
     "noCandidates": "Nessun Admin attivo con il secondo passaggio all'accesso: nomina prima un Admin.",
@@ -1682,7 +1684,8 @@
       "existing": "Aggiungi a un cliente esistente",
       "existingOf": "Aggiungi {name} a un cliente esistente",
       "added": "{name} aggiunto a {client}.",
-      "empty": "Tutti i profili sono nei loro clienti."
+      "empty": "Tutti i profili sono nei loro clienti.",
+      "noClient": "Non c'è ancora un cliente: crea il primo con «Crea il cliente»."
     },
     "new": {
       "name": "Nome",
@@ -1747,6 +1750,7 @@
     "managePeople": "Gestisci le persone",
     "syncedShort": "sincronizzato {when}",
     "pickLegend": "Profili senza cliente",
+    "pickMissing": "Scegli un profilo.",
     "nextPosts": "Prossimi post",
     "allPosts": "Tutti i post",
     "loadingPosts": "Carico i prossimi post",
@@ -3338,7 +3342,11 @@
       "anyKind": "Tutti i tipi",
       "agency": "Agenzia",
       "thisAgency": "Solo {name}",
-      "allAgencies": "Tutte le agenzie"
+      "allAgencies": "Tutte le agenzie",
+      "title": "Filtri",
+      "buttonOn": "Filtri, {n} attivo | Filtri, {n} attivo | Filtri, {n} attivi",
+      "clear": "Togli i filtri",
+      "done": "Fatto"
     },
     "levels": {
       "info": "Informazione",
@@ -4245,6 +4253,7 @@
       "agency": "Agenzia",
       "agencyHint": "L’agente lavora solo qui, con il tuo ruolo e i tuoi clienti.",
       "agencyOff": "Agenti spenti in questa agenzia",
+      "pickAgency": "Scegli l’agenzia in cui lavorerà.",
       "onlyAgency": "Lavorerà in {agency}, con il tuo ruolo.",
       "permissions": "Cosa può fare",
       "always": "Sempre",

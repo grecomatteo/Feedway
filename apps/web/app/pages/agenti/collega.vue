@@ -107,6 +107,14 @@ function toggle(s: Scope, on: boolean) {
 async function answer(accept: boolean) {
   const r = request.value
   if (!r) return
+  // «Collega» stays pressable (aria-disabled): without an agency it says so and leads there
+  if (accept && !canAccept.value) {
+    problem.value = t(
+      agency.value === null ? 'agents.consent.pickAgency' : 'agents.consent.agencyOff',
+    )
+    document.querySelector<HTMLInputElement>('[data-consent-agency] input:not(:disabled)')?.focus()
+    return
+  }
   sending.value = accept ? 'accept' : 'refuse'
   problem.value = null
   try {
@@ -322,7 +330,8 @@ const canAccept = computed(
         block
         class="h-11 font-semibold"
         :loading="sending === 'accept'"
-        :disabled="sending !== null || !canAccept"
+        :disabled="sending !== null"
+        :aria-disabled="!canAccept || undefined"
       >
         {{ $t('agents.consent.accept') }}
       </UButton>

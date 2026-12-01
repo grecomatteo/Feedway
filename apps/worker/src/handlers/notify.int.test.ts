@@ -273,7 +273,7 @@ test('an agency’s email carries its logo, colour and footer; its logo of befor
   expect(email?.html).toContain(`src="cid:${AGENCY_LOGO_CID}"`)
   expect(email?.html).not.toContain(`cid:${EMAIL_LOGO_CID}`)
   expect(email?.html).toContain('background-color:#1565c0')
-  expect(email?.text).toContain('Agenzia Luce srl\nInviato con Feedway')
+  expect(email?.text).toContain('Agenzia Luce srl · Inviato con Feedway')
   const [logo] = email?.images ?? []
   expect(logo?.cid).toBe(AGENCY_LOGO_CID)
   expect((await imageInfo(logo?.content ?? Buffer.alloc(0))).format).toBe('png')
