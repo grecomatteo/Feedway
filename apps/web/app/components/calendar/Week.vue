@@ -79,6 +79,13 @@ const foldLabel = computed(() => {
   const last = d.at(-1) as LocalDate
   return `${dayName(first)} – ${dayName(last)}`
 })
+/** the days shown, and the focus on the first of them: the row it was on is gone */
+const list = ref<HTMLElement | null>(null)
+async function unfold() {
+  unfolded.value = true
+  await nextTick()
+  list.value?.querySelector<HTMLElement>('[data-day-open]')?.focus()
+}
 const isFolded = (date: LocalDate) => !unfolded.value && (folded.value?.has(date) ?? false)
 </script>
 
@@ -93,7 +100,7 @@ const isFolded = (date: LocalDate) => !unfolded.value && (folded.value?.has(date
       type="button"
       class="flex min-h-11 w-full items-center gap-1.5 px-3 text-start hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) @min-[56rem]:hidden"
       data-week-folded
-      @click="unfolded = true"
+      @click="unfold"
     >
       <span class="font-medium">{{ foldLabel }}</span>
       <span class="text-(--app-text-muted)">· {{ $t('calendar.week.noPosts') }}</span>
@@ -103,7 +110,7 @@ const isFolded = (date: LocalDate) => !unfolded.value && (folded.value?.has(date
         aria-hidden="true"
       />
     </button>
-    <ol class="grid @min-[56rem]:grid-cols-7" :aria-label="$t('calendar.view.week')">
+    <ol ref="list" class="grid @min-[56rem]:grid-cols-7" :aria-label="$t('calendar.view.week')">
       <li
         v-for="c in columns"
         :key="c.date"

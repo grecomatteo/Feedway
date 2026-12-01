@@ -24,6 +24,12 @@ const profile = computed(() => {
 const profileAccountIds = computed(() => profile.value?.accounts.map((a) => a.id) ?? null)
 /** «Condividi» open, from the «⋯» of the calendar */
 const sharing = ref(false)
+// its trigger was an item of the «⋯», gone with the menu: the focus goes back to the «⋯»
+watch(sharing, async (open) => {
+  if (open) return
+  await nextTick()
+  document.querySelector<HTMLElement>('[data-calendar-more]')?.focus()
+})
 // `share_link.manage` (spec §10.2): Owner, Admin and the client's Manager; the server checks again
 const managesClient = computed(
   () => client.value !== null && ['owner', 'admin', 'manager'].includes(client.value.myRole),

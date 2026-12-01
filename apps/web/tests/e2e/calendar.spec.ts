@@ -297,6 +297,9 @@ test('one bar, «Eliminati» from the «⋯», the week from today, the expected
   await page.locator('[data-calendar-trash-leave]').click()
   await expect(page).not.toHaveURL(/eliminati=/)
   await expect(page.locator('[data-list-trash]')).toHaveCount(0)
+  // back to the month it was opened from
+  await expect(page).toHaveURL(/vista=mese/)
+  await expect(page.locator('[data-calendar-month]')).toBeVisible()
 
   // the list does not repeat «Programmato»; «In pubblicazione» is said
   await page.goto(`/${org}/calendario?vista=elenco`)
@@ -322,6 +325,8 @@ test('one bar, «Eliminati» from the «⋯», the week from today, the expected
     await folded.click()
     await expect(folded).toHaveCount(0)
     await expect(monday).toBeVisible()
+    // the focus is on the first day shown, not lost with the row
+    await expect(monday.locator('[data-day-open]')).toBeFocused()
   } else {
     await expect(folded).toBeHidden()
     await expect(monday).toBeVisible()

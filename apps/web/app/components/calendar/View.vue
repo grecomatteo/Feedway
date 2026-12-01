@@ -526,18 +526,31 @@ const problemLabel = computed(() =>
     ? t('calendar.problems', { n: problems.value }, problems.value)
     : t('calendar.quick.with_problem'),
 )
-/** «Filtri, 2 attivi»: the ticks, the state and «Mostra» */
 /** on a phone the views fill their line; with four, at 13 px as iOS does (pre-1.0 review, 3) */
 const viewsClass = computed(() => [
   'max-md:flex max-md:min-w-0 max-md:flex-1 max-md:[&>button]:flex-1',
   views.value.length > 3 ? 'max-md:[&>button]:px-1 max-md:[&>button]:text-[13px]' : '',
 ])
+/** «Filtri, 2 attivi»: the ticks, the state and «Mostra» */
 const filterCount = computed(
   () =>
     cal.activeFilters.value +
     (quick.value === 'all' || quick.value === 'trashed' ? 0 : 1) +
     (filters.value.show === 'both' ? 0 : 1),
 )
+
+// ---- «Eliminati» from any view, and back to the view it was opened from (in this visit; the
+// list after a reload, where no view is known)
+const trashFrom = ref<PeriodView | 'grid' | null>(null)
+function openTrash() {
+  trashFrom.value = chosenView.value === 'list' ? null : chosenView.value
+  return cal.setTrash(true)
+}
+function leaveTrash() {
+  const back = trashFrom.value
+  trashFrom.value = null
+  return back ? cal.setView(back) : cal.setTrash(false)
+}
 
 // ---- the «⋯» of the bar (pre-1.0 review, 1): the client's secondary actions, and «Eliminati»
 // from every view, which opens the list of the deleted posts
@@ -568,7 +581,7 @@ const moreItems = computed<DropdownMenuItem[][]>(() => {
         {
           label: t('trash.filter'),
           icon: 'i-lucide-trash-2',
-          onSelect: () => void cal.setTrash(true),
+          onSelect: () => void openTrash(),
         },
       ]
   return [actions, trash].filter((g) => g.length > 0)
@@ -774,7 +787,7 @@ const listedTitle = computed(() => {
           icon="i-lucide-arrow-left"
           :aria-label="$t('calendar.trashLeave')"
           data-calendar-trash-leave
-          @click="cal.setTrash(false)"
+          @click="leaveTrash()"
           ><span class="max-md:sr-only">{{ $t('calendar.trashLeave') }}</span></UButton
         >
         <!-- on a phone the views, «⋯» and «Filtri» go to a line of their own -->
