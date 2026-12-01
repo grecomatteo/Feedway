@@ -175,6 +175,42 @@ services:
     cpus: 0.5
     pids_limit: 200
 
+  # The nightly backup (plan 11 P1, ADR 028): the image's `backup` command, a process that stays
+  # on. At 03:10 (TZ_DEFAULT) and when the platform's admin asks, it dumps the database as
+  # `postgres` (row level security stays forced in the copy), restores it as a test, encrypts it
+  # with the public key of install.sh and leaves it in BACKUP_DIR, the folder the owner's rclone
+  # takes to Google Drive. The dump in clear stays on `backup-work`, a volume out of rclone. It
+  # reads its own `database_backup_url` (user 10001 of install.sh) and no secret of the app.
+  backup:
+    <<: *hardened
+    image: *image
+    command: [backup]
+    environment:
+      DATABASE_BACKUP_URL_FILE: /run/secrets/database_backup_url
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT manca (la scrive install.sh)}
+      TZ_DEFAULT: ${TZ_DEFAULT:-Europe/Rome}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      WORKER_HEARTBEAT_FILE: /tmp/backup-heartbeat
+    secrets: [database_backup_url]
+    volumes:
+      - ${BACKUP_DIR:-/srv/backups/feedway}:/backups
+      - backup-work:/backup-work
+      # the library's files, read only (plan 11 Task 2)
+      - media:/media:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, node, apps/worker/dist/healthcheck.js]
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    networks: [internal]
+    # spec §16.6, plan 11 P1: pg_dump, pg_restore and age run with `nice`, one file at a time
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 100
+
   tailscale:
     image: tailscale/tailscale@sha256:b11583ad2e93e4671128538c88cf11f460444a5d7e449311dd1933a400ab849d
     hostname: ${TS_HOSTNAME:-feedway}
@@ -234,6 +270,8 @@ networks:
 volumes:
   pgdata: {}
   media: {}
+  # the backup's dump in clear while it is tested and encrypted: never in BACKUP_DIR
+  backup-work: {}
   tailscale-state: {}
   tailscale-public-state: {}
 
@@ -248,6 +286,9 @@ secrets:
     file: ./secrets/database_url
   database_migrator_url:
     file: ./secrets/database_migrator_url
+  # the backup's connection as `postgres` (plan 11): a file of uid 10001, like the app's secrets
+  database_backup_url:
+    file: ./secrets/database_backup_url
   app_encryption_key:
     file: ./secrets/app_encryption_key
   better_auth_secret:

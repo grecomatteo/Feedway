@@ -302,6 +302,20 @@
       "when": 1796086852420,
       "tag": "0042_agent_posts_scheduled",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796146249536,
+      "tag": "0043_maintenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796151161406,
+      "tag": "0044_backups",
+      "breakpoints": true
     }
   ]
 }

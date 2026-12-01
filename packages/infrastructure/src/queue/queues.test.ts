@@ -39,6 +39,7 @@ test('every registered queue declares a scope', () => {
     ['posts.drafts_cleanup', 'system'],
     ['bulk.import', 'organization'],
     ['posts.collaborators_refresh', 'organization'],
+    ['maintenance.cleanup', 'system'],
   ])
   expect(QUEUE_NAMES).toEqual([
     'system.selftest',
@@ -76,6 +77,7 @@ test('every registered queue declares a scope', () => {
     'posts.drafts_cleanup',
     'bulk.import',
     'posts.collaborators_refresh',
+    'maintenance.cleanup',
   ])
 })
 
@@ -89,6 +91,7 @@ test('a step of the publishing is aborted before its preparation claim expires',
   expect(QUEUES.find((q) => q.name === 'scheduler.reconcile')?.policy).toBe('singleton')
   expect(QUEUES.find((q) => q.name === 'media.publish_copies_cleanup')?.policy).toBe('singleton')
   expect(QUEUES.find((q) => q.name === 'posts.drafts_cleanup')?.policy).toBe('singleton')
+  expect(QUEUES.find((q) => q.name === 'maintenance.cleanup')?.policy).toBe('singleton')
 })
 
 test('the jobs of one connection, or of one account, wait for each other, one waiting at most', () => {

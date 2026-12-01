@@ -69,6 +69,23 @@ export type {
   HeartbeatRecord,
   SystemHeartbeatsRepository,
 } from './ports/heartbeats.js'
+export { BackupStepError } from './ports/backups.js'
+export type {
+  BackupRunEnd,
+  BackupRunRecord,
+  BackupsRepository,
+  BackupTools,
+  DumpExpectation,
+  DumpFile,
+  RestoreCheckResult,
+} from './ports/backups.js'
+export { MAINTENANCE_RUN_STATUSES } from './ports/maintenance-runs.js'
+export type {
+  MaintenanceRemoved,
+  MaintenanceRunRecord,
+  MaintenanceRunStatus,
+  MaintenanceRunsRepository,
+} from './ports/maintenance-runs.js'
 export type { Translate } from './ports/translator.js'
 export type { RateLimiter } from './ports/rate-limiter.js'
 export type { Storage, StoredObject, StoredRange } from './ports/storage.js'
@@ -294,6 +311,7 @@ export * from './plan/index.js'
 export * from './sharing/index.js'
 export * from './agents/index.js'
 export * from './calendar/index.js'
+export * from './maintenance/index.js'
 export type { PublishingHistory, PublishingHistoryQuery } from './ports/publishing-history.js'
 export {
   MODULES,

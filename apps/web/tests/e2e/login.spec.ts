@@ -14,6 +14,7 @@ import {
   signIn,
   signInFromPage,
 } from './support/people.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -371,6 +372,7 @@ test('the system email page is for the platform administrator only', async ({ pa
   await expect(page.getByRole('status')).toHaveText('Modifiche salvate.')
   await expect(page.getByText('Configurata', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Password SMTP')).toHaveValue('')
+  await overlaysClosed(page)
   expect((await axe(page)).violations).toEqual([])
 })
 

@@ -73,8 +73,16 @@ export async function runMigrations(opts: RunMigrationsOptions): Promise<void> {
     )
     // the audit log is append-only for the runtime role (migration 0002)
     await grants.query(`REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM ${role}`)
+    // the backup's tables (plan 11, migration 0044): the backup service writes them as
+    // `postgres`; the runtime role reads them and only asks for a backup
     await grants.query(
-      `GRANT EXECUTE ON FUNCTION audit_shorten_ips(timestamptz), shares_active_organization(uuid, uuid), organization_count(uuid) TO ${role}`,
+      `REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON backup_runs, restore_checks, backup_installation FROM ${role}`,
+    )
+    await grants.query(`REVOKE UPDATE, DELETE, TRUNCATE ON backup_requests FROM ${role}`)
+    // the worker writes the night's clean-up row; nothing else touches it
+    await grants.query(`REVOKE DELETE, TRUNCATE ON maintenance_runs FROM ${role}`)
+    await grants.query(
+      `GRANT EXECUTE ON FUNCTION audit_shorten_ips(timestamptz), audit_purge(boolean, integer), shares_active_organization(uuid, uuid), organization_count(uuid) TO ${role}`,
     )
   } finally {
     await grants.end()

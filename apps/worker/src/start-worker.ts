@@ -29,6 +29,7 @@ import {
 } from './handlers/notify.js'
 import { postsCollaboratorsRefresh } from './handlers/posts-collaborators.js'
 import { postsDraftsCleanup } from './handlers/posts-drafts-cleanup.js'
+import { maintenanceCleanup } from './handlers/maintenance-cleanup.js'
 import { planDueScan } from './handlers/plan.js'
 import { reportDaily, reportDigest } from './handlers/report.js'
 import { systemSelftest } from './handlers/system-selftest.js'
@@ -91,6 +92,8 @@ export const REPORT_DAILY_TZ = 'Europe/Rome'
 export const PLAN_DUE_SCAN_CRON = '*/5 * * * *'
 /** Every day at 03:45, Italian time: «Eliminati» and the drafts nobody touches (plan 09 Task 14). */
 export const DRAFTS_CLEANUP_CRON = '45 3 * * *'
+/** Every day at 04:15, Italian time: the general clean-up (plan 11 Task 3, P5). */
+export const MAINTENANCE_CLEANUP_CRON = '15 4 * * *'
 
 /**
  * Jobs of one queue at once in this worker. The preparations are limited per agency in the
@@ -165,6 +168,7 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
     'report.digest': reportDigest,
     'plan.due_scan': planDueScan,
     'posts.drafts_cleanup': postsDraftsCleanup,
+    'maintenance.cleanup': maintenanceCleanup,
     'bulk.import': bulkImport,
     'posts.collaborators_refresh': postsCollaboratorsRefresh,
     ...deps.handlers,
@@ -226,6 +230,8 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
     await queue.schedule('plan.due_scan', PLAN_DUE_SCAN_CRON, {}, { tz: REPORT_DAILY_TZ })
   if (queues.includes('posts.drafts_cleanup'))
     await queue.schedule('posts.drafts_cleanup', DRAFTS_CLEANUP_CRON, {}, { tz: RETENTION_TZ })
+  if (queues.includes('maintenance.cleanup'))
+    await queue.schedule('maintenance.cleanup', MAINTENANCE_CLEANUP_CRON, {}, { tz: RETENTION_TZ })
   if (queues.includes('media.process') || queues.includes('media.publish_copies'))
     await wakeMediaProcessing({ uow: deps.services.uow, queue, logger })
   const stopHeartbeat = startHeartbeat(deps.heartbeatPath, deps.heartbeatEveryMs)

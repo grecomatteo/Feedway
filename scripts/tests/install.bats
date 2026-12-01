@@ -13,12 +13,17 @@ teardown() {
 
 @test "install generates all secrets with strict permissions" {
   run_install_noninteractive
-  for f in postgres_password db_migrator_password db_runtime_password database_url database_migrator_url app_encryption_key better_auth_secret ts_authkey; do
+  for f in postgres_password db_migrator_password db_runtime_password database_url database_migrator_url database_backup_url app_encryption_key better_auth_secret ts_authkey; do
     [ -s "secrets/$f" ]
     [ "$(stat -c %a "secrets/$f")" = "600" ]
   done
   [ "$(stat -c %a secrets)" = "700" ]
   [ "$(base64 -d secrets/app_encryption_key | wc -c)" -eq 32 ]
+}
+
+@test "install gives the backup its own connection as postgres" {
+  run_install_noninteractive
+  [ "$(cat secrets/database_backup_url)" = "postgres://postgres:$(cat secrets/postgres_password)@postgres:5432/app" ]
 }
 
 @test "install creates every secret the compose file needs" {
@@ -255,4 +260,36 @@ run_install_public() {
   INSTALL_SKIP_TAILSCALE=1 run run_install_public
   [ "$status" -ne 0 ]
   [[ "$output" == *"senza Tailscale"* ]]
+}
+
+@test "install prepares the backup's folder and starts the backup with the app" {
+  run_install_noninteractive
+  grep -q "^BACKUP_DIR=$INSTALL_BACKUP_DIR\$" .env
+  [ -d "$INSTALL_BACKUP_DIR" ]
+  grep -q 'up -d --wait web worker backup' "$STUB_LOG"
+}
+
+@test "install keeps a backup folder already in .env" {
+  mkdir -p "$work/../altrove-$$"
+  printf 'BACKUP_DIR=%s\n' "$work/../altrove-$$" >.env
+  INSTALL_BACKUP_DIR="" run_install_noninteractive
+  grep -q "^BACKUP_DIR=$work/../altrove-$$\$" .env
+  rm -rf "$work/../altrove-$$"
+}
+
+@test "install refuses a relative backup folder" {
+  INSTALL_BACKUP_DIR="backups" run run_install_noninteractive
+  [ "$status" -ne 0 ]
+}
+
+@test "install refuses a backup folder that is a system folder or a link" {
+  INSTALL_BACKUP_DIR="/srv" run run_install_noninteractive
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"solo per le copie"* ]]
+  mkdir -p "$work/../vera-$$"
+  ln -s "$work/../vera-$$" "$work/../link-$$"
+  INSTALL_BACKUP_DIR="$work/../link-$$" run run_install_noninteractive
+  rm -rf "$work/../vera-$$" "$work/../link-$$"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"è un collegamento"* ]]
 }

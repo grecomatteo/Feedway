@@ -10,6 +10,11 @@ project="feedway-smoke"
 export IMAGE="${IMAGE:-app}" IMAGE_TAG="${IMAGE_TAG:-ci}" PANEL_URL="http://localhost:3000" META_MODE=mock
 # the public host's entry (plan 04 Task 11), published by compose.ci.yml on 127.0.0.1:3001
 export PUBLIC_URL="http://media.localhost:3001"
+# the nightly backup (plan 11): a folder of the test, the public half of a key of the test
+export BACKUP_DIR="$work/backups"
+mkdir -m 777 "$BACKUP_DIR"
+BACKUP_AGE_RECIPIENT="$(age-keygen 2>/dev/null | sed -n 's/^# public key: //p')"
+export BACKUP_AGE_RECIPIENT
 
 failed=0
 pass() { echo "PASS $1"; }
@@ -41,6 +46,7 @@ printf '%s' "$migrator_pw" >"$work/secrets/db_migrator_password"
 printf '%s' "$runtime_pw" >"$work/secrets/db_runtime_password"
 printf 'postgres://app_runtime:%s@postgres:5432/app' "$runtime_pw" >"$work/secrets/database_url"
 printf 'postgres://app_migrator:%s@postgres:5432/app' "$migrator_pw" >"$work/secrets/database_migrator_url"
+printf 'postgres://postgres:%s@postgres:5432/app' "$postgres_pw" >"$work/secrets/database_backup_url"
 openssl rand -base64 32 | tr -d '\n' >"$work/secrets/app_encryption_key"
 openssl rand -base64 32 | tr -d '\n' >"$work/secrets/better_auth_secret"
 printf 'tskey-not-used-in-ci' >"$work/secrets/ts_authkey"
@@ -61,7 +67,7 @@ fi
 
 not_root() {
   local uid
-  for svc in web worker mcp; do
+  for svc in web worker mcp backup; do
     uid="$(dc exec -T "$svc" id -u)" || return 1
     [ "$uid" != "0" ] || return 1
   done
@@ -117,6 +123,30 @@ mcp_entry() {
 }
 check "MCP server answers only for agents" mcp_entry
 
+# A backup asked for (as «Fai un backup adesso» does) ends with an encrypted copy in BACKUP_DIR
+# and its row: the image's pg_dump, pg_restore and age, the test restore, as `postgres`.
+backup_on_request() {
+  local status="" file
+  dc exec -T postgres psql -U postgres -d app -qc \
+    "insert into backup_requests (id, requested_at) values (gen_random_uuid(), now())" || return 1
+  for _ in $(seq 1 60); do
+    status="$(dc exec -T postgres psql -U postgres -d app -tAc \
+      "select status || ':' || coalesce(verified::text, 'null') from backup_runs where kind = 'requested' order by started_at desc limit 1")"
+    case "$status" in ok:* | failed:*) break ;; esac
+    sleep 5
+  done
+  if [ "$status" != "ok:true" ]; then
+    echo "backup: '$status'" >&2
+    dc exec -T postgres psql -U postgres -d app -c "select kind, status, error_code, error_text from backup_runs" >&2
+    dc logs --no-color --tail 40 backup >&2
+    return 1
+  fi
+  file="$(find "$BACKUP_DIR/daily" -name 'feedway-*.dump.age' | head -n 1)"
+  [ -n "$file" ] && [ "$(head -c 21 "$file")" = "age-encryption.org/v1" ] &&
+    [ -s "$BACKUP_DIR/last_success" ] && [ -z "$(ls -A "$BACKUP_DIR/.tmp")" ]
+}
+check "backup on request writes an encrypted copy" backup_on_request
+
 edge_net="${project}_edge"
 no_postgres_from_edge() {
   ! docker run --rm --network "$edge_net" --entrypoint getent "${IMAGE}:${IMAGE_TAG}" hosts postgres >/dev/null 2>&1
@@ -159,7 +189,8 @@ failed_migration_keeps_web() {
 check "failed migration keeps previous web running" failed_migration_keeps_web
 
 in_install() { # docker compose in the directory install_from_scratch installs into
-  (cd "$work/install" && COMPOSE_FILE=docker/compose.yml:docker/compose.ci.yml docker compose --project-directory . "$@")
+  (cd "$work/install" && COMPOSE_FILE=docker/compose.yml:docker/compose.ci.yml \
+    env -u BACKUP_DIR -u BACKUP_AGE_RECIPIENT docker compose --project-directory . "$@")
 }
 
 install_from_scratch() {
@@ -173,7 +204,8 @@ install_from_scratch() {
     INSTALL_NONINTERACTIVE=1 INSTALL_SKIP_TAILSCALE=1 INSTALL_OWNER_EMAIL=owner@example.invalid \
       INSTALL_ORGANIZATION_NAME="$name" \
       INSTALL_IMAGE="$IMAGE" INSTALL_IMAGE_TAG="$IMAGE_TAG" INSTALL_AGE_KEY_OUT="$work/age.key" \
-      ./scripts/install.sh >"$output" 2>&1
+      INSTALL_BACKUP_DIR="$work/install-backups" \
+      env -u BACKUP_DIR -u BACKUP_AGE_RECIPIENT ./scripts/install.sh >"$output" 2>&1
   ) || status=1
   cat "$output" >&2
   # the link of the first account, and the agency name as the containers read it from .env

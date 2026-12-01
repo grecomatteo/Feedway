@@ -44,6 +44,10 @@ required="$(printf '%s\n' "$compose" | grep -oE '\./secrets/[A-Za-z0-9_.-]+' | s
 if [ ! -e secrets/ts_public_authkey ]; then
   (umask 077 && printf 'non-usata' >secrets/ts_public_authkey)
 fi
+# The nightly backup's own secret (0.17.0, plan 11), for the installations made before it.
+if printf '%s\n' "$required" | grep -qx './secrets/database_backup_url'; then
+  ensure_backup_secret
+fi
 missing=""
 for secret in $required; do
   [ -s "$secret" ] || missing="$missing ${secret#./secrets/}"
@@ -74,7 +78,7 @@ env_set IMAGE_TAG "$target"
 
 show_failure() {
   warn "L'aggiornamento a $target non è riuscito. Ultime righe dei log:"
-  dc logs --tail 50 migrate web worker >&2 || true
+  dc logs --tail 50 migrate web worker backup >&2 || true
   warn "Per tornare alla versione precedente: ./scripts/update.sh --rollback"
   exit 1
 }
@@ -94,6 +98,12 @@ put_back() {
   warn "Resta in funzione $current: i servizi non sono stati toccati."
   exit 1
 }
+
+# The nightly backup (0.17.0, plan 11): its folder, for the installations made before it
+# existed. Nothing here fails the update.
+if printf '%s\n' "$compose" | grep -q '^  backup:'; then
+  prepare_backup_dir
+fi
 
 log "Scarico le immagini di $target…"
 dc pull || put_back

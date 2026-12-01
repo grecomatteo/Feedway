@@ -28,7 +28,7 @@ const REDACT_PATHS = SECRET_KEYS.flatMap((key) => {
 })
 
 export interface LoggerOptions {
-  service: 'web' | 'worker' | 'mcp' | 'migrate' | 'cli'
+  service: 'web' | 'worker' | 'mcp' | 'migrate' | 'backup' | 'cli'
   level: LogLevel
   destination?: NodeJS.WritableStream
 }

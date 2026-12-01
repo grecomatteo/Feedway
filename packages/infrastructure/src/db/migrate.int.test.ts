@@ -77,3 +77,43 @@ test('a queue that exists takes the options of its definition again (ADR 021)', 
   })
   expect(await expiry()).toBe(2 * 3600 + 15 * 60)
 })
+
+test('two platform events with the same key are one (NULLS NOT DISTINCT, plan 11)', async () => {
+  await withClient(tdb.adminUrl, async (c) => {
+    const insert = `insert into outbox_events (id, type, payload, dedupe_key)
+      values (gen_random_uuid(), 'system.backup_failed', '{}', 'prova-dedupe')
+      on conflict (organization_id, dedupe_key) where dedupe_key is not null do nothing`
+    await c.query(insert)
+    await c.query(insert)
+    const { rows } = await c.query<{ n: number }>(
+      `select count(*)::int as n from outbox_events where dedupe_key = 'prova-dedupe'`,
+    )
+    expect(rows[0]?.n).toBe(1)
+    await c.query(`delete from outbox_events where dedupe_key = 'prova-dedupe'`)
+  })
+})
+
+test("the runtime role reads the backup's tables and only asks for a backup (plan 11)", async () => {
+  await withClient(tdb.runtimeUrl, async (c) => {
+    await c.query('select count(*) from backup_runs')
+    await c.query('select count(*) from restore_checks')
+    // the migration wrote when the backup arrived
+    const installed = await c.query('select installed_at from backup_installation')
+    expect(installed.rowCount).toBe(1)
+    await c.query(
+      `insert into backup_requests (id, requested_at) values ('018f0000-0000-7000-8000-00000000b001', now())`,
+    )
+  })
+  const denied = [
+    `insert into backup_runs (id, kind, started_at, status) values ('018f0000-0000-7000-8000-00000000b002', 'requested', now(), 'running')`,
+    `delete from backup_runs`,
+    `insert into restore_checks (id, checked_at, status, dump_name) values ('018f0000-0000-7000-8000-00000000b003', now(), 'ok', 'x')`,
+    `update backup_requests set taken_at = now()`,
+    `delete from backup_requests`,
+    `update backup_installation set installed_at = now()`,
+  ]
+  for (const query of denied)
+    await expect(withClient(tdb.runtimeUrl, (c) => c.query(query))).rejects.toThrow(
+      /permission denied/,
+    )
+})

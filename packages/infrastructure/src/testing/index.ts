@@ -47,3 +47,4 @@ export {
 export type { VideoFixture } from '../media/test-media.js'
 export { startAgentHarness } from './agent-connections.js'
 export type { AgentHarness, ConnectedAgent } from './agent-connections.js'
+export { backupCommands } from './backup-commands.js'

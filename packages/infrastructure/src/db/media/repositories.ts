@@ -258,6 +258,24 @@ export function drizzleMedia(db: DbExecutor): MediaRepository {
         folderId,
       })
     },
+    async storedKeysOf(organizationId, mediaIds) {
+      if (mediaIds.length === 0) return []
+      const originals = await db
+        .select({ key: media.storageKey })
+        .from(media)
+        .where(and(eq(media.organizationId, organizationId), inArray(media.id, [...mediaIds])))
+      const copies = await db
+        .select({ key: mediaVariants.storageKey })
+        .from(mediaVariants)
+        .where(
+          and(
+            eq(mediaVariants.organizationId, organizationId),
+            inArray(mediaVariants.mediaId, [...mediaIds]),
+          ),
+        )
+      return [...originals, ...copies].flatMap((r) => (r.key === null ? [] : [r.key]))
+    },
+
     async hasFiles(organizationId, workspaceId) {
       const [row] = await db
         .select({ id: media.id })

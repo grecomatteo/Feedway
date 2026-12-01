@@ -72,4 +72,9 @@ export interface BulkImportsRepository {
   /** An import whose job could not be sent: only while it is still `pending`. */
   /** Removes an import still `pending`; false when a job already took it. */
   deletePending(organizationId: string, id: string): Promise<boolean>
+  /**
+   * Empties the rows of the agency's imports finished before `before` (plan 11 Task 3): the
+   * status and the summary stay. `limit` imports at most; returns how many.
+   */
+  clearRowsFinishedBefore(organizationId: string, before: Date, limit: number): Promise<number>
 }

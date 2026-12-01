@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID } from 'node:crypto'
 import pg from 'pg'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import {
@@ -31,6 +31,7 @@ import { notifyDeliver, notifyDeliverPlatform, notifyDispatch, telegramPoll } fr
 import { planDueScan } from './plan.js'
 import { postsCollaboratorsRefresh } from './posts-collaborators.js'
 import { postsDraftsCleanup } from './posts-drafts-cleanup.js'
+import { maintenanceCleanup } from './maintenance-cleanup.js'
 import { reportDaily, reportDigest } from './report.js'
 import { targetPrepare, targetPublish, targetReconcile, targetVerify } from './target-steps.js'
 import {
@@ -829,6 +830,38 @@ async function draftsCleanupCase(): Promise<void> {
   }
 }
 
+/** The general clean-up (plan 11 Task 3): each agency in its own scope, its own rows only. */
+async function maintenanceCleanupCase(): Promise<void> {
+  const links: { organizationId: string; old: string; fresh: string }[] = []
+  for (const of of [await agency(tdb, runtime), await agency(tdb, runtime)]) {
+    const workspaceId = await seed(tdb.runtimeUrl, (s) => s.workspace(of.organizationId))
+    const link = async (revoked: string) => {
+      const id = randomUUID()
+      await admin.query(
+        `insert into share_links (id, organization_id, workspace_id, token_hash, label,
+                                  created_by, revoked_at)
+         values ($1, $2, $3, $4, 'Cliente', $5, now() - $6::interval)`,
+        [id, of.organizationId, workspaceId, randomBytes(32), of.ownerId, revoked],
+      )
+      return id
+    }
+    links.push({
+      organizationId: of.organizationId,
+      old: await link('400 days'),
+      fresh: await link('1 day'),
+    })
+  }
+  await maintenanceCleanup({ id: 'lavoro', data: {} }, handlerDeps(runtime, recordingQueue()))
+  for (const { organizationId, old, fresh } of links) {
+    const { rows } = await admin.query<{ id: string }>(
+      'select id from share_links where organization_id = $1',
+      [organizationId],
+    )
+    expect(rows.map((r) => r.id)).toEqual([fresh])
+    expect(rows.map((r) => r.id)).not.toContain(old)
+  }
+}
+
 /** The external watch, now the web's round (R4), reads and writes the platform's row only. */
 async function externalWatchCase(): Promise<void> {
   const a = await agency(tdb, runtime)
@@ -861,6 +894,7 @@ const SYSTEM_CASES: Partial<Record<SystemQueue, () => Promise<void>>> = {
   'report.daily': digestStartCase,
   'plan.due_scan': planScanCase,
   'posts.drafts_cleanup': draftsCleanupCase,
+  'maintenance.cleanup': maintenanceCleanupCase,
 }
 const USER_CASES: Partial<Record<UserQueue, () => Promise<void>>> = {
   'report.digest': digestCase,

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { MailSendError, type Mailer, type MailMessage } from '../ports/mailer.js'
 import type { RenderedMessage } from '../ports/notification-channel.js'
 import type { Tx } from '../ports/tx.js'
-import { createEmailChannel } from './email-channel.js'
+import { createEmailChannel, notificationEmail } from './email-channel.js'
 
 // The key and its values, so the test sees what the channel asks for.
 const t = (key: string, values: Readonly<Record<string, string>> = {}) =>
@@ -136,8 +136,53 @@ test('an agency’s notification carries its look and logo; the platform’s sta
   const [agency, platform] = sent
   expect(agency?.html).toContain('src="cid:agency-logo@feedway"')
   expect(agency?.html).toContain('background-color:#1565c0')
-  expect(agency?.text).toContain('Agenzia Luce srl\nInviato con Feedway')
+  expect(agency?.text).toContain('Agenzia Luce srl · Inviato con Feedway')
   expect(agency?.images).toHaveLength(1)
   expect(platform?.html).toContain('src="cid:logo@feedway"')
   expect(platform?.images).toBeUndefined()
+})
+
+// pre-1.0 review: in an agency's email the agency is at the head and the client in the title or
+// the line; «Agenzia · Cliente» under the title said them a second time
+test('an agency’s email says the agency and the client once', () => {
+  const words = (key: string, values: Readonly<Record<string, string>> = {}) =>
+    key === 'notify.contextOf' ? `${values['agency'] ?? ''} · ${values['client'] ?? ''}` : key
+  const brand = {
+    name: 'Agenzia Luce',
+    logoUrl: null,
+    color: { background: '#1565c0', text: '#ffffff' },
+    footer: null,
+    sentWith: 'Inviato con Feedway',
+  }
+  const deps = {
+    t: words,
+    productName: 'Feedway',
+    panelUrl: new URL('https://pannello.example.test/'),
+  }
+  const said = notificationEmail(deps, message, brand)
+  expect(said.text).not.toContain('Agenzia Luce · Forno Luce')
+  expect(said.text.match(/Forno Luce/g)).toHaveLength(1)
+  // a client no line names stays, on its own
+  const unsaid = notificationEmail(deps, { ...message, lines: ['«Pane caldo»: un errore'] }, brand)
+  expect(unsaid.text).toContain('\n\nForno Luce\n\n')
+  // a logo may be a symbol alone: with one, the agency stays under the title
+  const withLogo = notificationEmail(deps, message, {
+    ...brand,
+    logoUrl: 'cid:agency-logo@feedway',
+  })
+  expect(withLogo.text).toContain('\n\nAgenzia Luce\n\n')
+  expect(withLogo.html).toContain('>Agenzia Luce</p>')
+  // the plain text names the agency at its head
+  expect(said.text.startsWith('Agenzia Luce\n')).toBe(true)
+  // a client named only inside another word is not named
+  const inWord = notificationEmail(
+    deps,
+    { ...message, context: 'Agenzia Luce · Luce', lines: ['Lucerna · «Pane»: un errore'] },
+    brand,
+  )
+  expect(inWord.text).toContain('\n\nLuce\n\n')
+  // the platform's email has no agency at its head: the line stays whole
+  expect(notificationEmail(deps, message).text).toContain('Agenzia Luce · Forno Luce')
+  // the reason says the notifications are on: no «only when your account needs it»
+  expect(said.text).not.toContain('email.layout.serviceNotice')
 })
