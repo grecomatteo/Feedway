@@ -265,10 +265,10 @@ test('the month of a client, the new post in evidence and the plan dashed', asyn
     .locator('visible=true')
     .click()
   await view.getByRole('button', { name: 'Apri il calendario' }).click()
-  expect((await logOf(page)).links).toEqual([
-    `${PANEL}/p-1`,
-    `${PANEL}/spazi/forno-luce/calendario?vista=mese&da=2026-12-01`,
-  ])
+  // the open goes through the host by a message: it arrives a moment after the click
+  await expect
+    .poll(async () => (await logOf(page)).links)
+    .toEqual([`${PANEL}/p-1`, `${PANEL}/spazi/forno-luce/calendario?vista=mese&da=2026-12-01`])
 })
 
 test('the bulk table: the ready rows scheduled after a confirmation, then the outcome', async ({
@@ -406,5 +406,5 @@ test('the upload link opens from the preview and lists what arrived', async ({ p
   await view.getByRole('button', { name: 'Apri la pagina di caricamento' }).click()
   await expect(view.getByText('panettone.jpg')).toBeVisible({ timeout: 10_000 })
   await shot(page, 'mcp-view-upload')
-  expect((await logOf(page)).links).toEqual([url])
+  await expect.poll(async () => (await logOf(page)).links).toEqual([url])
 })
