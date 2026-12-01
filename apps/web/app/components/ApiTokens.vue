@@ -31,6 +31,8 @@ const EXPIRIES = ['7', '30', '90', '365', 'never'] as const
 const { t } = useI18n()
 const { call, failure } = useApi()
 const { open: reauthOpen, withReauth, done: reauthDone } = useReauth()
+const org = useOrganization()
+const tabAgency = useState<string>('agency-slug', () => '')
 const { data: factors } = useFetch<{ passkeys: unknown[] }>('/api/v1/me/second-factor', {
   key: 'second-factor',
   server: false,
@@ -63,7 +65,8 @@ const allowed = (scope: Scope) =>
 function start() {
   form.value = {
     name: '',
-    organizationId: usable.value[0]?.id ?? '',
+    organizationId:
+      preferredAgency(usable.value, [tabAgency.value, deviceAgency(), org.slug.value])?.id ?? '',
     scopes: ['read', 'drafts'],
     expiry: '90',
   }

@@ -35,6 +35,7 @@ interface HostLog {
   calls: { name: string; arguments: Record<string, unknown> }[]
   links: string[]
   messages: { content: { text: string }[] }[]
+  context: { content: { text: string }[]; structuredContent?: Record<string, unknown> }[]
 }
 
 /**
@@ -59,7 +60,7 @@ async function host(
       const frame = document.querySelector('iframe')
       const RESULT = ${script(result)}
       const ANSWERS = ${script(answers)}
-      window.log = { calls: [], links: [], messages: [] }
+      window.log = { calls: [], links: [], messages: [], context: [] }
       const reply = (id, result) => frame.contentWindow.postMessage({ jsonrpc: '2.0', id, result }, '*')
       window.addEventListener('message', (e) => {
         if (e.source !== frame.contentWindow) return
@@ -72,6 +73,7 @@ async function host(
         else if (m.method === 'tools/call') { window.log.calls.push(m.params); reply(m.id, ANSWERS[m.params.name] || { isError: true, structuredContent: { message: 'no' } }) }
         else if (m.method === 'ui/open-link') { window.log.links.push(m.params.url); reply(m.id, {}) }
         else if (m.method === 'ui/message') { window.log.messages.push(m.params); reply(m.id, {}) }
+        else if (m.method === 'ui/update-model-context') { window.log.context.push(m.params); reply(m.id, {}) }
         else if (m.method === 'ui/notifications/size-changed') frame.style.height = m.params.height + 'px'
       })
       frame.srcdoc = ${script(html)}
@@ -156,6 +158,8 @@ test('the post as it will look, scheduled from the preview with a confirmation',
   ).toBeVisible()
   await view.getByRole('button', { name: 'Sì, programma' }).click()
   await expect(view.getByText('Programmato per giovedì 3 dicembre', { exact: false })).toBeVisible()
+  // the title follows the post: no longer a draft
+  await expect(view.getByRole('heading', { name: 'Programmato · Forno Luce' })).toBeVisible()
   await expect(view.getByRole('button', { name: 'Programma', exact: true })).toHaveCount(0)
   const log = await logOf(page)
   expect(log.links).toEqual([`${PANEL}/spazi/forno-luce/post/p-1`])
@@ -192,6 +196,9 @@ test('without the permission to schedule, the preview offers no «Programma»', 
     },
   })
   await expect(view.getByText('Per programmarlo servono giorno e ora.')).toBeVisible()
+  // one file or none: no dots, and nothing written in their place (prova 0.16.0, nota 11)
+  await expect(view.getByText('Senza testo')).toBeVisible()
+  expect(await view.locator('.frame').textContent()).not.toContain('null')
   await expect(view.getByRole('button', { name: 'Programma', exact: true })).toHaveCount(0)
   await view.getByRole('button', { name: 'Modifica' }).click()
   await expect
@@ -349,6 +356,19 @@ test('the bulk table: the ready rows scheduled after a confirmation, then the ou
           total: 2,
           done: 2,
           summary: { scheduled: 2, drafts: 0, failed: 0 },
+          undoUntil: { iso: new Date(Date.now() + 60_000).toISOString(), text: '' },
+          panelUrl: `${PANEL}/cal`,
+        },
+      },
+      undo_bulk_import: {
+        structuredContent: {
+          importId: 'imp-1',
+          clientId: 'c-1',
+          status: 'undone',
+          total: 2,
+          done: 2,
+          summary: { scheduled: 2, drafts: 0, failed: 0, removed: 2, kept: 0 },
+          undoUntil: null,
           panelUrl: `${PANEL}/cal`,
         },
       },
@@ -361,6 +381,14 @@ test('the bulk table: the ready rows scheduled after a confirmation, then the ou
   await view.getByRole('button', { name: 'Programma i 2 pronti' }).click()
   await view.getByRole('button', { name: 'Sì, programma' }).click()
   await expect(view.getByText('Fatto: 2 programmati, 0 bozze.')).toBeVisible({ timeout: 10_000 })
+  // the model learns the import confirmed here, so «annulla» in the chat can undo it
+  await expect
+    .poll(async () => (await logOf(page)).context[0]?.structuredContent)
+    .toEqual({ importId: 'imp-1', clientId: 'c-1' })
+  // «Annulla» while the window is open, as in the panel (prova 0.16.0, differenza 4)
+  await view.getByRole('button', { name: 'Annulla' }).click()
+  await expect(view.getByText('Annullato: 2 post eliminati.')).toBeVisible()
+  await expect(view.getByRole('button', { name: 'Annulla' })).toHaveCount(0)
   const log = await logOf(page)
   expect(log.calls[0]).toMatchObject({
     name: 'confirm_bulk_schedule',
@@ -368,6 +396,10 @@ test('the bulk table: the ready rows scheduled after a confirmation, then the ou
   })
   expect(log.calls[1]).toMatchObject({
     name: 'get_bulk_import',
+    arguments: { clientId: 'c-1', importId: 'imp-1' },
+  })
+  expect(log.calls[2]).toMatchObject({
+    name: 'undo_bulk_import',
     arguments: { clientId: 'c-1', importId: 'imp-1' },
   })
 })
@@ -407,4 +439,51 @@ test('the upload link opens from the preview and lists what arrived', async ({ p
   await expect(view.getByText('panettone.jpg')).toBeVisible({ timeout: 10_000 })
   await shot(page, 'mcp-view-upload')
   await expect.poll(async () => (await logOf(page)).links).toEqual([url])
+})
+
+test('the upload link stops asking once the files are ready, and «Aggiorna» asks again', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const view = await host(
+    page,
+    'upload',
+    {
+      structuredContent: {
+        linkId: 'l-1',
+        url: 'https://mcp.feedway.test/carica/abc',
+        maxFiles: 50,
+        expiresAt: { iso: '', localDate: '', localTime: '', text: 'lunedì 30 novembre 2026' },
+      },
+      _meta: { 'feedway/view': { client: { id: 'c-1', name: 'Forno Luce' } } },
+    },
+    {
+      get_upload_link_status: {
+        structuredContent: {
+          status: 'open',
+          files: [{ name: 'panettone.jpg', status: 'ready' }],
+          failures: [],
+        },
+      },
+    },
+  )
+  await expect(view.getByRole('heading', { name: 'Carica i file · Forno Luce' })).toBeVisible()
+  const refresh = view.getByRole('button', { name: 'Aggiorna' })
+  const calls = async () => (await logOf(page)).calls.length
+  /** Five seconds at a time, each call answered before the next tick. */
+  const tick = async () => {
+    const before = await calls()
+    await page.clock.runFor(5000)
+    await expect.poll(calls).toBe(before + 1)
+  }
+  // ready at the first call, unchanged for four more: the round ends (prova 0.16.0, nota 12)
+  for (let i = 0; i < 5; i++) await tick()
+  await expect(refresh).toBeVisible()
+  await page.clock.runFor(60_000)
+  expect(await calls()).toBe(5)
+  await refresh.click()
+  await expect(refresh).toHaveCount(0)
+  for (let i = 0; i < 5; i++) await tick()
+  await expect(refresh).toBeVisible()
+  expect(await calls()).toBe(10)
 })

@@ -76,7 +76,9 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;g
 .btn-main{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
 .btn-main:hover{background:var(--brand-hover)}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-main{padding-top:32px;padding-bottom:48px;display:grid;gap:40px}
+main{display:grid;gap:40px}
+main.wrap{padding-top:24px;padding-bottom:48px}
+@media (min-width:640px){main.wrap{padding-top:32px}}
 .intro{display:flex;align-items:center;gap:16px}
 .intro .logo{width:56px;height:56px;border-radius:10px}
 .muted{color:var(--text-muted)}
@@ -340,8 +342,16 @@ function grid(month: ClientViewMonth, view: ClientView, paths: SharePaths): stri
   )}</caption><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
 }
 
+/** Where it goes out, as the client knows it: «@nome · Forno Luce»; the platforms without names. */
+const placesOf = (post: ClientViewPost): string =>
+  esc(
+    post.accounts.length
+      ? [...new Set(post.accounts.map((a) => a.name))].join(' · ')
+      : post.platforms.map((p) => PLATFORM_LABELS[p]).join(' · '),
+  )
+
 function listItem(post: ClientViewPost, paths: SharePaths): string {
-  const platforms = post.platforms.map((p) => PLATFORM_LABELS[p]).join(' · ')
+  const places = placesOf(post)
   const caption = post.caption ? `<p class="cap">${esc(post.caption)}</p>` : ''
   return `<li class="item"><a class="row" href="${postUrl(paths, post.id)}">${postThumb(
     post,
@@ -349,7 +359,7 @@ function listItem(post: ClientViewPost, paths: SharePaths): string {
     'thumb',
   )}<div><div class="meta"><span class="t">${post.localTime}</span>${icon(post.type)}<span>${
     TYPE_LABELS[post.type]
-  }</span>${platforms ? `<span>${platforms}</span>` : ''}${post.state === 'scheduled' ? '' : stateText(post)}</div>${caption}</div></a></li>`
+  }</span>${places ? `<span>${places}</span>` : ''}${stateText(post)}</div>${caption}</div></a></li>`
 }
 
 const planListItem = (item: ClientViewPlanItem) =>
@@ -548,14 +558,12 @@ export function renderClientPost(
         `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Vedi su ${PLATFORM_LABELS[l.platform]}</a>`,
     )
     .join('')
-  const platforms = post.platforms.map((p) => PLATFORM_LABELS[p]).join(' · ')
+  const places = placesOf(post)
   const when = `${capital(dayName(post.localDate))}, ${post.localTime}`
   const body = `${header(view, paths, false)}
 <main class="wrap"><div class="post"><a class="back" href="${paths.base}">← Calendario di ${esc(
     view.clientName,
-  )}</a><div><h1>${TYPE_LABELS[post.type]} · ${esc(when)}</h1><div class="meta">${stateText(post)}${
-    platforms ? `<span>${platforms}</span>` : ''
-  }</div></div>${files ? `<div class="files">${files}</div>` : ''}${
+  )}</a><div><h1>${TYPE_LABELS[post.type]} · ${esc(when)}</h1><div class="meta">${stateText(post)}${places ? `<span>${places}</span>` : ''}</div></div>${files ? `<div class="files">${files}</div>` : ''}${
     post.caption ? `<p class="caption">${esc(post.caption)}</p>` : ''
   }${links ? `<div class="links">${links}</div>` : ''}</div></main>`
   return page({ title: `${view.clientName} · ${TYPE_LABELS[post.type]}`, body, brand: view.brand })

@@ -149,6 +149,8 @@ describe('the posts of the link', () => {
       localTime: '12:00',
       caption: 'Il pane',
       platforms: ['instagram'],
+      // no username in the seed: the account's name
+      accounts: [{ platform: 'instagram', name: 'Forno' }],
       links: [],
     })
     expect(posts.find((p) => p.id === out)).toMatchObject({

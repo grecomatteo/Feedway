@@ -24,6 +24,10 @@ const post = (over: Partial<ClientViewPost> = {}): ClientViewPost => ({
   localTime: '12:30',
   type: 'reel',
   platforms: ['instagram', 'facebook'],
+  accounts: [
+    { platform: 'instagram', name: '@forno.luce' },
+    { platform: 'facebook', name: 'Forno <Luce>' },
+  ],
   state: 'scheduled',
   caption: 'Il pane del mattino',
   files: [{ mediaId: '0193a1b2-0000-7000-8000-0000000000f1', kind: 'video', playable: true }],
@@ -76,6 +80,17 @@ describe('the calendar page', () => {
     expect(page).toContain('Natale &lt;in forno&gt;')
     expect(page).toContain('Giovedì 3 dicembre')
     expect(page).toContain('Dicembre 2026')
+  })
+
+  test('a row on the phone says where it goes and its state, «Programmato» too (prova 0.16.0)', () => {
+    const page = renderClientCalendar(view(), paths)
+    const row = page.slice(page.indexOf('<li class="item">'))
+    expect(row).toMatch(
+      /<span>@forno\.luce · Forno &lt;Luce&gt;<\/span><span class="state scheduled">Programmato<\/span>/,
+    )
+    // a post read before the accounts were there: the platforms, as before
+    const old = renderClientCalendar(view([post({ accounts: [] })]), paths)
+    expect(old).toContain('<span>Instagram · Facebook</span>')
   })
 
   test('escapes every text of the view', () => {

@@ -41,6 +41,8 @@ export interface ClientViewPost {
   localTime: string
   type: PostType
   platforms: Platform[]
+  /** the accounts it goes out on: «@nome» on Instagram, the page's name on Facebook */
+  accounts: { platform: Platform; name: string }[]
   state: ClientPostState
   /** null: the link does not show the text */
   caption: string | null
@@ -102,6 +104,7 @@ export function toClientViewPost(
     localTime: post.localTime,
     type: post.type,
     platforms: [...post.platforms],
+    accounts: post.accounts.map((a) => ({ ...a })),
     state,
     caption: options.caption ? post.caption : null,
     files: options.previews

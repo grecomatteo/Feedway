@@ -28,6 +28,7 @@ interface ConsentRequest {
 const { t } = useI18n()
 const { call, failure } = useApi()
 const org = useOrganization()
+const tabAgency = useState<string>('agency-slug', () => '')
 const { open: reauthOpen, withReauth, done: reauthDone } = useReauth()
 
 const ORDER: Scope[] = ['read', 'drafts', 'schedule', 'publish']
@@ -77,8 +78,9 @@ async function load() {
     const usable = r.agencies.filter((a) => a.agentsEnabled)
     if (r.agencies.length === 0) blocked.value = 'noAgencies'
     else if (usable.length === 0) blocked.value = 'allOff'
-    // the agency of the side bar when the agents work there, else the first that allows them
-    const preferred = usable.find((a) => a.slug === org.slug.value) ?? usable[0]
+    // the agency of this tab, of this device or the person's last, where the agents work; else
+    // the first that allows them
+    const preferred = preferredAgency(usable, [tabAgency.value, deviceAgency(), org.slug.value])
     agencyId.value = preferred?.id ?? ''
     request.value = r
     chosen.value = r.ticked.filter((s) => r.requested.includes(s))

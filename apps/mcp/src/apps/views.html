@@ -778,6 +778,15 @@
               return openai.sendFollowUpMessage({ prompt: text })
             return request('ui/message', { role: 'user', content: [{ type: 'text', text }] })
           },
+          /** What the model should know of a step the person took here, without a new turn. */
+          async tellModel(text, data) {
+            if (openai && typeof openai.setWidgetState === 'function')
+              return openai.setWidgetState({ ...data, note: text })
+            return request('ui/update-model-context', {
+              content: [{ type: 'text', text }],
+              structuredContent: data,
+            })
+          },
         }
 
         const applyContext = (context) => {
@@ -850,6 +859,7 @@
         const shell = ({ title, aside, body, foot }) => {
           const message = el('p', { class: 'message', role: 'status' })
           const footer = foot ? el('div', { class: 'foot' }) : null
+          const heading = el('h2', { text: title })
           const app = el(
             'section',
             { class: 'app', 'aria-label': title },
@@ -857,7 +867,7 @@
               'header',
               { class: 'head' },
               logo(),
-              el('h2', { text: title }),
+              heading,
               aside ? el('span', { class: 'aside', text: aside }) : null,
             ),
             el('div', { class: 'body' }, body),
@@ -870,8 +880,12 @@
             message.className = 'message ' + (tone || '')
           }
           const setFoot = (...nodes) => footer && footer.replaceChildren(...nodes)
+          const setTitle = (text) => {
+            heading.textContent = text
+            app.setAttribute('aria-label', text)
+          }
           if (footer) setFoot(...foot)
-          return { say, setFoot }
+          return { say, setFoot, setTitle }
         }
 
         /** The same confirmation the chat asks before a write: a question, «Annulla» and «Sì». */
@@ -988,7 +1002,10 @@
                   )
                 : null
             frame.replaceChildren(
-              ...(platform === 'facebook' ? [who, words, area, dots] : [who, area, dots, words]),
+              ...(platform === 'facebook'
+                ? [who, words, area, dots]
+                : [who, area, dots, words]
+              ).filter(Boolean),
             )
             frame.setAttribute('aria-label', `Anteprima ${PLATFORM[platform]}`)
           }
@@ -1074,9 +1091,11 @@
           }
           drawChecks(checks)
 
-          const chip = statusChip(status)
+          let chip = statusChip(status)
+          const titleOf = () =>
+            `${status === 'draft' ? 'Bozza' : STATUS[status] ? STATUS[status][0] : 'Post'} · ${str(client.name) || 'Feedway'}`
           const ui = shell({
-            title: `${status === 'draft' ? 'Bozza' : 'Post'} · ${str(client.name) || 'Feedway'}`,
+            title: titleOf(),
             body: el(
               'div',
               { class: 'post' },
@@ -1134,7 +1153,10 @@
                         if (obj(result).isError) ui.say(errorText(result), 'bad')
                         else if (s.scheduled === true) {
                           status = 'scheduled'
-                          chip.replaceWith(statusChip(status))
+                          const next = statusChip(status)
+                          chip.replaceWith(next)
+                          chip = next
+                          ui.setTitle(titleOf())
                           ui.say(`Programmato per ${str(post.when)}.`, 'ok')
                         } else {
                           drawChecks(s.checks)
@@ -1425,20 +1447,66 @@
           const followImport = async (imp) => {
             const summary = (i) => {
               const s = obj(i.summary)
+              if (i.status === 'undone')
+                return `Annullato: ${s.removed || 0} post eliminati${s.kept ? `, ${s.kept} tenuti perché cambiati nel frattempo` : ''}.`
               return i.status === 'done'
                 ? `Fatto: ${s.scheduled || 0} programmati, ${s.drafts || 0} bozze${s.failed ? `, ${s.failed} non creati` : ''}.`
                 : `Feedway sta creando i post: ${i.done || 0} di ${i.total || 0}…`
             }
-            ui.say(summary(imp), 'ok')
-            ui.setFoot(
+            // the model did not see the confirmation made here: it learns the import, so «annulla»
+            // in the chat uses undo_bulk_import
+            chat
+              .tellModel(
+                `La persona ha confermato dall’anteprima la programmazione in blocco di ${str(client.name)}: importId ${str(imp.importId)}, clientId ${str(imp.clientId)}. Per annullarla subito usa undo_bulk_import; per l’esito get_bulk_import.`,
+                { importId: str(imp.importId), clientId: str(imp.clientId) },
+              )
+              .catch(() => {})
+            const calendar = () =>
               isLink(imp.panelUrl)
                 ? el('button', {
                     type: 'button',
                     text: 'Apri il calendario',
                     onclick: () => chat.openLink(imp.panelUrl),
                   })
-                : el('span'),
-            )
+                : null
+            let undoTimer = null
+            const footFor = (i) => {
+              const until = Date.parse(str(obj(i.undoUntil).iso))
+              const left = until - Date.now()
+              clearTimeout(undoTimer)
+              if (i.status !== 'done' || !(left > 0)) return ui.setFoot(calendar() || el('span'))
+              const undo = el('button', {
+                type: 'button',
+                text: 'Annulla',
+                onclick: async () => {
+                  undo.disabled = true
+                  ui.say('Un momento…')
+                  const result = await chat
+                    .callTool('undo_bulk_import', {
+                      clientId: str(imp.clientId),
+                      importId: str(imp.importId),
+                      idempotencyKey: newKey(),
+                    })
+                    .catch(() => null)
+                  if (!result || result.isError) {
+                    ui.say(
+                      result
+                        ? errorText(result)
+                        : 'La chat non ha passato la richiesta a Feedway: chiedilo nella conversazione.',
+                      'bad',
+                    )
+                    return footFor({ status: 'done' })
+                  }
+                  imp = obj(result.structuredContent)
+                  ui.say(summary(imp), 'ok')
+                  footFor(imp)
+                },
+              })
+              ui.setFoot(...[undo, calendar()].filter(Boolean))
+              undoTimer = setTimeout(() => footFor({ status: 'done' }), left)
+            }
+            ui.say(summary(imp), 'ok')
+            footFor(imp)
             for (let i = 0; i < 15 && imp.status !== 'done' && imp.status !== 'undone'; i++) {
               await new Promise((r) => setTimeout(r, 2000))
               const next = await chat
@@ -1453,6 +1521,7 @@
               }
               imp = obj(next.structuredContent)
               ui.say(summary(imp), 'ok')
+              footFor(imp)
             }
           }
           ui.setFoot(...buttons())
@@ -1464,6 +1533,33 @@
           const client = obj(view.client)
           const files = el('ul', { class: 'files', 'aria-label': 'File arrivati' })
           let stopped = false
+          let polling = false
+          const finished = el('button', {
+            type: 'button',
+            text: 'Ho finito',
+            onclick: () => {
+              stopped = true
+              chat
+                .message('Ho caricato i file dal link: controlla cosa è arrivato.')
+                .catch(() => ui.say('Scrivi nella chat che hai finito.'))
+            },
+          })
+          const open = isLink(out.url)
+            ? el('button', {
+                type: 'button',
+                class: 'primary',
+                text: 'Apri la pagina di caricamento',
+                onclick: () => chat.openLink(out.url),
+              })
+            : null
+          const refresh = el('button', {
+            type: 'button',
+            text: 'Aggiorna',
+            onclick: () => {
+              stopped = false
+              poll()
+            },
+          })
           ui = shell({
             title: `Carica i file · ${str(client.name) || 'Feedway'}`,
             body: [
@@ -1474,71 +1570,82 @@
               isLink(out.url) ? el('code', { class: 'link', text: out.url }) : null,
               files,
             ],
-            foot: [
-              el('button', {
-                type: 'button',
-                text: 'Ho finito',
-                onclick: () => {
-                  stopped = true
-                  chat
-                    .message('Ho caricato i file dal link: controlla cosa è arrivato.')
-                    .catch(() => ui.say('Scrivi nella chat che hai finito.'))
-                },
-              }),
-              isLink(out.url)
-                ? el('button', {
-                    type: 'button',
-                    class: 'primary',
-                    text: 'Apri la pagina di caricamento',
-                    onclick: () => chat.openLink(out.url),
-                  })
-                : null,
-            ].filter(Boolean),
+            foot: [finished, open].filter(Boolean),
           })
+          const draw = (s) => {
+            const got = arr(s.files)
+            files.replaceChildren(
+              ...got.map((f) =>
+                el(
+                  'li',
+                  {},
+                  el('span', { class: 'name', text: str(f.name) }),
+                  el('span', {
+                    class:
+                      'chip ' +
+                      (f.status === 'ready' ? 'ok' : f.status === 'failed' ? 'bad' : 'info'),
+                    text:
+                      f.status === 'ready'
+                        ? 'Pronto'
+                        : f.status === 'failed'
+                          ? 'Non riuscito'
+                          : 'In preparazione',
+                  }),
+                ),
+              ),
+              ...arr(s.failures).map((f) =>
+                el(
+                  'li',
+                  {},
+                  el('span', { class: 'name', text: str(f.name) }),
+                  el('span', { class: 'chip bad', text: str(f.message) || 'Rifiutato' }),
+                ),
+              ),
+            )
+            return got
+          }
+          // A round of checks, not an endless one (prova 0.16.0, nota 12): every 5 seconds for two
+          // minutes at most, and it ends sooner once the files that arrived are all ready and
+          // nothing new came for 20 seconds. «Aggiorna» starts another round.
+          const POLL_MS = 5000
+          const MAX_CALLS = 24
+          const QUIET_CALLS = 4
           const poll = async () => {
-            for (let i = 0; i < 360 && !stopped; i++) {
-              await new Promise((r) => setTimeout(r, 5000))
-              if (document.hidden) continue
-              const result = await chat
-                .callTool('get_upload_link_status', { linkId: str(out.linkId) })
-                .catch(() => null)
-              if (!result || result.isError) return
-              const s = obj(result.structuredContent)
-              const got = arr(s.files)
-              files.replaceChildren(
-                ...got.map((f) =>
-                  el(
-                    'li',
-                    {},
-                    el('span', { class: 'name', text: str(f.name) }),
-                    el('span', {
-                      class:
-                        'chip ' +
-                        (f.status === 'ready' ? 'ok' : f.status === 'failed' ? 'bad' : 'info'),
-                      text:
-                        f.status === 'ready'
-                          ? 'Pronto'
-                          : f.status === 'failed'
-                            ? 'Non riuscito'
-                            : 'In preparazione',
-                    }),
-                  ),
-                ),
-                ...arr(s.failures).map((f) =>
-                  el(
-                    'li',
-                    {},
-                    el('span', { class: 'name', text: str(f.name) }),
-                    el('span', { class: 'chip bad', text: str(f.message) || 'Rifiutato' }),
-                  ),
-                ),
-              )
-              if (got.length)
-                ui.say(
-                  `${got.length} ${got.length === 1 ? 'file arrivato' : 'file arrivati'}.`,
-                  'ok',
-                )
-              if (s.status === 'expired' || s.status === 'full') return
+            if (polling) return
+            polling = true
+            ui.setFoot(finished, ...(open ? [open] : []))
+            let quiet = 0
+            let seen = ''
+            let ended = false
+            try {
+              for (let i = 0; i < MAX_CALLS && !stopped; i++) {
+                await new Promise((r) => setTimeout(r, POLL_MS))
+                if (document.hidden) continue
+                const result = await chat
+                  .callTool('get_upload_link_status', { linkId: str(out.linkId) })
+                  .catch(() => null)
+                if (!result || result.isError) return
+                const s = obj(result.structuredContent)
+                const got = draw(s)
+                if (got.length)
+                  ui.say(
+                    `${got.length} ${got.length === 1 ? 'file arrivato' : 'file arrivati'}.`,
+                    'ok',
+                  )
+                if (s.status === 'expired' || s.status === 'full') {
+                  ended = true
+                  return
+                }
+                const now = JSON.stringify(got.map((f) => [f.name, f.status]))
+                const settled =
+                  got.length > 0 && got.every((f) => f.status === 'ready' || f.status === 'failed')
+                quiet = now === seen ? quiet + 1 : 0
+                seen = now
+                if (settled && quiet >= QUIET_CALLS) break
+              }
+            } finally {
+              polling = false
+              if (!ended && !stopped) ui.setFoot(finished, refresh, ...(open ? [open] : []))
             }
           }
           poll()

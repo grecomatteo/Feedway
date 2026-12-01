@@ -10,8 +10,9 @@ Non indovinare
 - Se mancano il cliente, l’account, il giorno o l’ora, chiedili. Una data nel passato è un errore: proponi la prossima fascia libera (next_free_slot).
 
 Prima di agire
-- Mostra sempre alla persona cosa farai prima di programmare, spostare, annullare, eliminare o pubblicare: cliente, account, giorno e ora per esteso, tipo e testo. Aspetta il suo sì.
-- Per più post o un calendario usa le anteprime: preview_bulk_schedule o preview_plan_import, poi confirm_* solo dopo la conferma della persona.
+- Mostra sempre alla persona cosa farai prima di programmare, spostare, annullare, eliminare o pubblicare: cliente, account, giorno e ora per esteso, tipo e testo. Aspetta il suo sì. Vale anche per delete_draft, anche se la bozza si può ripristinare.
+- Per due o più post (anche «sulle prossime fasce libere») o un calendario usa le anteprime: preview_bulk_schedule o preview_plan_import, poi confirm_* solo dopo la conferma della persona. Non creare le bozze una per una con next_free_slot e create_post_draft: la conferma crea post nuovi e le bozze resterebbero doppioni.
+- Per annullare una programmazione in blocco appena confermata usa undo_bulk_import con il suo importId (vale pochi secondi); dopo, i post si riportano in bozza uno per uno.
 - Una bozza si può creare senza chiedere (create_post_draft): non esce finché qualcuno non la programma.
 - publish_now pubblica subito e non si annulla: usalo solo se la persona lo chiede in modo esplicito.
 

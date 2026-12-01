@@ -17,6 +17,10 @@
   "a11y": {
     "skipToContent": "Vai al contenuto"
   },
+  "offline": {
+    "title": "Sei senza rete.",
+    "text": "Feedway ha bisogno della rete per mostrare i dati aggiornati: quando torna, riprova."
+  },
   "account": {
     "loading": "Carico il tuo account…",
     "loadError": "Non siamo riusciti a caricare il tuo account.",
@@ -1089,6 +1093,11 @@
       "share_link_updated": "ha cambiato un link per il cliente",
       "share_link_password_changed": "ha cambiato la password di un link per il cliente",
       "share_link_revoked": "ha revocato un link per il cliente",
+      "agent_connected": "ha collegato un agente",
+      "agent_revoked": "ha scollegato un agente",
+      "organization_agents_changed": "ha cambiato le regole degli agenti",
+      "api_token_created": "ha creato un token personale",
+      "api_token_revoked": "ha revocato un token personale",
       "session_revoked": "ha scollegato dei dispositivi",
       "user_activated": "ha attivato l'account",
       "user_disabled": "ha disattivato un utente",
@@ -4229,10 +4238,10 @@
       },
       "steps": {
         "claude": {
-          "1": "Su claude.ai o nell’app di Claude per computer apri Impostazioni → Connettori e scegli «Aggiungi connettore personalizzato».",
+          "1": "Su claude.ai o nell’app di Claude per computer apri Impostazioni → Plugin, premi Aggiungi e scegli «Aggiungi connettore personalizzato».",
           "2": "Come nome scrivi Feedway, come indirizzo incolla quello qui sopra, poi premi Aggiungi e Connetti.",
           "3": "Si apre Feedway sull’indirizzo del pannello, quindi tieni Tailscale acceso su questo dispositivo. Accedi, scegli l’agenzia e i permessi, poi premi Collega.",
-          "4": "In una chat accendi Feedway dal menu «+» → Connettori. Sul telefono il connettore aggiunto dal computer c’è già."
+          "4": "In una chat accendi Feedway dal menu «+». Sul telefono il connettore aggiunto dal computer c’è già, e compare da solo anche in Claude Code con lo stesso account."
         },
         "claudeCode": {
           "1": "Con il plugin, che aggiunge anche la skill «Feedway» (consigliato):",
@@ -4240,9 +4249,9 @@
           "3": "In Claude Code scrivi /mcp, scegli feedway e accedi: si apre Feedway nel browser, con Tailscale acceso, dove scegli agenzia e permessi."
         },
         "chatgpt": {
-          "1": "Su chatgpt.com apri Impostazioni → App → Impostazioni avanzate e accendi la modalità sviluppatore.",
-          "2": "Premi «Crea app»: come nome scrivi Feedway, incolla l’indirizzo qui sopra e scegli l’accesso OAuth.",
-          "3": "Si apre Feedway sull’indirizzo del pannello, quindi tieni Tailscale acceso su questo dispositivo. Accedi, scegli l’agenzia e i permessi, poi premi Collega.",
+          "1": "Su chatgpt.com apri Plugin, premi Aggiungi e scegli «Aggiungi un server MCP personalizzato».",
+          "2": "Come nome scrivi Feedway, incolla l’indirizzo qui sopra e scegli l’accesso OAuth. Spunta «Ho capito e voglio continuare» e premi «Crea come plugin».",
+          "3": "Premi «Connetti Feedway»: si apre Feedway sull’indirizzo del pannello, quindi tieni Tailscale acceso su questo dispositivo. Accedi, scegli l’agenzia e i permessi, poi premi Collega.",
           "4": "In una chat scegli Feedway dal menu «+»."
         },
         "script": {
@@ -4251,7 +4260,7 @@
           "3": "n8n e gli script usano l’API REST con lo stesso token, nell’intestazione Authorization: Bearer. La descrizione dell’API è qui:"
         }
       },
-      "chatgptPlans": "La modalità sviluppatore si accende da chatgpt.com, sul web. Su alcuni piani ChatGPT può solo leggere: se rifiuta un’azione, programma da Claude o dal pannello. Non ancora provato con Feedway.",
+      "chatgptPlans": "Con ChatGPT Plus Feedway legge e scrive (provato). Gli altri piani non sono provati: se la chat rifiuta un’azione, programma da Claude o dal pannello.",
       "tokenSafe": "Il token vale come la tua password per ciò che gli hai permesso: non scriverlo in file condivisi né in chat. L’API REST si raggiunge solo dalla rete del pannello.",
       "first": {
         "title": "Al primo collegamento",
@@ -4259,13 +4268,13 @@
       },
       "remove": {
         "title": "Per togliere un collegamento",
-        "text": "Premi Revoca accanto alla chat nell’elenco degli agenti: smette subito di funzionare. Si chiude da solo anche quando cambi la password, esci da tutti i dispositivi o l’Owner spegne gli agenti."
+        "text": "Premi Scollega accanto alla chat nell’elenco degli agenti: smette subito di funzionare. I permessi di un collegamento non si cambiano: per darne di meno o di più, scollegalo e collegalo di nuovo dalla chat. Si chiude da solo anche quando cambi la password, esci da tutti i dispositivi o l’Owner spegne gli agenti."
       },
       "trouble": {
         "title": "Se non funziona",
         "1": "Controlla di aver copiato l’indirizzo intero, con /mcp alla fine.",
         "2": "«Gli agenti sono spenti»: l’Owner li accende in Impostazioni → Agenti collegati → Regole dell’agenzia.",
-        "3": "Manca un permesso: revoca il collegamento e collegalo di nuovo scegliendo di più, entro il massimo dell’agenzia.",
+        "3": "Manca un permesso: scollega il collegamento e collegalo di nuovo scegliendo di più, entro il massimo dell’agenzia.",
         "4": "La chat non risponde più dopo un cambio di password: collegala di nuovo.",
         "5": "«Sito non raggiungibile» quando si apre Feedway: accendi Tailscale sul dispositivo e riprova dalla chat."
       },
@@ -4293,7 +4302,8 @@
       "title": "Regole dell’agenzia",
       "ownerOnly": "Solo l’Owner cambia queste regole.",
       "enabled": "Agenti nell’agenzia",
-      "enabledHint": "Spenti, nessuno può collegarne di nuovi e quelli collegati smettono di funzionare.",
+      "enabledHintOn": "Accesi: chi lavora nell’agenzia può collegare chat e app, fino al massimo qui sotto. Spegnendoli, quelli collegati smettono di funzionare.",
+      "enabledHintOff": "Spenti: nessuno può collegarne di nuovi e quelli collegati non funzionano.",
       "maxScope": "Il massimo che possono fare",
       "maxScopeHint": "Un collegamento non va mai oltre. Abbassarlo scollega gli agenti che hanno di più.",
       "dailyPostLimit": "Post al giorno",
