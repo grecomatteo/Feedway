@@ -15,7 +15,14 @@ const axe = (page: Page) =>
 const settingsNav = (page: Page) => page.getByRole('navigation', { name: 'Impostazioni' })
 const group = (page: Page, name: string) => settingsNav(page).getByRole('list', { name })
 const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
-const MINE = ['Profilo e preferenze', 'Sicurezza', 'Dispositivi', 'Agenti e token', 'Privacy']
+const MINE = [
+  'Profilo e preferenze',
+  'Notifiche',
+  'Sicurezza',
+  'Dispositivi',
+  'I miei agenti',
+  'Privacy',
+]
 
 /** The pages of «Impostazioni»: the menu on the left, on a phone the drop-down above the page. */
 async function tabs(page: Page) {
@@ -78,13 +85,13 @@ test('an Owner opens «Impostazioni» from the user menu and finds both groups',
     ...MINE,
     'Generali',
     'Integrazioni',
-    'Agenti collegati',
+    "Agenti dell'agenzia",
     'Registro attività',
   ])
   await isCurrent(page, 'Profilo e preferenze')
   if (!phone(page)) {
     // on a computer the agency's group takes its name
-    await expect(group(page, 'Il tuo account').getByRole('link')).toHaveCount(5)
+    await expect(group(page, 'Il tuo account').getByRole('link')).toHaveCount(6)
     await expect(group(page, 'Agenzia').getByRole('link', { name: 'Generali' })).toHaveAttribute(
       'href',
       `/${owner.organizationSlug}/impostazioni`,
@@ -98,7 +105,7 @@ test('an Owner opens «Impostazioni» from the user menu and finds both groups',
   await expect(page).toHaveURL(new RegExp(`/${owner.organizationSlug}/impostazioni/integrazioni$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Impostazioni' })).toBeVisible()
   await isCurrent(page, 'Integrazioni')
-  expect(await tabs(page)).toHaveLength(9)
+  expect(await tabs(page)).toHaveLength(10)
   await fitsTheScreen(page)
   expect((await axe(page)).violations).toEqual([])
 })
@@ -129,7 +136,16 @@ test('a Member sees «Il tuo account», the agency’s privacy notice under «Pr
   // nothing of the agency to set: only the person's pages
   expect(await tabs(page)).toEqual(MINE)
   await openTab(page, 'Privacy')
-  await expect(page.getByRole('heading', { level: 2, name: /^Informativa di / })).toBeVisible()
+  // the agency's notice is a row with «Leggi», read in a window (review 1/12, n. 11)
+  const notice = page.locator('[data-agency-notice]')
+  await expect(notice).toContainText(/Informativa di /)
+  await notice.getByRole('button', { name: 'Leggi' }).click()
+  const dialog = page.getByRole('dialog', { name: /^Informativa di / })
+  await expect(dialog.getByRole('heading', { name: 'Chi tratta i dati' })).toBeVisible()
+  expect((await axe(page)).violations).toEqual([])
+  // the button at the foot, not the cross at the top
+  await dialog.getByRole('button', { name: 'Chiudi' }).last().click()
+  await expect(dialog).toBeHidden()
 
   const menu = await openUserMenu(page, 'Mara Impostazioni')
   await expect(menu.getByRole('menuitem', { name: 'Impostazioni' })).toHaveAttribute(

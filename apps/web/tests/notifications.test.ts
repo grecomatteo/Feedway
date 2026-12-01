@@ -8,8 +8,10 @@ import {
 import { CHANNELS, DIGEST_CHANNELS, LEVELS, OUTBOX_EVENT_TYPES } from '@app/domain'
 import {
   deliveryLines,
+  NOTIFICATION_FAMILIES,
   NOTIFICATION_KINDS,
   NOTIFICATION_LEVELS,
+  notificationFamily,
   notificationIcon,
   notificationTime,
 } from '../app/utils/notifications.ts'
@@ -35,6 +37,23 @@ test('every kind has an icon and a name in the panel', () => {
   for (const kind of NotificationKindName.options) {
     expect(notificationIcon(kind), kind).toMatch(/^i-lucide-/)
     expect(typeof message(`notifications.kinds.${kind.replace('.', '_')}`), kind).toBe('string')
+  }
+})
+
+test('every kind is in one of the families of «Notifiche», each family with its words', () => {
+  // review 1/12, n. 10: publishing, plan and drafts, connections, agents (and the platform's own)
+  const of = (kind: NotificationKindName) => notificationFamily(kind)
+  expect(of('post.target_failed')).toBe('publishing')
+  expect(of('post.file_wont_publish')).toBe('publishing')
+  expect(of('plan.due_soon')).toBe('plan')
+  expect(of('bulk.completed')).toBe('plan')
+  expect(of('account.token_invalid')).toBe('connections')
+  expect(of('meta.reminder')).toBe('connections')
+  expect(of('agent.posts_scheduled')).toBe('agents')
+  expect(of('system.worker_down')).toBe('platform')
+  for (const family of NOTIFICATION_FAMILIES) {
+    expect(typeof message(`notifications.prefs.families.${family}.title`), family).toBe('string')
+    expect(typeof message(`notifications.prefs.families.${family}.text`), family).toBe('string')
   }
 })
 

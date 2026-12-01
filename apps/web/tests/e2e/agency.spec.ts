@@ -467,7 +467,8 @@ test('agency screens have no a11y violations', async ({ page }) => {
   expect((await axe(page)).violations).toEqual([])
   // the log shows what just happened
   await page.goto(`/${org}/impostazioni/registro`)
-  await expect(page.getByRole('table', { name: 'Registro attività' })).toContainText(
+  // one table per day, the newest first (review 1/12)
+  await expect(page.getByRole('table', { name: /^Registro attività · Oggi/ })).toContainText(
     'ha creato un cliente',
   )
 })
@@ -476,7 +477,7 @@ test('the old addresses of the log and of the privacy page still lead there', as
   const { org } = await agencyWithPublisher(page)
   await page.goto(`/${org}/registro`)
   await expect(page).toHaveURL(new RegExp(`/${org}/impostazioni/registro$`))
-  await expect(page.getByRole('table', { name: 'Registro attività' })).toBeVisible()
+  await expect(page.getByRole('table', { name: /^Registro attività/ }).first()).toBeVisible()
   await page.goto(`/${org}/privacy`)
   await expect(page).toHaveURL(/\/account\/privacy$/)
 })
@@ -491,7 +492,10 @@ test('settings: the owner renames the agency and names the privacy controller', 
   await page.getByLabel("Nome dell'agenzia").fill('Studio Aurora')
   await page.getByLabel('Titolare del trattamento').fill('Studio Aurora S.r.l.')
   await page.getByLabel('Email per la privacy').fill('privacy@aurora.example')
-  await page.getByRole('button', { name: 'Salva', exact: true }).click()
+  await page
+    .locator('[data-settings-form="privacy"]')
+    .getByRole('button', { name: 'Salva', exact: true })
+    .click()
   await confirmWithPassword(page)
   await expect(page.getByRole('status')).toHaveText('Modifiche salvate.')
 })

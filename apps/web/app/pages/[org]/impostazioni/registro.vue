@@ -4,7 +4,8 @@ definePageMeta({ layout: 'agency' })
 /**
  * Registro attività inside Impostazioni (screen 26): who did what and when, on which client. The
  * filter groups the actions of what is loaded (the server filters one action at a time), the
- * search reads the same rows; «Mostra altre» loads the next ones.
+ * search reads the same rows; «Mostra altre» loads the next ones. The rows are grouped by day
+ * («Oggi», «Ieri», «lun 16 nov»), each with its hour (review 1/12).
  */
 
 interface AuditItem {
@@ -106,6 +107,18 @@ const shown = computed(() => {
     )
   })
 })
+/** The rows by day, in the order they come (newest first). */
+const days = computed(() => {
+  const list: { day: string; items: AuditItem[] }[] = []
+  for (const item of shown.value) {
+    const day = formatRelative(item.createdAt, { time: false })
+    const last = list.at(-1)
+    if (last?.day === day) last.items.push(item)
+    else list.push({ day, items: [item] })
+  }
+  return list
+})
+const dayTitle = (day: string) => day.charAt(0).toLocaleUpperCase('it') + day.slice(1)
 const head = computed(() => [
   t('audit.col.when'),
   t('audit.col.who'),
@@ -136,47 +149,60 @@ const head = computed(() => [
       </p>
       <!-- under 1280 px (a phone, or a computer with the side bars) one line per entry: four
            columns there squeeze «Cosa» to a word per line (prova 0.16.0, nota 13) -->
-      <ListSurface
-        v-else
-        columns="120px 150px minmax(0,1fr) 150px"
-        :head="head"
-        :label="$t('audit.title')"
-        class="max-xl:[&>[data-list-head]]:sr-only"
-      >
-        <ListRow
-          v-for="item in shown"
-          :key="item.id"
-          class="max-xl:grid-cols-1 max-xl:py-2.5"
-          data-audit-row
+      <div v-else class="grid gap-5">
+        <section
+          v-for="(group, g) in days"
+          :key="group.day"
+          :aria-label="dayTitle(group.day)"
+          data-audit-day
         >
-          <span role="cell" class="text-(--app-text-muted) max-xl:hidden">
-            <time :datetime="item.createdAt">{{ formatRelative(item.createdAt) }}</time>
-          </span>
-          <span role="cell" class="flex min-w-0 items-center gap-1.5 max-xl:hidden">
-            <span class="truncate font-medium">{{ item.authorName }}</span>
-            <AgentMark v-if="viaOf(item)" :via="viaOf(item) ?? ''" />
-          </span>
-          <span role="cell" class="min-w-0">
-            <span
-              ><span class="font-semibold xl:hidden"
-                >{{ item.authorName
-                }}<AgentMark
-                  v-if="viaOf(item)"
-                  :via="viaOf(item) ?? ''"
-                  class="ms-1 align-[-0.125rem]"
-                />{{ ' ' }}</span
-              >{{ actionLabel(item) }}</span
+          <h3 class="mb-2 text-detail font-semibold text-(--app-text-muted)">
+            {{ dayTitle(group.day) }}
+          </h3>
+          <ListSurface
+            columns="120px 150px minmax(0,1fr) 150px"
+            :head="head"
+            :label="`${$t('audit.title')} · ${dayTitle(group.day)}`"
+            :class="
+              g === 0 ? 'max-xl:[&>[data-list-head]]:sr-only' : '[&>[data-list-head]]:sr-only'
+            "
+          >
+            <ListRow
+              v-for="item in group.items"
+              :key="item.id"
+              class="max-xl:grid-cols-1 max-xl:py-2.5"
+              data-audit-row
             >
-            <span class="block text-detail text-(--app-text-muted) xl:hidden"
-              >{{ formatRelative(item.createdAt)
-              }}<template v-if="clientOf(item)"> · {{ clientOf(item) }}</template></span
-            >
-          </span>
-          <span role="cell" class="truncate text-(--app-text-muted) max-xl:hidden">{{
-            clientOf(item) ?? '—'
-          }}</span>
-        </ListRow>
-      </ListSurface>
+              <span role="cell" class="text-(--app-text-muted) max-xl:hidden">
+                <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
+              </span>
+              <span role="cell" class="flex min-w-0 items-center gap-1.5 max-xl:hidden">
+                <span class="truncate font-medium">{{ item.authorName }}</span>
+                <AgentMark v-if="viaOf(item)" :via="viaOf(item) ?? ''" />
+              </span>
+              <span role="cell" class="min-w-0">
+                <span
+                  ><span class="font-semibold xl:hidden"
+                    >{{ item.authorName
+                    }}<AgentMark
+                      v-if="viaOf(item)"
+                      :via="viaOf(item) ?? ''"
+                      class="ms-1 align-[-0.125rem]"
+                    />{{ ' ' }}</span
+                  >{{ actionLabel(item) }}</span
+                >
+                <span class="block text-detail text-(--app-text-muted) xl:hidden"
+                  >{{ formatTime(item.createdAt)
+                  }}<template v-if="clientOf(item)"> · {{ clientOf(item) }}</template></span
+                >
+              </span>
+              <span role="cell" class="truncate text-(--app-text-muted) max-xl:hidden">{{
+                clientOf(item) ?? '—'
+              }}</span>
+            </ListRow>
+          </ListSurface>
+        </section>
+      </div>
       <!-- outside the list: a filter that finds nothing among the rows loaded can find older ones -->
       <template v-if="loaded">
         <p v-if="problem" role="alert" class="mt-3 text-(--app-danger)">{{ problem }}</p>

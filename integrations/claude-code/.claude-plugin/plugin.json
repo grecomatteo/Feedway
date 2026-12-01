@@ -20,7 +20,7 @@
     "mcp_url": {
       "type": "string",
       "title": "Indirizzo del server MCP di Feedway",
-      "description": "Lo trovi nel pannello in Impostazioni → Agenti collegati → Collega una chat. Finisce con /mcp.",
+      "description": "Lo trovi nel pannello in Impostazioni → Agenti dell'agenzia → Collega una chat. Finisce con /mcp.",
       "required": true
     }
   }
