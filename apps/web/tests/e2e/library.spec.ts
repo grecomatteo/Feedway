@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { libraryFile } from './support/media.ts'
 import { addPerson, adminQuery, newPerson, ownAddress, signIn } from './support/people.ts'
 import { storedZip } from './support/zip.ts'
+import { overlaysClosed } from './support/overlays.ts'
 
 // The library (plan 04 Task 12, spec §11.8): «Libreria» in the sidebar from Editor up, the files of
 // the chosen client with folders and tags, move with «Sposta in…» and by dragging, the video
@@ -140,6 +141,7 @@ test('«Libreria» shows the files of the clients by day, filtered by type, use 
     await expect(detail).toHaveCount(0)
   }
 
+  await overlaysClosed(page)
   const results = await axe(page)
   expect(results.violations).toEqual([])
 })
