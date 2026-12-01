@@ -62,7 +62,7 @@ async function submit() {
         {{ $t('reset.askAgain') }}
       </UButton>
     </template>
-    <form v-else class="space-y-4" novalidate @submit.prevent="submit">
+    <form v-else method="post" class="space-y-4" novalidate @submit.prevent="submit">
       <fieldset :disabled="!ready" class="min-w-0 space-y-4">
         <p>{{ $t('reset.explain') }}</p>
         <UFormField

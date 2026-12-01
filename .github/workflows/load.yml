@@ -1,0 +1,97 @@
+name: Prova di carico
+
+# The weekly load test and ZAP scan (plan 11 Task 6, spec §6.4): every Monday night, by hand,
+# and on a pull request that changes them. A missed target, or a ZAP warning not listed in
+# scripts/ci/zap-rules.tsv, makes the job red: GitHub emails the owner. No automatic issue.
+on:
+  schedule:
+    - cron: '47 4 * * 1'
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - tools/load/**
+      - docker/compose.load.yml
+      - scripts/ci/load.sh
+      - scripts/ci/zap.sh
+      - scripts/ci/zap-rules.tsv
+      - .github/workflows/load.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The compose stack with the VPS's limits (spec §16.6), 50 agencies, 2.000 accounts, 20.000
+  # posts in the month, then 200 posts in the same minute. Always on GitHub's runner: a
+  # self-hosted runner would measure another machine.
+  load:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Chromium
+        run: |
+          pnpm --filter @app/load exec playwright install --with-deps chromium || {
+            echo "::warning::apt non raggiunge i mirror di Ubuntu: installo solo Chromium"
+            pnpm --filter @app/load exec playwright install chromium
+          }
+      - run: docker build -f docker/Dockerfile -t app:ci --build-arg APP_VERSION=0.0.0-ci .
+      - name: Prova di carico
+        env:
+          LOAD_OUT_DIR: ${{ runner.temp }}/load
+          # a pull request proves the tool and shows the numbers; the weekly run fails on a target
+          LOAD_ENFORCE: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+        run: scripts/ci/load.sh
+      - name: Riepilogo
+        if: always()
+        env:
+          RESULTS: ${{ runner.temp }}/load/load-results.md
+        run: |
+          if [ -f "$RESULTS" ]; then cat "$RESULTS" >>"$GITHUB_STEP_SUMMARY"
+          else echo "Nessun risultato: la prova si è fermata prima delle misure (vedi il log)." >>"$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: load-results
+          path: ${{ runner.temp }}/load
+          if-no-files-found: ignore
+          retention-days: 90
+
+  # ZAP's passive «baseline» scan of the panel and of the public entry (scelta 9, Matteo 1/12).
+  zap:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -f docker/Dockerfile -t app:ci --build-arg APP_VERSION=0.0.0-ci .
+      - name: Scansione ZAP
+        env:
+          ZAP_OUT_DIR: ${{ runner.temp }}/zap
+        run: scripts/ci/zap.sh
+      - name: Riepilogo
+        if: always()
+        env:
+          OUT: ${{ runner.temp }}/zap
+        run: |
+          for name in pannello pubblico; do
+            if [ -f "$OUT/zap-$name.md" ]; then cat "$OUT/zap-$name.md" >>"$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: ${{ runner.temp }}/zap
+          if-no-files-found: ignore
+          retention-days: 90

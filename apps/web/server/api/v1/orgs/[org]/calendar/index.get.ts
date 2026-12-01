@@ -1,12 +1,14 @@
 import { MODULES, getCalendar } from '@app/application'
 import { calendarRoute } from '@app/contracts'
 
-export default defineApiRoute(calendarRoute, ({ actor, query }) => {
+export default defineApiRoute(calendarRoute, async ({ actor, query, event }) => {
   const { from, to, workspaceId, ...filters } = query
-  return getCalendar({ ...useDeps(), modules: MODULES }, actor, {
+  const calendar = await getCalendar({ ...useDeps(), modules: MODULES }, actor, {
     ...(from === undefined ? {} : { from }),
     ...(to === undefined ? {} : { to }),
     ...(workspaceId === undefined ? {} : { workspaceId }),
     filters: calendarFiltersOf(filters),
   })
+  setServerTiming(event)
+  return calendar
 })

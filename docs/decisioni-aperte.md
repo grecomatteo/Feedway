@@ -1620,3 +1620,15 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   3. Tra le giornaliere resta una copia per giorno, la più recente: «Fai un backup adesso» nello stesso giorno sostituisce quella della notte nella cartella `daily/` (la settimanale e la mensile restano).
 - **Passo a mano per la 0.17.0:** il primo aggiornamento alla 0.17.0 gira con lo `update.sh` della 0.16, che non conosce il backup e si ferma perché manca il segreto `database_backup_url`. Prima di lanciarlo, dalla cartella dell'installazione: `sudo install -d -o 10001 -g 10001 -m 755 /srv/backups/feedway`, `echo BACKUP_DIR=/srv/backups/feedway >> .env`, poi `sudo sh -c 'printf "postgres://postgres:%s@postgres:5432/app" "$(cat secrets/postgres_password)" > secrets/database_backup_url' && sudo chown 10001:10001 secrets/database_backup_url && sudo chmod 600 secrets/database_backup_url`. Va nella guida della prova (Task 11); dalle versioni dopo lo fa `update.sh`.
 - **Stato:** scelte provvisorie; il passo a mano chiude con la guida della 0.17.0.
+
+### D-148 D · Prova di carico e scansione ZAP: scelte provvisorie (Task 6)
+
+- **Origine:** tappa 11, Task 6 (thread D), 1/12/2026.
+- **Scelte provvisorie:**
+  1. **Tempi del finto Graph API stimati, non registrati:** il piano chiede «i ritardi registrati», ma le registrazioni di Meta vera hanno le risposte e non i tempi. Il mock usa lettura 250 ms, creazione 1,5 s, pubblicazione 2 s, ±20 % (`tools/meta-mock/src/load.ts`). Alla prossima prova su Meta vera si possono misurare e sostituire.
+  2. **Picco:** 200 post con due destinazioni ciascuno (una Pagina e il suo Instagram), cioè 400 destinazioni nello stesso minuto, su 100 clienti; foto vere lavorate dal worker, post programmati con i casi d'uso del pannello.
+  3. **Dati del mese:** collegamenti, account e chiavi con il codice del prodotto; i 20.000 post copiati in SQL dalle opzioni di una bozza vera; programmati solo da domani, così nessuno scade durante la prova.
+  4. **Letture:** una persona con ruolo Member e Manager in tutti i 10 clienti (un Owner o un Admin dovrebbe attivare il secondo fattore); LCP come p75 di 5 prove per pagina.
+  5. **ZAP:** scansione passiva «baseline» senza accesso; ogni avviso non elencato in `scripts/ci/zap-rules.tsv` fa il job rosso.
+  6. Il workflow parte anche sulle PR che cambiano la prova, oltre al lunedì e a mano: un workflow nuovo non si lancia a mano da un ramo. Sulle PR gli obiettivi non sono vincolanti (il job resta verde e mostra i numeri), il lunedì e a mano sì.
+- **Stato:** scelte provvisorie.

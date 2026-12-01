@@ -1,0 +1,30 @@
+# Load test only (tools/load, plan 11 Task 6), on top of compose.yml and compose.ci.yml: the same
+# images, limits and networks as the VPS (spec §16.6). The fake Graph API runs on the runner
+# (scripts/ci/load.sh), the database answers the seed on the loopback, and the files sit in a
+# folder of the runner, where the seed writes the photos the worker then processes.
+services:
+  postgres:
+    # an internal network cannot publish a port: a second one, only for the seed
+    networks: [internal, load]
+    ports:
+      - '127.0.0.1:5432:5432'
+  web:
+    environment:
+      META_MOCK_URL: http://host.docker.internal:4010
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ${LOAD_MEDIA_DIR:?LOAD_MEDIA_DIR manca}:/media
+  worker:
+    environment:
+      META_MOCK_URL: http://host.docker.internal:4010
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ${LOAD_MEDIA_DIR:?LOAD_MEDIA_DIR manca}:/media
+  mcp:
+    volumes:
+      - ${LOAD_MEDIA_DIR:?LOAD_MEDIA_DIR manca}:/media:ro
+
+networks:
+  load: {}

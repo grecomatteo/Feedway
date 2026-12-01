@@ -1,4 +1,5 @@
-export { startMetaMock, type MetaMock, type MetaMockCall } from './server.ts'
+export { startMetaMock, type MetaMock, type MetaMockCall, type MetaMockOptions } from './server.ts'
+export { LOAD, META_LATENCY_MS, addLoadWorld, metaLatency, type LoadWorld } from './load.ts'
 export type { ScenarioName, ScenarioOptions } from './scenarios.ts'
 
 /** Ids and fake credentials of the initial data (fixtures/), for tests and development. */
