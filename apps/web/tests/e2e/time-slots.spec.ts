@@ -9,6 +9,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { expectTime } from './support/time-field.ts'
 
 // «Fasce orarie» in the client's content settings and «Prossima fascia libera» in the editor
 // (plan 09 Task 9, spec §11.6): a Manager adds times and copies Monday on Tuesday–Friday, an
@@ -94,7 +95,7 @@ test('a Manager sets the usual times; an Editor takes the next free one', async 
   await expect(e.locator('[data-when-slot]')).toHaveText(
     'La prima fascia oraria libera del cliente.',
   )
-  await expect(e.locator('[data-time-field]')).toContainText(slot.localTime)
+  await expectTime(e.locator('[data-time-field]'), slot.localTime)
   expect(['12:30', '18:00']).toContain(slot.localTime)
   expect((await axe(e)).violations).toEqual([])
   await ectx.close()

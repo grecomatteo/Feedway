@@ -864,6 +864,11 @@
     "suspended": "Sospesa",
     "signedInAs": "Hai fatto l'accesso come {email}"
   },
+  "timeField": {
+    "hours": "{label}, ore",
+    "minutes": "{label}, minuti",
+    "clear": "{label}: {empty}"
+  },
   "copyLink": {
     "copy": "Copia",
     "copied": "Link copiato.",
@@ -2539,9 +2544,6 @@
       "noDay": "Scegli il giorno",
       "prevMonth": "Mese precedente",
       "nextMonth": "Mese successivo",
-      "typeTime": "Scrivi un'ora",
-      "typeTimePlaceholder": "Scrivi un'ora",
-      "wrongTime": "Scrivi l'ora così: 18:30.",
       "nowHint": "Esce appena confermi, su ogni account scelto. Il giorno e l'ora restano per «Programma»."
     },
     "summary": {

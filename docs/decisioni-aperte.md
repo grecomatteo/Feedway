@@ -1528,6 +1528,17 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Da fare:** costruire le 30 modifiche e le correzioni alle regole già decise elencate nel README della cartella (un solo arancio, `aria-disabled`, pallini al posto dei riquadri, email, rifiniture). Il cruscotto (20) è della tappa 11. Il coordinatore divide il lavoro in thread per aree che non si toccano.
 - **Stato:** decisa; resta qui finché le modifiche non sono nel codice.
 
+### D-147 B · Menu, tendine e ora scritta (21, 6): scelte provvisorie
+
+- **Origine:** revisione prima della 1.0, thread B, prima PR (1/12/2026): il 21 (menu e tendine) e il campo `TimeField` per il 6.
+- **Scelte provvisorie:**
+  1. **Test del campo dell'ora:** il pannello non ha test di componente Vue e aggiungerli vorrebbe una dipendenza nuova (`@vue/test-utils`) con la sua ADR. Le regole di ogni tasto stanno in `app/utils/time-field.ts`, con i test unitari (limiti 23/59, prima cifra, frecce, campo lasciato); il comportamento nella pagina (cursore ai minuti, frecce, incolla, vuoto con ✕, campo lasciato) lo prova `tests/e2e/time-field.spec.ts` sul modulo del Piano.
+  2. **Un clic in una casella sceglie le due cifre**, come le caselle del campo dell'ora del browser: le cifre scritte dopo le sostituiscono.
+  3. **Una cifra sola nei minuti, lasciando il campo, vale «0x»** («18:3» diventa 18:03). Lo stesso per le ore («2» diventa 02).
+  4. **L'ora cambia quando i minuti sono pieni o si esce dal campo**, non a ogni tasto: passare dalle ore ai minuti non salva un'ora a metà.
+  5. **Fondo della riga evidenziata dei menu** con il raggio dei controlli (8 px), come le altre righe del pannello.
+- **Stato:** scelta provvisoria.
+
 ### D-147 E · «Membro» nella scelta dell'agenzia
 
 - **Origine:** revisione prima della 1.0, regole senza chiedere: «"Membro" diventa uno dei cinque ruoli» (RESOCONTO P2-14, schermata R23). Thread delle rifiniture generali, 1/12/2026.

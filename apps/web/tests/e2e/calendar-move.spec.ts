@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { DESIGN_NOW, romeInstant } from './support/design-sample.ts'
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { expectTime, writeTime } from './support/time-field.ts'
 
 // Moving a post in the calendar (plan 09 Task 4, P7): dragged onto another day on a computer,
 // «Sposta…» from the card's menu everywhere, «Annulla» that puts it back. The browser stops on
@@ -96,12 +97,11 @@ test('a post moves onto another day and back with «Annulla»; «Sposta…» cha
   await page.getByRole('button', { name: 'Azioni per La bozza da spostare' }).click()
   await page.getByRole('menuitem', { name: 'Sposta…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sposta «La bozza da spostare»' })
-  await expect(dialog.locator('[data-time-field]')).toHaveAccessibleName('Ora: 11:00')
+  await expectTime(dialog.locator('[data-time-field]'), '11:00')
   expect((await axe(page)).violations).toEqual([])
   await dialog.locator('[data-day-field]').click()
   await page.locator('[data-day-picker] [data-day="2027-01-15"]').click()
-  await dialog.locator('[data-time-field]').click()
-  await page.locator('[data-time-picker] [data-time="16:30"]').click()
+  await writeTime(dialog.locator('[data-time-field]'), '16:30')
   await dialog.getByRole('button', { name: 'Sposta', exact: true }).click()
   await expect(page.locator('[data-toast]')).toContainText('Spostato a ven 15 gen 2027 alle 16:30.')
   await expect.poll(() => scheduledAt(id)).toBe(romeInstant('2027-01-15T16:30'))
@@ -121,8 +121,7 @@ test('a move another person beat is refused and said, and the post stays', async
   await page.getByRole('button', { name: 'Azioni per La bozza contesa' }).click()
   await page.getByRole('menuitem', { name: 'Sposta…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sposta «La bozza contesa»' })
-  await dialog.locator('[data-time-field]').click()
-  await page.locator('[data-time-picker] [data-time="16:30"]').click()
+  await writeTime(dialog.locator('[data-time-field]'), '16:30')
   await dialog.getByRole('button', { name: 'Sposta', exact: true }).click()
   await expect(page.locator('[data-calendar-move-problem]')).toHaveText(
     '«La bozza contesa» non si è spostato. Un’altra persona l’ha cambiato nel frattempo: il calendario ora è aggiornato.',
@@ -172,8 +171,7 @@ test('a refusal that is not another person’s change says its own reason', asyn
   await page.getByRole('button', { name: 'Azioni per La bozza chiusa' }).click()
   await page.getByRole('menuitem', { name: 'Sposta…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sposta «La bozza chiusa»' })
-  await dialog.locator('[data-time-field]').click()
-  await page.locator('[data-time-picker] [data-time="16:30"]').click()
+  await writeTime(dialog.locator('[data-time-field]'), '16:30')
   await dialog.getByRole('button', { name: 'Sposta', exact: true }).click()
   const problem = page.locator('[data-calendar-move-problem]')
   await expect(problem).toContainText(
