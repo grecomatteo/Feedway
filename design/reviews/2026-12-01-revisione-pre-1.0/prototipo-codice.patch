@@ -1,0 +1,1679 @@
+diff --git a/apps/web/app/app.config.ts b/apps/web/app/app.config.ts
+index fd07265..0d0ea56 100644
+--- a/apps/web/app/app.config.ts
++++ b/apps/web/app/app.config.ts
+@@ -6,6 +6,39 @@ const control = 'min-h-control py-1 px-3.5 text-body gap-2'
+ const field = 'h-control py-0 px-2.5 text-body gap-2 max-md:text-base'
+ const fieldSizes = { md: { base: field }, lg: { base: field }, xl: { base: field } }
+ 
++// PROTOTYPE (pre-1.0 review, Matteo 1/12: «ogni elenco fatto bene, non basic»): every menu and
++// list that opens (⋯, tendine, scelte) is one surface of the panel: a card with its border and
++// the second shadow, rows as tall as a control (44 on a phone), the icon at 16 in the muted
++// ink, the hover a sunken row with its own radius, the chosen option in semibold with its tick.
++const popup = {
++  content: 'min-w-52 rounded-card bg-(--app-surface) ring-(--app-border) shadow-2',
++  group: 'p-1.5',
++  separator: '-mx-1.5 my-1.5 bg-(--app-border)',
++  label: 'px-2.5 pt-2 pb-1 text-caption font-medium text-(--app-text-muted)',
++  item: 'items-center before:inset-0 before:rounded-[7px]',
++  itemDescription: 'text-detail text-(--app-text-muted)',
++}
++const row = {
++  item: 'min-h-9 px-2.5 py-1.5 text-body gap-2.5 max-md:min-h-11',
++  label: 'px-2.5 pt-2 pb-1 text-caption',
++  itemLeadingIcon: 'size-4',
++  itemTrailingIcon: 'size-4',
++}
++const listSizes = {
++  md: { ...row, base: field, trailingIcon: 'size-4' },
++  lg: { ...row, base: field, trailingIcon: 'size-4' },
++  xl: { ...row, base: field, trailingIcon: 'size-4' },
++}
++const quietRow = {
++  item: 'text-(--app-text) data-highlighted:not-data-disabled:before:bg-(--app-nav-hover) data-highlighted:before:bg-(--app-nav-hover)',
++  itemLeadingIcon: 'text-(--app-text-muted) group-data-highlighted:text-(--app-text)',
++}
++const chosen = {
++  item: 'data-[state=checked]:font-semibold',
++  itemTrailingIcon: 'text-(--app-text)',
++  trailingIcon: 'text-(--app-text-muted)',
++}
++
+ export default defineAppConfig({
+   ui: {
+     // tailwind-merge has to know the theme's own sizes, radii and shadows: otherwise it takes
+@@ -64,9 +97,22 @@ export default defineAppConfig({
+       ],
+     },
+     input: { slots: { base: 'rounded-control' }, variants: { size: fieldSizes } },
+-    select: { slots: { base: 'rounded-control' }, variants: { size: fieldSizes } },
+-    selectMenu: { slots: { base: 'rounded-control' }, variants: { size: fieldSizes } },
+-    inputMenu: { slots: { base: 'rounded-control' }, variants: { size: fieldSizes } },
++    select: {
++      slots: { base: 'rounded-control', ...popup, ...chosen, ...quietRow },
++      variants: { size: listSizes },
++    },
++    selectMenu: {
++      slots: { base: 'rounded-control', ...popup, ...chosen, ...quietRow },
++      variants: { size: listSizes },
++    },
++    inputMenu: {
++      slots: { base: 'rounded-control', ...popup, ...chosen, ...quietRow },
++      variants: { size: listSizes },
++    },
++    dropdownMenu: {
++      slots: popup,
++      variants: { size: { md: row }, active: { false: quietRow } },
++    },
+     // ticks, radios and switches in charcoal, never in the accent (D-81)
+     checkbox: { defaultVariants: { color: 'neutral' } },
+     checkboxGroup: { defaultVariants: { color: 'neutral' } },
+diff --git a/apps/web/app/assets/main.css b/apps/web/app/assets/main.css
+index c729c16..4c8cbbf 100644
+--- a/apps/web/app/assets/main.css
++++ b/apps/web/app/assets/main.css
+@@ -276,3 +276,10 @@
+ :where(#main) :where(p) {
+   max-width: 75ch;
+ }
++
++/* PROTOTYPE (pre-1.0 review): in an open menu or list the highlighted row is the focus, drawn
++   as its fill; the ring of :focus-visible around a row looked like a stray box */
++[role='option']:focus-visible,
++[role^='menuitem']:focus-visible {
++  outline: none;
++}
+diff --git a/apps/web/app/components/AgentGuide.vue b/apps/web/app/components/AgentGuide.vue
+index 1dfc137..fc47bbd 100644
+--- a/apps/web/app/components/AgentGuide.vue
++++ b/apps/web/app/components/AgentGuide.vue
+@@ -50,7 +50,14 @@ const apiUrl = computed(() =>
+         :copied="t('agents.guide.copied')"
+       />
+ 
+-      <div class="grid gap-3">
++      <details class="[&[open]>summary>svg]:rotate-90" data-agent-steps>
++        <summary
++          class="flex min-h-control cursor-pointer list-none items-center gap-1.5 font-medium text-(--app-text-muted) hover:text-(--app-text)"
++        >
++          <UIcon name="i-lucide-chevron-right" class="size-4 transition-transform" />
++          Come si collega, passo per passo
++        </summary>
++      <div class="mt-3 grid gap-3">
+         <SegmentedFilter
+           v-model="chat"
+           :label="$t('agents.guide.chatsLabel')"
+@@ -109,6 +116,7 @@ const apiUrl = computed(() =>
+           </ul>
+         </div>
+       </div>
++      </details>
+     </div>
+     <p v-else class="px-4 py-3 text-(--app-text-muted)">{{ $t('agents.guide.missingText') }}</p>
+   </SettingsGroup>
+diff --git a/apps/web/app/components/CopyLinkField.vue b/apps/web/app/components/CopyLinkField.vue
+index a33a667..5b001c8 100644
+--- a/apps/web/app/components/CopyLinkField.vue
++++ b/apps/web/app/components/CopyLinkField.vue
+@@ -36,7 +36,7 @@ async function copy() {
+           autoresize
+           @focus="($event.target as HTMLTextAreaElement).select()"
+         />
+-        <UButton class="min-h-control" icon="i-lucide-copy" @click="copy">{{
++        <UButton class="min-h-control" color="neutral" variant="outline" icon="i-lucide-copy" @click="copy">{{
+           $t('copyLink.copy')
+         }}</UButton>
+       </div>
+@@ -48,7 +48,7 @@ async function copy() {
+           size="xl"
+           @focus="($event.target as HTMLInputElement).select()"
+         />
+-        <UButton class="min-h-control" icon="i-lucide-copy" @click="copy">{{
++        <UButton class="min-h-control" color="neutral" variant="outline" icon="i-lucide-copy" @click="copy">{{
+           $t('copyLink.copy')
+         }}</UButton>
+       </div>
+diff --git a/apps/web/app/components/NotificationPreferences.vue b/apps/web/app/components/NotificationPreferences.vue
+index 8594197..67c4263 100644
+--- a/apps/web/app/components/NotificationPreferences.vue
++++ b/apps/web/app/components/NotificationPreferences.vue
+@@ -267,13 +267,7 @@ const kindName = (kind: NotificationKindName) => t(`notifications.kinds.${kindKe
+           </fieldset>
+         </template>
+       </SettingsRow>
+-      <SettingsRow
+-        :label="$t('notifications.prefs.everything')"
+-        :hint="$t('notifications.prefs.everythingHelp')"
+-        inline
+-      >
+-        <USwitch v-model="everything" :aria-label="$t('notifications.prefs.everything')" />
+-      </SettingsRow>
++      <!-- PROTOTYPE (review 1/12): «Tutto ovunque» leaves the people's settings -->
+     </SettingsGroup>
+   </template>
+ </template>
+diff --git a/apps/web/app/components/TelegramBotSettings.vue b/apps/web/app/components/TelegramBotSettings.vue
+index 000f57e..bfcd5b3 100644
+--- a/apps/web/app/components/TelegramBotSettings.vue
++++ b/apps/web/app/components/TelegramBotSettings.vue
+@@ -90,7 +90,7 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
+ 
+ <template>
+   <div class="grid gap-8">
+-    <SettingsGroup :title="$t('telegramBot.title')">
++    <SettingsGroup :title="scope === 'agency' ? 'Bot dell\'agenzia' : $t('telegramBot.title')">
+       <template #aside>
+         <p v-if="saved" role="status" class="text-detail text-(--app-success)">
+           {{ $t(`telegramBot.${saved}`) }}
+diff --git a/apps/web/app/components/TimeField.vue b/apps/web/app/components/TimeField.vue
+index 6f8a76c..dec461a 100644
+--- a/apps/web/app/components/TimeField.vue
++++ b/apps/web/app/components/TimeField.vue
+@@ -1,147 +1,169 @@
+ <script setup lang="ts">
+-import { parseTime, timeSteps } from '~/utils/day-time'
++import { parseTime } from '~/utils/day-time'
+ 
+ /**
+- * An hour chosen without the browser's field (plan R7, screen 08): «18:00» in a field that opens
+- * the hours of the day every quarter, with a box on top to write any other («18:07», «1807»).
+- * Always on a 24-hour clock.
++ * PROTOTYPE (pre-1.0 review, Matteo 1/12): the hour is written, not picked from a list. Two
++ * boxes «18 : 07» on a 24-hour clock: hours stop at 23 and minutes at 59, the cursor moves on by
++ * itself, ↑/↓ change the value (minutes by 5), a paste of «18:07» or «1807» fills both.
++ * With `emptyLabel` the field may stay empty («Senza ora») and has a ✕ to empty it.
+  */
+ const props = defineProps<{
+-  /** what the field is, for a screen reader («Ora») */
+   label: string
+   disabled?: boolean
+-  /** what the field says without an hour («Senza ora»), and the first choice of the list */
+   emptyLabel?: string
+ }>()
+ const model = defineModel<string>({ required: true })
+-const { t } = useI18n()
+ 
+-const open = ref(false)
+-const typed = ref('')
+-const wrong = ref(false)
+-const STEPS = timeSteps(15)
+-/** the hours of the list, with the chosen one in its place when it is not a quarter */
+-const list = computed(() =>
+-  model.value && !STEPS.includes(model.value) ? [...STEPS, model.value].sort() : STEPS,
++const hh = ref('')
++const mm = ref('')
++const hours = ref<HTMLInputElement | null>(null)
++const minutes = ref<HTMLInputElement | null>(null)
++const pad = (n: number) => String(n).padStart(2, '0')
++
++watch(
++  model,
++  (v) => {
++    const [h = '', m = ''] = v ? v.split(':') : []
++    hh.value = h
++    mm.value = m
++  },
++  { immediate: true },
+ )
+-const shown = computed(() => (model.value ? formatTime(model.value) : (props.emptyLabel ?? '—')))
+ 
+-const box = ref<HTMLElement | null>(null)
+-watch(open, async (now) => {
+-  typed.value = ''
+-  wrong.value = false
+-  if (!now) return
+-  await nextTick()
+-  // the chosen hour, or the nearest quarter, at the top of the list
+-  const near = model.value
+-    ? (list.value.find((x) => x >= model.value) ?? list.value.at(-1))
+-    : '09:00'
+-  box.value?.querySelector<HTMLElement>(`[data-time="${near ?? ''}"]`)?.scrollIntoView({
+-    block: 'center',
+-  })
+-})
+-function choose(time: string) {
+-  model.value = time
+-  open.value = false
+-}
+-function write() {
+-  const time = parseTime(typed.value)
+-  if (!time) {
+-    wrong.value = true
++function commit() {
++  if (hh.value === '' && mm.value === '') {
++    if (props.emptyLabel !== undefined) model.value = ''
++    else if (model.value) [hh.value, mm.value] = model.value.split(':') as [string, string]
+     return
+   }
+-  choose(time)
++  const h = Math.min(23, Number(hh.value || 0))
++  const m = Math.min(59, Number(mm.value || 0))
++  hh.value = pad(h)
++  mm.value = pad(m)
++  model.value = `${pad(h)}:${pad(m)}`
++}
++
++const digits = (v: string) => v.replace(/\D/g, '').slice(0, 2)
++function onHours(e: Event) {
++  const v = digits((e.target as HTMLInputElement).value)
++  hh.value = v
++  // «3» can only be 03: no hour of two digits starts with 3–9
++  if ((v.length === 1 && Number(v) > 2) || v.length === 2) {
++    hh.value = pad(Math.min(23, Number(v)))
++    minutes.value?.focus()
++    minutes.value?.select()
++  }
++}
++function onMinutes(e: Event) {
++  const v = digits((e.target as HTMLInputElement).value)
++  mm.value = v
++  if ((v.length === 1 && Number(v) > 5) || v.length === 2) {
++    mm.value = pad(Math.min(59, Number(v)))
++    commit()
++  }
++}
++function step(which: 'h' | 'm', by: number) {
++  if (which === 'h') hh.value = pad((Number(hh.value || 0) + by + 24) % 24)
++  else mm.value = pad((Math.round(Number(mm.value || 0) / 5) * 5 + by * 5 + 60) % 60)
++  if (hh.value === '') hh.value = '00'
++  if (mm.value === '') mm.value = '00'
++  commit()
++}
++function keyHours(e: KeyboardEvent) {
++  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
++    e.preventDefault()
++    step('h', e.key === 'ArrowUp' ? 1 : -1)
++  } else if ([':', '.', ',', 'ArrowRight'].includes(e.key) && hh.value !== '') {
++    e.preventDefault()
++    if (hh.value.length === 1) hh.value = pad(Number(hh.value))
++    minutes.value?.focus()
++    minutes.value?.select()
++  }
+ }
++function keyMinutes(e: KeyboardEvent) {
++  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
++    e.preventDefault()
++    step('m', e.key === 'ArrowUp' ? 1 : -1)
++  } else if ((e.key === 'Backspace' && mm.value === '') || e.key === 'ArrowLeft') {
++    e.preventDefault()
++    hours.value?.focus()
++    hours.value?.select()
++  }
++}
++function paste(e: ClipboardEvent) {
++  const time = parseTime(e.clipboardData?.getData('text') ?? '')
++  if (!time) return
++  e.preventDefault()
++  model.value = time
++}
++function clear() {
++  hh.value = ''
++  mm.value = ''
++  model.value = ''
++}
++const segment =
++  'w-[2.2ch] rounded-[4px] bg-transparent p-0 text-center outline-none placeholder:text-(--app-text-muted) focus:bg-(--app-surface-sunken)'
+ </script>
+ 
+ <template>
+-  <UPopover
+-    v-model:open="open"
+-    :content="{ side: 'bottom', align: 'start', sideOffset: 4 }"
+-    :ui="{
+-      content:
+-        'w-[11rem] rounded-card border border-(--app-border) bg-(--app-surface) p-1.5 shadow-(--app-shadow-2) ring-0',
+-    }"
++  <div
++    role="group"
++    :aria-label="label"
++    class="flex h-control items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 transition-colors focus-within:border-(--app-text) hover:border-(--app-border-strong)"
++    :class="[emptyLabel ? 'w-40' : 'w-[6.5rem]', disabled ? 'cursor-not-allowed opacity-60' : '']"
++    data-time-field
+   >
++    <UIcon
++      name="i-lucide-clock"
++      class="size-4 shrink-0 text-(--app-text-muted)"
++      aria-hidden="true"
++    />
++    <span class="flex items-center font-medium tabular-nums">
++      <input
++        ref="hours"
++        :value="hh"
++        inputmode="numeric"
++        maxlength="2"
++        placeholder="--"
++        :aria-label="`${label}, ore`"
++        :disabled="disabled"
++        :class="segment"
++        @input="onHours"
++        @keydown="keyHours"
++        @focus="($event.target as HTMLInputElement).select()"
++        @blur="commit"
++        @paste="paste"
++      />
++      <span class="px-px text-(--app-text-muted)" aria-hidden="true">:</span>
++      <input
++        ref="minutes"
++        :value="mm"
++        inputmode="numeric"
++        maxlength="2"
++        placeholder="--"
++        :aria-label="`${label}, minuti`"
++        :disabled="disabled"
++        :class="segment"
++        @input="onMinutes"
++        @keydown="keyMinutes"
++        @focus="($event.target as HTMLInputElement).select()"
++        @blur="commit"
++        @paste="paste"
++      />
++    </span>
++    <span
++      v-if="emptyLabel && !hh && !mm"
++      class="truncate text-detail text-(--app-text-muted)"
++      >{{ emptyLabel }}</span
++    >
+     <button
++      v-else-if="emptyLabel && !disabled"
+       type="button"
+-      :disabled="disabled"
+-      :class="emptyLabel ? 'w-36' : 'w-28'"
+-      class="flex h-control items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 text-start tabular-nums disabled:cursor-not-allowed disabled:opacity-60"
+-      :aria-label="`${label}: ${shown}`"
+-      data-time-field
++      class="ms-auto grid size-6 place-items-center rounded-full text-(--app-text-muted) hover:bg-(--app-surface-sunken) hover:text-(--app-text)"
++      :aria-label="`${label}: ${emptyLabel}`"
++      @click.stop="clear"
+     >
+-      <UIcon
+-        name="i-lucide-clock"
+-        class="size-4 shrink-0 text-(--app-text-muted)"
+-        aria-hidden="true"
+-      />
+-      <span class="min-w-0 flex-1">{{ shown }}</span>
+-      <UIcon
+-        name="i-lucide-chevron-down"
+-        class="size-4 shrink-0 text-(--app-text-muted)"
+-        aria-hidden="true"
+-      />
++      <UIcon name="i-lucide-x" class="size-3.5" aria-hidden="true" />
+     </button>
+-    <template #content>
+-      <div class="flex flex-col gap-1" data-time-picker>
+-        <form novalidate @submit.prevent="write">
+-          <label class="sr-only" for="time-typed">{{ t('posts.when.typeTime') }}</label>
+-          <input
+-            id="time-typed"
+-            v-model="typed"
+-            inputmode="numeric"
+-            autocomplete="off"
+-            :placeholder="t('posts.when.typeTimePlaceholder')"
+-            :aria-invalid="wrong || undefined"
+-            :aria-describedby="wrong ? 'time-wrong' : undefined"
+-            class="h-control w-full rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 tabular-nums outline-none focus-visible:border-(--app-text)"
+-            @input="wrong = false"
+-          />
+-          <p
+-            v-if="wrong"
+-            id="time-wrong"
+-            role="alert"
+-            class="px-1 pt-1 text-caption text-(--app-danger)"
+-          >
+-            {{ t('posts.when.wrongTime') }}
+-          </p>
+-        </form>
+-        <ul ref="box" class="max-h-56 overflow-y-auto" :aria-label="label">
+-          <li v-if="emptyLabel">
+-            <button
+-              type="button"
+-              :aria-pressed="model === ''"
+-              data-time=""
+-              class="flex h-9 w-full items-center rounded-control px-2.5 max-md:h-11"
+-              :class="
+-                model === ''
+-                  ? 'bg-(--app-text) font-semibold text-(--app-surface)'
+-                  : 'hover:bg-(--app-surface-sunken)'
+-              "
+-              @click="choose('')"
+-            >
+-              {{ emptyLabel }}
+-            </button>
+-          </li>
+-          <li v-for="x in list" :key="x">
+-            <button
+-              type="button"
+-              :aria-pressed="x === model"
+-              :data-time="x"
+-              class="flex h-9 w-full items-center rounded-control px-2.5 tabular-nums max-md:h-11"
+-              :class="
+-                x === model
+-                  ? 'bg-(--app-text) font-semibold text-(--app-surface)'
+-                  : 'hover:bg-(--app-surface-sunken)'
+-              "
+-              @click="choose(x)"
+-            >
+-              {{ formatTime(x) }}
+-            </button>
+-          </li>
+-        </ul>
+-      </div>
+-    </template>
+-  </UPopover>
++  </div>
+ </template>
+diff --git a/apps/web/app/components/calendar/Filters.vue b/apps/web/app/components/calendar/Filters.vue
+index a28075f..f8b69f2 100644
+--- a/apps/web/app/components/calendar/Filters.vue
++++ b/apps/web/app/components/calendar/Filters.vue
+@@ -98,7 +98,7 @@ const colorOf = (key: ListKey, id: string) =>
+       "
+       data-filters-open
+     >
+-      {{ $t('calendar.filters.title') }}
++      <span class="max-md:sr-only">{{ $t('calendar.filters.title') }}</span>
+       <span
+         v-if="count > 0"
+         class="ms-0.5 h-5 min-w-5 rounded-full bg-(--app-text) px-1.5 text-center text-caption leading-5 font-semibold text-(--app-bg) tabular-nums"
+diff --git a/apps/web/app/components/calendar/Row.vue b/apps/web/app/components/calendar/Row.vue
+index ed4fc42..1c06a51 100644
+--- a/apps/web/app/components/calendar/Row.vue
++++ b/apps/web/app/components/calendar/Row.vue
+@@ -163,7 +163,9 @@ function click(e: MouseEvent) {
+             class="shrink-0 max-md:hidden"
+           />
+           <!-- on a phone the note takes the state's place: the line holds one of them whole -->
++          <!-- PROTOTYPE (review 1/12): «Programmato» is the expected state of a row with a time -->
+           <StatusDot
++            v-if="card.status !== 'scheduled' || cardLook(card) === 'alert'"
+             :tone="card.tone"
+             :label="card.state"
+             class="shrink-0"
+diff --git a/apps/web/app/components/calendar/View.vue b/apps/web/app/components/calendar/View.vue
+index 070e1c2..7c2acc7 100644
+--- a/apps/web/app/components/calendar/View.vue
++++ b/apps/web/app/components/calendar/View.vue
+@@ -14,6 +14,7 @@ import { newPostQuery } from '~/utils/new-post-address'
+ import type { PostType } from '~/utils/post-editor'
+ import { mayMove } from '~/utils/calendar-move'
+ import { mayHandleTrashed, mayTrash, trashNote } from '~/utils/trash'
++import { cardLook } from '~/utils/calendar'
+ import { CALENDAR_MOVING } from '~/composables/useCalendarMove'
+ import type { DropdownMenuItem } from '@nuxt/ui'
+ 
+@@ -32,6 +33,8 @@ const props = defineProps<{
+   profiles: WorkspaceProfile[]
+   /** the context is known: the clients are read, and the profile asked for */
+   ready: boolean
++  /** PROTOTYPE: opens the client's links (Condividi), from the «⋯» of the bar */
++  share?: (() => void) | null
+ }>()
+ 
+ const org = useOrganization()
+@@ -125,14 +128,11 @@ const QUICK_ORDER = [
+   'to_publish',
+   'published',
+   'with_problem',
+-  'to_prepare',
+-  'today',
+-  'this_week',
+ ] as const satisfies readonly QuickFilter[]
+ const plans = computed(() => org.organization.value?.modules.plan === true)
+ const quickOptions = computed(() => [
+   { value: 'all' as const, label: t('calendar.quick.all') },
+-  ...QUICK_ORDER.filter((q) => q !== 'to_prepare' || plans.value).map((q) => ({
++  ...QUICK_ORDER.map((q) => ({
+     value: q,
+     label: t(`calendar.quick.${q}`),
+   })),
+@@ -627,6 +627,28 @@ const listedTitle = computed(() => {
+     ? `${t('calendar.today')}, ${long}`
+     : long.charAt(0).toUpperCase() + long.slice(1)
+ })
++
++// PROTOTYPE (pre-1.0 review): the quick filters leave the bar; «Con problema» shows only when
++// there is a problem, the state filters live in «Filtri», «Eliminati» in the «⋯»
++const problems = computed(() =>
++  [...byDay.value.values()].flat().filter((c) => cardLook(c) === 'alert').length,
++)
++const problemOnly = computed(() => filters.value.quick === 'with_problem')
++// PROTOTYPE (pre-1.0 review): the client's secondary actions in one «⋯»
++const moreItems = computed(() => [
++  // «Eliminati» from any view: the deleted posts are a list, so it opens the list
++  ...(!trashView.value
++    ? [{ label: t('trash.filter'), icon: 'i-lucide-trash-2', onSelect: async () => {
++        if (view.value !== 'list') await cal.setView('list')
++        quick.value = 'trashed'
++      } }]
++    : []),
++  ...(props.share ? [{ label: t('share.button'), icon: 'i-lucide-share-2', onSelect: () => props.share?.() }] : []),
++  ...(bulkTo.value ? [{ label: t('bulk.title'), icon: 'i-lucide-layers', to: bulkTo.value }] : []),
++  ...(libraryOffered.value && !grid.value
++    ? [{ label: t('calendar.library.title'), icon: 'i-lucide-images', onSelect: () => { libraryOpen.value = !libraryOpen.value } }]
++    : []),
++])
+ </script>
+ 
+ <template>
+@@ -637,18 +659,11 @@ const listedTitle = computed(() => {
+     <div v-if="grid && workspace" class="flex min-w-0 flex-col gap-stack">
+       <div class="flex flex-wrap items-center gap-2" data-calendar-bar>
+         <span class="flex-1" />
+-        <slot name="actions" />
+-        <UButton
+-          v-if="bulkTo"
+-          :to="bulkTo"
+-          color="neutral"
+-          variant="outline"
+-          icon="i-lucide-layers"
+-          data-calendar-bulk
+-          >{{ $t('bulk.title') }}</UButton
+-        >
+         <SegmentedFilter v-model="chosenView" :label="$t('calendar.view.label')" :options="views" />
+-      </div>
++        <UDropdownMenu v-if="moreItems.length" :items="moreItems" :content="{ align: 'end' }">
++          <UButton color="neutral" variant="outline" icon="i-lucide-ellipsis" aria-label="Altre azioni" />
++        </UDropdownMenu>
++        </div>
+       <CalendarGrid
+         :workspace="workspace"
+         :profiles="profiles"
+@@ -703,31 +718,11 @@ const listedTitle = computed(() => {
+           class="flex-1"
+           :class="trashView ? 'max-md:hidden' : 'max-md:h-0 max-md:basis-full'"
+         />
+-        <!-- the client's own actions, such as «Condividi» (plan 10 Task 6) -->
+-        <slot name="actions" />
+-        <UButton
+-          v-if="bulkTo"
+-          :to="bulkTo"
+-          color="neutral"
+-          variant="outline"
+-          icon="i-lucide-layers"
+-          data-calendar-bulk
+-          >{{ $t('bulk.title') }}</UButton
+-        >
+-        <UButton
+-          v-if="libraryOffered"
+-          color="neutral"
+-          :variant="libraryOpen ? 'soft' : 'outline'"
+-          icon="i-lucide-images"
+-          class="max-md:hidden"
+-          :aria-expanded="libraryOpen"
+-          data-calendar-library-toggle
+-          @click="libraryOpen = !libraryOpen"
+-          >{{ $t('calendar.library.title') }}</UButton
+-        >
+-        <SegmentedFilter v-model="chosenView" :label="$t('calendar.view.label')" :options="views" />
+-        <!-- on a phone the quick filters are in the sheet of «Filtri» (plan 09 Task 3) -->
+-        <div class="ms-auto md:hidden">
++        <SegmentedFilter class="max-md:min-w-0 max-md:flex-1 max-md:[&>button]:flex-auto max-md:[&>button]:px-1 max-md:[&>button]:text-[13px]" v-model="chosenView" :label="$t('calendar.view.label')" :options="views" />
++        <UDropdownMenu v-if="moreItems.length" :items="moreItems" :content="{ align: 'end' }">
++          <UButton color="neutral" variant="outline" icon="i-lucide-ellipsis" aria-label="Altre azioni" />
++        </UDropdownMenu>
++        <div>
+           <CalendarFilters
+             :filters="filters"
+             :clients="clientOptions"
+@@ -760,30 +755,23 @@ const listedTitle = computed(() => {
+         </div>
+       </div>
+ 
+-      <Toolbar class="mb-0 max-md:hidden">
+-        <SegmentedFilter
+-          v-model="quick"
+-          :label="$t('calendar.quick.label')"
+-          :options="quickOptions"
+-        />
+-        <CalendarFilters
+-          :filters="filters"
+-          :clients="clientOptions"
+-          :accounts="accountOptions"
+-          :authors="authors"
+-          :labels="labelOptions"
+-          :hint="filtersHint"
+-          :labels-offered="filterClientId !== null"
+-          :count="cal.activeFilters.value"
+-          @change="cal.setFilters"
+-          @clear="cal.clearFilters"
+-        />
+-        <SegmentedFilter
+-          v-if="hasPlan"
+-          v-model="show"
+-          :label="$t('calendar.show.label')"
+-          :options="showOptions"
++      <Toolbar v-if="view === 'list' || problems > 0 || problemOnly || narrowed" class="mb-0">
++        <SearchField
++          v-if="view === 'list'"
++          v-model="search"
++          :label="workspace ? $t('calendar.list.searchText') : $t('calendar.list.search')"
++          class="max-md:w-auto max-md:min-w-0 max-md:flex-1 md:w-64"
+         />
++        <UButton
++          v-if="problems > 0 || problemOnly"
++          color="neutral"
++          :variant="problemOnly ? 'soft' : 'ghost'"
++          class="min-h-control"
++          @click="quick = problemOnly ? 'all' : 'with_problem'"
++        >
++          <StatusDot tone="danger" :label="problemOnly ? 'Solo quelli con problema' : `${problems} con problema`" />
++          <UIcon v-if="problemOnly" name="i-lucide-x" class="size-4" aria-hidden="true" />
++        </UButton>
+         <UButton
+           v-if="narrowed"
+           color="neutral"
+@@ -795,12 +783,6 @@ const listedTitle = computed(() => {
+         >
+       </Toolbar>
+ 
+-      <SearchField
+-        v-if="view === 'list'"
+-        v-model="search"
+-        :label="workspace ? $t('calendar.list.searchText') : $t('calendar.list.search')"
+-        class="md:max-w-80"
+-      />
+ 
+       <LoadFailed v-if="failed && !trashView" :text="$t('calendar.failed')" @retry="cal.reload()" />
+       <p
+diff --git a/apps/web/app/components/calendar/Week.vue b/apps/web/app/components/calendar/Week.vue
+index 19dbaf7..af62864 100644
+--- a/apps/web/app/components/calendar/Week.vue
++++ b/apps/web/app/components/calendar/Week.vue
+@@ -112,9 +112,7 @@ const columns = computed(() =>
+             <CalendarCard :card="card" size="tile" :show-client="showClient" :today="c.today" />
+           </li>
+         </ul>
+-        <p v-else class="px-3 py-3 text-caption text-(--app-text-muted)">
+-          {{ $t('calendar.free') }}
+-        </p>
++
+       </li>
+     </ol>
+   </div>
+diff --git a/apps/web/app/components/content/TimeSlots.vue b/apps/web/app/components/content/TimeSlots.vue
+index 51d769a..0de486e 100644
+--- a/apps/web/app/components/content/TimeSlots.vue
++++ b/apps/web/app/components/content/TimeSlots.vue
+@@ -99,6 +99,28 @@ async function pick(day: number, value: string) {
+     ?.focus()
+ }
+ 
++// PROTOTYPE (pre-1.0 review): «Aggiungi» opens a written hour on the day, not a list of 96
++// quarters; with no slot at all the seven empty days are one row until the first is added
++const adding = ref<number | null>(null)
++const draft = ref('')
++const opened = ref(false)
++async function startAdd(day: number) {
++  opened.value = true
++  adding.value = day
++  draft.value = ''
++  await nextTick()
++  root.value
++    ?.querySelector<HTMLInputElement>(`[data-slot-day="${String(day)}"] [data-time-field] input`)
++    ?.focus()
++}
++watch(draft, (v) => {
++  if (adding.value === null || !/^\d{2}:\d{2}$/.test(v)) return
++  add(adding.value, v)
++  adding.value = null
++  draft.value = ''
++})
++const none = computed(() => slots.value !== null && slots.value.length === 0 && !opened.value)
++
+ const dayName = (day: number) => t(`contentSettings.slots.days.${String(day)}`)
+ const count = computed(() => (slots.value ? slots.value.length : null))
+ </script>
+@@ -107,7 +129,7 @@ const count = computed(() => (slots.value ? slots.value.length : null))
+   <section ref="root" :aria-label="$t('contentSettings.slots.title')" data-content-slots>
+     <SectionHead :title="$t('contentSettings.slots.title')" :count="count" :level="3">
+       <UButton
+-        v-if="manages && slots"
++        v-if="manages && slots && !none"
+         size="sm"
+         color="neutral"
+         variant="outline"
+@@ -119,9 +141,22 @@ const count = computed(() => (slots.value ? slots.value.length : null))
+         {{ $t('contentSettings.slots.copyMonday') }}
+       </UButton>
+     </SectionHead>
+-    <p class="mb-3 text-detail text-(--app-text-muted)">{{ $t('contentSettings.slots.text') }}</p>
++    <p v-if="!none" class="mb-3 text-detail text-(--app-text-muted)">{{ $t('contentSettings.slots.text') }}</p>
+     <LoadFailed v-if="failed" :text="$t('contentSettings.slots.loadError')" @retry="load()" />
+     <ListSkeleton v-else-if="!slots" :rows="3" :action="false" />
++    <div v-else-if="none" class="rounded-card border border-(--app-border) bg-(--app-surface)">
++      <SettingsRow :label="$t('contentSettings.slots.none')" :hint="$t('contentSettings.slots.text')">
++        <UButton
++          v-if="manages"
++          color="neutral"
++          variant="outline"
++          icon="i-lucide-plus"
++          @click="opened = true"
++        >
++          {{ $t('contentSettings.slots.addFirst') }}
++        </UButton>
++      </SettingsRow>
++    </div>
+     <div v-else class="rounded-card border border-(--app-border) bg-(--app-surface)">
+       <SettingsRow v-for="day in DAYS" :key="day" :label="dayName(day)" :data-slot-day="day">
+         <ul
+@@ -153,21 +188,24 @@ const count = computed(() => (slots.value ? slots.value.length : null))
+           </li>
+         </ul>
+         <span v-else-if="!manages" class="text-(--app-text-muted)">—</span>
+-        <USelect
+-          v-if="manages"
+-          :key="`${String(day)}-${String(picks)}`"
+-          :model-value="undefined"
+-          :items="choicesFor(day)"
+-          :placeholder="$t('contentSettings.slots.add')"
+-          icon="i-lucide-plus"
+-          size="sm"
+-          variant="ghost"
+-          class="w-32"
+-          :disabled="saving"
+-          :aria-label="$t('contentSettings.slots.addTo', { day: dayName(day) })"
+-          data-add-slot
+-          @update:model-value="(v: string) => void pick(day, v)"
+-        />
++        <template v-if="manages">
++          <span v-if="adding === day" @keydown.esc="adding = null">
++            <TimeField v-model="draft" :label="$t('contentSettings.slots.addTo', { day: dayName(day) })" />
++          </span>
++          <UButton
++            v-else
++            size="sm"
++            color="neutral"
++            variant="ghost"
++            icon="i-lucide-plus"
++            :disabled="saving"
++            :aria-label="$t('contentSettings.slots.addTo', { day: dayName(day) })"
++            data-add-slot
++            @click="startAdd(day)"
++          >
++            {{ $t('contentSettings.slots.add') }}
++          </UButton>
++        </template>
+       </SettingsRow>
+     </div>
+     <p
+diff --git a/apps/web/app/components/post/CollaboratorsField.vue b/apps/web/app/components/post/CollaboratorsField.vue
+index 82c581c..0a179b0 100644
+--- a/apps/web/app/components/post/CollaboratorsField.vue
++++ b/apps/web/app/components/post/CollaboratorsField.vue
+@@ -12,6 +12,8 @@ const props = defineProps<{
+   editor: PostEditor
+   /** the client has an Instagram account: without one the row is not there */
+   instagram: boolean
++  /** PROTOTYPE (review 1/12): the note «solo su Instagram» only says something with Facebook */
++  facebook?: boolean
+ }>()
+ const e = props.editor
+ 
+@@ -137,6 +139,7 @@ function remove(i: number) {
+         {{ $t('posts.collaborators.none') }}
+       </p>
+       <p
++        v-if="story || facebook"
+         id="post-collaborators-help"
+         class="flex items-center gap-1.5 text-detail text-(--app-text-muted)"
+       >
+diff --git a/apps/web/app/components/post/PostActionBar.vue b/apps/web/app/components/post/PostActionBar.vue
+index 433861b..1f1efa2 100644
+--- a/apps/web/app/components/post/PostActionBar.vue
++++ b/apps/web/app/components/post/PostActionBar.vue
+@@ -140,6 +140,26 @@ onBeforeUnmount(() => {
+   window.visualViewport?.removeEventListener('scroll', measure)
+ })
+ const scheduled = computed(() => e.status.value === 'scheduled')
++/** PROTOTYPE (review 1/12): the two rare actions of a scheduled post go in its «⋯». */
++const scheduledMenu = computed(() => [
++  [
++    {
++      label: t('posts.actions.unschedule'),
++      icon: 'i-lucide-undo-2',
++      disabled: e.acting.value === 'unschedule',
++      onSelect: () => e.unschedule(),
++    },
++  ],
++  [
++    {
++      label: t('posts.actions.cancel'),
++      icon: 'i-lucide-calendar-x',
++      color: 'error' as const,
++      disabled: e.acting.value === 'cancel',
++      onSelect: () => emit('cancel'),
++    },
++  ],
++])
+ </script>
+ 
+ <template>
+@@ -233,22 +253,12 @@ const scheduled = computed(() => e.status.value === 'scheduled')
+         </UButton>
+       </template>
+       <template v-else-if="scheduled && e.editable.value">
+-        <UButton
+-          color="error"
+-          variant="ghost"
+-          :loading="e.acting.value === 'cancel'"
+-          @click="emit('cancel')"
+-        >
+-          {{ $t('posts.actions.cancel') }}
+-        </UButton>
+-        <UButton
+-          color="neutral"
+-          variant="outline"
+-          :loading="e.acting.value === 'unschedule'"
+-          @click="e.unschedule()"
+-        >
+-          {{ $t('posts.actions.unschedule') }}
+-        </UButton>
++        <RowActions
++          :name="''"
++          :label="$t('posts.actions.more')"
++          :items="scheduledMenu"
++          data-editor-more
++        />
+         <UButton
+           :disabled="!e.save.value.dirty"
+           :loading="e.acting.value === 'saveScheduled'"
+@@ -370,22 +380,12 @@ const scheduled = computed(() => e.status.value === 'scheduled')
+         </UButton>
+       </template>
+       <template v-else-if="scheduled && e.editable.value">
+-        <UButton
+-          color="error"
+-          variant="ghost"
+-          :loading="e.acting.value === 'cancel'"
+-          @click="emit('cancel')"
+-        >
+-          {{ $t('posts.actions.cancel') }}
+-        </UButton>
+-        <UButton
+-          color="neutral"
+-          variant="outline"
+-          :loading="e.acting.value === 'unschedule'"
+-          @click="e.unschedule()"
+-        >
+-          {{ $t('posts.actions.unschedule') }}
+-        </UButton>
++        <RowActions
++          :name="''"
++          :label="$t('posts.actions.more')"
++          :items="scheduledMenu"
++          data-editor-more
++        />
+         <UButton
+           :disabled="!e.save.value.dirty"
+           :loading="e.acting.value === 'saveScheduled'"
+diff --git a/apps/web/app/components/post/PostEditorForm.vue b/apps/web/app/components/post/PostEditorForm.vue
+index 9ca23c6..0e916db 100644
+--- a/apps/web/app/components/post/PostEditorForm.vue
++++ b/apps/web/app/components/post/PostEditorForm.vue
+@@ -526,7 +526,7 @@ const confirmText = computed(() => {
+               :groups="settings.groups.value"
+             />
+             <PostWhenPicker :editor="editor" :client="client" />
+-            <PostCollaboratorsField :editor="editor" :instagram="hasInstagram" />
++            <PostCollaboratorsField :editor="editor" :instagram="hasInstagram" :facebook="platforms.includes('facebook')" />
+             <PostLabelsAndNotes
+               :editor="editor"
+               :labels="settings.labels.value"
+diff --git a/apps/web/app/components/post/WhenPicker.vue b/apps/web/app/components/post/WhenPicker.vue
+index c3183d8..6f2394d 100644
+--- a/apps/web/app/components/post/WhenPicker.vue
++++ b/apps/web/app/components/post/WhenPicker.vue
+@@ -211,7 +211,7 @@ const today = computed(() => {
+         }}
+       </p>
+       <p
+-        v-if="e.mode.value !== 'now' && tomorrowLine"
++        v-if="e.mode.value !== 'now' && tomorrowLine && zone"
+         class="flex items-center gap-1.5 text-detail"
+         aria-live="polite"
+         data-when-tomorrow
+diff --git a/apps/web/app/components/share/Links.vue b/apps/web/app/components/share/Links.vue
+index b12852a..af41f98 100644
+--- a/apps/web/app/components/share/Links.vue
++++ b/apps/web/app/components/share/Links.vue
+@@ -21,12 +21,13 @@ import {
+  * address to copy right after the creation: the database has only its hash, so it is never shown
+  * again. Who manages the client sees the button (`share_link.manage`); the server checks again.
+  */
+-const props = defineProps<{ client: WorkspaceView }>()
++const props = withDefaults(defineProps<{ client: WorkspaceView; trigger?: boolean }>(), { trigger: true })
+ const org = useOrganization()
+ const { call, failure } = useApi()
+ const { t } = useI18n()
+ 
+ const open = ref(false)
++defineExpose({ show: () => { open.value = true } })
+ type Mode = 'list' | 'form' | 'created' | 'print'
+ const mode = ref<Mode>('list')
+ 
+@@ -264,6 +265,7 @@ const ui = computed(() => ({
+ 
+ <template>
+   <UButton
++    v-if="trigger"
+     color="neutral"
+     variant="outline"
+     icon="i-lucide-share-2"
+diff --git a/apps/web/app/error.vue b/apps/web/app/error.vue
+index e4c5442..beab1df 100644
+--- a/apps/web/app/error.vue
++++ b/apps/web/app/error.vue
+@@ -71,16 +71,18 @@ const signIn = () => clearError({ redirect: '/accedi' })
+ 
+ <template>
+   <UApp>
+-    <!-- never the layout of the address: an agency's layout would draw that agency around it -->
+-    <NuxtLayout name="default">
+-      <section class="py-8 sm:py-16" aria-labelledby="error-title">
++    <!-- never the layout of the address: an agency's layout would draw that agency around it.
++         PROTOTYPE (pre-1.0 review): the page of the pages before the panel, logo and one column
++         in the middle, instead of the old shell with its top bar -->
++    <NuxtLayout name="auth">
++      <section class="text-center" aria-labelledby="error-title">
+         <p class="mb-2 text-sm font-medium text-(--app-text-muted)">
+           {{ t('errorPage.statusLabel', { status }) }}
+         </p>
+-        <h1 id="error-title" ref="heading" tabindex="-1" class="mb-3 text-3xl outline-none">
++        <h1 id="error-title" ref="heading" tabindex="-1" class="mb-3 outline-none">
+           {{ t(`errorPage.${kind}.title`) }}
+         </h1>
+-        <p class="mb-6 max-w-prose text-(--app-text-muted)">
++        <p class="mb-6 text-(--app-text-muted)">
+           {{ t(`errorPage.${kind}.description`) }}
+         </p>
+         <p
+@@ -90,11 +92,12 @@ const signIn = () => clearError({ redirect: '/accedi' })
+           {{ t('errorPage.requestId') }}:
+           <code class="break-all font-mono" data-testid="request-id">{{ requestId }}</code>
+         </p>
+-        <div class="flex flex-wrap gap-3">
+-          <UButton v-if="kind === 'unauthenticated'" class="min-h-control" @click="signIn">
++        <div class="flex flex-col gap-3">
++          <UButton v-if="kind === 'unauthenticated'" block class="min-h-control" @click="signIn">
+             {{ t('errorPage.signIn') }}
+           </UButton>
+           <UButton
++            block
+             class="min-h-control"
+             :color="kind === 'unauthenticated' ? 'neutral' : 'primary'"
+             :variant="kind === 'unauthenticated' ? 'outline' : 'solid'"
+diff --git a/apps/web/app/pages/[org]/impostazioni/agenti.vue b/apps/web/app/pages/[org]/impostazioni/agenti.vue
+index 1054708..71049c2 100644
+--- a/apps/web/app/pages/[org]/impostazioni/agenti.vue
++++ b/apps/web/app/pages/[org]/impostazioni/agenti.vue
+@@ -105,8 +105,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
+       </UButton>
+     </div>
+     <template v-else-if="data">
+-      <AgentGuide :mcp-url="data.mcpUrl" />
+-
+       <AgentConnectionList
+         :title="data.seesEveryone ? $t('agents.list.everyone') : $t('agents.list.mine')"
+         :items="rows"
+@@ -185,6 +183,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
+           </p>
+         </div>
+       </form>
++      <AgentGuide :mcp-url="data.mcpUrl" />
+     </template>
+     <ReauthDialog v-model:open="reauthOpen" :passkeys="passkeys" @done="reauthDone" />
+   </SettingsShell>
+diff --git a/apps/web/app/pages/[org]/impostazioni/index.vue b/apps/web/app/pages/[org]/impostazioni/index.vue
+index 1907238..3f64f70 100644
+--- a/apps/web/app/pages/[org]/impostazioni/index.vue
++++ b/apps/web/app/pages/[org]/impostazioni/index.vue
+@@ -178,6 +178,13 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
+           </UFormField>
+         </SettingsRow>
+       </SettingsGroup>
++      <!-- PROTOTYPE (pre-1.0 review): every group that is saved ends with its own «Salva», as the
++           brand does: the one under «Informativa» looked as if it saved only the notice -->
++      <div v-if="org.may.value.editSettings" class="-mt-4">
++        <UButton type="submit" color="neutral" variant="outline" :loading="state.sending">{{
++          $t('account.save')
++        }}</UButton>
++      </div>
+ 
+       <SettingsGroup :title="$t('orgSettings.privacy.title')">
+         <template #aside>
+diff --git a/apps/web/app/pages/[org]/impostazioni/integrazioni/meta/index.vue b/apps/web/app/pages/[org]/impostazioni/integrazioni/meta/index.vue
+index 249ce48..0bd7bc9 100644
+--- a/apps/web/app/pages/[org]/impostazioni/integrazioni/meta/index.vue
++++ b/apps/web/app/pages/[org]/impostazioni/integrazioni/meta/index.vue
+@@ -64,7 +64,7 @@ const state = computed(() => {
+   const i = integration.value
+   if (!i) return { tone: 'neutral' as const, label: t('metaIntegration.notConfigured') }
+   if (i.rejectedAt) return { tone: 'danger' as const, label: t('metaIntegration.rejected') }
+-  if (tokenBroken.value) return { tone: 'danger' as const, label: t('metaIntegration.reconnect') }
++  if (tokenBroken.value) return { tone: 'warning' as const, label: t('metaIntegration.reconnect') }
+   if (i.verifiedAt) return { tone: 'success' as const, label: t('metaIntegration.verified') }
+   return { tone: 'neutral' as const, label: t('metaIntegration.notVerified') }
+ })
+diff --git a/apps/web/app/pages/[org]/notifiche.vue b/apps/web/app/pages/[org]/notifiche.vue
+index 555a429..f5464a7 100644
+--- a/apps/web/app/pages/[org]/notifiche.vue
++++ b/apps/web/app/pages/[org]/notifiche.vue
+@@ -141,14 +141,14 @@ async function readAll() {
+ 
+     <div>
+       <Toolbar>
+-        <SegmentedFilter v-model="show" :label="$t('notifications.show')" :options="shows" />
++        <SegmentedFilter v-model="show" class="max-md:!w-auto max-md:min-w-0 max-md:flex-1" :label="$t('notifications.show')" :options="shows" />
+         <USelect
+           v-model="level"
+           :items="levels"
+           :aria-label="$t('notifications.filters.level')"
+           color="neutral"
+           variant="outline"
+-          class="min-w-40 font-medium max-md:flex-1"
++          class="min-w-40 font-medium max-md:hidden"
+           data-level-filter
+         />
+         <USelect
+@@ -157,7 +157,7 @@ async function readAll() {
+           :aria-label="$t('notifications.filters.kind')"
+           color="neutral"
+           variant="outline"
+-          class="min-w-48 font-medium max-md:flex-1"
++          class="min-w-48 font-medium max-md:hidden"
+           data-kind-filter
+         />
+         <USelect
+@@ -167,9 +167,52 @@ async function readAll() {
+           :aria-label="$t('notifications.filters.agency')"
+           color="neutral"
+           variant="outline"
+-          class="min-w-44 font-medium max-md:w-full"
++          class="min-w-44 font-medium max-md:hidden"
+           data-agency-filter
+         />
++        <!-- PROTOTYPE (pre-1.0 review): on a phone the three lists are in «Filtri», as in the
++             calendar, and the filter of what to read keeps the line -->
++        <UDrawer :title="$t('calendar.filters.title')" class="md:hidden">
++          <UButton
++            color="neutral"
++            variant="outline"
++            icon="i-lucide-sliders-horizontal"
++            class="md:hidden"
++            :aria-label="$t('calendar.filters.title')"
++          />
++          <template #body>
++            <div class="grid gap-3 pb-4">
++            <USelect
++              v-model="level"
++              :items="levels"
++              :aria-label="$t('notifications.filters.level')"
++              color="neutral"
++              variant="outline"
++              class="w-full font-medium"
++          
++            />
++            <USelect
++              v-model="kind"
++              :items="kinds"
++              :aria-label="$t('notifications.filters.kind')"
++              color="neutral"
++              variant="outline"
++              class="w-full font-medium"
++          
++            />
++            <USelect
++              v-if="many"
++              v-model="agency"
++              :items="agencies"
++              :aria-label="$t('notifications.filters.agency')"
++              color="neutral"
++              variant="outline"
++              class="w-full font-medium"
++          
++            />
++            </div>
++          </template>
++        </UDrawer>
+       </Toolbar>
+ 
+       <ListSkeleton
+diff --git a/apps/web/app/pages/[org]/piano.vue b/apps/web/app/pages/[org]/piano.vue
+index 78eb8a1..2749954 100644
+--- a/apps/web/app/pages/[org]/piano.vue
++++ b/apps/web/app/pages/[org]/piano.vue
+@@ -454,8 +454,7 @@ const ready = computed(
+     <EmptyState
+       v-else-if="!client && spaces"
+       icon="i-lucide-briefcase-business"
+-      :title="$t('plan.choose.title')"
+-      :text="$t('plan.choose.text')"
++      title="Scegli un cliente per vedere il piano"
+     >
+       <UButton color="neutral" variant="outline" @click="choosing = true">
+         {{ $t('plan.choose.again') }}
+diff --git a/apps/web/app/pages/[org]/spazi/[slug].vue b/apps/web/app/pages/[org]/spazi/[slug].vue
+index 65f3de2..2c3a0c1 100644
+--- a/apps/web/app/pages/[org]/spazi/[slug].vue
++++ b/apps/web/app/pages/[org]/spazi/[slug].vue
+@@ -54,6 +54,27 @@ const tabs = computed(() => [
+     : []),
+ ])
+ const current = (to: string) => route.path === to || route.path === `${to}/`
++// PROTOTYPE (pre-1.0 review, Matteo 1/12): on a phone the five tabs do not fit and «Contenuti»
++// was off the screen. The first three stay tabs; the others are in «Altro ▾», a menu that opens
++// right under it, and when one of them is open the menu is named after it («Contenuti ▾»)
++const TAB_ICONS: Record<string, string> = {
++  overview: 'i-lucide-layout-grid',
++  calendar: 'i-lucide-calendar',
++  library: 'i-lucide-images',
++  people: 'i-lucide-users',
++  content: 'i-lucide-file-text',
++}
++const phoneTabs = computed(() => tabs.value.slice(0, 3))
++const moreTabs = computed(() => tabs.value.slice(3))
++const moreCurrent = computed(() => moreTabs.value.find((tab) => current(tab.to)) ?? null)
++const moreItems = computed(() =>
++  moreTabs.value.map((tab) => ({
++    label: tab.label,
++    icon: TAB_ICONS[tab.key],
++    to: { path: tab.to, query: keep.value },
++    active: current(tab.to),
++  })),
++)
+ // on a phone the strip of tabs is wider than the screen: the open one is scrolled into view, not
+ // left cut at the edge («Co…»)
+ const tabStrip = ref<HTMLElement | null>(null)
+@@ -124,7 +145,7 @@ const bare = computed(() => route.meta['editor'] === true)
+           ref="tabStrip"
+           v-scroll-edges
+           :aria-label="$t('client.tabs.label')"
+-          class="overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--app-border)] max-md:-mx-gutter max-md:px-gutter"
++          class="overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--app-border)] max-md:hidden"
+         >
+           <ul class="flex min-w-max gap-1">
+             <li v-for="tab in tabs" :key="tab.key">
+@@ -144,6 +165,48 @@ const bare = computed(() => route.meta['editor'] === true)
+             </li>
+           </ul>
+         </nav>
++        <nav
++          :aria-label="$t('client.tabs.label')"
++          class="-mx-gutter px-gutter shadow-[inset_0_-1px_0_var(--app-border)] md:hidden"
++          data-client-tabs-phone
++        >
++          <ul class="flex">
++            <li v-for="tab in phoneTabs" :key="tab.key">
++              <NuxtLink
++                :to="{ path: tab.to, query: keep }"
++                :aria-current="current(tab.to) ? 'page' : undefined"
++                class="relative flex h-11 items-center px-2 text-[14px] font-medium whitespace-nowrap text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text)"
++              >
++                {{ tab.label }}
++                <span
++                  v-if="current(tab.to)"
++                  class="absolute inset-x-2 bottom-0 h-0.5 bg-(--app-brand)"
++                  aria-hidden="true"
++                  data-accent
++                />
++              </NuxtLink>
++            </li>
++            <li v-if="moreTabs.length > 0" class="ms-auto">
++              <UDropdownMenu :items="moreItems" :content="{ align: 'end', sideOffset: 4 }">
++                <button
++                  type="button"
++                  class="relative flex h-11 items-center gap-1 px-2 text-[14px] whitespace-nowrap"
++                  :class="moreCurrent ? 'font-semibold text-(--app-text)' : 'font-medium text-(--app-text-muted)'"
++                  :aria-current="moreCurrent ? 'page' : undefined"
++                >
++                  {{ moreCurrent?.label ?? $t('client.tabs.more') }}
++                  <UIcon name="i-lucide-chevron-down" class="size-4" aria-hidden="true" />
++                  <span
++                    v-if="moreCurrent"
++                    class="absolute inset-x-2 bottom-0 h-0.5 bg-(--app-brand)"
++                    aria-hidden="true"
++                    data-accent
++                  />
++                </button>
++              </UDropdownMenu>
++            </li>
++          </ul>
++        </nav>
+       </div>
+     </template>
+ 
+diff --git a/apps/web/app/pages/[org]/spazi/[slug]/calendario.vue b/apps/web/app/pages/[org]/spazi/[slug]/calendario.vue
+index d2d3a02..02cd556 100644
+--- a/apps/web/app/pages/[org]/spazi/[slug]/calendario.vue
++++ b/apps/web/app/pages/[org]/spazi/[slug]/calendario.vue
+@@ -34,6 +34,7 @@ const ready = computed(
+       profiles.status.value === 'success' ||
+       profiles.status.value === 'error'),
+ )
++const shareRef = ref<{ show: () => void } | null>(null)
+ </script>
+ 
+ <template>
+@@ -44,11 +45,8 @@ const ready = computed(
+       :profile-account-ids="profileAccountIds"
+       :profiles="profiles.data.value?.items ?? []"
+       :ready="ready"
+-    >
+-      <!-- the client's links, for who manages the client (plan 10 Task 6, Scelta 2) -->
+-      <template v-if="client && managesClient" #actions>
+-        <ShareLinks :client="client" />
+-      </template>
+-    </CalendarView>
++      :share="client && managesClient ? () => shareRef?.show() : null"
++    />
++    <ShareLinks v-if="client && managesClient" ref="shareRef" :client="client" :trigger="false" />
+   </ClientOnly>
+ </template>
+diff --git a/apps/web/app/pages/[org]/spazi/[slug]/contenuti.vue b/apps/web/app/pages/[org]/spazi/[slug]/contenuti.vue
+index 6002293..5a1ccd4 100644
+--- a/apps/web/app/pages/[org]/spazi/[slug]/contenuti.vue
++++ b/apps/web/app/pages/[org]/spazi/[slug]/contenuti.vue
+@@ -287,14 +287,13 @@ const actions = (edit: () => void, remove: () => void) => [
+       <SectionHead :title="$t('contentSettings.time.title')" :level="3" />
+       <div class="rounded-card border border-(--app-border) bg-(--app-surface)">
+         <SettingsRow :label="$t('contentSettings.time.label')">
+-          <USelect
+-            v-model="timeChoice"
+-            :items="timeItems"
+-            icon="i-lucide-clock"
+-            class="w-44"
++          <!-- PROTOTYPE (pre-1.0 review): the hour is written, not picked from 96 quarters -->
++          <TimeField
++            :model-value="time"
++            :label="$t('contentSettings.time.label')"
++            :empty-label="$t('contentSettings.time.noneChoice')"
+             :disabled="!manages || timeState === 'saving'"
+-            :aria-label="$t('contentSettings.time.label')"
+-            :loading="timeState === 'saving'"
++            @update:model-value="(v: string) => (timeChoice = v || NONE)"
+           />
+           <span v-if="zoneText" class="text-detail text-(--app-text-muted)">{{ zoneText }}</span>
+           <span
+diff --git a/apps/web/app/pages/account/agenti.vue b/apps/web/app/pages/account/agenti.vue
+index e66529f..9da5390 100644
+--- a/apps/web/app/pages/account/agenti.vue
++++ b/apps/web/app/pages/account/agenti.vue
+@@ -49,13 +49,13 @@ const rows = computed<AgentRow[]>(() =>
+       </UButton>
+     </div>
+     <template v-else-if="data">
+-      <AgentGuide :mcp-url="data.mcpUrl" />
+       <AgentConnectionList
+         :title="$t('agents.list.mine')"
+         :items="rows"
+         :empty="$t('agents.list.emptyMine')"
+         @changed="() => refresh()"
+       />
++      <AgentGuide :mcp-url="data.mcpUrl" />
+       <ApiTokens :mcp-url="data.mcpUrl" :api-url="panelOrigin" />
+     </template>
+   </SettingsShell>
+diff --git a/apps/web/app/pages/account/privacy.vue b/apps/web/app/pages/account/privacy.vue
+index a743f3d..b575a9b 100644
+--- a/apps/web/app/pages/account/privacy.vue
++++ b/apps/web/app/pages/account/privacy.vue
+@@ -36,11 +36,17 @@ const {
+     </p>
+     <template v-else>
+       <DataExportPanel :me="me ?? null" />
+-      <SettingsGroup
+-        v-if="org.active.value"
+-        :title="$t('privacyNotice.ofAgency', { agency: org.organization.value?.name ?? '' })"
+-      >
+-        <div class="p-4">
++      <SettingsGroup v-if="org.active.value" title="Informativa">
++        <!-- PROTOTYPE (review 1/12): the agency's notice opens in a dialog instead of filling Settings -->
++        <SettingsRow v-if="notice" :label="$t('privacyNotice.ofAgency', { agency: org.organization.value?.name ?? '' })" inline>
++          <UModal :title="$t('privacyNotice.ofAgency', { agency: org.organization.value?.name ?? '' })" :ui="{ content: 'sm:max-w-2xl' }">
++            <UButton color="neutral" variant="outline">Leggi</UButton>
++            <template #body>
++              <PrivacyNoticeView :notice="notice" compact class="max-w-prose" />
++            </template>
++          </UModal>
++        </SettingsRow>
++        <div v-if="!notice" class="p-4">
+           <p v-if="noticeStatus === 'pending' || noticeStatus === 'idle'" role="status">
+             {{ $t('account.loading') }}
+           </p>
+@@ -50,7 +56,6 @@ const {
+               {{ $t('account.retry') }}
+             </UButton>
+           </div>
+-          <PrivacyNoticeView v-else-if="notice" :notice="notice" compact class="max-w-prose" />
+         </div>
+       </SettingsGroup>
+     </template>
+diff --git a/apps/web/i18n/locales/it.json b/apps/web/i18n/locales/it.json
+index aa3272c..87df34d 100644
+--- a/apps/web/i18n/locales/it.json
++++ b/apps/web/i18n/locales/it.json
+@@ -36,7 +36,7 @@
+       "title": "Nome e soprannome",
+       "name": "Nome e cognome",
+       "nickname": "Soprannome",
+-      "nicknameHelp": "Se lo scrivi, il pannello lo mostra al posto del nome; il nome completo resta visibile passandoci sopra. Fino a 30 caratteri.",
++      "nicknameHelp": "Il nome che vedono gli altri. Fino a 30 caratteri.",
+       "group": "Profilo",
+       "nameRow": "Nome"
+     },
+@@ -182,7 +182,7 @@
+     "title": "Privacy",
+     "heading": "I tuoi dati",
+     "row": "Copia dei tuoi dati",
+-    "explain": "Un file ZIP con profilo, agenzie e clienti, sessioni, attività a tuo nome e foto profilo. Mai password, codici o chiavi.",
++    "explain": "Un file ZIP con i tuoi dati. Mai password né chiavi.",
+     "request": "Scarica i miei dati",
+     "requestAgain": "Prepara un nuovo file",
+     "limit": "Fino a 3 volte in 24 ore; il file resta scaricabile per 24 ore.",
+@@ -277,7 +277,7 @@
+     "post_not_trashed": "Una bozza con qualcosa dentro va prima negli Eliminati: usa «Elimina»",
+     "invalid_token": "Il token non è valido, è scaduto o è stato revocato.",
+     "token_not_allowed": "Questa operazione si fa solo dal pannello, non con un token personale.",
+-    "insufficient_scope": "Questo token non ha il permesso per questa operazione: creane uno con il permesso che serve in «Il mio account → Agenti e token».",
++    "insufficient_scope": "Questo token non ha il permesso per questa operazione: creane uno con il permesso che serve in «Impostazioni → Agenti e token».",
+     "agents_off": "L’agenzia ha spento gli agenti e i token personali."
+   },
+   "errorDetails": {
+@@ -780,7 +780,7 @@
+   },
+   "systemEmail": {
+     "title": "Email di sistema",
+-    "explain": "Il server SMTP con cui Feedway manda inviti, reset e avvisi di sicurezza. Lo vedi solo tu, come amministratore della piattaforma.",
++    "explain": "Il server con cui Feedway manda inviti, reset e avvisi di sicurezza.",
+     "settings": "Server SMTP",
+     "configured": "Configurata",
+     "notConfigured": "Non configurata",
+@@ -822,7 +822,7 @@
+     "viewer": "Vede calendario e post, senza modificare."
+   },
+   "agency": {
+-    "suspendedOthers": "Puoi passare a un'altra delle tue agenzie dal tuo menu, con «Cambia agenzia».",
++    "suspendedOthers": "",
+     "nav": {
+       "label": "Navigazione principale",
+       "home": "Oggi",
+@@ -1184,7 +1184,7 @@
+       "noLimit": "Nessun limite per questa agenzia."
+     },
+     "timezone": "Fuso orario dei post",
+-    "timezoneHelp": "Vale per i post nuovi di tutti i clienti; quelli già scritti tengono il loro. Se è Roma, l'editor non lo scrive accanto all'ora.",
++    "timezoneHelp": "Vale per i post nuovi.",
+     "group": "Agenzia"
+   },
+   "integrations": {
+@@ -1203,7 +1203,7 @@
+   "metaIntegration": {
+     "title": "Meta",
+     "app": "App Meta",
+-    "explain": "È l'app con cui Feedway parla con Facebook e Instagram. Il token degli account sta sul collegamento, non qui.",
++    "explain": "L'app con cui Feedway parla con Facebook e Instagram.",
+     "notConfigured": "Da configurare",
+     "notVerified": "Da provare",
+     "verified": "Funziona",
+@@ -1219,9 +1219,9 @@
+     "appSecretKeep": "È impostato. Lascia vuoto per tenerlo; scrivine uno nuovo per sostituirlo.",
+     "appSecretSet": "impostato (non si rilegge mai)",
+     "businessId": "ID del Business Manager",
+-    "businessIdHelp": "Facoltativo: con questo i link delle guide aprono direttamente il tuo Business Manager e i Collegamenti mostrano il suo nome. Lo trovi in Impostazioni del business → Informazioni sul business.",
++    "businessIdHelp": "Facoltativo: i link delle guide aprono il tuo Business Manager.",
+     "dataUseCheckup": "Scadenza del Data Use Checkup",
+-    "dataUseCheckupHelp": "Facoltativa. La data entro cui Meta chiede la verifica annuale sull'uso dei dati: la trovi nella dashboard dell'app. Ti avvisiamo 30 giorni prima.",
++    "dataUseCheckupHelp": "Facoltativa. Ti avvisiamo 30 giorni prima della verifica annuale.",
+     "save": "Salva e verifica",
+     "saved": "Impostazioni di Meta salvate.",
+     "test": "Prova",
+@@ -1381,7 +1381,7 @@
+   "firstSetup": {
+     "title": "Prima configurazione",
+     "explain": "Cinque passi per collegare Feedway a Meta con l'utente di sistema. Puoi fermarti quando vuoi: ripartiamo dal punto a cui sei arrivato.",
+-    "home": "Sei al passo {n} di 5: collega Feedway a Meta per pubblicare sugli account dei clienti.",
++    "home": "Passo {n} di 5 per collegare Meta.",
+     "resume": "Riprendi la prima configurazione",
+     "resumeShort": "Riprendi",
+     "progress": "Avanzamento",
+@@ -1477,7 +1477,7 @@
+     "title": "Brand",
+     "where": "Nel link del cliente, nella stampa e nelle email dell'agenzia",
+     "color": "Colore",
+-    "colorHint": "Il pannello resta nel tema che ognuno sceglie.",
++    "colorHint": "",
+     "colorLabel": "Colore dell'agenzia",
+     "custom": "Altro colore",
+     "customHelp": "Un esadecimale, come #1565C0. Il testo sopra si sceglie da solo, bianco o scuro.",
+@@ -1488,7 +1488,7 @@
+     "footerHint": "Sotto ogni email dell'agenzia, prima di «Inviato con Feedway».",
+     "footerHelp": "Testo semplice, fino a 300 caratteri: ragione sociale, indirizzo, partita IVA.",
+     "preview": "Anteprima",
+-    "previewHint": "Come la vedono i clienti e chi riceve le email.",
++    "previewHint": "",
+     "previewLink": "Link del cliente",
+     "previewEmail": "Email",
+     "sampleMonth": "Dicembre 2026",
+@@ -1497,7 +1497,7 @@
+     "sampleTitle": "2 post da controllare",
+     "sampleButton": "Apri i post",
+     "sentWith": "Inviato con Feedway",
+-    "save": "Salva il brand",
++    "save": "Salva",
+     "saved": "Brand salvato.",
+     "readOnly": "Solo l'Owner può cambiarlo.",
+     "palette": {
+@@ -1685,7 +1685,8 @@
+       "library": "Libreria",
+       "people": "Persone",
+       "posts": "Post",
+-      "content": "Contenuti"
++      "content": "Contenuti",
++      "more": "Altro"
+     },
+     "profiles": "Profili",
+     "loading": "Carico i profili del cliente",
+@@ -2017,7 +2018,7 @@
+     },
+     "leftovers": {
+       "title": "Caricamenti rimasti a metà",
+-      "text": "Si sono fermati, per esempio perché la pagina è stata ricaricata. Scegli di nuovo lo stesso file: riparte da dove era arrivato.",
++      "text": "Interrotti: scegli di nuovo lo stesso file per riprendere.",
+       "progress": "{percent}% di {total} già arrivato · si può riprendere fino al {when}",
+       "chooseAgain": "Scegli di nuovo il file",
+       "chooseAgainFor": "Scegli di nuovo il file {name}",
+@@ -2062,7 +2063,7 @@
+       "empty": "vuoto",
+       "size": "troppo grande"
+     },
+-    "zipNote": "Lo zip si apre un file alla volta: lascia aperta la pagina finché non è finito, perché un caricamento da zip non riprende dopo averla ricaricata.",
++    "zipNote": "Tieni aperta la pagina finché il caricamento non finisce.",
+     "go": "Carica",
+     "running": "Metto in coda {done} di {n} file…",
+     "done": "Nessun file caricato. | Un file in caricamento. | {n} file in caricamento.",
+@@ -2535,7 +2536,7 @@
+       "title": "Controlli",
+       "pending": "Nessuna scelta da fare | 1 scelta da fare | {n} scelte da fare",
+       "checkFailed": "Controlli non riusciti:",
+-      "empty": "Scegli i file e gli account: qui vedi cosa esce su ognuno.",
++      "empty": "Qui vedi cosa esce su ogni account.",
+       "unknownAccount": "Account non più del cliente",
+       "place": "{n}° posto",
+       "file": "File {n}",
+@@ -2652,7 +2653,7 @@
+       "account": "Account dell'anteprima",
+       "zones": "Mostra le zone coperte",
+       "covered": "Coperto dall'interfaccia",
+-      "approximate": "Anteprima indicativa: Meta cambia spesso l'aspetto. Il ritaglio e le scelte sono quelli veri.",
++      "approximate": "Anteprima indicativa.",
+       "empty": "Scegli almeno un file e un account: qui vedi come uscirà il post.",
+       "loading": "Preparo l'anteprima…",
+       "dropHere": "Rilascia qui per aggiungere i file al post",
+@@ -2778,7 +2779,7 @@
+       "failed": "La copertina non si è caricata: riprova.",
+       "uploading": "Carico {name}…",
+       "shareToFeed": "Mostra anche nel feed",
+-      "shareToFeedHelp": "Anche nella griglia del profilo",
++      "shareToFeedHelp": "",
+       "fromComputer": "Dal computer",
+       "facebookFirstFrame": "Su Facebook la copertina è il primo fotogramma del video: per mandare quella scelta servono due permessi in più dell’utente di sistema, da aggiungere in Integrazioni → Meta."
+     },
+@@ -2980,10 +2981,12 @@
+     },
+     "slots": {
+       "title": "Fasce orarie",
+-      "text": "Gli orari in cui di solito esce un post. Nell'editor «Prossima fascia libera» propone la prima senza un post programmato.",
++      "text": "Gli orari in cui di solito esce un post.",
+       "loadError": "Le fasce orarie non si sono caricate.",
+       "copyMonday": "Copia il lunedì su mar–ven",
+       "add": "Aggiungi",
++      "none": "Nessuna fascia",
++      "addFirst": "Aggiungi una fascia",
+       "addTo": "Aggiungi una fascia di {day}",
+       "timesOf": "Fasce di {day}",
+       "remove": "Togli le {time} di {day}",
+@@ -3079,7 +3082,7 @@
+       "file_wont_publish": "Un file del post non si può pubblicare: apri il post per vedere quale",
+       "author_lost_permission": "Chi ha programmato il post non può più pubblicare su questo cliente",
+       "organization_suspended": "L'agenzia è sospesa: nessun post esce finché non torna attiva",
+-      "public_host_off": "Feedway non ha un indirizzo pubblico (PUBLIC_URL): Meta non può scaricare i file"
++      "public_host_off": "Non disponibile: manca l'indirizzo pubblico. Chiedi a chi gestisce Feedway."
+     }
+   },
+   "notify": {
+@@ -3386,7 +3389,7 @@
+       "quietFrom": "Dalle",
+       "quietTo": "alle",
+       "digest": "Riepilogo del mattino",
+-      "digestHelp": "Post di ieri, cosa esce oggi e i problemi aperti, sui canali che scegli. Su Telegram arriva se l'hai collegato.",
++      "digestHelp": "Post di ieri, cosa esce oggi e i problemi aperti.",
+       "digestAt": "Alle",
+       "digestDays": "Giorni del riepilogo",
+       "digestChannels": "Canali del riepilogo",
+@@ -3417,7 +3420,7 @@
+   },
+   "platformIntegrations": {
+     "title": "Integrazioni della piattaforma",
+-    "explain": "I servizi che valgono per tutte le agenzie e lo stato del worker. Li vedi solo tu, come amministratore della piattaforma."
++    "explain": "I servizi che valgono per tutte le agenzie e lo stato del worker."
+   },
+   "workerStatus": {
+     "title": "Stato del worker",
+@@ -3481,13 +3484,13 @@
+     },
+     "explain": {
+       "platform": "Il bot con cui Feedway manda le notifiche su Telegram e risponde a /oggi e /problemi. Vale per tutte le agenzie che non hanno un bot loro. Gli avvisi della piattaforma (worker fermo e ripartito) arrivano su Telegram solo da questo bot.",
+-      "agency": "Di solito l'agenzia usa il bot della piattaforma. Se vuoi un bot col nome dell'agenzia, crealo con {'@'}BotFather e incolla qui il suo token: dopo, ognuno di voi collega di nuovo Telegram in «Profilo e preferenze». Gli avvisi della piattaforma (worker fermo e ripartito) usano sempre il bot della piattaforma."
++      "agency": "Le notifiche arrivano dal bot di Feedway. Se le volete dal bot dell'agenzia, crealo con {'@'}BotFather e incolla qui il token."
+     },
+     "bot": "Bot",
+     "token": "Token",
+     "tokenSaved": "Salvato il {when}",
+     "tokenField": "Token del bot",
+-    "tokenHelp": "Quello che {'@'}BotFather ti dà dopo /newbot, per esempio 123456789:AA… Feedway lo prova con Telegram prima di salvarlo e non lo mostra più.",
++    "tokenHelp": "Lo trovi nella risposta di {'@'}BotFather a /newbot. Feedway lo prova prima di salvarlo e poi non lo mostra più.",
+     "replace": "Sostituisci token",
+     "save": "Prova e salva",
+     "cancel": "Annulla",
+@@ -3555,7 +3558,7 @@
+     "noTime": "Senza ora",
+     "posts": "Nessun post | 1 post | {n} post",
+     "more": "Altri {n} post di {day} | Un altro post di {day} | Altri {n} post di {day}",
+-    "free": "Libero",
++    "free": "",
+     "emptyDay": "Nessun post in questo giorno.",
+     "add": "Nuovo post per {day}",
+     "addHere": "Nuovo post in questo giorno",
+@@ -3586,7 +3589,7 @@
+       "list": "Giorni successivi"
+     },
+     "quick": {
+-      "label": "Filtri rapidi",
++      "label": "Stato",
+       "all": "Tutti",
+       "to_publish": "Da pubblicare",
+       "published": "Pubblicati",
+@@ -3800,7 +3803,7 @@
+     "entry": "Tanti file? Programmali in blocco",
+     "drop": {
+       "title": "Un file, un post",
+-      "text": "Trascina qui fino a 50 foto o video: ognuno diventa una riga, con testo, account, giorno e ora. Le righe scelte si uniscono in un carosello.",
++      "text": "Trascina qui fino a 50 file: ognuno diventa un post.",
+       "choose": "Scegli i file",
+       "more": "Aggiungi file",
+       "over": "Rilascia per aggiungere",
+@@ -4071,7 +4074,7 @@
+     "intro": "Chi ha il link vede il calendario di {client}: i post programmati e quelli usciti, senza bozze, note né problemi.",
+     "noPublicUrl": {
+       "title": "Manca l'indirizzo pubblico",
+-      "text": "Feedway non ha un indirizzo pubblico (PUBLIC_URL), quindi un link non si aprirebbe. Va acceso sul server: guida «Host pubblico dei media», sezione «Accenderlo» (docs/runbooks/media.md)."
++      "text": "Non disponibile: manca l'indirizzo pubblico. Chiedi a chi gestisce Feedway."
+     },
+     "failed": "Non riesco a leggere i link.",
+     "empty": "Ancora nessun link. Creane uno e mandalo al cliente: vedrà il suo calendario, anche dal telefono.",
+@@ -4148,9 +4151,9 @@
+     "print": {
+       "button": "Stampa o salva PDF",
+       "title": "Stampa o salva PDF",
+-      "intro": "Il calendario di {client} come lo vede il cliente, da oggi in poi: A4 orizzontale, un mese per pagina, con i loghi.",
++      "intro": "A4 orizzontale, un mese per pagina, da oggi in poi.",
+       "shows": "Cosa va sul foglio",
+-      "help": "Si apre in una scheda nuova con l'anteprima dei fogli: da lì «Stampa o salva PDF» e scegli la stampante o «Salva come PDF». Le note interne non ci sono mai.",
++      "help": "Le note interne non ci sono mai.",
+       "open": "Apri la stampa"
+     }
+   },
+@@ -4193,7 +4196,7 @@
+       "notAllowed": "Non permesso in questa agenzia",
+       "accept": "Collega",
+       "refuse": "Rifiuta",
+-      "after": "Puoi scollegarlo quando vuoi da Il mio account → Agenti e token.",
++      "after": "Puoi scollegarlo quando vuoi da Impostazioni → Agenti e token.",
+       "back": "Torniamo a {client}…",
+       "refused": "Non hai collegato {client}. Torniamo alla chat…",
+       "invalid": {
+@@ -4246,7 +4249,7 @@
+           "4": "In una chat scegli Feedway dal menu «+»."
+         },
+         "script": {
+-          "1": "In Il mio account → Agenti e token crea un token personale con i permessi che servono: si vede una volta sola.",
++          "1": "In Impostazioni → Agenti e token crea un token personale con i permessi che servono: si vede una volta sola.",
+           "2": "Claude Code senza browser (claude -p, un server): metti il token nella variabile FEEDWAY_TOKEN e aggiungi il server così.",
+           "3": "n8n e gli script usano l’API REST con lo stesso token, nell’intestazione Authorization: Bearer. La descrizione dell’API è qui:"
+         }
+@@ -4270,13 +4273,13 @@
+         "5": "«Sito non raggiungibile» quando si apre Feedway: accendi Tailscale sul dispositivo e riprova dalla chat."
+       },
+       "missing": "Manca l’indirizzo pubblico",
+-      "missingText": "Le chat si collegano da internet: serve l’indirizzo pubblico di Feedway (PUBLIC_URL). Chi gestisce il server lo aggiunge e poi l’indirizzo compare qui."
++      "missingText": "Non disponibile: manca l'indirizzo pubblico. Chiedi a chi gestisce Feedway."
+     },
+     "list": {
+       "everyone": "Agenti collegati nell’agenzia",
+       "mine": "I tuoi agenti",
+       "empty": "Nessun agente collegato.",
+-      "emptyMine": "Non hai ancora collegato un agente. Segui la guida qui sopra.",
++      "emptyMine": "Non hai ancora collegato un agente. Collegane uno con l’indirizzo qui sotto.",
+       "by": "di {name}",
+       "in": "in {agency}",
+       "lastUsed": "Usato {date}",
+@@ -4303,7 +4306,7 @@
+     },
+     "tokens": {
+       "title": "Token personali",
+-      "intro": "Per script e automazioni (n8n, Make, claude -p): un token lavora per te in una sola agenzia, con i permessi che scegli e le stesse regole del pannello. Si vede una volta sola, quando lo crei.",
++      "intro": "Per script e automazioni: un token lavora per te in una sola agenzia, con i permessi che scegli.",
+       "new": "Nuovo token",
+       "empty": "Nessun token personale. Creane uno solo se ti serve per uno script o un’automazione.",
+       "allOff": "Gli agenti sono spenti nelle tue agenzie: lì i token personali non funzionano. L’Owner li riaccende da Impostazioni → Agenti collegati.",
+diff --git a/apps/web/server/public-host/share/render.ts b/apps/web/server/public-host/share/render.ts
+index 2c34d73..e2f73b5 100644
+--- a/apps/web/server/public-host/share/render.ts
++++ b/apps/web/server/public-host/share/render.ts
+@@ -77,6 +77,7 @@ header.top .wrap{display:flex;align-items:center;justify-content:space-between;g
+ .btn-main:hover{background:var(--brand-hover)}
+ :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+ main{padding-top:32px;padding-bottom:48px;display:grid;gap:40px}
++main.wrap{padding-top:32px;padding-bottom:48px}
+ .intro{display:flex;align-items:center;gap:16px}
+ .intro .logo{width:56px;height:56px;border-radius:10px}
+ .muted{color:var(--text-muted)}

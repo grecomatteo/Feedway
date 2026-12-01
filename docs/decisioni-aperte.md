@@ -1514,3 +1514,16 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   10. **Link del cliente:** la riga del post mostra gli account («@nome» su Instagram, il nome della Pagina su Facebook) e sempre lo stato, anche «Programmato».
   11. **Mittente e oggetto delle email d'invito:** restano «Feedway» («Matteo ti ha invitato in Trendy su Feedway»), **aspetta Matteo**: in alternativa il nome dell'agenzia.
 - **Stato:** scelte provvisorie; il punto 11 aspetta Matteo, i punti 2, 3, 5 e 6 si verificano alla prossima prova: niente prova a parte per queste correzioni (Matteo, 1/12).
+
+## Revisione prima della 1.0
+
+### D-147 · Revisione di design e usabilità prima della 1.0: 30 modifiche approvate, da costruire
+
+- **Origine:** revisione critica di tutto il pannello chiesta da Matteo prima della 1.0 (1/12/2026). Tavole, elenco ed esempio nel codice sono in `design/reviews/2026-12-01-revisione-pre-1.0/`. Le regole per le pagine future sono in `DESIGN.md` → «Revisione prima della 1.0».
+- **Decisa:** Matteo ha approvato le 30 proposte una per una (1/12). Ci sono tre cambi rispetto alla prima versione, più una precisazione:
+  - nella Libreria resta l'albero di clienti e cartelle (14);
+  - in Meta restano profili, collegamenti e app (15);
+  - sul telefono le schede del cliente sono tre più «Altro ▾», non un foglio (27).
+- **Precisazione (22):** gli avvisi rossi compaiono solo quando c'è davvero un problema.
+- **Da fare:** costruire le 30 modifiche e le correzioni alle regole già decise elencate nel README della cartella (un solo arancio, `aria-disabled`, pallini al posto dei riquadri, email, rifiniture). Il cruscotto (20) è della tappa 11. Il coordinatore divide il lavoro in thread per aree che non si toccano.
+- **Stato:** decisa; resta qui finché le modifiche non sono nel codice.
