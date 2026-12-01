@@ -75,6 +75,12 @@ test('pages and files go compressed when the browser takes it (plan 11 Task 7)',
   expect(script).toBeDefined()
   const file = await fetch(web.url(script ?? ''), { headers: { 'accept-encoding': 'gzip' } })
   expect(file.headers.get('content-encoding')).toBe('gzip')
+  // the error page is read by the server from its renderer: still a page, never bytes of brotli
+  const missing = await fetch(web.url('/pagina/che-non-esiste'), {
+    headers: { accept: 'text/html', 'accept-encoding': 'br, gzip' },
+  })
+  expect(missing.status).toBe(404)
+  expect(await missing.text()).toMatch(/^<!DOCTYPE html>/i)
   // nothing asked, nothing compressed
   const plain = await fetch(web.url('/accedi'), {
     headers: { accept: 'text/html', 'accept-encoding': 'identity' },

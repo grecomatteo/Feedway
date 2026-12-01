@@ -5,6 +5,9 @@
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('beforeResponse', (event, response) => {
     if (event.method === 'HEAD' || event.node.res.headersSent) return
+    // a request from the server itself (the error page's localFetch, server/error.ts) reads the
+    // body as text: it is compressed, if at all, when the outer answer leaves
+    if ((event.node.req as { __unenv__?: unknown }).__unenv__ !== undefined) return
     const status = event.node.res.statusCode
     if (status === 204 || status === 304) return
     const done = compressBody(response.body, {
