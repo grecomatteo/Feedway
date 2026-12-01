@@ -1442,9 +1442,15 @@
             for (let i = 0; i < 15 && imp.status !== 'done' && imp.status !== 'undone'; i++) {
               await new Promise((r) => setTimeout(r, 2000))
               const next = await chat
-                .callTool('get_bulk_import', { importId: str(imp.importId) })
+                .callTool('get_bulk_import', {
+                  clientId: str(imp.clientId),
+                  importId: str(imp.importId),
+                })
                 .catch(() => null)
-              if (!next || next.isError) break
+              if (!next || next.isError) {
+                ui.say('Non riesco a leggere l’esito da qui: controllalo in Feedway.', 'warn')
+                break
+              }
               imp = obj(next.structuredContent)
               ui.say(summary(imp), 'ok')
             }

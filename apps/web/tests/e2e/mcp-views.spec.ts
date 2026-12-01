@@ -333,6 +333,7 @@ test('the bulk table: the ready rows scheduled after a confirmation, then the ou
       confirm_bulk_schedule: {
         structuredContent: {
           importId: 'imp-1',
+          clientId: 'c-1',
           status: 'running',
           total: 2,
           done: 0,
@@ -343,6 +344,7 @@ test('the bulk table: the ready rows scheduled after a confirmation, then the ou
       get_bulk_import: {
         structuredContent: {
           importId: 'imp-1',
+          clientId: 'c-1',
           status: 'done',
           total: 2,
           done: 2,
@@ -364,7 +366,10 @@ test('the bulk table: the ready rows scheduled after a confirmation, then the ou
     name: 'confirm_bulk_schedule',
     arguments: { previewId: 'prev-1', rows: [1, 2] },
   })
-  expect(log.calls[1]).toMatchObject({ name: 'get_bulk_import', arguments: { importId: 'imp-1' } })
+  expect(log.calls[1]).toMatchObject({
+    name: 'get_bulk_import',
+    arguments: { clientId: 'c-1', importId: 'imp-1' },
+  })
 })
 
 test('the upload link opens from the preview and lists what arrived', async ({ page }) => {

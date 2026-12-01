@@ -36,7 +36,10 @@ export async function readThumbnail(
   let size = 0
   for await (const part of file.object.body) {
     size += part.byteLength
-    if (size > max) return null
+    if (size > max) {
+      await close()
+      return null
+    }
     parts.push(part)
   }
   const bytes = new Uint8Array(size)
