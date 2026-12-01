@@ -5,7 +5,9 @@ import {
   createAdvisoryLock,
   createBackupTools,
   createDb,
+  createLibraryVault,
   createLogger,
+  createStorage,
   createUnitOfWork,
   systemClock,
   uuidV7Generator,
@@ -47,6 +49,10 @@ function main(): void {
       workDir: config.workDir,
       ageRecipient: config.ageRecipient,
     }),
+    library: {
+      storage: createStorage({ mediaRoot: config.mediaRoot, storage: config.storage }),
+      vault: createLibraryVault({ backupDir: config.backupDir, ageRecipient: config.ageRecipient }),
+    },
   }
   const stopFile = startHeartbeat(
     process.env['WORKER_HEARTBEAT_FILE'] ?? '/tmp/backup-heartbeat',

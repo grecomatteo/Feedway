@@ -23,6 +23,8 @@ import {
   createAdvisoryLock,
   createBackupTools,
   createDb,
+  createLibraryVault,
+  createLocalDiskStorage,
   createUnitOfWork,
   uuidV7Generator,
   type BackupToolsOptions,
@@ -45,6 +47,7 @@ let admin: pg.Client
 let root: string
 let identity: string
 let recipient: string
+let mediaRoot: string
 const commands = backupCommands()
 
 const silent: Logger = {
@@ -64,6 +67,7 @@ beforeAll(async () => {
   identity = join(root, 'key.txt')
   execFileSync('age-keygen', ['-o', identity], { stdio: 'ignore' })
   recipient = /# public key: (age1\w+)/.exec(readFileSync(identity, 'utf8'))?.[1] ?? ''
+  mediaRoot = mkdtempSync(join(root, 'media-'))
   // two agencies, with their people and a file each
   await seed(tdb.runtimeUrl, async (s) => {
     for (const name of ['Alfa', 'Beta']) {
@@ -71,7 +75,11 @@ beforeAll(async () => {
       const user = await s.user({ name })
       await s.member(org, user, 'owner')
       const ws = await s.workspace(org)
-      await s.media(org, ws, { uploadedBy: user, storageKey: `org/${org}/media/x/original.jpg` })
+      const key = `org/${org}/media/x/original.jpg`
+      await s.media(org, ws, { uploadedBy: user, storageKey: key })
+      await createLocalDiskStorage({ root: mediaRoot }).put(key, Buffer.from(`foto di ${name}`), {
+        contentType: 'image/jpeg',
+      })
     }
   })
 }, 180_000)
@@ -116,6 +124,10 @@ function deps(at: Date, opts: Partial<BackupToolsOptions> = {}): BackupDeps {
       commands: { pgDump: commands.pgDump, pgRestore: commands.pgRestore },
       ...opts,
     }),
+    library: {
+      storage: createLocalDiskStorage({ root: mediaRoot }),
+      vault: createLibraryVault({ backupDir, ageRecipient: recipient }),
+    },
   }
 }
 
@@ -128,8 +140,10 @@ async function runs() {
     error_text: string | null
     dump_bytes: string | null
     free_bytes: string | null
+    library_bytes: string | null
+    library_files: number | null
   }>(
-    'select kind, status, verified, error_code, error_text, dump_bytes, free_bytes from backup_runs order by started_at',
+    'select kind, status, verified, error_code, error_text, dump_bytes, free_bytes, library_bytes, library_files from backup_runs order by started_at',
   )
   return rows
 }
@@ -150,6 +164,9 @@ test('the night run dumps, tests the restore, encrypts and the copy restores wit
   const [run] = await runs()
   expect(Number(run?.dump_bytes)).toBeGreaterThan(1000)
   expect(Number(run?.free_bytes)).toBeGreaterThan(0)
+  // the library's two files, after the database
+  expect(run).toMatchObject({ library_files: 2, library_bytes: String(2 * 'foto di Alfa'.length) })
+  expect(readdirSync(join(backupDir, 'library')).sort()).toEqual(['index.json', 'org'])
   const name = 'feedway-2026-12-01-0310.dump.age'
   expect(files('daily')).toEqual([name])
   // the first copy of the week and of the month: hard links, not symbolic ones
@@ -258,6 +275,25 @@ test('a dump that fails is a failed run, without the password in its text', asyn
   expect(run?.error_text).toMatch(/password/i)
   expect(run?.error_text).not.toContain('sbagliata-segreta')
   expect(files('daily')).toEqual([])
+}, 120_000)
+
+test('a library file that fails fails the run, and the database copy stays', async () => {
+  const d = deps(night)
+  const vault = d.library.vault
+  const failing = {
+    ...vault,
+    write: (key: string, body: AsyncIterable<Uint8Array>) =>
+      key.includes('original') ? Promise.reject(new Error('disco pieno')) : vault.write(key, body),
+  }
+  expect(await backupTick({ ...d, library: { ...d.library, vault: failing } })).toMatchObject({
+    outcome: 'failed',
+  })
+  const [run] = await runs()
+  expect(run).toMatchObject({ status: 'failed', error_code: 'library_failed', verified: true })
+  expect(run?.error_text).toContain('2 file della libreria non copiati')
+  expect(files('daily')).toEqual(['feedway-2026-12-01-0310.dump.age'])
+  // not a success: the alarm of the missing backup still counts from the last good one
+  expect(existsSync(join(backupDir, 'last_success'))).toBe(false)
 }, 120_000)
 
 test('a disk that fills up while writing leaves no file in the rotation', async () => {

@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import type { LogLevel } from '@app/application'
+import type { StorageConfig } from '@app/config'
 import type { BackupDatabase } from '@app/infrastructure'
 
 // The backup command's settings (plan 11 P1, ADR 028): a handful of variables, read here and not
 // by @app/config, which knows the app's roles. It never sees the app's secrets: only the
-// password of `postgres` (as a file) and the public key of `age`.
+// password of `postgres` (as a file), the public key of `age` and, for the library's copy, the
+// storage (the disk, read only, or the bucket's keys).
 
 export interface BackupConfig {
   database: BackupDatabase
@@ -14,6 +16,9 @@ export interface BackupConfig {
   ageRecipient: string
   timeZone: string
   logLevel: LogLevel
+  /** the library, as the app stores it (plan 11 P4) */
+  mediaRoot: string
+  storage: StorageConfig
 }
 
 export class BackupConfigError extends Error {}
@@ -61,6 +66,7 @@ export function loadBackupConfig(
   }
   const logLevel = value('LOG_LEVEL', 'info') as LogLevel
   if (!LOG_LEVELS.includes(logLevel)) problems.push('LOG_LEVEL: valore non ammesso')
+  const storage = storageOf(env, readFile, value, problems)
   const config: BackupConfig = {
     database: {
       host: value('BACKUP_DATABASE_HOST', 'postgres'),
@@ -74,10 +80,62 @@ export function loadBackupConfig(
     ageRecipient,
     timeZone,
     logLevel,
+    mediaRoot: dir('MEDIA_ROOT', '/media'),
+    storage,
   }
   if (problems.length > 0)
     throw new BackupConfigError(['Configurazione del backup non valida:', ...problems].join('\n'))
   return config
+}
+
+/** The variables of @app/config with the same meaning: `NAME` or `NAME_FILE` for the keys. */
+function storageOf(
+  env: NodeJS.ProcessEnv,
+  readFile: (path: string) => string,
+  value: (name: string, fallback?: string) => string,
+  problems: string[],
+): StorageConfig {
+  const driver = value('STORAGE_DRIVER', 'disk')
+  if (driver === 'disk') return { driver: 'disk' }
+  if (driver !== 's3') {
+    problems.push('STORAGE_DRIVER: deve essere disk o s3')
+    return { driver: 'disk' }
+  }
+  const secret = (name: string) => {
+    const direct = env[name]?.trim()
+    const file = env[`${name}_FILE`]?.trim()
+    if (direct && file) problems.push(`${name}: impostata sia come valore sia come file`)
+    if (direct) return direct
+    if (!file) {
+      problems.push(`${name}: obbligatoria con STORAGE_DRIVER=s3`)
+      return ''
+    }
+    try {
+      const v = readFile(file).replace(/\r?\n$/, '')
+      if (!v) problems.push(`${name}_FILE: il file è vuoto`)
+      return v
+    } catch {
+      problems.push(`${name}_FILE: il file non si legge`)
+      return ''
+    }
+  }
+  const endpoint = env['S3_ENDPOINT']?.trim() || undefined
+  if (endpoint !== undefined && !/^https?:\/\/[^/@\s]+(\/.*)?$/.test(endpoint))
+    problems.push('S3_ENDPOINT: deve essere un indirizzo http(s) senza credenziali')
+  const forcePathStyle = value('S3_FORCE_PATH_STYLE', '1')
+  if (forcePathStyle !== '0' && forcePathStyle !== '1')
+    problems.push('S3_FORCE_PATH_STYLE: deve essere 0 o 1')
+  return {
+    driver: 's3',
+    endpoint,
+    bucket: value('S3_BUCKET'),
+    region: value('S3_REGION', 'auto'),
+    credentials: {
+      accessKeyId: secret('S3_ACCESS_KEY_ID'),
+      secretAccessKey: secret('S3_SECRET_ACCESS_KEY'),
+    },
+    forcePathStyle: forcePathStyle === '1',
+  }
 }
 
 /** The connection string of `postgres`, for the pool of the backup's own rows. */

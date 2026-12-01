@@ -7,11 +7,18 @@ import {
   type BackupErrorCode,
   type BackupKind,
 } from '@app/domain'
-import { BackupStepError, type BackupTools, type DumpFile } from '../ports/backups.js'
+import {
+  BackupStepError,
+  type BackupTools,
+  type DumpFile,
+  type LibraryVault,
+} from '../ports/backups.js'
 import type { Clock } from '../ports/clock.js'
 import type { Logger } from '../ports/logger.js'
 import type { ExclusiveLock } from '../ports/media-processing.js'
+import type { Storage } from '../ports/storage.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
+import { copyLibrary, type LibraryCopyReport } from './backup-library.js'
 
 // The backup service's loop (plan 11 Task 1, ADR 028). Every minute it looks at the clock (03:10
 // in the installation's zone) and at the requests of «Fai un backup adesso»; one run at a time
@@ -32,6 +39,8 @@ export interface BackupDeps {
   logger: Logger
   /** TZ_DEFAULT: the 03:10 and the file names are in this zone */
   timeZone: string
+  /** the library's files and their copy (Task 2) */
+  library: { storage: Storage; vault: LibraryVault }
 }
 
 export type BackupTick =
@@ -104,6 +113,7 @@ async function runBackup(
 ): Promise<'ok' | 'failed'> {
   const { tools, logger } = deps
   let dump: DumpFile | null = null
+  let library: LibraryCopyReport | null = null
   let verified: boolean | null = null
   let note: BackupErrorCode | null = null
   let failure: { code: BackupErrorCode; text: string } | null = null
@@ -125,6 +135,19 @@ async function runBackup(
     const gone = rotation(await tools.copies())
     for (const folder of ['daily', 'weekly', 'monthly'] as const)
       for (const old of gone[folder]) await tools.remove(folder, old)
+    // the database's copy is safe now: the library comes after, and a file that fails does
+    // not take it away
+    try {
+      library = await copyLibrary({ ...deps.library, clock: deps.clock, logger })
+    } catch (error) {
+      logger.error({ err: error }, 'library copy failed')
+      throw new BackupStepError('library_failed', 'copia della libreria non riuscita: vedi i log')
+    }
+    if (library.failed > 0)
+      throw new BackupStepError(
+        'library_failed',
+        `${String(library.failed)} file della libreria non copiati: riprova al prossimo giro`,
+      )
     await tools.markSuccess(deps.clock.now())
   } catch (error) {
     failure =
@@ -144,8 +167,8 @@ async function runBackup(
       status: failure === null ? 'ok' : 'failed',
       finishedAt: deps.clock.now(),
       dumpBytes: dump?.bytes ?? null,
-      libraryBytes: null,
-      libraryFiles: null,
+      libraryBytes: library?.bytes ?? null,
+      libraryFiles: library?.files ?? null,
       verified,
       errorCode: failure?.code ?? note,
       errorText: failure === null ? null : short(failure.text),

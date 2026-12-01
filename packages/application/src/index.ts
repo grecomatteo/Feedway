@@ -77,6 +77,7 @@ export type {
   BackupTools,
   DumpExpectation,
   DumpFile,
+  LibraryVault,
   RestoreCheckResult,
 } from './ports/backups.js'
 export type { Translate } from './ports/translator.js'

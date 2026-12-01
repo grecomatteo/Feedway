@@ -1,4 +1,10 @@
-import type { BackupErrorCode, BackupFolder, BackupKind, BackupRunStatus } from '@app/domain'
+import type {
+  BackupErrorCode,
+  BackupFolder,
+  BackupKind,
+  BackupRunStatus,
+  LibraryIndexEntry,
+} from '@app/domain'
 
 // The nightly backup (plan 11 P1–P3, ADR 028): the rows of its runs, and the tools that make the
 // copy. The platform's only, with no agency data: read and written in the system scope only.
@@ -108,4 +114,17 @@ export interface BackupTools {
   markSuccess(at: Date): Promise<void>
   /** Removes the dump in clear. Never throws. */
   discard(dump: DumpFile): Promise<void>
+}
+
+/**
+ * The library's copy in `BACKUP_DIR/library` (plan 11 P4): one file encrypted with age for each
+ * storage key, and the index of the last run. Writes reach their name whole (temporary, rename).
+ */
+export interface LibraryVault {
+  /** The index of the last run that finished; empty when there is none. */
+  readIndex(): Promise<LibraryIndexEntry[]>
+  writeIndex(entries: readonly LibraryIndexEntry[]): Promise<void>
+  /** Encrypts the body into the copy of `key`, replacing the one before. */
+  write(key: string, body: AsyncIterable<Uint8Array>): Promise<void>
+  remove(key: string): Promise<void>
 }
