@@ -1527,3 +1527,10 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Precisazione (22):** gli avvisi rossi compaiono solo quando c'è davvero un problema.
 - **Da fare:** costruire le 30 modifiche e le correzioni alle regole già decise elencate nel README della cartella (un solo arancio, `aria-disabled`, pallini al posto dei riquadri, email, rifiniture). Il cruscotto (20) è della tappa 11. Il coordinatore divide il lavoro in thread per aree che non si toccano.
 - **Stato:** decisa; resta qui finché le modifiche non sono nel codice.
+
+### D-147 E · «Membro» nella scelta dell'agenzia
+
+- **Origine:** revisione prima della 1.0, regole senza chiedere: «"Membro" diventa uno dei cinque ruoli» (RESOCONTO P2-14, schermata R23). Thread delle rifiniture generali, 1/12/2026.
+- **Differenza:** la specifica (RF-10, §10.1) ha tre ruoli nell'agenzia (Owner, Admin, Member) e quattro per cliente (Manager, Publisher, Editor, Viewer). «Membro» è quindi un ruolo vero: è quello di chi lavora solo nei clienti a cui è aggiunto. La revisione lo dava per superato.
+- **Opzioni:** (a) lasciare «Membro», come dice la specifica; (b) sotto l'agenzia scrivere il ruolo nei clienti («Editor in 3 clienti»); (c) per un Membro non scrivere nessun ruolo.
+- **Stato:** scelta provvisoria (a), nessun testo cambiato; aspetta Matteo.

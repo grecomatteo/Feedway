@@ -27,6 +27,14 @@ const PLATFORM_ICON: Record<string, string> = {
   facebook: 'i-lucide-facebook',
 }
 const activeClients = computed(() => props.clients.filter((w) => w.archivedAt === null))
+/** The profile whose «Aggiungi a un cliente esistente» was pressed with no client to add it to. */
+const noClientFor = ref<string | null>(null)
+watch(open, () => (noClientFor.value = null))
+// the button stays pressable (aria-disabled): with no client it says why, under its row
+function addToExisting(p: ProfileWithoutClient) {
+  if (activeClients.value.length === 0) noClientFor.value = p.key
+  else placing.value = p
+}
 
 async function placeIn(w: WorkspaceView) {
   const p = placing.value
@@ -67,14 +75,14 @@ async function placeIn(w: WorkspaceView) {
       <ul
         v-else
         :aria-label="$t('clients.fix.title')"
-        class="divide-y divide-(--app-border) rounded-xl border border-(--app-border) bg-(--app-surface)"
+        class="divide-y divide-(--app-border) rounded-card border border-(--app-border) bg-(--app-surface)"
       >
         <li v-for="p in profiles" :key="p.key" class="space-y-3 px-4 py-3">
           <div class="flex items-center gap-3">
             <RowAvatar :name="p.name" :src="p.accounts.find((a) => a.avatarUrl)?.avatarUrl" />
             <span class="min-w-0">
               <span class="block truncate font-semibold">{{ p.name }}</span>
-              <span class="flex flex-wrap gap-x-3 text-[0.8125rem] text-(--app-text-muted)">
+              <span class="flex flex-wrap gap-x-3 text-detail text-(--app-text-muted)">
                 <span v-for="a in p.accounts" :key="a.id" class="inline-flex items-center gap-1">
                   <UIcon
                     :name="PLATFORM_ICON[a.platform] ?? 'i-lucide-at-sign'"
@@ -88,8 +96,11 @@ async function placeIn(w: WorkspaceView) {
             </span>
           </div>
           <div class="flex flex-wrap gap-2">
+            <!-- one orange per screen: a row each, so every action of the list is outlined -->
             <UButton
               class="min-h-control"
+              color="neutral"
+              variant="outline"
               :aria-label="$t('clients.fix.createOf', { name: p.name })"
               @click="emit('create', p.key)"
             >
@@ -99,13 +110,22 @@ async function placeIn(w: WorkspaceView) {
               class="min-h-control"
               color="neutral"
               variant="outline"
-              :disabled="activeClients.length === 0"
+              :aria-disabled="activeClients.length === 0 || undefined"
               :aria-label="$t('clients.fix.existingOf', { name: p.name })"
-              @click="placing = p"
+              :aria-describedby="noClientFor === p.key ? `fix-none-${p.key}` : undefined"
+              @click="addToExisting(p)"
             >
               {{ $t('clients.fix.existing') }}
             </UButton>
           </div>
+          <p
+            v-if="noClientFor === p.key"
+            :id="`fix-none-${p.key}`"
+            role="status"
+            class="text-detail text-(--app-text-muted)"
+          >
+            {{ $t('clients.fix.noClient') }}
+          </p>
         </li>
       </ul>
     </template>
@@ -114,14 +134,19 @@ async function placeIn(w: WorkspaceView) {
   <UModal
     :open="placing !== null"
     :title="$t('clients.match.existingTitle', { name: placing?.name ?? '' })"
+    :description="$t('clients.match.existingTitle', { name: placing?.name ?? '' })"
+    :ui="DIALOG_UI"
     @update:open="!$event && (placing = null)"
   >
     <template #body>
-      <ul class="divide-y divide-(--app-border) rounded-xl border border-(--app-border)">
+      <ul
+        class="divide-y divide-(--app-border) overflow-hidden rounded-card border border-(--app-border)"
+      >
         <li v-for="w in activeClients" :key="w.id">
+          <!-- `disabled` only while the profile moves: a wait, not a missing choice -->
           <button
             type="button"
-            class="flex min-h-14 w-full items-center gap-3 px-4 text-left font-semibold disabled:opacity-60"
+            class="flex min-h-row w-full items-center gap-3 px-4 text-left font-semibold hover:bg-(--app-nav-hover) disabled:opacity-50"
             :disabled="busy"
             @click="placeIn(w)"
           >

@@ -17,6 +17,9 @@ test('a page that does not exist shows the branded 404 and leads home', async ({
   await expect(page.getByRole('img', { name: 'Feedway' }).first()).toBeVisible()
   await expect(page.locator('body')).not.toContainText(/Page not found|stack|at /)
   await expect(page.getByTestId('request-id')).toHaveCount(0)
+  // the shell of the pages before the panel (pre-1.0 review, 26): no top bar of an old panel
+  await expect(page.locator('[data-auth] [data-error-page]')).toBeVisible()
+  await expect(page.getByText('Esci', { exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Torna alla home' }).click()
   await expect(page).toHaveURL(/\/$/)

@@ -167,6 +167,13 @@ test('«Togli dal cliente» sends the profile to «Sistemali»; «Sostituisci pr
   await profiles(page).getByRole('button', { name: 'Azioni per Forno Luce' }).click()
   await page.getByRole('menuitem', { name: 'Sostituisci profilo' }).click()
   const picker = page.getByRole('dialog', { name: 'Sostituisci Forno Luce con…' })
+  // with nothing chosen the button reads as off but answers: it says what is missing and leads
+  // to the list
+  const replace = picker.getByRole('button', { name: 'Sostituisci profilo' })
+  await expect(replace).toBeDisabled()
+  await replace.click({ force: true })
+  await expect(picker.getByRole('alert')).toHaveText('Scegli un profilo.')
+  await expect(picker.getByRole('radio').first()).toBeFocused()
   await picker.getByRole('radio', { name: /Bottega Verde/ }).check()
   await picker.getByRole('button', { name: 'Sostituisci profilo' }).click()
   await expect(picker).toHaveCount(0)

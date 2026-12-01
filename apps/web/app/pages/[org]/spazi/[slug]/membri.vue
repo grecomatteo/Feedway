@@ -87,7 +87,23 @@ async function run(action: () => Promise<void>, message: string) {
     sending.value = false
   }
 }
-const addMember = () =>
+/** «Aggiungi» pressed with nobody chosen: the field says what it waits for. */
+const addAsked = ref(false)
+watch(
+  () => add.userId,
+  () => (addAsked.value = false),
+)
+const personField = useTemplateRef<HTMLElement>('personField')
+// the button stays pressable (aria-disabled): without a person it leads to the field
+const addMember = () => {
+  if (add.userId === '') {
+    addAsked.value = true
+    personField.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
+    return
+  }
+  return addPerson()
+}
+const addPerson = () =>
   run(async () => {
     await call('POST', path.value, { userId: add.userId, role: add.role })
     add.userId = ''
@@ -107,7 +123,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 </script>
 
 <template>
-  <div class="flex flex-col gap-section">
+  <div class="flex flex-col gap-section" :data-ready="(data && orgMembers) || undefined">
     <h2 class="sr-only">{{ $t('client.tabs.people') }}</h2>
     <ListSkeleton
       v-if="!data && !error"
@@ -182,13 +198,15 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             novalidate
             @submit.prevent="addMember"
           >
-            <UFormField
-              :label="$t('workspaceMembers.person')"
-              name="person"
-              class="min-w-48 flex-1"
-            >
-              <USelect v-model="add.userId" :items="candidates" class="w-full" />
-            </UFormField>
+            <div ref="personField" class="min-w-48 flex-1">
+              <UFormField
+                :label="$t('workspaceMembers.person')"
+                name="person"
+                :error="addAsked ? $t('workspaceMembers.pickPerson') : undefined"
+              >
+                <USelect v-model="add.userId" :items="candidates" class="w-full" />
+              </UFormField>
+            </div>
             <UFormField :label="$t('workspaceMembers.role')" name="role">
               <USelect v-model="add.role" :items="roleItems" class="w-36" />
             </UFormField>
@@ -197,7 +215,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
               color="neutral"
               variant="outline"
               :loading="sending"
-              :disabled="add.userId === ''"
+              :aria-disabled="add.userId === '' || undefined"
             >
               {{ $t('workspaceMembers.add') }}
             </UButton>

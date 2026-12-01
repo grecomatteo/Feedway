@@ -424,6 +424,12 @@ test('the owner passes ownership to an admin and becomes admin', async ({ page }
   await page.getByRole('button', { name: `Azioni per ${owner.name}` }).click()
   await page.getByRole('menuitem', { name: 'Passa la proprietà' }).click()
   const dialog = page.getByRole('dialog')
+  // with nobody chosen the button reads as off but says what is missing (aria-disabled, not a
+  // dead button)
+  const pass = dialog.getByRole('button', { name: 'Passa la proprietà' })
+  await expect(pass).toBeDisabled()
+  await pass.click({ force: true })
+  await expect(dialog.getByText('Scegli a chi passarla.')).toBeVisible()
   await dialog.getByRole('radio', { name: admin.name }).check()
   await dialog.getByRole('button', { name: 'Passa la proprietà' }).click()
   await confirmWithPassword(page)

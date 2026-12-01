@@ -46,7 +46,7 @@ const HINTS: Readonly<Record<McpErrorCode, string>> = {
   SCOPE_NOT_ALLOWED:
     'L’agenzia non permette questa azione agli agenti: lo decide l’Owner in Impostazioni → Agenti collegati. Non riprovare.',
   TOKEN_SCOPE_MISSING:
-    'Il token personale usato non ha questo permesso: la persona ne crea uno nuovo in Il mio account → Agenti e token, con il permesso che serve. Non riprovare.',
+    'Il token personale usato non ha questo permesso: la persona ne crea uno nuovo in Impostazioni → I miei agenti, con il permesso che serve. Non riprovare.',
   IDEMPOTENCY_KEY_REUSED:
     'La chiave idempotencyKey è già stata usata per una richiesta diversa: generane una nuova per ogni azione distinta.',
   IDEMPOTENCY_IN_PROGRESS:

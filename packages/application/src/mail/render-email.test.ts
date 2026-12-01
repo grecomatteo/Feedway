@@ -77,6 +77,23 @@ describe('html', () => {
     )
   })
 
+  test('the button is a full colour with no frame; a colour too pale for the card has a hairline', () => {
+    const { html } = renderEmail(base)
+    expect(html).not.toMatch(/email-btn[^>]*>\s*<tr><td[^>]*border:2px/)
+    expect(html).toMatch(/bgcolor="#FF762E" style="background-color:#FF762E;border-radius:8px;"/)
+    const pale = renderEmail({
+      ...base,
+      brand: {
+        name: 'Studio',
+        logoUrl: null,
+        color: { background: '#fff3c4', text: '#242321' },
+        footer: null,
+        sentWith: 'Inviato con Feedway',
+      },
+    })
+    expect(pale.html).toContain('background-color:#fff3c4;border:1px solid #E3DFD7;')
+  })
+
   test('the danger button is red with white text', () => {
     const { html } = renderEmail({
       ...base,
@@ -168,7 +185,7 @@ describe('plain text', () => {
         'Crea il tuo account:\nhttps://pannello.example.test/attiva?t=a&b=c',
         'L’invito scade tra 72 ore: puoi usarlo fino a giovedì.',
         'Non conosci Studio Riva? Ignora questa email.',
-        '--\nFeedway\nRicevi questa email perché Giulia ti ha invitato.\nÈ un messaggio di servizio: lo inviamo solo quando serve al tuo account.',
+        '--\nFeedway\nRicevi questa email perché Giulia ti ha invitato. È un messaggio di servizio: lo inviamo solo quando serve al tuo account.',
       ].join('\n\n'),
     )
   })
@@ -247,14 +264,30 @@ describe('the agency’s brand', () => {
     expect(html).toContain('>Studio &lt;Riva&gt;</p>')
   })
 
-  test('the footer is the agency’s plain text, then «Inviato con Feedway»', () => {
+  test('the footer is two lines: the agency’s text with «Inviato con Feedway», then why', () => {
     const { html, text } = renderEmail({ ...base, brand })
-    expect(html).toContain('Studio Riva srl<br>&lt;b&gt;Via Roma 1&lt;/b&gt;, Bari')
+    expect(html).toContain(
+      'Studio Riva srl<br>&lt;b&gt;Via Roma 1&lt;/b&gt;, Bari · Inviato con Feedway</p>',
+    )
     expect(html).not.toContain('<b>Via Roma 1</b>')
-    expect(html.indexOf('Via Roma 1')).toBeLessThan(html.indexOf('Inviato con Feedway'))
-    expect(text).toContain('--\nStudio Riva srl\n<b>Via Roma 1</b>, Bari\nInviato con Feedway\n')
+    expect(text).toContain(
+      '--\nStudio Riva srl\n<b>Via Roma 1</b>, Bari · Inviato con Feedway\nRicevi questa email perché Giulia ti ha invitato. È un messaggio di servizio',
+    )
     const none = renderEmail({ ...base, brand: { ...brand, footer: null } })
-    expect(none.text).toContain('--\nInviato con Feedway\n')
+    expect(none.text).toContain('--\nInviato con Feedway\nRicevi')
+    // the footer has two paragraphs, nothing more
+    const footer = html.slice(html.lastIndexOf('</table>\n</td></tr>\n<tr>'))
+    expect(footer.match(/<p /g)).toHaveLength(2)
+  })
+
+  test('without its service notice the reason stands alone', () => {
+    const { text } = renderEmail({
+      ...base,
+      chrome: { ...base.chrome, serviceNotice: null },
+    })
+    expect(text.endsWith('--\nFeedway\nRicevi questa email perché Giulia ti ha invitato.')).toBe(
+      true,
+    )
   })
 
   test('a colour that is not #rrggbb, or text that does not read on it, never goes out', () => {

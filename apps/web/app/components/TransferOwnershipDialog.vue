@@ -11,10 +11,12 @@ const props = defineProps<{ candidates: Candidate[]; withReauth: WithReauth; pat
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ done: [] }>()
 const { call, failure } = useApi()
+const { t } = useI18n()
 
 const chosen = ref('')
 const sending = ref(false)
 const problem = ref<string | null>(null)
+watch(chosen, () => (problem.value = null))
 watch(open, (v) => {
   if (v) {
     chosen.value = ''
@@ -23,7 +25,14 @@ watch(open, (v) => {
 })
 const items = computed(() => props.candidates.map((c) => ({ value: c.id, label: c.displayName })))
 
+const field = useTemplateRef<HTMLElement>('field')
+// the button stays pressable (aria-disabled): without a choice it leads to the list
 async function confirm() {
+  if (chosen.value === '') {
+    problem.value = t('transfer.pickAdmin')
+    field.value?.querySelector<HTMLElement>('[role="radio"]')?.focus()
+    return
+  }
   sending.value = true
   problem.value = null
   try {
@@ -41,22 +50,43 @@ async function confirm() {
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="$t('transfer.title')" :description="$t('transfer.explain')">
+  <UModal
+    v-model:open="open"
+    :title="$t('transfer.title')"
+    :description="$t('transfer.explain')"
+    :ui="DIALOG_UI"
+  >
     <template #body>
+      <p class="mb-4 text-(--app-text-muted)">{{ $t('transfer.explain') }}</p>
       <p v-if="candidates.length === 0">{{ $t('transfer.noCandidates') }}</p>
-      <form v-else class="space-y-4" novalidate @submit.prevent="confirm">
-        <UFormField :label="$t('transfer.to')" name="new-owner" :error="problem ?? undefined">
-          <URadioGroup v-model="chosen" :items="items" :ui="{ item: 'min-h-11 items-center' }" />
-        </UFormField>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" class="min-h-control" :loading="sending" :disabled="chosen === ''">
-            {{ $t('transfer.confirm') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="open = false">
-            {{ $t('security.cancel') }}
-          </UButton>
+      <form v-else id="transfer-owner" novalidate @submit.prevent="confirm">
+        <div ref="field">
+          <UFormField :label="$t('transfer.to')" name="new-owner" :error="problem ?? undefined">
+            <URadioGroup v-model="chosen" :items="items" :ui="{ item: 'min-h-11 items-center' }" />
+          </UFormField>
         </div>
       </form>
+    </template>
+    <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
+    <template #footer>
+      <UButton
+        class="max-md:flex-1 max-md:justify-center"
+        color="neutral"
+        variant="outline"
+        @click="open = false"
+      >
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton
+        v-if="candidates.length > 0"
+        type="submit"
+        form="transfer-owner"
+        class="max-md:flex-1 max-md:justify-center"
+        :loading="sending"
+        :aria-disabled="chosen === '' || undefined"
+      >
+        {{ $t('transfer.confirm') }}
+      </UButton>
     </template>
   </UModal>
 </template>
