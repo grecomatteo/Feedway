@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { runBulkImportJobs, runMediaProcessJobs } from './support/jobs.ts'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { expectTime } from './support/time-field.ts'
 
 // «In blocco» (spec §11.6, plan 09 Task 10, P5): five files become five rows, two of them a
 // carousel, the account for all, the days from the client's usual times; «Programma» makes the
@@ -108,7 +109,7 @@ test('five files: a carousel of two, the account for all, the usual times, «Pro
   // the days from the usual times, in order
   await page.locator('[data-bulk-distribute]').click()
   await expect(page.locator('[data-bulk-undated]')).toHaveCount(0)
-  await expect(rows.nth(0)).toContainText('12:30')
+  await expectTime(rows.nth(0).locator('[data-bulk-time]'), '12:30')
   expect((await axe(page)).violations).toEqual([])
 
   await page.locator('[data-bulk-schedule]').click()
@@ -200,7 +201,7 @@ test('a sheet from the template: its rows in the table with their files, account
   await expect(rows.nth(0).locator('[data-bulk-caption]')).toHaveValue(
     'Il pane di segale è tornato',
   )
-  await expect(rows.nth(0)).toContainText('12:30')
+  await expectTime(rows.nth(0).locator('[data-bulk-time]'), '12:30')
   await expect(rows.nth(1).locator('[data-bulk-type]')).toContainText('Carosello')
   await expect(rows.nth(1).locator('[data-bulk-account]')).toContainText('2 account')
   await expect(rows.nth(1).locator('[data-bulk-platform-texts]')).toContainText('Instagram')

@@ -9,6 +9,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { expectTime } from './support/time-field.ts'
 
 // Labels, templates, account groups and notes (plan 06 Task 7, spec §11.7; design E8, E8c, E1):
 // a Manager sets them up in «Impostazioni dei contenuti», an Editor uses them in the editor and
@@ -150,7 +151,7 @@ test('a Manager sets up labels, a template and a group; an Editor uses them and 
   await e.goto(`/${org}/spazi/${client.slug}`)
   await expect(e.getByRole('link', { name: 'Contenuti', exact: true })).toHaveCount(0)
   await e.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
-  await expect(e.locator('[data-time-field]')).toHaveAccessibleName('Ora: 09:30')
+  await expectTime(e.locator('[data-time-field]'), '09:30')
 
   const text = e.getByRole('textbox', { name: 'Testo comune' })
   await text.fill('Il pane di oggi')

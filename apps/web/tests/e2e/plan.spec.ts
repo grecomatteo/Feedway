@@ -9,6 +9,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { expectTime } from './support/time-field.ts'
 
 // «Piano editoriale» (plan 09 Task 7, spec §11.12): from «Tutti i clienti» the page asks for the
 // client; a month is planned in a row with Enter; a content moves by dragging (with «Annulla»)
@@ -91,7 +92,7 @@ test('a month planned in a row, moved, prepared and given back', async ({ page, 
   expect((await axe(page)).violations).toEqual([])
   const title = form.getByRole('textbox', { name: 'Titolo' })
   const time = form.locator('[data-time-field]')
-  await expect(time).toHaveAttribute('aria-label', 'Ora: 11:00')
+  await expectTime(time, '11:00')
   // no title: said next to the field, nothing saved
   await title.press('Enter')
   await expect(form.getByText('Scrivi il titolo.')).toBeVisible()
@@ -102,7 +103,7 @@ test('a month planned in a row, moved, prepared and given back', async ({ page, 
   await expect(title).toBeFocused()
   await expect(title).toHaveValue('')
   // the 11:00 is taken: the next one starts from 18:00
-  await expect(time).toHaveAttribute('aria-label', 'Ora: 18:00')
+  await expectTime(time, '18:00')
   await form.getByRole('button', { name: 'Carosello' }).click()
   await title.fill('Il menu della vigilia')
   await title.press('Enter')
