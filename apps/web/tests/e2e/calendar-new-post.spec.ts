@@ -100,8 +100,11 @@ test('from «Tutti i clienti» the «+» asks the client, then opens its post of
   await page.goto(`/${org}/calendario?vista=settimana&da=${day}`)
   await expect(page.locator('[data-ready]').first()).toBeVisible()
   await page.locator(`[data-calendar-week] [data-day="${day}"] [data-day-add]`).click()
-  await expect(page).toHaveURL(new RegExp(`/${org}/post/nuovo\\?giorno=${day}`))
-  await page.getByRole('link', { name: 'Osteria Prova' }).click()
+  // the window «Per quale cliente?» opens over the calendar (revisione 1.0, 13)
+  const chooser = page.getByRole('dialog', { name: 'Per quale cliente?' })
+  await expect(chooser).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/${org}/calendario`))
+  await chooser.getByRole('option', { name: /Osteria Prova/ }).click()
   await expect(page).toHaveURL(new RegExp(`/spazi/${osteria.slug}/post/nuovo\\?giorno=${day}`))
   await expect(page.locator('[data-day-field]')).toHaveAccessibleName(
     new RegExp(`^Giorno: ${long(day)}`),

@@ -225,18 +225,21 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             {{ $t('addAccount.client.title') }}
           </h3>
           <p>{{ $t('addAccount.client.explain') }}</p>
-          <p
-            v-if="businessId === null"
-            class="rounded-md border border-(--app-border-strong) bg-(--app-surface-sunken) p-3"
-          >
-            {{
-              org.may.value.editSettings
-                ? $t('addAccount.client.noBusinessIdOwner')
-                : $t('addAccount.client.noBusinessIdAdmin')
-            }}
-            <NuxtLink v-if="org.may.value.editSettings" :to="metaPage" class="underline">
-              {{ $t('addAccount.noAppLink') }}
-            </NuxtLink>
+          <p v-if="businessId === null" class="flex items-start gap-2.5">
+            <span
+              class="mt-[7px] size-2 shrink-0 rounded-full bg-(--app-warning-dot) ring-3 ring-(--app-warning-soft)"
+              aria-hidden="true"
+            />
+            <span>
+              {{
+                org.may.value.editSettings
+                  ? $t('addAccount.client.noBusinessIdOwner')
+                  : $t('addAccount.client.noBusinessIdAdmin')
+              }}
+              <NuxtLink v-if="org.may.value.editSettings" :to="metaPage" class="underline">
+                {{ $t('addAccount.noAppLink') }}
+              </NuxtLink></span
+            >
           </p>
           <CopyLinkField
             :url="clientMessage"

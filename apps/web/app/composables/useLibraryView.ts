@@ -3,7 +3,7 @@ export type LibraryLayout = 'grid' | 'list'
 
 /** The thumbnail sizes of the grid, smallest first: the narrowest a column may get. */
 export const THUMB_SIZES = ['7.5rem', '10rem', '13.5rem', '18rem'] as const
-const DEFAULT_SIZE = 1
+export const DEFAULT_SIZE = 1
 const KEY = 'feedway.library.view'
 
 const isLayout = (v: unknown): v is LibraryLayout => v === 'grid' || v === 'list'

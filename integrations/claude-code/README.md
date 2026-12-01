@@ -4,7 +4,7 @@ Il plugin collega Claude Code al server MCP della tua agenzia e aggiunge la skil
 
 ## Installazione
 
-Serve Claude Code 2.1 o successivo e l'indirizzo del server MCP, che trovi nel pannello in **Impostazioni → Agenti collegati → Collega una chat** (finisce con `/mcp`).
+Serve Claude Code 2.1 o successivo e l'indirizzo del server MCP, che trovi nel pannello in **Impostazioni → Agenti dell'agenzia → Collega una chat** (finisce con `/mcp`).
 
 ```sh
 claude plugin marketplace add grecomatteo/feedway
@@ -20,6 +20,6 @@ Poi, dentro Claude Code, scrivi `/mcp`, scegli **feedway** e accedi: si apre la 
 - `.mcp.json`: il server `feedway` sull'indirizzo che hai dato (`mcp_url`).
 - `skills/feedway/SKILL.md`: le regole di lavoro con Feedway.
 
-Per cambiare indirizzo: `claude plugin configure feedway@feedway`. Per togliere il collegamento: in Feedway, **Impostazioni → Agenti collegati → Revoca**, poi `claude plugin uninstall feedway@feedway`.
+Per cambiare indirizzo: `claude plugin configure feedway@feedway`. Per togliere il collegamento: in Feedway, **Impostazioni → Agenti dell'agenzia → Revoca**, poi `claude plugin uninstall feedway@feedway`.
 
 La guida completa è in [docs/guide/collega-feedway-a-claude-e-chatgpt.md](../../docs/guide/collega-feedway-a-claude-e-chatgpt.md).

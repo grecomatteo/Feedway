@@ -36,6 +36,7 @@ const accountId = async (org: string, name: string, platform: string) =>
 test('a Manager sets up labels, a template and a group; an Editor uses them and adds a note', async ({
   page,
   browser,
+  isMobile,
 }) => {
   const owner = await newPerson('Olga Contenuti', 'owner')
   await signInWithTotp(page.request, owner)
@@ -104,7 +105,11 @@ test('a Manager sets up labels, a template and a group; an Editor uses them and 
   await ownAddress(m)
   await signIn(m.request, manager)
   await m.goto(`/${org}/spazi/${client.slug}`)
-  await m.getByRole('link', { name: 'Contenuti', exact: true }).click()
+  // on a phone «Contenuti» is in «Altro ▾» (revisione 1.0, 27)
+  if (isMobile) {
+    await m.locator('[data-client-tabs-more]').click()
+    await m.getByRole('menuitem', { name: 'Contenuti' }).click()
+  } else await m.getByRole('link', { name: 'Contenuti', exact: true }).click()
   await expect(m).toHaveURL(/\/contenuti$/)
   await expect(m.getByText('Ancora nessuna etichetta')).toBeVisible()
   // a Manager cannot read the agency's settings: no zone is named, rather than a wrong one
