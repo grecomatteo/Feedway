@@ -596,6 +596,10 @@ describe('a post just begun is not in red (review 1/12, 22)', () => {
     expect(quietGaps(['no_media'], true)).toEqual([])
   })
 
+  test('a post no longer a draft has no quiet gaps', () => {
+    expect(quietGaps(['no_media'], false, false)).toEqual([])
+  })
+
   test('any other block stays a fault', () => {
     expect(quietGaps(['scheduled_in_past', 'account_unhealthy'], false)).toEqual([])
     expect(quietGaps(['scheduled_in_past', 'no_media'], false)).toEqual(['no_media'])

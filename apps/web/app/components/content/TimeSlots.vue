@@ -101,8 +101,12 @@ async function stopAdd(focus: boolean) {
 }
 watch(draft, (time) => {
   if (adding.value === null || !time) return
+  // typed whole, the keyboard is still in the field and goes back to «Aggiungi»; left with Tab
+  // or a click, it stays where the person sent it
+  const field = dayRow(adding.value)?.querySelector('[data-time-field]')
+  const inField = !field || field.contains(document.activeElement)
   add(adding.value, time)
-  void stopAdd(true)
+  void stopAdd(inField)
 })
 /** The field is left without an hour: the day shows its «Aggiungi» again. */
 function leaveAdd(e: FocusEvent) {
@@ -114,6 +118,10 @@ function leaveAdd(e: FocusEvent) {
 // no slot at all: one row instead of seven empty days, until the first is being added
 const opened = ref(false)
 const none = computed(() => slots.value !== null && slots.value.length === 0 && !opened.value)
+// once there were slots, taking off the last one keeps the days (and the keyboard near them)
+watch(slots, (s) => {
+  if (s && s.length > 0) opened.value = true
+})
 async function openDays() {
   opened.value = true
   await startAdd(1)

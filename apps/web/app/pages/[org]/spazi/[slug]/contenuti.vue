@@ -190,7 +190,7 @@ function openTemplate(x: CaptionTemplateDto | null) {
 }
 function openGroup(g: AccountGroupDto | null) {
   // «Nuovo gruppo» reads as off without accounts, and does nothing
-  if (accounts.value.size === 0) return
+  if (g === null && accounts.value.size === 0) return
   editingGroup.value = g
   groupOpen.value = true
 }
@@ -278,7 +278,7 @@ const actions = (edit: () => void, remove: () => void) => [
             v-model="timeModel"
             :label="$t('contentSettings.time.label')"
             :empty-label="$t('contentSettings.time.noneChoice')"
-            :disabled="!manages || timeState === 'saving'"
+            :disabled="!manages"
           />
           <span v-if="zoneText" class="text-detail text-(--app-text-muted)">{{ zoneText }}</span>
           <span

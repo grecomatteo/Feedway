@@ -530,8 +530,11 @@ export function passedToTomorrow(
 export const STARTING_GAPS = ['no_media', 'no_destinations'] as const
 export type StartingGap = (typeof STARTING_GAPS)[number]
 
-/** The blocks that stay quiet: the gaps of a post just begun, before the first try. */
-export function quietGaps(codes: readonly string[], tried: boolean): StartingGap[] {
-  if (tried) return []
+/**
+ * The blocks that stay quiet: the gaps of a draft, before the first try. A scheduled post that
+ * loses its only file has not just begun: its gap is a fault at once.
+ */
+export function quietGaps(codes: readonly string[], tried: boolean, draft = true): StartingGap[] {
+  if (tried || !draft) return []
   return STARTING_GAPS.filter((gap) => codes.includes(gap))
 }

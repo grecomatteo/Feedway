@@ -117,6 +117,7 @@ const gaps = computed(() =>
   quietGaps(
     blocks.value.map((o) => o.code),
     e.tried.value,
+    e.status.value === 'draft',
   ),
 )
 const gapLine = computed(() =>

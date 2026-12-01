@@ -61,7 +61,7 @@ const blockCodes = computed(
   () => report.value?.outcomes.filter((o) => o.level === 'block').map((o) => o.code) ?? [],
 )
 /** What a post just begun lacks: not counted as blocks until «Programma» is tried (22). */
-const gaps = computed(() => quietGaps(blockCodes.value, e.tried.value))
+const gaps = computed(() => quietGaps(blockCodes.value, e.tried.value, e.status.value === 'draft'))
 const blocks = computed(() => blockCodes.value.length - gaps.value.length)
 const open = computed(() => report.value?.unresolved.length ?? 0)
 const busyFiles = computed(() => e.entries.value.filter((x) => !x.file).length)
@@ -159,6 +159,10 @@ onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('scroll', measure)
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
+/** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */
+const busyElsewhere = computed(
+  () => e.acting.value === 'unschedule' || e.acting.value === 'cancel',
+)
 /** The two rare actions of a scheduled post go in its «⋯» (review 1/12): the dangerous one last. */
 const scheduledMenu = computed(() => [
   [
@@ -279,7 +283,7 @@ const scheduledMenu = computed(() => [
           data-editor-more
         />
         <UButton
-          :disabled="!e.save.value.dirty"
+          :disabled="!e.save.value.dirty || busyElsewhere"
           :loading="e.acting.value === 'saveScheduled'"
           @click="e.saveScheduled()"
         >
@@ -406,7 +410,7 @@ const scheduledMenu = computed(() => [
           data-editor-more
         />
         <UButton
-          :disabled="!e.save.value.dirty"
+          :disabled="!e.save.value.dirty || busyElsewhere"
           :loading="e.acting.value === 'saveScheduled'"
           @click="e.saveScheduled()"
         >
