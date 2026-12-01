@@ -188,3 +188,20 @@ teardown() {
   [[ "$output" == *"Aggiornato a v0.3.0."* ]]
   [[ "$output" != *"script sostituito"* ]]
 }
+
+@test "update to a release with the backup prepares its folder in .env" {
+  printf 'BACKUP_DIR=%s\n' "$INSTALL_BACKUP_DIR" >>.env
+  ./scripts/update.sh v0.2.0 >/dev/null 2>&1
+  [ -d "$INSTALL_BACKUP_DIR" ]
+  grep -q "^BACKUP_DIR=$INSTALL_BACKUP_DIR\$" .env
+}
+
+@test "update to a release without the backup leaves .env as it is" {
+  git checkout -q main
+  sed -i '/^  backup:$/,/^$/d' docker/compose.yml
+  ! grep -q '^  backup:' docker/compose.yml
+  git commit -qam "release 0.3.0" && git tag v0.3.0
+  git checkout -q v0.1.0
+  ./scripts/update.sh v0.3.0 >/dev/null 2>&1
+  ! grep -q '^BACKUP_DIR=' .env
+}

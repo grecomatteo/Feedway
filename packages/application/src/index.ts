@@ -69,6 +69,16 @@ export type {
   HeartbeatRecord,
   SystemHeartbeatsRepository,
 } from './ports/heartbeats.js'
+export { BackupStepError } from './ports/backups.js'
+export type {
+  BackupRunEnd,
+  BackupRunRecord,
+  BackupsRepository,
+  BackupTools,
+  DumpExpectation,
+  DumpFile,
+  RestoreCheckResult,
+} from './ports/backups.js'
 export type { Translate } from './ports/translator.js'
 export type { RateLimiter } from './ports/rate-limiter.js'
 export type { Storage, StoredObject, StoredRange } from './ports/storage.js'

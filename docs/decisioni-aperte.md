@@ -1554,3 +1554,15 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Chiude con la tappa:** D-33 (Task 2), D-35 e D-38 (Task 8), D-130 punto R6 (Task 3).
 - **D-130, scelta provvisoria R10.2** (avviso all'Owner per un bot d'agenzia rifiutato, rimandato «alla dashboard della tappa 11»): resta fuori dalla tappa, perché lo stato tecnico va solo in Piattaforma → Stato e l'agenzia guarda «Oggi» (P7). Proposta per dopo la 1.0: una riga in Impostazioni → Agenzia → Telegram.
 - **Stato:** aperta per i punti 1–5; il resto scelte provvisorie.
+
+### D-148 A · Backup (Task 1): scelte provvisorie e un passo a mano
+
+- **Origine:** Task 1 della tappa 11 (thread A, PR del comando di backup, 1/12/2026).
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. Al primo avvio dopo le 03:10, se oggi non c'è ancora un giro, il servizio fa subito il backup della notte (vale anche per un'installazione nuova e dopo un aggiornamento): meglio una copia in più che un giorno senza.
+  2. La copia settimanale è la prima buona da domenica in poi, la mensile la prima buona del mese: se il giro della domenica o del primo fallisce, la copia del periodo arriva con il giro buono dopo.
+  3. Tra le giornaliere resta una copia per giorno, la più recente: «Fai un backup adesso» nello stesso giorno sostituisce quella della notte nella cartella `daily/` (la settimanale e la mensile restano).
+  4. Il servizio legge `secrets/postgres_password` con il gruppo 10001 (proprietario 70, permessi 640): nessun segreto nuovo da generare.
+- **Passo a mano per la 0.17.0:** il primo aggiornamento alla 0.17.0 gira con lo `update.sh` della 0.16, che non conosce il backup. Prima di lanciarlo: `sudo install -d -o 10001 -g 10001 -m 755 /srv/backups/feedway`, `echo BACKUP_DIR=/srv/backups/feedway >> .env`, `sudo chown 70:10001 secrets/postgres_password && sudo chmod 640 secrets/postgres_password`. Va nella guida della prova (Task 11); dalle versioni dopo lo fa `update.sh`.
+- **Osservazione, non corretta qui:** l'indice unico `outbox_events_dedupe_idx` è su `(organization_id, dedupe_key)` con i NULL distinti, quindi per gli eventi della piattaforma (agenzia nulla) la chiave di deduplica non blocca nulla. Il controllo del backup non ne dipende (un lucchetto e l'ultimo avviso scritto); se un altro evento della piattaforma dovesse contarci, l'indice va rifatto con `NULLS NOT DISTINCT`.
+- **Stato:** scelte provvisorie; il passo a mano chiude con la guida della 0.17.0.

@@ -74,7 +74,7 @@ env_set IMAGE_TAG "$target"
 
 show_failure() {
   warn "L'aggiornamento a $target non è riuscito. Ultime righe dei log:"
-  dc logs --tail 50 migrate web worker >&2 || true
+  dc logs --tail 50 migrate web worker backup >&2 || true
   warn "Per tornare alla versione precedente: ./scripts/update.sh --rollback"
   exit 1
 }
@@ -94,6 +94,13 @@ put_back() {
   warn "Resta in funzione $current: i servizi non sono stati toccati."
   exit 1
 }
+
+# The nightly backup (0.17.0, plan 11): its folder and the password it reads, for the
+# installations made before it existed. Nothing here fails the update.
+if printf '%s\n' "$compose" | grep -q '^  backup:'; then
+  prepare_backup_dir
+  share_postgres_password
+fi
 
 log "Scarico le immagini di $target…"
 dc pull || put_back

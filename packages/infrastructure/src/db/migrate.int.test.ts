@@ -77,3 +77,24 @@ test('a queue that exists takes the options of its definition again (ADR 021)', 
   })
   expect(await expiry()).toBe(2 * 3600 + 15 * 60)
 })
+
+test("the runtime role reads the backup's tables and only asks for a backup (plan 11)", async () => {
+  await withClient(tdb.runtimeUrl, async (c) => {
+    await c.query('select count(*) from backup_runs')
+    await c.query('select count(*) from restore_checks')
+    await c.query(
+      `insert into backup_requests (id, requested_at) values ('018f0000-0000-7000-8000-00000000b001', now())`,
+    )
+  })
+  const denied = [
+    `insert into backup_runs (id, kind, started_at, status) values ('018f0000-0000-7000-8000-00000000b002', 'requested', now(), 'running')`,
+    `delete from backup_runs`,
+    `insert into restore_checks (id, checked_at, status, dump_name) values ('018f0000-0000-7000-8000-00000000b003', now(), 'ok', 'x')`,
+    `update backup_requests set taken_at = now()`,
+    `delete from backup_requests`,
+  ]
+  for (const query of denied)
+    await expect(withClient(tdb.runtimeUrl, (c) => c.query(query))).rejects.toThrow(
+      /permission denied/,
+    )
+})

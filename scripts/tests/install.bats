@@ -256,3 +256,23 @@ run_install_public() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"senza Tailscale"* ]]
 }
+
+@test "install prepares the backup's folder and starts the backup with the app" {
+  run_install_noninteractive
+  grep -q "^BACKUP_DIR=$INSTALL_BACKUP_DIR\$" .env
+  [ -d "$INSTALL_BACKUP_DIR" ]
+  grep -q 'up -d --wait web worker backup' "$STUB_LOG"
+}
+
+@test "install keeps a backup folder already in .env" {
+  mkdir -p "$work/../altrove-$$"
+  printf 'BACKUP_DIR=%s\n' "$work/../altrove-$$" >.env
+  INSTALL_BACKUP_DIR="" run_install_noninteractive
+  grep -q "^BACKUP_DIR=$work/../altrove-$$\$" .env
+  rm -rf "$work/../altrove-$$"
+}
+
+@test "install refuses a relative backup folder" {
+  INSTALL_BACKUP_DIR="backups" run run_install_noninteractive
+  [ "$status" -ne 0 ]
+}

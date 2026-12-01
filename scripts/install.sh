@@ -6,6 +6,7 @@
 # INSTALL_TS_AUTHKEY_FILE, INSTALL_OWNER_EMAIL and INSTALL_AGE_KEY_OUT (INSTALL_ORGANIZATION_NAME
 # is optional). Also
 # INSTALL_SKIP_TAILSCALE=1, INSTALL_IMAGE, INSTALL_IMAGE_TAG and INSTALL_SKIP_CHOWN=1 (tests only).
+# INSTALL_BACKUP_DIR: the folder of the nightly copies (default /srv/backups/feedway, plan 11).
 # The public host of the media (spec §16.1): INSTALL_PUBLIC=1 with INSTALL_TS_PUBLIC_AUTHKEY_FILE
 # (INSTALL_TS_PUBLIC_HOSTNAME is optional), INSTALL_PUBLIC=0 to turn it off; unset keeps it as is.
 set -euo pipefail
@@ -156,6 +157,7 @@ if [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ]; then
   chown_secrets 10001 database_url database_migrator_url app_encryption_key better_auth_secret
   chown_secrets 70 postgres_password db_migrator_password db_runtime_password
 fi
+share_postgres_password
 
 # 4) backup key (age): the private half is shown once and never stored here
 if [ -z "$(env_get BACKUP_AGE_RECIPIENT)" ]; then
@@ -183,6 +185,8 @@ if [ -z "$(env_get BACKUP_AGE_RECIPIENT)" ]; then
 fi
 
 # 5) configuration (no secrets in .env)
+[ -z "${INSTALL_BACKUP_DIR:-}" ] || env_set BACKUP_DIR "$INSTALL_BACKUP_DIR"
+prepare_backup_dir
 env_default IMAGE "${INSTALL_IMAGE:-ghcr.io/grecomatteo/feedway}"
 env_default IMAGE_TAG "$image_tag"
 env_set TS_HOSTNAME "$ts_hostname"
@@ -229,8 +233,8 @@ else
   fi
 fi
 
-log "Avvio del pannello e del worker…"
-dc up -d --wait web worker
+log "Avvio del pannello, del worker e del backup…"
+dc up -d --wait web worker backup
 
 log ""
 log "Fatto. Il pannello è raggiungibile su: $(env_get PANEL_URL)"

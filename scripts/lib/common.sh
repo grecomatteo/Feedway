@@ -116,3 +116,44 @@ print_bootstrap_link() {
   rm -f "$errors"
   return 0
 }
+
+# as_root COMMAND...: the command as root, with sudo when needed (never asking a password).
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo -n "$@"; fi
+}
+
+BACKUP_DIR_DEFAULT="/srv/backups/feedway"
+
+# prepare_backup_dir: the folder of the nightly copies (plan 11, BACKUP_DIR in .env), written by
+# the backup's container (user 10001) and read by the owner's rclone. Created when missing,
+# never emptied. INSTALL_SKIP_CHOWN=1 (tests) leaves the owner as it is.
+prepare_backup_dir() {
+  local dir
+  dir="$(env_get BACKUP_DIR)"
+  dir="${dir:-$BACKUP_DIR_DEFAULT}"
+  case "$dir" in
+    /*) ;;
+    *) die "BACKUP_DIR in .env deve essere un percorso assoluto (ora è '$dir')." ;;
+  esac
+  env_set BACKUP_DIR "$dir"
+  if [ ! -d "$dir" ]; then
+    mkdir -p "$dir" 2>/dev/null || as_root mkdir -p "$dir" 2>/dev/null ||
+      { warn "non riesco a creare $dir: crealo con 'sudo install -d -o 10001 -g 10001 -m 755 $dir'."; return 0; }
+  fi
+  if [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ]; then
+    if ! { as_root chown 10001:10001 "$dir" && as_root chmod 755 "$dir"; } 2>/dev/null; then
+      warn "non riesco a dare $dir all'utente 10001 del backup: lancia 'sudo chown 10001:10001 $dir'."
+    fi
+  fi
+}
+
+# share_postgres_password: the backup's container (user 10001) reads the password of `postgres`
+# through group 10001; the owner stays the database's user (70). Never fails.
+share_postgres_password() {
+  [ -e secrets/postgres_password ] || return 0
+  [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ] || return 0
+  if ! { as_root chown 70:10001 secrets/postgres_password &&
+    as_root chmod 640 secrets/postgres_password; } 2>/dev/null; then
+    warn "non riesco a far leggere secrets/postgres_password al backup: lancia 'sudo chown 70:10001 secrets/postgres_password && sudo chmod 640 secrets/postgres_password'."
+  fi
+}

@@ -38,6 +38,7 @@ export function drizzleHeartbeats(db: DbExecutor, ctx: TxContext): SystemHeartbe
         process: r.process,
         instance: r.instance,
         lastBeatAt: r.lastBeatAt,
+        firstBeatAt: r.createdAt,
         details: detailsOf(r.details),
       }))
     },
