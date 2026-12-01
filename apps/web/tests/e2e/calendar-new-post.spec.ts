@@ -100,8 +100,11 @@ test('from «Tutti i clienti» the «+» asks the client, then opens its post of
   await page.goto(`/${org}/calendario?vista=settimana&da=${day}`)
   await expect(page.locator('[data-ready]').first()).toBeVisible()
   await page.locator(`[data-calendar-week] [data-day="${day}"] [data-day-add]`).click()
-  await expect(page).toHaveURL(new RegExp(`/${org}/post/nuovo\\?giorno=${day}`))
-  await page.getByRole('link', { name: 'Osteria Prova' }).click()
+  // the window «Per quale cliente?» opens over the calendar (revisione 1.0, 13)
+  const chooser = page.getByRole('dialog', { name: 'Per quale cliente?' })
+  await expect(chooser).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/${org}/calendario`))
+  await chooser.getByRole('option', { name: /Osteria Prova/ }).click()
   await expect(page).toHaveURL(new RegExp(`/spazi/${osteria.slug}/post/nuovo\\?giorno=${day}`))
   await expect(page.locator('[data-day-field]')).toHaveAccessibleName(
     new RegExp(`^Giorno: ${long(day)}`),
@@ -123,7 +126,9 @@ test('«Libreria» beside the calendar: a file dragged onto a day, or «Usa in u
   await expect(page.locator('[data-ready]').first()).toBeVisible()
   // closed until asked
   await expect(page.locator('[data-calendar-library]')).toHaveCount(0)
-  await page.locator('[data-calendar-library-toggle]').click()
+  // «Libreria» is in the «⋯» of the bar (pre-1.0 review, 1)
+  await page.locator('[data-calendar-more]').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Libreria' }).click()
   const panel = page.locator('[data-calendar-library]')
   const tile = panel.locator(`[data-library-file="${file}"]`)
   await expect(tile).toContainText('pane.jpg')
@@ -138,7 +143,8 @@ test('«Libreria» beside the calendar: a file dragged onto a day, or «Usa in u
   await expect(page.locator('[data-entry]')).toHaveCount(1)
 
   await page.goBack()
-  await page.locator('[data-calendar-library-toggle]').click()
+  await page.locator('[data-calendar-more]').click()
+  await page.getByRole('menuitemcheckbox', { name: 'Libreria' }).click()
   await page.locator(`[data-library-file="${file}"] [data-library-use]`).click()
   await expect(page).toHaveURL(new RegExp(`post/nuovo\\?file=${file}`))
   await expect(page.locator('[data-entry]')).toHaveCount(1)

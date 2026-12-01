@@ -239,7 +239,7 @@ test('a destination too late, from its job to the email of who scheduled and of 
   const [email] = h.mail.sent
   expect(email?.text).toContain('«Pane caldo alle 18»: L’ora era passata da troppo tempo')
   expect(email?.text).toContain(`/spazi/${w.workspaceId}/post/${w.postId}`)
-  expect(email?.text).toContain('https://pannello.example.test/account')
+  expect(email?.text).toContain('https://pannello.example.test/account/notifiche')
   expect((await deliveriesOf(w.ownerId)).find((d) => d.channel === 'email')?.status).toBe('sent')
   expect((await deliveriesOf(w.managerId)).find((d) => d.channel === 'email')?.status).toBe('sent')
 })

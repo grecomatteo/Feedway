@@ -5,7 +5,7 @@ import type { LibraryLayout } from '~/composables/useLibraryView'
 
 /**
  * A file in the library (screen 19): in the grid a square that never changes size while the image
- * arrives, the name on one line, the client and the size, the post that uses it in blue, a video's
+ * arrives, the name on one line, the client and the size, the post that uses it after a blue dot, a video's
  * length on the picture; in the list (prova 0.10.0, E-1) a row with a small thumbnail, the whole
  * name, weight and date. A file not ready says why, a failed one in red. The whole tile opens the
  * detail; it can be dragged onto a folder, and «⋯» moves or deletes it without dragging.
@@ -145,9 +145,15 @@ function dragStart(event: DragEvent) {
         class="truncate text-xs text-(--app-danger) md:hidden"
         >{{ state.label }}</span
       >
-      <span v-if="used" class="mt-0.5 truncate text-xs text-(--app-info)" data-used-in>{{
-        used
-      }}</span>
+      <!-- the use is a fact, not a link: neutral text after a small dot (revisione 1.0) -->
+      <span
+        v-if="used"
+        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-(--app-text-muted)"
+        data-used-in
+      >
+        <span class="size-1.5 shrink-0 rounded-full bg-(--app-info)" aria-hidden="true" />
+        <span class="truncate">{{ used }}</span>
+      </span>
     </div>
     <!-- «⋯» over the picture, at the pointer or the keyboard; on a touch screen the detail has
          every action -->
@@ -215,7 +221,10 @@ function dragStart(event: DragEvent) {
           >
           <span v-else class="truncate">{{ detail }}</span>
           <span class="truncate">{{ meta ? `${meta} · ` : '' }}{{ facts }}</span>
-          <span v-if="used" class="truncate text-(--app-info)" data-used-in>{{ used }}</span>
+          <span v-if="used" class="flex min-w-0 items-center gap-1.5" data-used-in>
+            <span class="size-1.5 shrink-0 rounded-full bg-(--app-info)" aria-hidden="true" />
+            <span class="truncate">{{ used }}</span>
+          </span>
         </p>
       </div>
       <div class="relative z-10 shrink-0">

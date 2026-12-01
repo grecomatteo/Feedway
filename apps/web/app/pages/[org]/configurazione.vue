@@ -128,18 +128,18 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             v-for="s in STEPS"
             :key="s"
             :aria-current="shown === s ? 'step' : undefined"
-            class="border-t-4 pt-2"
+            class="border-t-2 pt-2"
             :class="
               stateOf(s) === 'done'
                 ? 'border-(--app-text)'
                 : shown === s || stateOf(s) === 'current'
-                  ? 'border-(--app-brand)'
+                  ? 'border-(--app-text-muted)'
                   : 'border-(--app-border)'
             "
           >
             <button
               type="button"
-              class="flex min-h-11 w-full items-center gap-2 text-left text-sm disabled:text-(--app-text-muted)"
+              class="flex min-h-11 w-full items-center gap-2 rounded-control text-left text-detail outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) disabled:text-(--app-text-muted)"
               :class="shown === s ? 'font-semibold' : undefined"
               :disabled="stateOf(s) === 'todo'"
               @click="goTo(s)"
@@ -162,9 +162,14 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       <section
         v-if="reached === 6 && shown === null"
         aria-labelledby="setup-done"
-        class="space-y-3 rounded-xl border border-(--app-border) bg-(--app-surface) p-4 sm:p-6"
+        class="space-y-3 rounded-card border border-(--app-border) bg-(--app-surface) p-4 sm:p-5"
       >
-        <h2 id="setup-done" ref="stepHeading" tabindex="-1" class="text-lg">
+        <h2
+          id="setup-done"
+          ref="stepHeading"
+          tabindex="-1"
+          class="font-display text-base font-semibold tracking-[-0.01em] outline-none"
+        >
           {{ $t('firstSetup.done.title') }}
         </h2>
         <p>{{ $t('firstSetup.done.text') }}</p>
@@ -193,9 +198,14 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       <section
         v-else-if="shown !== null"
         aria-labelledby="setup-step"
-        class="space-y-4 rounded-xl border border-(--app-border) bg-(--app-surface) p-4 sm:p-6"
+        class="space-y-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4 sm:p-5"
       >
-        <h2 id="setup-step" ref="stepHeading" tabindex="-1" class="text-lg">
+        <h2
+          id="setup-step"
+          ref="stepHeading"
+          tabindex="-1"
+          class="font-display text-base font-semibold tracking-[-0.01em] outline-none"
+        >
           {{ $t(`firstSetup.step${shown}.title`) }}
         </h2>
 
@@ -256,11 +266,11 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         <template v-else-if="shown === 4">
           <p>{{ $t('firstSetup.step4.explain') }}</p>
           <ul class="space-y-1" :aria-label="$t('metaToken.permissions')">
-            <li v-for="p in META_REQUIRED_PERMISSIONS" :key="p" class="text-sm">
+            <li v-for="p in META_REQUIRED_PERMISSIONS" :key="p" class="text-detail">
               <code>{{ p }}</code>
             </li>
           </ul>
-          <p class="text-sm text-(--app-text-muted)">{{ $t('firstSetup.step4.checked') }}</p>
+          <p class="text-detail text-(--app-text-muted)">{{ $t('firstSetup.step4.checked') }}</p>
           <UButton
             class="min-h-control"
             color="neutral"

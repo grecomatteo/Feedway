@@ -144,19 +144,31 @@ test('the choices: channels per kind, quiet hours, the email that always goes', 
 }) => {
   const owner = await newPerson('Olga Scelte', 'owner')
   await signInWithTotp(page.request, owner)
+  // a tab of its own, out of «Profilo e preferenze» (review 1/12, n. 10)
   await page.goto('/account')
+  await expect(page.locator('[data-notification-kinds]')).toHaveCount(0)
+  await page.goto('/account/notifiche')
 
-  // D-74, D-95 punto 4: on and not to be turned off
+  // D-74, D-95 punto 4: a line, not a switch, since it cannot be turned off
   const always = page.locator('[data-always-email]')
-  await expect(always).toBeChecked()
-  await expect(always).toBeDisabled()
+  await expect(always).toContainText('Arriva sempre a chi ha programmato il post.')
+  await expect(always.getByRole('switch')).toHaveCount(0)
 
   const kinds = page.locator('[data-notification-kinds]')
-  const confirmed = kinds
+  // Telegram not linked yet: no column for it, the line under the title says where it comes from
+  await expect(kinds).toContainText('Telegram compare qui quando lo colleghi')
+  await expect(kinds.locator('[data-channel="telegram"]')).toHaveCount(0)
+  // four families; the single kinds under «Personalizza»
+  const publishing = kinds.locator('[data-family="publishing"]')
+  await expect(kinds.locator('[data-family]')).toHaveCount(4)
+  const confirmed = publishing
     .locator('[data-kind-row]')
     .filter({ hasText: 'Post uscito su tutti gli account' })
-  await expect(confirmed.getByRole('checkbox', { name: 'Telegram' })).toBeChecked()
-  await confirmed.getByRole('checkbox', { name: 'Telegram' }).click()
+  await expect(confirmed).toBeHidden()
+  await publishing.getByRole('button', { name: 'Personalizza' }).click()
+  const confirmedEmail = confirmed.getByRole('checkbox', { name: /^Email:/ })
+  await expect(confirmedEmail).not.toBeChecked()
+  await confirmedEmail.click()
   await expect(kinds.getByRole('status')).toHaveText('Modifiche salvate.')
   await expect
     .poll(async () =>
@@ -165,9 +177,22 @@ test('the choices: channels per kind, quiet hours, the email that always goes', 
         [owner.userId],
       ),
     )
-    .toEqual([{ channels: ['panel'] }])
+    .toEqual([{ channels: ['panel', 'telegram', 'email'] }])
+  // only some kinds of the family by email: its box is half
+  await expect(
+    publishing.getByRole('checkbox', { name: 'Email: Pubblicazione', exact: true }),
+  ).toHaveAttribute('aria-checked', 'mixed')
   await confirmed.getByRole('button', { name: /Torna ai canali predefiniti/ }).click()
-  await expect(confirmed.getByRole('checkbox', { name: 'Telegram' })).toBeChecked()
+  await expect(confirmedEmail).not.toBeChecked()
+  // the family's box sets the channel for all its kinds
+  const planEmail = kinds
+    .locator('[data-family="plan"]')
+    .getByRole('checkbox', { name: 'Email: Piano e bozze', exact: true })
+  await planEmail.click()
+  await expect(planEmail).toBeChecked()
+  await expect(kinds.getByRole('status')).toHaveText('Modifiche salvate.')
+  await page.reload()
+  await expect(planEmail).toBeChecked()
 
   const settings = page.locator('[data-notification-settings]')
   await settings.getByRole('switch', { name: 'Ore di silenzio' }).click()

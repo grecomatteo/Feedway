@@ -31,16 +31,17 @@
     "optional": "Facoltativo",
     "tabs": {
       "profile": "Profilo e preferenze",
+      "notifications": "Notifiche",
       "security": "Sicurezza",
       "devices": "Dispositivi",
       "privacy": "Privacy",
-      "agents": "Agenti e token"
+      "agents": "I miei agenti"
     },
     "profile": {
       "title": "Nome e soprannome",
       "name": "Nome e cognome",
       "nickname": "Soprannome",
-      "nicknameHelp": "Se lo scrivi, il pannello lo mostra al posto del nome; il nome completo resta visibile passandoci sopra. Fino a 30 caratteri.",
+      "nicknameHelp": "Il nome che vedono gli altri; il nome completo resta visibile passandoci sopra. Fino a 30 caratteri.",
       "group": "Profilo",
       "nameRow": "Nome"
     },
@@ -186,7 +187,7 @@
     "title": "Privacy",
     "heading": "I tuoi dati",
     "row": "Copia dei tuoi dati",
-    "explain": "Un file ZIP con profilo, agenzie e clienti, sessioni, attività a tuo nome e foto profilo. Mai password, codici o chiavi.",
+    "explain": "Un file ZIP con i tuoi dati. Mai password né chiavi.",
     "request": "Scarica i miei dati",
     "requestAgain": "Prepara un nuovo file",
     "limit": "Fino a 3 volte in 24 ore; il file resta scaricabile per 24 ore.",
@@ -281,7 +282,7 @@
     "post_not_trashed": "Una bozza con qualcosa dentro va prima negli Eliminati: usa «Elimina»",
     "invalid_token": "Il token non è valido, è scaduto o è stato revocato.",
     "token_not_allowed": "Questa operazione si fa solo dal pannello, non con un token personale.",
-    "insufficient_scope": "Questo token non ha il permesso per questa operazione: creane uno con il permesso che serve in «Il mio account → Agenti e token».",
+    "insufficient_scope": "Questo token non ha il permesso per questa operazione: creane uno con il permesso che serve in «Impostazioni → I miei agenti».",
     "agents_off": "L’agenzia ha spento gli agenti e i token personali."
   },
   "errorDetails": {
@@ -840,6 +841,9 @@
       "plan": "Piano editoriale"
     }
   },
+  "clientChooser": {
+    "title": "Per quale cliente?"
+  },
   "context": {
     "label": "Contesto",
     "all": "Tutti i clienti",
@@ -1190,7 +1194,7 @@
     "tabs": {
       "general": "Generali",
       "integrations": "Integrazioni",
-      "agents": "Agenti collegati"
+      "agents": "Agenti dell'agenzia"
     },
     "storage": {
       "title": "Spazio occupato",
@@ -1200,7 +1204,7 @@
       "noLimit": "Nessun limite per questa agenzia."
     },
     "timezone": "Fuso orario dei post",
-    "timezoneHelp": "Vale per i post nuovi di tutti i clienti; quelli già scritti tengono il loro. Se è Roma, l'editor non lo scrive accanto all'ora.",
+    "timezoneHelp": "Vale per i post nuovi.",
     "group": "Agenzia"
   },
   "integrations": {
@@ -1219,12 +1223,11 @@
   "metaIntegration": {
     "title": "Meta",
     "app": "App Meta",
-    "explain": "È l'app con cui Feedway parla con Facebook e Instagram. Il token degli account sta sul collegamento, non qui.",
+    "explain": "L'app con cui Feedway parla con Facebook e Instagram. Il token degli account sta sul collegamento, non qui.",
     "notConfigured": "Da configurare",
     "notVerified": "Da provare",
     "verified": "Funziona",
     "rejected": "Non funziona",
-    "reconnect": "Da ricollegare",
     "rejectedAt": "Meta l'ha rifiutata il {when}: aggiorna App ID o App Secret.",
     "updatedAt": "Ultima modifica: {when}.",
     "verifiedAt": "Meta l'ha accettata il {when}.",
@@ -1265,7 +1268,14 @@
     "isLive": "In Live",
     "inDevelopment": "In Sviluppo",
     "developmentHint": "L'app Meta è in modalità Sviluppo: i post su Facebook li vede solo chi ha un ruolo nell'app. Accendi quando su Meta l'hai portata in Live.",
-    "liveHint": "I post su Facebook sono pubblici. Spegni se su Meta l'app torna in Sviluppo."
+    "reconnectCount": "{n} da ricollegare | {n} da ricollegare",
+    "technical": {
+      "title": "Dettagli tecnici",
+      "what": "Nomi dei permessi e note per sviluppatori",
+      "permissions": "Permessi del token dell'utente di sistema",
+      "coverMissing": "Permessi che mancano per la copertina dei reel su Facebook",
+      "notes": "Note"
+    }
   },
   "socialAccounts": {
     "list": "Profili",
@@ -1282,15 +1292,14 @@
       "pending": "in attesa dei primi account",
       "active": "funziona",
       "expired": "il token non vale più (revocato o scaduto): ricollega",
-      "revoked": "accesso tolto: va ricollegato"
+      "revoked": "Meta ha chiuso l’accesso: i post non escono finché non lo ricolleghi"
     },
     "sync": "Sincronizza",
     "syncQueued": "Sincronizzazione avviata: nomi, stato e quota si aggiornano tra poco.",
     "syncAgainIn": "Puoi sincronizzare di nuovo tra {n} minuto. | Puoi sincronizzare di nuovo tra {n} minuti.",
     "syncTooSoon": "Hai già sincronizzato questo collegamento da poco.",
     "replaceToken": "Sostituisci token",
-    "coverPermissions": "La copertina scelta per i reel non va su Facebook: aggiungi all’utente di sistema {permissions}, poi «Sostituisci token» con quello nuovo. Il resto della pubblicazione non cambia.",
-    "and": " e ",
+    "coverPermissions": "La copertina scelta per i reel non va su Facebook: all'utente di sistema mancano dei permessi (in «Dettagli tecnici»). Aggiungili su Meta, poi «Sostituisci token». Il resto della pubblicazione non cambia.",
     "reconnect": "Ricollega",
     "tokenDone": {
       "replaced": "Token sostituito: il collegamento funziona di nuovo.",
@@ -1302,7 +1311,6 @@
     },
     "quota": "Pubblicati {used} su {total} nelle ultime 24 ore",
     "noWorkspace": "Non assegnato a nessun cliente",
-    "workspaces": "Clienti: {names}",
     "state": {
       "ok": "Attivo",
       "warning": "Attenzione",
@@ -1329,11 +1337,7 @@
     },
     "since": "Collegato il {when}",
     "neverExpires": "Non scade",
-    "noConnections": "Nessun collegamento: aggiungi un account per collegare Meta.",
-    "connectionState": {
-      "expired": "Scaduto",
-      "revoked": "Revocato"
-    }
+    "noConnections": "Nessun collegamento: aggiungi un account per collegare Meta."
   },
   "addAccount": {
     "title": "Aggiungi account",
@@ -1397,7 +1401,7 @@
   "firstSetup": {
     "title": "Prima configurazione",
     "explain": "Cinque passi per collegare Feedway a Meta con l'utente di sistema. Puoi fermarti quando vuoi: ripartiamo dal punto a cui sei arrivato.",
-    "home": "Sei al passo {n} di 5: collega Feedway a Meta per pubblicare sugli account dei clienti.",
+    "home": "Passo {n} di 5 per collegare Meta e pubblicare sugli account dei clienti.",
     "resume": "Riprendi la prima configurazione",
     "resumeShort": "Riprendi",
     "progress": "Avanzamento",
@@ -1434,8 +1438,12 @@
       "title": "Configurazione completata",
       "text": "Feedway è collegato a Meta. Da Clienti sistemi i profili rimasti senza cliente e dai accesso alle persone.",
       "workspaces": "Vai ai clienti",
-      "accounts": "Vai ai collegamenti"
-    }
+      "accounts": "Vai ai collegamenti",
+      "steps": "5 passi",
+      "review": "Rivedi la prima configurazione",
+      "reviewShort": "Rivedi"
+    },
+    "group": "Configurazione"
   },
   "metaToken": {
     "explain": "Incolla il token generato per l'utente di sistema nel Business Manager. Lo verifichiamo con Meta prima di salvarlo: fino ad allora resta valido quello di prima.",
@@ -1448,7 +1456,7 @@
     "notGranted": "manca"
   },
   "metaReminders": {
-    "title": "Da sistemare su Meta",
+    "title": "Da fare su Meta",
     "today": "oggi",
     "inDays": "tra {n} giorno | tra {n} giorni",
     "appRejected": "Meta non accetta più l'App ID o l'App Secret dell'agenzia: aggiornali in Impostazioni → Integrazioni → Meta.",
@@ -1458,7 +1466,8 @@
     "checkupOverdue": "Il Data Use Checkup dell'app Meta è scaduto il {date}: completalo subito nella dashboard dell'app, altrimenti Meta può bloccarla.",
     "accessRevoked": "L'accesso a Meta di un collegamento è stato tolto: i suoi account non pubblicano finché non lo ricolleghi.",
     "tokenExpiring": "Il token di un collegamento scade il {date} e non si rinnova da solo: sostituiscilo per non fermare le pubblicazioni.",
-    "tokenExpired": "Il token di un collegamento è scaduto il {date}: sostituiscilo, i suoi account non pubblicano."
+    "tokenExpired": "Il token di un collegamento è scaduto il {date}: sostituiscilo, i suoi account non pubblicano.",
+    "openOnMeta": "Apri su Meta"
   },
   "avatar": {
     "title": "Foto profilo",
@@ -1493,7 +1502,6 @@
     "title": "Brand",
     "where": "Nel link del cliente, nella stampa e nelle email dell'agenzia",
     "color": "Colore",
-    "colorHint": "Il pannello resta nel tema che ognuno sceglie.",
     "colorLabel": "Colore dell'agenzia",
     "custom": "Altro colore",
     "customHelp": "Un esadecimale, come #1565C0. Il testo sopra si sceglie da solo, bianco o scuro.",
@@ -1504,7 +1512,6 @@
     "footerHint": "Sotto ogni email dell'agenzia, prima di «Inviato con Feedway».",
     "footerHelp": "Testo semplice, fino a 300 caratteri: ragione sociale, indirizzo, partita IVA.",
     "preview": "Anteprima",
-    "previewHint": "Come la vedono i clienti e chi riceve le email.",
     "previewLink": "Link del cliente",
     "previewEmail": "Email",
     "sampleMonth": "Dicembre 2026",
@@ -1513,9 +1520,8 @@
     "sampleTitle": "2 post da controllare",
     "sampleButton": "Apri i post",
     "sentWith": "Inviato con Feedway",
-    "save": "Salva il brand",
+    "save": "Salva",
     "saved": "Brand salvato.",
-    "readOnly": "Solo l'Owner può cambiarlo.",
     "palette": {
       "orange": "Arancio Feedway",
       "red": "Rosso",
@@ -1589,7 +1595,10 @@
     },
     "rightsTitle": "I tuoi diritti",
     "rights": "Puoi vedere e correggere i tuoi dati da «Impostazioni», scaricarli da «Impostazioni» → «Privacy» ed eliminare l'account. Per gli altri diritti (limitazione, opposizione) scrivi al contatto per la privacy dell'agenzia; puoi anche presentare reclamo al Garante per la protezione dei dati personali.",
-    "ofAgency": "Informativa di {agency}"
+    "ofAgency": "Informativa di {agency}",
+    "group": "Informativa",
+    "read": "Leggi",
+    "loadError": "Non siamo riusciti a caricare l'informativa dell'agenzia."
   },
   "userMenu": {
     "label": "Il tuo account",
@@ -1702,7 +1711,8 @@
       "library": "Libreria",
       "people": "Persone",
       "posts": "Post",
-      "content": "Contenuti"
+      "content": "Contenuti",
+      "more": "Altro"
     },
     "profiles": "Profili",
     "loading": "Carico i profili del cliente",
@@ -1949,6 +1959,8 @@
     },
     "inPosts": {
       "filter": "Nei post",
+      "any": "Tutti i file",
+      "only": "Solo i file nei post",
       "scheduled": "Nel post di {when}",
       "draft": "In una bozza",
       "cancelled": "In un post annullato",
@@ -1964,8 +1976,6 @@
     "allClients": "Tutti i clienti",
     "clientFilter": "Cliente",
     "useFilter": {
-      "label": "Nei post",
-      "all": "Nei post: tutti",
       "any": "In un post",
       "scheduled": "In un post programmato",
       "draft": "Solo in bozze",
@@ -2080,7 +2090,7 @@
       "empty": "vuoto",
       "size": "troppo grande"
     },
-    "zipNote": "Lo zip si apre un file alla volta: lascia aperta la pagina finché non è finito, perché un caricamento da zip non riprende dopo averla ricaricata.",
+    "zipNote": "Tieni aperta la pagina finché il caricamento non finisce.",
     "go": "Carica",
     "running": "Metto in coda {done} di {n} file…",
     "done": "Nessun file caricato. | Un file in caricamento. | {n} file in caricamento.",
@@ -2568,6 +2578,12 @@
       "ownText": "testo per la piattaforma",
       "notGoing": "Non esce",
       "blocked": "Bloccato",
+      "incomplete": "Da completare",
+      "gaps": "Mancano: {what}",
+      "gap": {
+        "no_media": "file",
+        "no_destinations": "account"
+      },
       "toChoose": "Nessuna scelta | 1 scelta da fare | {n} scelte da fare",
       "ready": "Pronto",
       "missingPhoto": "la foto al {place}",
@@ -2709,7 +2725,7 @@
       "withCollaborators": "{name} e altri {count}"
     },
     "choose": {
-      "title": "Nuovo post: per quale cliente?",
+      "title": "Scegli un cliente per il nuovo post",
       "loading": "Carico i clienti…"
     },
     "list": {
@@ -2793,7 +2809,6 @@
       "failed": "La copertina non si è caricata: riprova.",
       "uploading": "Carico {name}…",
       "shareToFeed": "Mostra anche nel feed",
-      "shareToFeedHelp": "Anche nella griglia del profilo",
       "fromComputer": "Dal computer",
       "facebookFirstFrame": "Su Facebook la copertina è il primo fotogramma del video: per mandare quella scelta servono due permessi in più dell’utente di sistema, da aggiungere in Integrazioni → Meta."
     },
@@ -2995,7 +3010,9 @@
     },
     "slots": {
       "title": "Fasce orarie",
-      "text": "Gli orari in cui di solito esce un post. Nell'editor «Prossima fascia libera» propone la prima senza un post programmato.",
+      "text": "Gli orari in cui di solito esce un post.",
+      "none": "Nessuna fascia",
+      "addFirst": "Aggiungi una fascia",
       "loadError": "Le fasce orarie non si sono caricate.",
       "copyMonday": "Copia il lunedì su mar–ven",
       "add": "Aggiungi",
@@ -3216,7 +3233,7 @@
     "email": {
       "preheader": "{title}",
       "footer": "Ricevi questa email perché lavori con {product} e queste notifiche sono attive per te.",
-      "changeText": "Per scegliere quali notifiche ricevere e dove, apri «Profilo e preferenze»: {url}"
+      "changeText": "Per scegliere quali notifiche ricevere e dove, apri «Impostazioni → Notifiche»: {url}"
     },
     "errors": {
       "invalid_config": "Le impostazioni dell'email della piattaforma non vanno bene",
@@ -3384,7 +3401,7 @@
     },
     "prefs": {
       "title": "Notifiche",
-      "help": "Dove arriva ogni notifica. Il pannello le tiene tutte; senza canali il tipo è spento.",
+      "help": "Dove arriva ogni notifica. Senza canali il tipo è spento.",
       "kindChannels": "Canali per «{kind}»",
       "off": "Spenta",
       "reset": "Predefinite",
@@ -3405,7 +3422,7 @@
       "quietFrom": "Dalle",
       "quietTo": "alle",
       "digest": "Riepilogo del mattino",
-      "digestHelp": "Post di ieri, cosa esce oggi e i problemi aperti, sui canali che scegli. Su Telegram arriva se l'hai collegato.",
+      "digestHelp": "Post di ieri, cosa esce oggi e i problemi aperti.",
       "digestAt": "Alle",
       "digestDays": "Giorni del riepilogo",
       "digestChannels": "Canali del riepilogo",
@@ -3430,8 +3447,33 @@
       "everything": "Tutto ovunque",
       "everythingHelp": "Per le prove: ogni notifica su ogni canale, anche sotto il livello scelto.",
       "emailPostFails": "Email quando un post non esce",
-      "emailPostFailsHelp": "Arriva sempre a chi ha programmato il post: non si può spegnere.",
-      "loadError": "Le preferenze delle notifiche non si sono caricate."
+      "emailPostFailsHelp": "Arriva sempre a chi ha programmato il post.",
+      "loadError": "Le preferenze delle notifiche non si sono caricate.",
+      "telegramLater": "Telegram compare qui quando lo colleghi in «Profilo e preferenze».",
+      "customize": "Personalizza",
+      "channelFor": "{channel}: {what}",
+      "families": {
+        "publishing": {
+          "title": "Pubblicazione",
+          "text": "Post usciti, non usciti, in pausa, file che non si possono pubblicare"
+        },
+        "plan": {
+          "title": "Piano e bozze",
+          "text": "Contenuti del piano in scadenza, programmazione in blocco"
+        },
+        "connections": {
+          "title": "Collegamenti",
+          "text": "Meta che smette di funzionare, account con un problema, promemoria di Meta"
+        },
+        "agents": {
+          "title": "Agenti",
+          "text": "Post programmati da un agente o da un token"
+        },
+        "platform": {
+          "title": "Piattaforma",
+          "text": "Worker fermo e ripartito, backup non riuscito"
+        }
+      }
     }
   },
   "platformIntegrations": {
@@ -3500,13 +3542,13 @@
     },
     "explain": {
       "platform": "Il bot con cui Feedway manda le notifiche su Telegram e risponde a /oggi e /problemi. Vale per tutte le agenzie che non hanno un bot loro. Gli avvisi della piattaforma (worker fermo e ripartito) arrivano su Telegram solo da questo bot.",
-      "agency": "Di solito l'agenzia usa il bot della piattaforma. Se vuoi un bot col nome dell'agenzia, crealo con {'@'}BotFather e incolla qui il suo token: dopo, ognuno di voi collega di nuovo Telegram in «Profilo e preferenze». Gli avvisi della piattaforma (worker fermo e ripartito) usano sempre il bot della piattaforma."
+      "agency": "Le notifiche arrivano dal bot di Feedway. Se le volete dal bot dell'agenzia, crealo con {'@'}BotFather e incolla qui il token: dopo, ognuno di voi ricollega Telegram in «Profilo e preferenze»."
     },
     "bot": "Bot",
     "token": "Token",
     "tokenSaved": "Salvato il {when}",
     "tokenField": "Token del bot",
-    "tokenHelp": "Quello che {'@'}BotFather ti dà dopo /newbot, per esempio 123456789:AA… Feedway lo prova con Telegram prima di salvarlo e non lo mostra più.",
+    "tokenHelp": "Lo trovi nella risposta di {'@'}BotFather a /newbot. Feedway lo prova prima di salvarlo e poi non lo mostra più.",
     "replace": "Sostituisci token",
     "save": "Prova e salva",
     "cancel": "Annulla",
@@ -3528,7 +3570,8 @@
       "newbot": "Scegli il nome che le persone vedono (per esempio «Feedway») e un nome utente che finisce con «bot».",
       "copy": "{'@'}BotFather risponde con il token: copialo, e non mandarlo in chat a nessuno.",
       "paste": "Incollalo qui sopra e premi «Prova e salva»."
-    }
+    },
+    "agencyTitle": "Bot dell'agenzia"
   },
   "digest": {
     "title": "Il riepilogo di {day} · {agency}",
@@ -3574,8 +3617,13 @@
     "noTime": "Senza ora",
     "posts": "Nessun post | 1 post | {n} post",
     "more": "Altri {n} post di {day} | Un altro post di {day} | Altri {n} post di {day}",
-    "free": "Libero",
     "emptyDay": "Nessun post in questo giorno.",
+    "actions": "Altre azioni",
+    "problems": "{n} con problema | {n} con problema | {n} con problema",
+    "trashLeave": "Torna al calendario",
+    "week": {
+      "noPosts": "nessun post"
+    },
     "add": "Nuovo post per {day}",
     "addHere": "Nuovo post in questo giorno",
     "failed": "Il calendario non si è caricato.",
@@ -3605,7 +3653,7 @@
       "list": "Giorni successivi"
     },
     "quick": {
-      "label": "Filtri rapidi",
+      "label": "Quali post",
       "all": "Tutti",
       "to_publish": "Da pubblicare",
       "published": "Pubblicati",
@@ -3721,9 +3769,9 @@
       "failedRead": "La griglia non si è caricata.",
       "retry": "Riprova",
       "unread": {
-        "unreachable": "Il collegamento di questo account non funziona: i post pubblicati non si vedono. I programmati sì.",
-        "rejected": "Instagram ha rifiutato l’accesso: ricollega l’account per vedere i post pubblicati.",
-        "unavailable": "Instagram non risponde: i post pubblicati non si vedono per ora."
+        "unreachable": "Il collegamento di questo account non funziona",
+        "rejected": "Instagram non ci fa più leggere il profilo",
+        "unavailable": "Instagram non risponde, per ora"
       },
       "publishedOn": "Pubblicato il {when}",
       "publishedItem": "Post pubblicato",
@@ -3756,8 +3804,7 @@
     "readOnly": "Puoi leggere il piano di questo cliente, non cambiarlo.",
     "addOn": "Aggiungi un contenuto il {day}",
     "choose": {
-      "title": "Per quale cliente fai il piano?",
-      "text": "Il piano è di un cliente alla volta.",
+      "title": "Scegli un cliente per vedere il piano",
       "readOnly": "Solo lettura",
       "none": "Non vedi nessun cliente in cui fare il piano.",
       "again": "Scegli il cliente"
@@ -3819,7 +3866,7 @@
     "entry": "Tanti file? Programmali in blocco",
     "drop": {
       "title": "Un file, un post",
-      "text": "Trascina qui fino a 50 foto o video: ognuno diventa una riga, con testo, account, giorno e ora. Le righe scelte si uniscono in un carosello.",
+      "text": "Trascina qui fino a 50 file: ognuno diventa un post.",
       "choose": "Scegli i file",
       "more": "Aggiungi file",
       "over": "Rilascia per aggiungere",
@@ -4213,7 +4260,7 @@
       "notAllowed": "Non permesso in questa agenzia",
       "accept": "Collega",
       "refuse": "Rifiuta",
-      "after": "Puoi scollegarlo quando vuoi da Il mio account → Agenti e token.",
+      "after": "Puoi scollegarlo quando vuoi da Impostazioni → I miei agenti.",
       "back": "Torniamo a {client}…",
       "refused": "Non hai collegato {client}. Torniamo alla chat…",
       "invalid": {
@@ -4230,7 +4277,7 @@
       },
       "allOff": {
         "title": "Gli agenti sono spenti",
-        "text": "L’Owner li ha spenti in tutte le tue agenzie. Può riaccenderli da Impostazioni → Agenti collegati."
+        "text": "L’Owner li ha spenti in tutte le tue agenzie. Può riaccenderli da Impostazioni → Agenti dell'agenzia."
       },
       "loadError": "Non siamo riusciti a leggere la richiesta.",
       "home": "Vai al pannello"
@@ -4266,7 +4313,7 @@
           "4": "In una chat scegli Feedway dal menu «+»."
         },
         "script": {
-          "1": "In Il mio account → Agenti e token crea un token personale con i permessi che servono: si vede una volta sola.",
+          "1": "In Impostazioni → I miei agenti crea un token personale con i permessi che servono: si vede una volta sola.",
           "2": "Claude Code senza browser (claude -p, un server): metti il token nella variabile FEEDWAY_TOKEN e aggiungi il server così.",
           "3": "n8n e gli script usano l’API REST con lo stesso token, nell’intestazione Authorization: Bearer. La descrizione dell’API è qui:"
         }
@@ -4284,19 +4331,20 @@
       "trouble": {
         "title": "Se non funziona",
         "1": "Controlla di aver copiato l’indirizzo intero, con /mcp alla fine.",
-        "2": "«Gli agenti sono spenti»: l’Owner li accende in Impostazioni → Agenti collegati → Regole dell’agenzia.",
+        "2": "«Gli agenti sono spenti»: l’Owner li accende in Impostazioni → Agenti dell'agenzia → Regole dell’agenzia.",
         "3": "Manca un permesso: scollega il collegamento e collegalo di nuovo scegliendo di più, entro il massimo dell’agenzia.",
         "4": "La chat non risponde più dopo un cambio di password: collegala di nuovo.",
         "5": "«Sito non raggiungibile» quando si apre Feedway: accendi Tailscale sul dispositivo e riprova dalla chat."
       },
       "missing": "Manca l’indirizzo pubblico",
-      "missingText": "Le chat si collegano da internet: serve l’indirizzo pubblico di Feedway (PUBLIC_URL). Chi gestisce il server lo aggiunge e poi l’indirizzo compare qui."
+      "missingText": "Le chat si collegano da internet: serve l’indirizzo pubblico di Feedway (PUBLIC_URL). Chi gestisce il server lo aggiunge e poi l’indirizzo compare qui.",
+      "howTo": "Come si collega, passo per passo"
     },
     "list": {
       "everyone": "Agenti collegati nell’agenzia",
       "mine": "I tuoi agenti",
       "empty": "Nessun agente collegato.",
-      "emptyMine": "Non hai ancora collegato un agente. Segui la guida qui sopra.",
+      "emptyMine": "Non hai ancora collegato un agente. Collegane uno con l’indirizzo qui sotto.",
       "by": "di {name}",
       "in": "in {agency}",
       "lastUsed": "Usato {date}",
@@ -4324,10 +4372,10 @@
     },
     "tokens": {
       "title": "Token personali",
-      "intro": "Per script e automazioni (n8n, Make, claude -p): un token lavora per te in una sola agenzia, con i permessi che scegli e le stesse regole del pannello. Si vede una volta sola, quando lo crei.",
+      "intro": "Per script e automazioni: un token lavora per te in una sola agenzia, con i permessi che scegli.",
       "new": "Nuovo token",
       "empty": "Nessun token personale. Creane uno solo se ti serve per uno script o un’automazione.",
-      "allOff": "Gli agenti sono spenti nelle tue agenzie: lì i token personali non funzionano. L’Owner li riaccende da Impostazioni → Agenti collegati.",
+      "allOff": "Gli agenti sono spenti nelle tue agenzie: lì i token personali non funzionano. L’Owner li riaccende da Impostazioni → Agenti dell'agenzia.",
       "noAgency": "Un token lavora sempre dentro un’agenzia. Quando ti invitano in una, potrai crearlo.",
       "loadError": "Non siamo riusciti a caricare i token.",
       "expires": "scade il {date}",

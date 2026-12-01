@@ -82,7 +82,7 @@ const choices = computed(() => {
   const planning = visible.filter((w) => canEditPlan(w.myRole))
   return (planning.length > 0 ? planning : visible).map((workspace) => ({
     workspace,
-    readOnly: !canEditPlan(workspace.myRole),
+    note: canEditPlan(workspace.myRole) ? null : t('plan.choose.readOnly'),
   }))
 })
 // «Tutti i clienti»: once the clients are read, the window asks which one
@@ -94,7 +94,6 @@ watch(
   { immediate: true },
 )
 async function choose(slug: string) {
-  choosing.value = false
   await router.replace({ query: { ...route.query, spazio: slug, profilo: undefined } })
 }
 
@@ -453,9 +452,9 @@ const ready = computed(
 
     <EmptyState
       v-else-if="!client && spaces"
-      icon="i-lucide-briefcase-business"
+      icon="i-lucide-notebook-pen"
       :title="$t('plan.choose.title')"
-      :text="$t('plan.choose.text')"
+      data-plan-choose
     >
       <UButton color="neutral" variant="outline" @click="choosing = true">
         {{ $t('plan.choose.again') }}
@@ -649,7 +648,12 @@ const ready = computed(
       </template>
     </div>
 
-    <PlanClientPicker v-model:open="choosing" :clients="choices" @choose="choose" />
+    <ClientChooser
+      v-model:open="choosing"
+      :clients="choices"
+      :none="$t('plan.choose.none')"
+      @choose="choose"
+    />
     <PlanItemDialog
       v-if="client"
       v-model:open="form.open"
