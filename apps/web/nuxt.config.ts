@@ -116,8 +116,14 @@ export default defineNuxtConfig({
   },
   routeRules: {
     // the panel is never indexed (spec §16.1), static files and error pages included; the
-    // public host sets its own (server/public-host)
-    '/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    // public host sets its own (server/public-host). Static files are served before
+    // nuxt-security's headers, so they get the same resource policy here (the ZAP scan, plan 11)
+    '/**': {
+      headers: {
+        'x-robots-tag': 'noindex, nofollow',
+        'cross-origin-resource-policy': 'same-origin',
+      },
+    },
     // a Web Worker started by a page with COEP needs the same policy on its script, or Chrome
     // refuses to run it (the sha-256 of the upload, plan 04 Task 13)
     '/_nuxt/**': { headers: { 'cross-origin-embedder-policy': 'credentialless' } },

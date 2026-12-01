@@ -106,6 +106,7 @@ async function leave() {
         </UButton>
         <form
           v-if="noWayIn"
+          method="post"
           class="space-y-3"
           novalidate
           aria-labelledby="first-password-title"

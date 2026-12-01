@@ -1,3 +1,9 @@
 # Rules of the weekly ZAP baseline scan (scripts/ci/zap.sh): one rule per line, tab separated:
 # id, IGNORE|WARN|FAIL, and why. A rule not listed here is a WARN and fails the job, so a new
 # finding is read and either fixed or listed here with its reason.
+10010	IGNORE	Theme and language cookies: preferences read by the page's script, so not HttpOnly; the session cookies are HttpOnly (Better Auth, __Host-).
+10049	IGNORE	Informational: says whether a response may be cached; the panel's pages are per person and its files are hashed.
+10055	IGNORE	style-src 'unsafe-inline': Vue and Nuxt UI write style attributes; scripts stay nonce and strict-dynamic only.
+10063	IGNORE	Permissions-Policy on scripts and styles: the header applies to documents only, and the pages have it (nuxt-security).
+10096	IGNORE	Numbers in the bundled scripts that look like Unix times: constants of the libraries, nothing about the server.
+10111	IGNORE	Informational: ZAP recognised the sign-in form; the form is sent with POST (10024 stays on to catch a GET).

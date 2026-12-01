@@ -45,7 +45,7 @@ async function submit() {
     <p v-else-if="outcome === 'no_mail'" role="status">{{ $t('forgot.noMail') }}</p>
     <template v-else>
       <p>{{ $t('forgot.explain') }}</p>
-      <form class="space-y-4" novalidate @submit.prevent="submit">
+      <form method="post" class="space-y-4" novalidate @submit.prevent="submit">
         <fieldset :disabled="!ready" class="min-w-0 space-y-4">
           <UFormField
             :label="$t('signIn.email')"

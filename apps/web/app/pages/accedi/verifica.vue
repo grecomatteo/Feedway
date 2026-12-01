@@ -55,7 +55,7 @@ function toggle() {
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('verify.title') }}</h1>
     <p>{{ mode === 'app' ? $t('verify.appExplain') : $t('verify.backupExplain') }}</p>
-    <form class="space-y-4" novalidate @submit.prevent="submit">
+    <form method="post" class="space-y-4" novalidate @submit.prevent="submit">
       <fieldset :disabled="!ready" class="min-w-0 space-y-4">
         <UFormField
           :label="mode === 'app' ? $t('verify.appCode') : $t('verify.backupCode')"
