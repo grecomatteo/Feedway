@@ -552,6 +552,31 @@ importers:
 
   tools/lint-rules: {}
 
+  tools/load:
+    dependencies:
+      '@app/application':
+        specifier: workspace:*
+        version: link:../../packages/application
+      '@app/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@app/infrastructure':
+        specifier: workspace:*
+        version: link:../../packages/infrastructure
+      '@app/meta-mock':
+        specifier: workspace:*
+        version: link:../meta-mock
+      '@playwright/test':
+        specifier: 1.65.1
+        version: 1.65.1
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+
   tools/meta-mock: {}
 
   tools/telegram-mock: {}

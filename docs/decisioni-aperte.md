@@ -1568,3 +1568,15 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **D-130, scelta provvisoria R10.2** (avviso all'Owner per un bot d'agenzia rifiutato, rimandato «alla dashboard della tappa 11»): resta fuori dalla tappa, perché lo stato tecnico va solo in Piattaforma → Stato e l'agenzia guarda «Oggi» (P7). Proposta per dopo la 1.0: una riga in Impostazioni → Agenzia → Telegram.
 - **Decisa da Matteo (1/12):** «ok» a tutte le proposte, compresi i punti 1–5 con l'opzione proposta: `BACKUP_DIR=/srv/backups/feedway` (rclone la include, esclusi `pgdata` e `media`), conservazione (a), registro (a), ZAP sì, VoiceOver e NVDA li prova lui con la guida. Ha chiesto di stare attenti a sovrapposizioni e problemi evidenti: il piano ha la tabella delle sovrapposizioni in «Come si divide il lavoro».
 - **Stato:** decisa; resta qui finché la tappa non è fatta.
+
+### D-148 D · Prova di carico e scansione ZAP: scelte provvisorie (Task 6)
+
+- **Origine:** tappa 11, Task 6 (thread D), 1/12/2026.
+- **Scelte provvisorie:**
+  1. **Tempi del finto Graph API stimati, non registrati:** il piano chiede «i ritardi registrati», ma le registrazioni di Meta vera hanno le risposte e non i tempi. Il mock usa lettura 250 ms, creazione 1,5 s, pubblicazione 2 s, ±20 % (`tools/meta-mock/src/load.ts`). Alla prossima prova su Meta vera si possono misurare e sostituire.
+  2. **Picco:** 200 post con due destinazioni ciascuno (una Pagina e il suo Instagram), cioè 400 destinazioni nello stesso minuto, su 100 clienti; foto vere lavorate dal worker, post programmati con i casi d'uso del pannello.
+  3. **Dati del mese:** collegamenti, account e chiavi con il codice del prodotto; i 20.000 post copiati in SQL dalle opzioni di una bozza vera; programmati solo da domani, così nessuno scade durante la prova.
+  4. **Letture:** una persona con ruolo Member e Manager in tutti i 10 clienti (un Owner o un Admin dovrebbe attivare il secondo fattore); LCP come p75 di 5 prove per pagina.
+  5. **ZAP:** scansione passiva «baseline» senza accesso; ogni avviso non elencato in `scripts/ci/zap-rules.tsv` fa il job rosso.
+  6. Il workflow parte anche sulle PR che cambiano la prova, oltre al lunedì e a mano: un workflow nuovo non si lancia a mano da un ramo.
+- **Stato:** scelte provvisorie.

@@ -1,0 +1,3 @@
+# Rules of the weekly ZAP baseline scan (scripts/ci/zap.sh): one rule per line, tab separated:
+# id, IGNORE|WARN|FAIL, and why. A rule not listed here is a WARN and fails the job, so a new
+# finding is read and either fixed or listed here with its reason.

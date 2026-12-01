@@ -168,6 +168,19 @@ describe('calendar', () => {
     })
   })
 
+  test('the answer says how long the server took, for the load test (plan 11 Task 6)', async () => {
+    const r = await env.call(
+      'GET',
+      `/api/v1/orgs/${org.slug}/calendar?from=2027-01-11&to=2027-01-17`,
+      undefined,
+      {
+        cookie: cookies.owner,
+      },
+    )
+    expect(r.status).toBe(200)
+    expect(r.headers.get('server-timing')).toMatch(/^app;dur=\d+$/)
+  })
+
   test('a Manager of one client sees that client only, and 404 for the other', async () => {
     const r = await get<CalendarJson>('manager', '/calendar?from=2027-01-11&to=2027-01-17')
     expect(r.posts.map((p) => p.id)).toEqual([inForno])
