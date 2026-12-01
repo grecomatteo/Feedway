@@ -130,7 +130,7 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
     <section
       v-if="leftovers.length > 0"
       aria-labelledby="upload-leftovers"
-      class="mb-4 rounded-xl border border-(--app-border) bg-(--app-surface) p-4"
+      class="mb-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
     >
       <h2 id="upload-leftovers" class="font-semibold">{{ $t('upload.leftovers.title') }}</h2>
       <p class="mt-1 text-sm text-(--app-text-muted)">{{ $t('upload.leftovers.text') }}</p>
@@ -161,6 +161,8 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
             <UButton
               v-if="leftoverComplete(u)"
               class="min-h-control"
+              color="neutral"
+              variant="outline"
               icon="i-lucide-check"
               @click="uploads.resumeLeftover(u, null)"
             >
@@ -169,6 +171,8 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
             <UButton
               v-else
               class="min-h-control"
+              color="neutral"
+              variant="outline"
               icon="i-lucide-file-up"
               :aria-label="$t('upload.leftovers.chooseAgainFor', { name: u.name })"
               @click="chooseAgain(u)"
@@ -192,7 +196,7 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
     <section
       v-if="items.length > 0"
       aria-labelledby="upload-title"
-      class="mb-4 rounded-xl border border-(--app-border) bg-(--app-surface) p-4"
+      class="mb-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
     >
       <div class="flex flex-wrap items-start gap-x-4 gap-y-1">
         <div class="min-w-0 flex-1">
@@ -221,7 +225,7 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
         class="mt-3 h-2 overflow-hidden rounded-full bg-(--app-surface-sunken)"
       >
         <span
-          class="block h-full rounded-full bg-(--app-brand) transition-[width] duration-300 motion-reduce:transition-none"
+          class="block h-full rounded-full bg-(--app-text) transition-[width] duration-300 motion-reduce:transition-none"
           :style="{ width: `${totals.percent}%` }"
         />
       </div>
@@ -318,7 +322,7 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
                 :class="
                   i.state === 'paused' || i.state === 'offline'
                     ? 'bg-(--app-text-muted)'
-                    : 'bg-(--app-brand)'
+                    : 'bg-(--app-text)'
                 "
                 :style="{ width: `${barPercent(i)}%` }"
               />

@@ -84,6 +84,10 @@ useBellPolling()
     </div>
     <!-- the editor of a post has its own bar at the bottom (design E3) -->
     <MobileNav v-if="org.active.value && !editor" />
+    <!-- «Nuovo post» from «Tutti i clienti»: «Per quale cliente?» over the page (revisione 1.0) -->
+    <ClientOnly>
+      <NewPostChooser v-if="org.active.value && inAgency" />
+    </ClientOnly>
     <!-- a confirmation that outlives the page it came from: «Programmato per …» (screen 12) -->
     <ClientOnly>
       <Toast

@@ -2,6 +2,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { LibraryFile } from '~/composables/useLibrary'
 import { useAgencyLibrary, type LibraryUse } from '~/composables/useAgencyLibrary'
+import { DEFAULT_SIZE } from '~/composables/useLibraryView'
 
 /**
  * «Libreria» of the agency (screen 19, Matteo 20/11): the files of every client whose library the
@@ -19,7 +20,12 @@ const { failure } = useApi()
 const org = useOrganization()
 const lib = useAgencyLibrary({ workspaceId: null })
 const { filter, files, counts, status } = lib
-const { view } = useLibraryView()
+const { view, columns } = useLibraryView()
+// the medium size keeps the agency's own grid of screen 19 (four columns at 1440): the menu of
+// the view makes it smaller or larger (revisione 1.0, 14: «le miniature restano come oggi»)
+const gridColumns = computed(() =>
+  view.size === DEFAULT_SIZE ? 'repeat(auto-fill, minmax(10.5rem, 1fr))' : columns.value,
+)
 const route = useRoute()
 const router = useRouter()
 
@@ -50,12 +56,23 @@ const clientValue = computed({
     void router.replace({ query: { ...query, spazio: client.slug } })
   },
 })
+/** «Filtri» (revisione 1.0, 14): the use in the posts, out of the row of tools */
 const USES: LibraryUse[] = ['all', 'any', 'scheduled', 'draft', 'unused']
-const useItems = computed(() => USES.map((u) => ({ value: u, label: t(`library.useFilter.${u}`) })))
-const layoutOptions = computed(() => [
-  { value: 'grid' as const, icon: 'i-lucide-layout-grid', label: t('library.view.grid') },
-  { value: 'list' as const, icon: 'i-lucide-layout-list', label: t('library.view.list') },
+const filterGroups = computed(() => [
+  {
+    key: 'use',
+    title: t('library.inPosts.filter'),
+    value: filter.use,
+    items: USES.map((u) => ({
+      value: u,
+      label: u === 'all' ? t('library.inPosts.any') : t(`library.useFilter.${u}`),
+    })),
+  },
 ])
+const isUse = (v: string): v is LibraryUse => (USES as string[]).includes(v)
+function setFilter(key: string, value: string) {
+  if (key === 'use' && isUse(value)) filter.use = value
+}
 
 // the groups of the day the page was opened on («Oggi», «Ieri»…)
 const now = new Date()
@@ -217,39 +234,17 @@ function clearFilters() {
           class="w-full font-medium md:hidden"
           data-client-filter
         />
-        <USelect
-          v-model="filter.use"
-          :items="useItems"
-          :aria-label="$t('library.useFilter.label')"
-          color="neutral"
-          variant="outline"
-          class="min-w-36 font-medium max-md:hidden"
-          data-use-filter
-        />
-        <SearchField v-model="filter.q" :label="$t('library.searchAll')" />
-        <span class="flex-1 max-md:hidden" />
-        <div
-          role="group"
-          :aria-label="$t('library.view.label')"
-          class="inline-flex gap-0.5 rounded-control border border-(--app-border) bg-(--app-surface-sunken) p-[3px] max-md:hidden"
-        >
-          <button
-            v-for="o in layoutOptions"
-            :key="o.value"
-            type="button"
-            class="flex h-7 w-8 items-center justify-center rounded-[6px] text-(--app-text-muted)"
-            :class="
-              view.layout === o.value
-                ? 'bg-(--app-surface) text-(--app-text) shadow-[0_0_0_1px_var(--app-border)]'
-                : ''
-            "
-            :aria-label="o.label"
-            :aria-pressed="view.layout === o.value"
-            @click="view.layout = o.value"
-          >
-            <UIcon :name="o.icon" class="size-4" />
-          </button>
+        <div class="flex min-w-0 items-center gap-2 max-md:w-full md:contents">
+          <SearchField v-model="filter.q" :label="$t('library.searchAll')" />
+          <LibraryFilters
+            :groups="filterGroups"
+            :count="filter.use === 'all' ? 0 : 1"
+            @change="setFilter"
+            @clear="filter.use = 'all'"
+          />
         </div>
+        <span class="flex-1 max-md:hidden" />
+        <LibraryViewMenu v-model:view="view" class="max-md:hidden" />
         <div class="max-md:hidden">
           <UButton
             v-if="filteredClient"
@@ -268,6 +263,7 @@ function clearFilters() {
               color="neutral"
               variant="outline"
               icon="i-lucide-upload"
+              trailing-icon="i-lucide-chevron-down"
               :label="$t('library.upload')"
               :aria-label="$t('library.uploadTo')"
             />
@@ -327,9 +323,10 @@ function clearFilters() {
             :aria-labelledby="`library-day-${g.key}`"
             :class="
               view.layout === 'grid'
-                ? 'grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] md:gap-x-4 md:gap-y-5'
+                ? 'grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-(--library-columns) md:gap-x-4 md:gap-y-5'
                 : 'grid gap-2'
             "
+            :style="{ '--library-columns': gridColumns }"
             data-library-grid
           >
             <MediaTile

@@ -254,6 +254,7 @@ const title = computed(() =>
     :title="title"
     :dismissible="!running"
     :close="!running"
+    :ui="DIALOG_UI"
     data-tree-upload
   >
     <template #body>
@@ -319,33 +320,32 @@ const title = computed(() =>
         <p v-if="runProblem" role="alert" class="text-(--app-danger)">{{ runProblem }}</p>
       </form>
     </template>
+    <!-- the secondary first, the main action at the end (DESIGN.md, revisione 1.0) -->
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton
-          type="submit"
-          form="tree-upload"
-          class="min-h-control"
-          :disabled="!plan || reading"
-          :loading="running"
-          data-tree-go
-        >
-          {{ $t('treeUpload.go') }}
-        </UButton>
-        <UButton
-          v-if="running"
-          class="min-h-control"
-          color="neutral"
-          variant="outline"
-          :disabled="stopped"
-          data-tree-stop
-          @click="stopped = true"
-        >
-          {{ $t('treeUpload.stop') }}
-        </UButton>
-        <UButton v-else class="min-h-control" color="neutral" variant="ghost" @click="open = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton
+        v-if="running"
+        class="min-h-control"
+        color="neutral"
+        variant="outline"
+        :disabled="stopped"
+        data-tree-stop
+        @click="stopped = true"
+      >
+        {{ $t('treeUpload.stop') }}
+      </UButton>
+      <UButton v-else class="min-h-control" color="neutral" variant="ghost" @click="open = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton
+        type="submit"
+        form="tree-upload"
+        class="min-h-control"
+        :disabled="!plan || reading"
+        :loading="running"
+        data-tree-go
+      >
+        {{ $t('treeUpload.go') }}
+      </UButton>
     </template>
   </UModal>
 </template>
