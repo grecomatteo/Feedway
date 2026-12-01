@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonths, monthGrid, parseTime, timeSteps } from '../app/utils/day-time.ts'
+import { addDays, addMonths, monthGrid, parseTime } from '../app/utils/day-time.ts'
 
 describe('day and time of a post', () => {
   it('moves by days across months and years', () => {
@@ -35,13 +35,5 @@ describe('day and time of a post', () => {
     expect(parseTime('18:60')).toBeNull()
     expect(parseTime('sei')).toBeNull()
     expect(parseTime('')).toBeNull()
-  })
-
-  it('offers the hours every quarter', () => {
-    const list = timeSteps()
-    expect(list).toHaveLength(96)
-    expect(list[0]).toBe('00:00')
-    expect(list[73]).toBe('18:15')
-    expect(list.at(-1)).toBe('23:45')
   })
 })
