@@ -86,13 +86,34 @@ const PLATFORM_ICON: Record<Platform, string> = {
 }
 const mainOf = (p: WorkspaceProfile) =>
   (p.accounts.find((a) => a.platform === 'instagram') ?? p.accounts[0]) as ProfileAccount
+// a column the same for every profile says nothing (revisione 1.0): the quota only when one
+// profile has it; the last sync, when it is one moment for all, once beside the title
+const showQuota = computed(() => list.value.some((p) => quotaText(p) !== null))
+const sharedSync = computed(() => {
+  const texts = new Set(list.value.map(syncedText))
+  const [only] = texts
+  if (list.value.length === 0 || texts.size !== 1 || only === undefined) return null
+  return list.value.some((p) => syncedOf(p) !== null)
+    ? t('client.syncedShort', { when: only })
+    : only
+})
+const showSync = computed(() => sharedSync.value === null)
 const profileHead = computed(() => [
   t('client.column.profile'),
-  t('client.column.quota'),
-  t('client.column.synced'),
+  ...(showQuota.value ? [t('client.column.quota')] : []),
+  ...(showSync.value ? [t('client.column.synced')] : []),
   t('client.column.state'),
   { label: t('workspaces.column.actions'), hidden: true as const },
 ])
+const profileColumns = computed(() =>
+  [
+    'minmax(0, 1fr)',
+    ...(showQuota.value ? ['150px'] : []),
+    ...(showSync.value ? ['170px'] : []),
+    '110px',
+    '30px',
+  ].join(' '),
+)
 
 // ---- the next posts: the three that go out first, from now
 const now = new Date()
@@ -286,7 +307,7 @@ watch(
       {{ problem }}
     </p>
 
-    <div class="grid items-start gap-8 max-md:gap-7 min-[1360px]:grid-cols-2" data-overview>
+    <div class="grid items-start gap-8 max-md:gap-7 min-[1360px]:grid-cols-[minmax(0,1fr)_340px]" data-overview>
       <div class="flex min-w-0 flex-col gap-8 max-md:gap-7">
         <!-- Prossimi post -->
         <section :aria-label="$t('client.nextPosts')" data-next-posts>
@@ -376,6 +397,12 @@ watch(
             :title="$t('client.profiles')"
             :count="profiles.data.value ? list.length : null"
           >
+            <span
+              v-if="sharedSync && !profiles.error.value"
+              class="text-detail text-(--app-text-muted) max-md:hidden"
+              data-profiles-synced
+              >{{ sharedSync }}</span
+            >
             <UButton
               v-if="canChange && orphans.length > 0 && !profiles.error.value"
               size="sm"
@@ -414,7 +441,7 @@ watch(
           />
           <ListSurface
             v-else
-            columns="minmax(0, 1fr) 150px 170px 110px 30px"
+            :columns="profileColumns"
             :head="profileHead"
             :label="$t('client.profiles')"
           >
@@ -449,10 +476,11 @@ watch(
                   }}</span>
                 </span>
               </span>
-              <span role="cell" class="tabular-nums max-md:hidden">{{
+              <span v-if="showQuota" role="cell" class="tabular-nums max-md:hidden">{{
                 quotaText(row) ?? '—'
               }}</span>
               <span
+                v-if="showSync"
                 role="cell"
                 class="text-(--app-text-muted) max-md:hidden"
                 :title="syncedOf(row) ? formatShort(syncedOf(row)!) : undefined"

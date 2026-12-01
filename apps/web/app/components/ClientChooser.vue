@@ -79,6 +79,7 @@ function focusSearch(event: Event) {
     v-model:open="open"
     :title="$t('clientChooser.title')"
     :description="$t('clientChooser.title')"
+    :close="false"
     :content="{ onOpenAutoFocus: focusSearch }"
     :ui="{
       ...DIALOG_UI,

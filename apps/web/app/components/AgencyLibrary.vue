@@ -2,6 +2,7 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { LibraryFile } from '~/composables/useLibrary'
 import { useAgencyLibrary, type LibraryUse } from '~/composables/useAgencyLibrary'
+import { DEFAULT_SIZE } from '~/composables/useLibraryView'
 
 /**
  * «Libreria» of the agency (screen 19, Matteo 20/11): the files of every client whose library the
@@ -20,6 +21,11 @@ const org = useOrganization()
 const lib = useAgencyLibrary({ workspaceId: null })
 const { filter, files, counts, status } = lib
 const { view, columns } = useLibraryView()
+// the medium size keeps the agency's own grid of screen 19 (four columns at 1440): the menu of
+// the view makes it smaller or larger (revisione 1.0, 14: «le miniature restano come oggi»)
+const gridColumns = computed(() =>
+  view.size === DEFAULT_SIZE ? 'repeat(auto-fill, minmax(10.5rem, 1fr))' : columns.value,
+)
 const route = useRoute()
 const router = useRouter()
 
@@ -320,7 +326,7 @@ function clearFilters() {
                 ? 'grid grid-cols-3 gap-x-2 gap-y-4 md:grid-cols-(--library-columns) md:gap-x-4 md:gap-y-5'
                 : 'grid gap-2'
             "
-            :style="{ '--library-columns': columns }"
+            :style="{ '--library-columns': gridColumns }"
             data-library-grid
           >
             <MediaTile

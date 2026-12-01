@@ -1527,3 +1527,14 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Precisazione (22):** gli avvisi rossi compaiono solo quando c'è davvero un problema.
 - **Da fare:** costruire le 30 modifiche e le correzioni alle regole già decise elencate nel README della cartella (un solo arancio, `aria-disabled`, pallini al posto dei riquadri, email, rifiniture). Il cruscotto (20) è della tappa 11. Il coordinatore divide il lavoro in thread per aree che non si toccano.
 - **Stato:** decisa; resta qui finché le modifiche non sono nel codice.
+
+### D-147 D · Libreria, piano, nuovo post e cliente (12, 13, 14, 16, 17, 27): scelte provvisorie
+
+- **Origine:** revisione prima della 1.0, thread D (1/12/2026).
+- **Scelte provvisorie:**
+  1. **«Nuovo post» da «Tutti i clienti»:** il guscio dell'agenzia ferma il passaggio a `…/post/nuovo` e apre «Per quale cliente?» sopra la pagina in cui si è (barra laterale, «+» del telefono, «+» di un giorno del calendario, file trascinato su un giorno). Un indirizzo `…/post/nuovo` aperto da solo (link vecchi) mostra la stessa finestra sopra una pagina vuota con «Scegli il cliente». Con un cliente solo si va dritti al suo editor, come prima.
+  2. **Ordine nella finestra:** prima i clienti con un pallino (qualcosa da sistemare), poi gli altri, come nelle tavole 12 e 13. Niente ✕: si chiude con Esc o fuori dalla finestra.
+  3. **Libreria, «Filtri»:** «Nei post» e i tag sono scelte singole (una per gruppo), come le tendine di prima. La misura delle miniature è nel menu «▾» della vista anche nella libreria di tutti i clienti; con la misura «Medie» quella libreria resta a quattro colonne come oggi.
+  4. **La ricerca** tiene i nomi di oggi («Cerca per nome», «Cerca per nome o tag») e non diventa «Cerca per nome o testo» come nella tavola 14: la ricerca non legge altro testo.
+  5. **Panoramica, «le colonne uguali»** (rifinitura del README, dal resoconto: «colonne uguali per tutti, da togliere»): una colonna dei profili uguale per tutti non si disegna. «Pubblicati in 24 ore» compare solo se almeno un profilo ha il conteggio; l'ultima sincronizzazione, quando è la stessa per tutti, si scrive una volta accanto al titolo «Profili» («sincronizzato oggi, 10:00»). Nessun dato perso.
+- **Stato:** scelta provvisoria.

@@ -109,10 +109,12 @@ test('the client page: from Clienti, with its profiles, its tabs and the old add
   await expect(list.locator('[data-profile-picture] [data-avatar]')).toHaveCount(1)
   // a profile that works says so on a computer: the column is never empty (D-102.6)
   if (!phone) await expect(list.locator('[data-linked]')).toHaveText('Collegato')
-  // on a computer the quota and the last sync have their columns
+  // a column the same for every profile is not drawn (revisione 1.0): no quota read yet, so no
+  // «Pubblicati in 24 ore»; the last sync, one moment for all, is said once beside the title
   if (!phone) {
-    await expect(list.getByRole('columnheader', { name: 'Ultima sincronizzazione' })).toBeVisible()
-    await expect(list.getByRole('columnheader', { name: 'Pubblicati in 24 ore' })).toBeVisible()
+    await expect(list.getByRole('columnheader', { name: 'Pubblicati in 24 ore' })).toHaveCount(0)
+    await expect(list.getByRole('columnheader', { name: 'Ultima sincronizzazione' })).toHaveCount(0)
+    await expect(page.locator('[data-profiles-synced]')).toHaveText(/^sincronizzato /)
   }
   await expect(page.getByRole('heading', { level: 2, name: 'Chi ci lavora' })).toBeVisible()
   await fitsTheScreen(page)
