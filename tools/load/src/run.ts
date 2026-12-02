@@ -23,6 +23,7 @@ import {
   type SeedEnv,
 } from './seed.ts'
 import {
+  READ_CONCURRENCY,
   checkLcp,
   checkPublishing,
   checkReads,
@@ -157,6 +158,7 @@ async function waitForPeak(
 async function main(): Promise<number> {
   const agenciesCount = Number(env('LOAD_AGENCIES', String(WORLD.agencies)))
   const readSeconds = Number(env('LOAD_READ_SECONDS', '120'))
+  const capacitySeconds = Number(env('LOAD_CAPACITY_SECONDS', '60'))
   const outDir = env('LOAD_OUT_DIR', '.')
   const panelUrl = new URL(env('PANEL_URL'))
   const admin = new pg.Client({ connectionString: env('LOAD_ADMIN_URL') })
@@ -196,7 +198,7 @@ async function main(): Promise<number> {
     const views = calendarViews(first)
     log('letture del calendario con 1 agenzia')
     const readsOne = await readCalendar(session, views, {
-      concurrency: 20,
+      concurrency: READ_CONCURRENCY.realistic,
       durationMs: Math.max(15, Math.round(readSeconds / 4)) * 1000,
     })
 
@@ -211,11 +213,22 @@ async function main(): Promise<number> {
     await admin.query('analyze')
     log(`letture del calendario con ${String(agenciesCount)} agenzie`)
     const readsAll = await readCalendar(session, views, {
-      concurrency: 20,
+      concurrency: READ_CONCURRENCY.realistic,
       durationMs: readSeconds * 1000,
     })
-    checks.push(...checkReads(readsAll, `${String(agenciesCount)} agenzie`))
+    checks.push(
+      ...checkReads(
+        readsAll,
+        `${String(agenciesCount)} agenzie, ${String(READ_CONCURRENCY.realistic)} letture in parallelo`,
+      ),
+    )
     const rls = rlsCost(readsOne, readsAll)
+    log(`capacità: ${String(READ_CONCURRENCY.capacity)} letture in parallelo`)
+    const readsCapacity = await readCalendar(session, views, {
+      concurrency: READ_CONCURRENCY.capacity,
+      durationMs: capacitySeconds * 1000,
+    })
+    const capacity = { concurrency: READ_CONCURRENCY.capacity, reads: readsCapacity }
 
     log('LCP su telefono lento')
     const lcp = await measureLcp(
@@ -247,6 +260,7 @@ async function main(): Promise<number> {
       agencies: agenciesCount,
       checks,
       rls,
+      capacity,
       containers: containers.stop(),
       reads: { oneAgency: readsOne, allAgencies: readsAll },
       lcp,

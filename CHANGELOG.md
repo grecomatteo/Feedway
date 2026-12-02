@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.17.0](https://github.com/grecomatteo/Feedway/compare/v0.16.0...v0.17.0) (2026-12-02)
+
+
+### Novità
+
+* **design:** rifiniture generali della revisione prima della 1.0 ([#420](https://github.com/grecomatteo/Feedway/issues/420)) ([df46d15](https://github.com/grecomatteo/Feedway/commit/df46d15339f5972e09cdcaed1daa10879070555e))
+* **identity:** cambio delle chiavi senza perdite, accessi atomici e immagini attestate ([#435](https://github.com/grecomatteo/Feedway/issues/435)) ([d75f565](https://github.com/grecomatteo/Feedway/commit/d75f5655ada95d32434ff95404d70012d22e4fb8))
+* **ops:** prova di carico settimanale e scansione ZAP ([#426](https://github.com/grecomatteo/Feedway/issues/426)) ([ca4c92f](https://github.com/grecomatteo/Feedway/commit/ca4c92f757d0a6031d76701be2a08780152b3f7f))
+* **platform:** backup notturno del database cifrato con age ([#429](https://github.com/grecomatteo/Feedway/issues/429)) ([f151c1a](https://github.com/grecomatteo/Feedway/commit/f151c1a62935fcb7d039cd9970f92dd38c692418))
+* **platform:** copia della libreria, prova e ripristino dei backup ([#433](https://github.com/grecomatteo/Feedway/issues/433)) ([5d5f954](https://github.com/grecomatteo/Feedway/commit/5d5f954f71cb7f38a6c4ac3c137d6421c7a0733e))
+* **platform:** Piattaforma → Stato e avvisi del disco ([#436](https://github.com/grecomatteo/Feedway/issues/436)) ([9fca4b9](https://github.com/grecomatteo/Feedway/commit/9fca4b96d4c6fed0ecb36f570c5ef60470721295))
+* **web:** calendario con barra corta, ⋯ e Filtri, settimana da oggi ([#419](https://github.com/grecomatteo/Feedway/issues/419)) ([8a2ae70](https://github.com/grecomatteo/Feedway/commit/8a2ae70bfcbfc0eb24259b3f605c8781b618cc5f))
+* **web:** editor, fasce orarie e contenuti della revisione 1.0 ([#418](https://github.com/grecomatteo/Feedway/issues/418)) ([5bcc397](https://github.com/grecomatteo/Feedway/commit/5bcc397f17a0400a4849df593ef312139f5e98d3))
+* **web:** menu e tendine curati, l'ora si scrive ([#415](https://github.com/grecomatteo/Feedway/issues/415)) ([95e3e14](https://github.com/grecomatteo/Feedway/commit/95e3e14a0eb138d4975c0e0dc69d98a2d254d315))
+* **web:** revisione 1.0 di impostazioni e account ([#423](https://github.com/grecomatteo/Feedway/issues/423)) ([2b642a7](https://github.com/grecomatteo/Feedway/commit/2b642a74786a550dc327b79436025cad9cab537d))
+* **web:** revisione 1.0 di libreria, piano, nuovo post e schede del cliente ([#421](https://github.com/grecomatteo/Feedway/issues/421)) ([be7ee71](https://github.com/grecomatteo/Feedway/commit/be7ee715865f433fb7ebc7a7762f1f93a2a2ea41))
+* **worker:** pulizia notturna, registro attività di un mese e indice delle notifiche ([#425](https://github.com/grecomatteo/Feedway/issues/425)) ([daf7860](https://github.com/grecomatteo/Feedway/commit/daf78605587440ec6137d349d4233c8eb4d5d71a))
+
+
+### Correzioni
+
+* **agenti:** correzioni dopo la prova della 0.16.0 ([#412](https://github.com/grecomatteo/Feedway/issues/412)) ([649ce13](https://github.com/grecomatteo/Feedway/commit/649ce1324fdcc767fe9af99b2cb383b90f1879c1))
+* correzioni della revisione di sicurezza prima della 1.0 ([#437](https://github.com/grecomatteo/Feedway/issues/437)) ([dd37116](https://github.com/grecomatteo/Feedway/commit/dd37116a08f78c90496dd627e3d0eefa1a31b7c5))
+* **ops:** ripristino su una VPS nuova con le chiavi dei dati ([#440](https://github.com/grecomatteo/Feedway/issues/440)) ([07ba1ed](https://github.com/grecomatteo/Feedway/commit/07ba1ed743dbe68cd20754a87a7023fc50ff41e6))
+* **web:** accessibilità su ogni pagina, tastiera e zoom ([#439](https://github.com/grecomatteo/Feedway/issues/439)) ([6617e59](https://github.com/grecomatteo/Feedway/commit/6617e59ccab180f265a5ea037b4dfcd7758be087))
+* **web:** server di prova riavviato se una porta scelta libera è già presa ([#428](https://github.com/grecomatteo/Feedway/issues/428)) ([e5879b8](https://github.com/grecomatteo/Feedway/commit/e5879b8601c2a5c39f8a07fc3680fdc3baf09edd))
+
+
+### Prestazioni
+
+* correzioni dei colli di bottiglia della prova di carico ([#430](https://github.com/grecomatteo/Feedway/issues/430)) ([7a9347e](https://github.com/grecomatteo/Feedway/commit/7a9347e803bde01c7fe8c01032a44ea1008a9bca))
+* **web:** meno letture ripetute per ogni richiesta del calendario ([#438](https://github.com/grecomatteo/Feedway/issues/438)) ([ae289f0](https://github.com/grecomatteo/Feedway/commit/ae289f0635d2a15e26ed44b506c9b4664dbeccdd))
+* **web:** Oggi e Calendario disegnati dal server ([#434](https://github.com/grecomatteo/Feedway/issues/434)) ([abd4057](https://github.com/grecomatteo/Feedway/commit/abd4057596b594b386288a12fbe9a2d808838aaa))
+
+
+### Documentazione
+
+* **design:** regole della revisione prima della 1.0 ([#414](https://github.com/grecomatteo/Feedway/issues/414)) ([3b008dc](https://github.com/grecomatteo/Feedway/commit/3b008dc980f48e68d0bc452c78c18e5cfff77344))
+* **design:** tela revisione 1/12 approvata ([#416](https://github.com/grecomatteo/Feedway/issues/416)) ([461c15f](https://github.com/grecomatteo/Feedway/commit/461c15f0d6441c34b90ebcc229e6cd1f76ddd8cf))
+* **ops:** percorso di Sicurezza nel runbook del primo accesso ([#431](https://github.com/grecomatteo/Feedway/issues/431)) ([9f12c70](https://github.com/grecomatteo/Feedway/commit/9f12c70580b19595f9b116687610074162e65c05))
+* **ops:** piano della tappa 11 approvato, sovrapposizioni tra i thread ([#424](https://github.com/grecomatteo/Feedway/issues/424)) ([32d2689](https://github.com/grecomatteo/Feedway/commit/32d268919e9801315986942683928da0f9ffcbf7))
+* **ops:** piano della tappa 11, operazioni ([#422](https://github.com/grecomatteo/Feedway/issues/422)) ([aabcf16](https://github.com/grecomatteo/Feedway/commit/aabcf169eece93f977fdefafc59d57fb4acb181b))
+* **ops:** scelte di Matteo nel piano della tappa 11 ([#427](https://github.com/grecomatteo/Feedway/issues/427)) ([5954ee1](https://github.com/grecomatteo/Feedway/commit/5954ee1ed92323f6d3d4c345a97b9b750d47cb61))
+
+
+### Manutenzione
+
+* **infra:** chiusura della tappa 11 e rilascio 0.17.0 ([#441](https://github.com/grecomatteo/Feedway/issues/441)) ([3814078](https://github.com/grecomatteo/Feedway/commit/3814078b268c7c5eed2e8825514f92ae8d6cdc0f))
+
 ## [0.16.0](https://github.com/grecomatteo/Feedway/compare/v0.15.1...v0.16.0) (2026-12-01)
 
 
