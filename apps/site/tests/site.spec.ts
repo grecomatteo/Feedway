@@ -175,6 +175,14 @@ test('the plan and the calendar have shipped, the calendar on Google or Apple ha
   )
 })
 
+test('the trust list and the questions say the data is copied every night', async ({ page }) => {
+  await gotoHome(page)
+  await expect(page.locator('.trust li')).toHaveCount(6)
+  await expect(page.locator('.trust')).toContainText('Una copia cifrata ogni notte')
+  await page.getByText('E se il server si guasta?').click()
+  await expect(page.getByText(/la prova ripristinandola/)).toBeVisible()
+})
+
 test('the product tabs move with the arrow keys', async ({ page }) => {
   await gotoHome(page)
   await page.getByRole('tab', { name: 'Pianifica' }).click()

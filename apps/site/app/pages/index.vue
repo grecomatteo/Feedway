@@ -99,7 +99,7 @@ const CONFIRMED = [
   ['instagram', 'Forno Luce Nord'],
   ['facebook', 'Forno Luce Nord'],
 ] as const
-const TRUST = ['plug', 'key-round', 'scroll-text', 'shield', 'lock'] as const
+const TRUST = ['plug', 'key-round', 'scroll-text', 'shield', 'lock', 'database'] as const
 
 // Tabs: click, or arrow keys / Home / End on the tab list (WAI-ARIA tabs pattern).
 const active = ref(0)

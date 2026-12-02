@@ -37,7 +37,7 @@ Chi gestisce i social di molti clienti passa la giornata tra account, password, 
 - **Un post, più destinazioni**: gli stessi media su più account Instagram e Pagine Facebook, con caption comune e testo diverso per piattaforma quando serve.
 - **Un esito per ogni destinazione**: confermato, in verifica, da accertare o con problema. Se un account fallisce si riprova solo quello, senza ripubblicare ciò che è già uscito.
 - **Se qualcosa non va, lo sai subito**: un post non uscito o un account da ricollegare arrivano a chi deve sistemarli, nel pannello, per email o su Telegram, e ogni mattina alle 8:00 il riepilogo della giornata.
-- **Sul tuo server**: dati, token e media restano sulla tua VPS. Dopo l'installazione tutto si configura dal pannello, senza toccare codice o file.
+- **Sul tuo server, con le copie al sicuro**: dati, token e media restano sulla tua VPS. Ogni notte Feedway fa una copia cifrata del database, la prova ripristinandola, copia cifrati anche i file e lascia tutto pronto per Google Drive; se qualcosa non va, lo dice. Dopo l'installazione tutto si configura dal pannello, senza toccare codice o file.
 
 ## Funzioni
 
@@ -53,6 +53,7 @@ Quelle previste dalla versione 1.0, secondo la [specifica](docs/superpowers/spec
 | **Notifiche** | Centro notifiche, Telegram ed email, ore di silenzio, riepilogo del mattino. |
 | **Condivisione** | Link del calendario per il cliente, di sola visione, con password e scadenza e fino a 3 mesi; stampa o PDF del calendario e del piano editoriale su A4; logo e colore dell'agenzia nel link, nella stampa e nelle email. |
 | **Telefono** | Interfaccia responsive, installabile come app; su Android «Condividi verso Feedway» manda foto e video dalla galleria alla libreria. |
+| **Operazioni** | Backup cifrato ogni notte del database, provato ripristinandolo, con 7 copie giornaliere, 4 settimanali e 3 mensili, e dei file della libreria (un file tolto resta 30 giorni), in una cartella che rclone porta su Google Drive; prova mensile con la chiave e ripristino con uno script, anche su una VPS nuova. Pulizia notturna di ciò che non serve più. Piattaforma → Stato con worker, backup, dischi e pulizia, e avvisi se un backup non riesce o il disco si riempie. Chiavi di cifratura a versioni, che si cambiano senza perdere dati; immagini firmate e controllate prima di ogni aggiornamento. |
 | **Feedway dalle chat** | Claude, ChatGPT e Claude Code si collegano a Feedway (server MCP con accesso OAuth): leggere il calendario, preparare e programmare post, caricare foto, trasformare un calendario incollato nel piano editoriale, programmare in blocco, con anteprime nella chat. Ogni azione ha il ruolo e i permessi della persona e l'icona degli agenti nel pannello. Token personali e API REST per script e n8n. |
 
 Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del cliente, shooting, team, cruscotti e report ([direzione decisa](docs/superpowers/specs/2026-10-29-feedway-hub-agenzia.md)).
@@ -71,7 +72,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 ## Stato del progetto
 
 > [!NOTE]
-> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.16.0** (tappa 10, condivisione, brand e Feedway dalle chat).
+> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.17.0** (tappa 11, operazioni: backup, stato del server, revisione di sicurezza e di accessibilità).
 
 | Tappa | Contenuto | Stato |
 |---|---|---|
@@ -85,7 +86,8 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 | 8 · Notifiche | Centro notifiche, email e bot Telegram con `/oggi` e `/problemi`, preferenze e ore di silenzio, riepilogo delle 8:00, avviso del worker fermo, sorveglianza esterna con healthchecks.io | ✅ v0.14 |
 | 9 · Pianificazione | Calendario mese, settimana ed elenco con trascinamento; piano editoriale con l'avviso «da preparare»; fasce orarie; programmazione in blocco da file, CSV ed Excel; «Duplica»; griglia di Instagram riordinabile; «Eliminati» e pulizia delle bozze dimenticate; collaboratori su Instagram | ✅ v0.15 |
 | 10 · Condivisione e brand | Link del calendario per il cliente, stampa e PDF del calendario e del piano, logo e colore dell'agenzia nelle email, app sul telefono; Feedway dalle chat (server MCP per Claude e ChatGPT, token personali e API REST, plugin per Claude Code) | ✅ v0.16 |
-| 11–12 | Operazioni (backup, dashboard), messa in produzione | ⏳ Da fare |
+| 11 · Operazioni | Backup notturno cifrato del database e della libreria con prova del ripristino, rclone verso Google Drive, prova mensile e ripristino anche su una VPS nuova; pulizia notturna; Piattaforma → Stato e avvisi del disco; prova di carico settimanale e scansione ZAP; pagine disegnate dal server; chiavi a versioni e immagini attestate; revisione di sicurezza e di accessibilità su tutto | ✅ v0.17 |
+| 12 · Messa in produzione | Prova finale con le agenzie vere e rilascio 1.0 | ⏳ Da fare |
 
 Dettaglio di ogni tappa nel [piano generale](docs/superpowers/plans/2026-10-15-00-piano-generale.md); cosa è uscito in ogni versione nel [CHANGELOG](CHANGELOG.md).
 
@@ -102,6 +104,8 @@ flowchart LR
   W -->|collegamenti · griglia di Instagram| M
   K -->|email · Bot API| N[SMTP · Telegram]
   W -->|ogni minuto| H[healthchecks.io<br>sorveglianza esterna]
+  B[backup<br>copia notturna cifrata con age] --> DB
+  B -->|cartella dei backup| G[Google Drive<br>con il tuo rclone]
   V[Visitatore] -->|HTTPS| S[apps/site<br>landing · privacy · Cloudflare Pages]
 ```
 
@@ -185,11 +189,13 @@ git checkout vX.Y.Z            # l'ultima versione con tag, mai main
 Lo script genera chiavi e password, avvia i container e stampa l'indirizzo del pannello e il link di primo accesso dell'Owner. Gli aggiornamenti eseguono prima la migrazione e tornano indietro con un comando:
 
 ```bash
-./scripts/update.sh v0.16.0    # o senza argomenti per l'ultima release
+./scripts/update.sh v0.17.0    # o senza argomenti per l'ultima release
 ./scripts/update.sh --rollback
 ```
 
-Prerequisiti, accessi finché il repository è privato, segreti e backup: [runbook di installazione](docs/runbooks/installazione.md). Poi imposta l'[email di sistema](docs/runbooks/email-di-sistema.md), il [bot Telegram](docs/runbooks/telegram.md) e la [sorveglianza esterna](docs/runbooks/sorveglianza-esterna.md).
+Dalla 0.16 alla 0.17.0, una volta sola, passa prima al tag nuovo (`git fetch --tags && git checkout v0.17.0`) e poi lancia `update.sh`: solo il suo script sa scrivere i segreti nuovi e controllare l'immagine ([installazione](docs/runbooks/installazione.md)). Subito dopo l'installazione salva nel gestore di password la chiave privata dei backup e il blocco di `sudo ./scripts/keys.sh export`: senza, le copie non si riaprono su una VPS nuova ([backup e ripristino](docs/runbooks/backup-e-ripristino.md)).
+
+Prerequisiti, accessi all'immagine, segreti e backup: [runbook di installazione](docs/runbooks/installazione.md). Poi imposta l'[email di sistema](docs/runbooks/email-di-sistema.md), il [bot Telegram](docs/runbooks/telegram.md) e la [sorveglianza esterna](docs/runbooks/sorveglianza-esterna.md).
 
 ## Documentazione
 
@@ -203,7 +209,8 @@ Prerequisiti, accessi finché il repository è privato, segreti e backup: [runbo
 | [Convenzioni](docs/convenzioni.md) · [Moduli](docs/moduli.md) | Regole di codice e ricetta per un modulo nuovo |
 | [Flusso Git](docs/flusso-git.md) | Rami, commit, PR, protezione di `main`, rilasci |
 | [Collega Feedway a Claude e ChatGPT](docs/guide/collega-feedway-a-claude-e-chatgpt.md) | Come collegare le chat, Claude Code e gli script, e cosa chiedere |
-| [Runbook](docs/runbooks/) | Installazione, email di sistema, Meta, Telegram, sorveglianza esterna, agenti e MCP, impostazioni GitHub, sito pubblico |
+| [Runbook](docs/runbooks/) | Installazione, backup e ripristino, cambio dei segreti, prova di carico, email di sistema, Meta, Telegram, sorveglianza esterna, agenti e MCP, impostazioni GitHub, sito pubblico |
+| [Requisiti verificati](docs/requisiti-verificati.md) · [Sicurezza](docs/sicurezza/revisione-1.0.md) · [Accessibilità](docs/accessibilita.md) | Come è provato ogni requisito, la revisione di sicurezza e quella di accessibilità prima della 1.0 |
 | [Design](DESIGN.md) · [Prodotto](PRODUCT.md) · [Marchio](design/brief-feedway/brand/Feedway-Brand-Kit-v1.0/GUIDA-DEL-MARCHIO.md) | Scelte grafiche, contesto di prodotto, guida del marchio |
 | [Indice completo](docs/README.md) | Tutti gli altri documenti |
 
