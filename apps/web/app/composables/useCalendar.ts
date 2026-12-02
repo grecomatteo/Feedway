@@ -365,7 +365,9 @@ export function useCalendar(scope: {
   watch(
     () => (daysWaiting.value ? null : JSON.stringify(apiQuery.value)),
     (key) => {
-      if (key !== null) serverReads.push(load())
+      if (key === null) return
+      const read = load()
+      if (import.meta.server) serverReads.push(read)
     },
     { immediate: true },
   )
@@ -424,7 +426,9 @@ export function useCalendar(scope: {
         ? null
         : `${String(wantsDrafts.value)} ${String(trashView.value)} ${JSON.stringify(filterQuery.value)}`,
     (key) => {
-      if (key !== null) serverReads.push(loadDrafts())
+      if (key === null) return
+      const read = loadDrafts()
+      if (import.meta.server) serverReads.push(read)
     },
     { immediate: true },
   )

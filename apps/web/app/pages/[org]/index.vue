@@ -11,6 +11,9 @@ import { localDateOf } from '@app/domain'
 import type { StatusTone } from '~/components/StatusDot.vue'
 
 definePageMeta({ layout: 'agency' })
+// the server reads the clients first: the client of the address (`?spazio=`) decides which days
+// it reads (plan 11 Task 7)
+if (import.meta.server) await useWorkspaces()
 
 const org = useOrganization()
 const { t, te } = useI18n()

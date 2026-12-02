@@ -89,7 +89,9 @@ const choices = computed(() => {
 watch(
   [() => spaces.value, client, enabled],
   ([list, chosen, on]) => {
-    if (list && !chosen && on && !context.profileMissing.value) choosing.value = true
+    // the window opens in the browser: the server draws the page under it
+    if (import.meta.client && list && !chosen && on && !context.profileMissing.value)
+      choosing.value = true
   },
   { immediate: true },
 )
@@ -108,7 +110,8 @@ let latest = 0
 
 async function load() {
   const ws = client.value
-  if (!ws || !enabled.value) return
+  // the browser's reads (`useApi`): the server, which knows the client too, leaves them
+  if (!ws || !enabled.value || import.meta.server) return
   const seq = ++latest
   const key = view.value
   problem.value = null
@@ -141,7 +144,7 @@ watch(
   [() => client.value?.id, enabled],
   async ([id, on]) => {
     slots.value = []
-    if (!id || !on) return
+    if (!id || !on || import.meta.server) return
     try {
       const read = await call<{ items: TimeSlotDto[] }>(
         'GET',

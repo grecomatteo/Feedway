@@ -244,7 +244,8 @@ const keep = computed(() => {
 })
 const PLATFORMS = ['instagram', 'facebook'] as const
 // the moment the notes of the rows count from: «Va negli Eliminati tra 5 giorni» (Scelta 12)
-const now = ref(new Date())
+// the server's moment while the browser takes over the page the server drew (plan 11 Task 7)
+const now = ref(usePanelMoment().now.value)
 watch([cal.data, cal.drafts], () => (now.value = new Date()))
 function cardOf(p: CalendarPost): CalendarCardInfo {
   const client = clientsById.value.get(p.workspaceId)

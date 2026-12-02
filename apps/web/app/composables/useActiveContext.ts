@@ -88,6 +88,8 @@ export function useActiveContext() {
   watch(
     workspaceId,
     (id) => {
+      // a read of the browser's: the server, which knows the client too, leaves it
+      if (import.meta.server) return
       if (id) void profiles.refresh()
       else profiles.data.value = undefined
     },
