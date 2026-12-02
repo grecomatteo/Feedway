@@ -4,8 +4,10 @@
 # --from: a folder with the copies (daily/, weekly/, monthly/, library/), for example the one
 # downloaded from Google Drive; without it, the backup folder of this server (BACKUP_DIR).
 # The private key of age arrives on standard input, never in a file of this server or in the
-# arguments. Replaces the database and puts the library's files back: it asks to type RIPRISTINA
-# first. Stops web, worker, mcp and backup, restores, starts everything and checks /api/ready.
+# arguments. The copy is restored next to the database in use and checked (the key, the keys of
+# secrets/, the posts due since the copy) before anything is touched; then it asks to type
+# RIPRISTINA, stops web, worker, mcp and backup, puts the copy in place of the database and the
+# library's files back, starts everything and checks /api/ready.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -15,6 +17,7 @@ source scripts/lib/common.sh
 source scripts/lib/backup.sh
 
 CONFIRM_WORD="RIPRISTINA"
+INCOMING_DB="app_restore_incoming"
 
 from=""
 name=""
@@ -26,7 +29,7 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     -h | --help)
-      sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -*) die "Opzione sconosciuta: $1" ;;
@@ -52,11 +55,14 @@ else
 fi
 read_identity
 
-# the key must open the copy before anything is touched: the whole file is decrypted and
-# counted (age checks every piece of it)
-log "Controllo che la chiave apra $dump…"
-bytes="$(age_in_image "$folder" "/restore/$dump" 2>/dev/null | wc -c)" || bytes=0
-[ "$bytes" -gt 0 ] || die "La chiave non apre $dump, o il file è rovinato. Non ho cambiato nulla."
+dc up -d --wait postgres >/dev/null
+# the copy is restored next to the database in use, and checked there, before anything of the
+# installation is touched; once confirmed, it takes the place of `app` with a rename
+drop_incoming() {
+  psql_app -d postgres -c "drop database if exists $INCOMING_DB with (force)" >/dev/null 2>&1 || true
+}
+trap drop_incoming EXIT
+
 if [ "$has_library" = 1 ]; then
   # a library copied with an older key would stop the restore half way, the app stopped
   read -r key size <<<"$(library_sample "$folder" 1)" || key=""
@@ -67,6 +73,49 @@ if [ "$has_library" = 1 ]; then
   [ "$got" -eq "$size" ] || die "La chiave non apre la copia della libreria in $folder/library (copiata con un'altra chiave?). Non ho cambiato nulla: vedi «Chiave persa» nel runbook."
 fi
 copy_at="$(copy_instant "${dump##*/}")" || die "Non riesco a leggere la data di ${dump##*/}."
+
+log "Apro la copia $dump accanto al database in uso…"
+drop_incoming
+psql_app -d postgres -c "create database $INCOMING_DB owner app_migrator" >/dev/null
+errors="$(mktemp)"
+if ! age_in_image "$folder" "/restore/$dump" 2>"$errors" |
+  dc exec -T postgres pg_restore --exit-on-error -U postgres -d "$INCOMING_DB" 2>>"$errors"; then
+  if grep -q 'no identity matched\|incorrect' "$errors"; then
+    rm -f "$errors"
+    die "La chiave non apre $dump. Non ho cambiato nulla."
+  fi
+  tail -n 5 "$errors" >&2
+  rm -f "$errors"
+  die "La copia $dump non si ripristina (file rovinato o spazio finito?). Non ho cambiato nulla."
+fi
+rm -f "$errors"
+grant_schema "$INCOMING_DB"
+
+# the tokens, App Secrets and mail passwords of the copy are sealed with the keys of secrets/:
+# a new server with keys of its own would restore a Feedway that does not start (review 11, 1)
+log "Controllo che le chiavi di secrets/ aprano i dati della copia…"
+keys=0
+check_keys_on "$INCOMING_DB" || keys=$?
+case "$keys" in
+  0) ;;
+  1)
+    log ""
+    log "Le chiavi di questo server non aprono i token di Meta e le password della copia."
+    log "Succede su una VPS nuova, o con una copia fatta prima di un cambio della chiave."
+    log "Rimetti le chiavi che hai salvato (./scripts/keys.sh import --replace), poi rilancia:"
+    log "docs/runbooks/backup-e-ripristino.md, «Ripristino su una VPS nuova»."
+    die "Chiavi diverse da quelle della copia. Non ho cambiato nulla."
+    ;;
+  *) warn "non sono riuscito a controllare le chiavi sulla copia (una copia di una versione precedente?): se Feedway non riparte, guarda «Le chiavi dei dati» nel runbook." ;;
+esac
+
+# what the worker finds at its start: due before now and never published (review 11, point 2)
+late="$(psql_app -d "$INCOMING_DB" -v "copy_at=$copy_at" <<'SQL'
+select count(*) from post_targets t join posts p on p.id = t.post_id
+where t.status in ('scheduled', 'preparing', 'ready', 'publishing', 'retrying', 'unknown')
+  and p.scheduled_at > :'copy_at'::timestamptz and p.scheduled_at <= now();
+SQL
+)" || late=""
 
 # the copies made from now on should open with the same key
 recipient="$(printf '%s\n' "$identity" |
@@ -81,6 +130,13 @@ log ""
 log "Stai per sostituire il database di Feedway con la copia ${dump##*/}"
 [ "$has_library" = 0 ] || log "e rimettere i file della libreria dalla copia in $folder/library."
 log "Ciò che è stato fatto dopo quella copia va perso."
+if [ "${late:-0}" -gt 0 ] 2>/dev/null; then
+  log ""
+  log "Attenzione: $late pubblicazioni erano programmate tra la copia e adesso. Nella copia non"
+  log "risultano uscite: Feedway le segnerà «non pubblicato» (con un avviso alle agenzie), e"
+  log "quelle degli ultimi 15 minuti le pubblicherà di nuovo. Controlla i profili e non premere"
+  log "«Riprova» su quelle già uscite: runbook, «Dopo il ripristino»."
+fi
 # only the tests answer for the person (bats, compose-smoke.sh)
 confirm="${FEEDWAY_TEST_RESTORE_CONFIRM:-}"
 if [ -z "$confirm" ]; then
@@ -92,28 +148,11 @@ fi
 
 log "Fermo web, worker, mcp e backup…"
 dc stop web worker mcp backup
-dc up -d --wait postgres
 
-log "Ripristino il database…"
-psql_app -d postgres -c "drop database if exists app with (force)" -c "create database app owner app_migrator"
-errors="$(mktemp)"
-if ! age_in_image "$folder" "/restore/$dump" 2>"$errors" |
-  dc exec -T postgres pg_restore --exit-on-error -U postgres -d app 2>>"$errors"; then
-  tail -n 5 "$errors" >&2
-  rm -f "$errors"
-  die "Ripristino del database non riuscito. Riprova dopo aver controllato l'errore: i servizi restano fermi."
-fi
-rm -f "$errors"
-# what the first start of postgres gives the new database (docker/postgres/roles.sql)
-psql_app -d app >/dev/null <<'SQL'
-ALTER SCHEMA public OWNER TO app_migrator;
-REVOKE ALL ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public TO app_runtime;
-ALTER DEFAULT PRIVILEGES FOR ROLE app_migrator IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_runtime;
-ALTER DEFAULT PRIVILEGES FOR ROLE app_migrator IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO app_runtime;
-SQL
+log "Sostituisco il database con la copia…"
+psql_app -d postgres -c "drop database if exists app with (force)" \
+  -c "alter database $INCOMING_DB rename to app" >/dev/null ||
+  die "Non riesco a mettere la copia al posto del database: i servizi restano fermi. Rilancia lo script."
 
 if [ "$has_library" = 1 ]; then
   log "Rimetto i file della libreria (può volerci un po')…"

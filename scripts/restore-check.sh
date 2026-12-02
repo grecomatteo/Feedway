@@ -5,6 +5,7 @@
 # of this server or in the arguments. Takes the newest copy (or the one named), decrypts it in a
 # stream into a temporary database inside the postgres container, checks it as the nightly test
 # does, writes the result in restore_checks (Piattaforma → Stato) and drops the database.
+# It also checks that the keys of secrets/ open the copy's sealed values (tokens, passwords).
 # --library also decrypts 5 files of the library's copy at random and checks their size.
 set -euo pipefail
 
@@ -23,7 +24,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --library) library=1 ;;
     -h | --help)
-      sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     -*) die "Opzione sconosciuta: $1" ;;
@@ -102,6 +103,16 @@ if [ "$forced" -eq 0 ] || [ "$forced" -ne "$live_forced" ]; then
   problems+=("tabelle con RLS forzata: $forced invece di $live_forced")
 fi
 
+# the keys of secrets/ open the tokens and passwords of the copy: the copy alone is not enough
+# to start again (review 11, point 1)
+keys=0
+grant_schema "$CHECK_DB" && check_keys_on "$CHECK_DB" || keys=$?
+case "$keys" in
+  0) ;;
+  1) problems+=("le chiavi di secrets/ non aprono i token e le password della copia") ;;
+  *) warn "chiavi di secrets/ non controllate su questa copia (una copia di una versione precedente?)." ;;
+esac
+
 if [ "$library" = 1 ]; then
   index="$folder/library/index.json"
   if [ ! -f "$index" ]; then
@@ -129,5 +140,6 @@ fi
 tables="$(wc -w <<<"$CHECKED_TABLES" | tr -d ' ')"
 record ok "" "$tables"
 log "Prova riuscita: $organizations agenzie, $users persone, $posts post, $post_targets destinazioni, $media file; RLS forzata su $forced tabelle."
+[ "$keys" != 0 ] || log "Le chiavi di secrets/ aprono i token e le password della copia."
 [ "$library" = 0 ] || log "Libreria: 5 file a caso decifrati, dimensioni giuste."
 log "Esito registrato: lo vedi in Piattaforma → Stato."

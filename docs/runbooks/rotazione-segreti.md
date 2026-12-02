@@ -48,7 +48,7 @@ Da Feedway 0.17.0 (D-35) ci sono due file in più in `secrets/`, scritti da `ins
 
 Non si scrivono a mano: `./scripts/rotate-secret.sh` crea la chiave nuova sulla VPS, la mette solo nel file (mai sulla riga di comando o in una variabile che resta nella shell), non riusa mai un numero di versione già scritto e, se lo rilanci dopo un'interruzione, riprende la versione già aggiunta invece di crearne un'altra. Il file tiene proprietario e permessi (utente `10001`, `600`): controllalo con `ls -l secrets/` alla fine.
 
-**Tieni una copia di `secrets/` fuori dalla VPS e aggiornala dopo ogni cambio**: dopo il primo cambio di `app_encryption_key` i dati si aprono solo con la chiave che è nei due file, e senza quella copia una VPS persa vuol dire token e segreti persi.
+**Salva le chiavi fuori dalla VPS dopo ogni cambio**, con `./scripts/keys.sh export` (lo script lo ricorda alla fine): dopo il primo cambio di `app_encryption_key` i dati si aprono solo con la chiave che è nei due file, e senza quel blocco una VPS persa vuol dire token e segreti persi. Tieni anche il blocco di prima per 3 mesi: le copie del database fatte prima del cambio si aprono solo con quello ([backup e ripristino](backup-e-ripristino.md), «Le chiavi dei dati»).
 
 ## Segreto di Better Auth (`better_auth_secret`)
 
@@ -127,4 +127,4 @@ Se è uscita la VPS intera, togli i nodi dalla rete (Machines → … → Remove
 ## Dopo
 
 - Annota quale segreto hai cambiato e quando, nel registro delle violazioni se c'era una violazione.
-- Se avevi una copia di `secrets/` fuori dalla VPS, aggiornala.
+- Salva di nuovo le chiavi fuori dalla VPS: `./scripts/keys.sh export` ([backup e ripristino](backup-e-ripristino.md), «Le chiavi dei dati»).

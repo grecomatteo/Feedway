@@ -14,6 +14,7 @@ import {
   reactivateOrganization,
   recoverUserAccess,
   replacePlatformMailSettings,
+  checkEncryptionKeys,
   rotateEncryptionKey,
   sendPlatformTestEmail,
   setOrganizationLimits,
@@ -79,6 +80,8 @@ const USAGE = [
   '  mail-settings test <email>',
   '  rotate-encryption-key',
   '      (dopo una chiave nuova in app_encryption_keys: ricifra con quella le chiavi delle agenzie e i segreti della piattaforma)',
+  '  check-encryption-keys [--database <nome>]',
+  '      (controlla che le chiavi di app_encryption_key(s) aprano i dati cifrati; --database: una copia ripristinata a parte)',
   '  restore-library <cartella> [--copy-at <istante ISO>]',
   '      (rimette i file della copia nella libreria; la chiave privata di age solo da stdin)',
 ].join('\n')
@@ -96,6 +99,8 @@ export interface CliIo {
 }
 
 class UsageError extends Error {}
+
+const RESTORED_DATABASE = /^app_[a-z0-9_]{1,40}$/
 
 const GIB = 1024 ** 3
 
@@ -132,6 +137,7 @@ type Command =
   | { name: 'mail-settings-test'; to: string }
   | { name: 'restore-library'; folder: string; copyAt: Date | null }
   | { name: 'rotate-encryption-key' }
+  | { name: 'check-encryption-keys'; database: string | null }
 
 /** `--verified-by`: how the identity was checked, from a fixed list (never free text). */
 const VERIFIED_BY: ReadonlyMap<string, IdentityVerificationMethod> = new Map([
@@ -191,6 +197,14 @@ function parseCommand(args: readonly string[]): Command {
       if (copyAt !== null && Number.isNaN(copyAt.getTime()))
         throw new UsageError('--copy-at vuole un istante ISO (2026-12-01T02:10:00Z)')
       return { name, folder, copyAt }
+    }
+    case 'check-encryption-keys': {
+      const { values } = parse({ database: { type: 'string' } }, 0)
+      const database = typeof values.database === 'string' ? values.database : null
+      // only the scripts' own databases next to `app` (restore.sh, restore-check.sh)
+      if (database !== null && !RESTORED_DATABASE.test(database))
+        throw new UsageError('--database vuole il nome di un database di ripristino (app_…)')
+      return { name, database }
     }
     case 'bootstrap-link':
     case 'list-organizations':
@@ -629,6 +643,8 @@ async function execute(
       return restoreLibraryCommand(command, createStorage(config), io)
     case 'rotate-encryption-key':
       return rotateEncryptionKeyCommand(deps, io)
+    case 'check-encryption-keys':
+      return checkEncryptionKeysCommand(deps, io)
     case 'anonymize-user': {
       const userId = await platformUserIdByEmail(deps, system, command.email)
       const result = await anonymizeUserByPlatform(
@@ -676,6 +692,30 @@ async function rotateEncryptionKeyCommand(deps: PlatformDeps, io: CliIo): Promis
     'Fatto: tutto è cifrato con la versione in uso. Ora puoi togliere le versioni vecchie da ' +
       'app_encryption_keys (docs/runbooks/rotazione-segreti.md).',
   )
+  return 0
+}
+
+/**
+ * `check-encryption-keys`: the keys of secrets/ open every sealed value of the database, or of a
+ * copy restored next to it. `scripts/restore.sh` asks it before replacing anything, so a server
+ * with other keys (a new VPS, a copy from before a rotation) stops there and not after.
+ */
+async function checkEncryptionKeysCommand(deps: PlatformDeps, io: CliIo): Promise<number> {
+  const check = await checkEncryptionKeys({
+    ...deps,
+    integrations: createIntegrationStore({ keyRing: deps.keyRing }),
+  })
+  const unreadable = [
+    ...check.unreadableOrganizations.map((id) => `agenzia ${id}`),
+    ...check.unreadablePlatformSecrets.map((kind) => `segreto della piattaforma ${kind}`),
+  ]
+  if (unreadable.length > 0) {
+    io.err(
+      `Le chiavi di app_encryption_key e app_encryption_keys non aprono: ${unreadable.join(', ')}.`,
+    )
+    return EXIT_FAILED
+  }
+  io.out('Le chiavi aprono tutti i dati cifrati.')
   return 0
 }
 
@@ -731,6 +771,14 @@ const ANONYMIZE_MESSAGE: ReadonlyMap<string, string> = new Map([
   ['already_anonymized', 'Account già anonimizzato'],
 ])
 
+/** The same connection, to another database of the server when the command names one. */
+function databaseUrlFor(command: Command, url: string): string {
+  if (command.name !== 'check-encryption-keys' || command.database === null) return url
+  const other = new URL(url)
+  other.pathname = `/${command.database}`
+  return other.toString()
+}
+
 /** Platform commands run in the image: `docker compose run --rm worker cli <command>`. */
 export async function runCli(
   args: readonly string[],
@@ -759,7 +807,10 @@ export async function runCli(
 
   // warnings only, on stderr: stdout carries the results and nothing else
   const logger = createLogger({ service: 'cli', level: 'warn', destination: process.stderr })
-  const handle = createDb(config.databaseUrl, { max: 1, applicationName: 'cli' })
+  const handle = createDb(databaseUrlFor(command, config.databaseUrl), {
+    max: 1,
+    applicationName: 'cli',
+  })
   try {
     const keyRing = createKeyRing({ platformKey: config.encryptionKeys, clock: systemClock })
     const ids = uuidV7Generator

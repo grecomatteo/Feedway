@@ -1,6 +1,6 @@
 # Backup e ripristino
 
-Come Feedway fa le copie di sicurezza, come portarle su Google Drive, come provarle ogni mese e come rimettere tutto a posto, anche su una VPS nuova. Specifica §16.4, ADR 028, piano della tappa 11 (Task 1 e 2).
+Come Feedway fa le copie di sicurezza, come salvare le chiavi che servono per riaprirle, come portarle su Google Drive, come provarle ogni mese e come rimettere tutto a posto, anche su una VPS nuova. Specifica §16.4, ADR 028, piano della tappa 11 (Task 1 e 2).
 
 ## Cosa fa Feedway da solo
 
@@ -28,6 +28,23 @@ I file sono leggibili da tutti (0644, cartelle 0755): sono cifrati, e così l'ut
 ## La chiave
 
 `install.sh` crea la coppia di chiavi di `age` e mostra la **chiave privata una volta sola** (`AGE-SECRET-KEY-1…`). Va tenuta fuori dalla VPS, nel gestore di password. La pubblica (`age1…`) è in `.env` come `BACKUP_AGE_RECIPIENT`. Sulla VPS la chiave privata non c'è mai: gli script la leggono dallo standard input e la dimenticano.
+
+## Le chiavi dei dati
+
+Nel database i token di Meta, gli App Secret, i bot Telegram, la password SMTP e la 2FA sono cifrati con le chiavi di `secrets/` (`app_encryption_key`, `better_auth_secret` e i due file con le versioni). **Il backup non copia `secrets/`**: una copia del database, da sola, non basta per ripartire su una VPS nuova. Le chiavi si salvano a parte, nel gestore di password, accanto alla chiave privata di `age`:
+
+```bash
+sudo ./scripts/keys.sh export
+```
+
+Stampa un blocco di testo da `feedway-keys-v1` a `fine`, con l'impronta delle chiavi nella prima riga e la chiave pubblica dei backup. Copia tutto il blocco in una nota sicura; non incollarlo in chat, in email o nella cartella dei backup.
+
+Quando rifarlo:
+
+- **dopo l'installazione** (`install.sh` lo ricorda alla fine);
+- **dopo ogni cambio di una chiave** (`rotate-secret.sh` lo ricorda). Dopo un cambio di `app_encryption_key` tieni **anche il blocco di prima per 3 mesi**: le copie del database fatte prima del cambio si aprono solo con quello. Dopo 3 mesi (l'ultima copia mensile di prima è stata tolta) puoi cancellarlo.
+
+La prova mensile qui sotto controlla anche che le chiavi di `secrets/` aprano i dati della copia. `restore.sh` lo controlla prima di toccare qualcosa.
 
 ## Portare le copie su Google Drive con rclone
 
@@ -62,11 +79,14 @@ Lo script prende la copia più recente (o quella che scrivi: `./scripts/restore-
 
 ```text
 Prova riuscita: 3 agenzie, 12 persone, 840 post, 1210 destinazioni, 2300 file; RLS forzata su 52 tabelle.
+Le chiavi di secrets/ aprono i token e le password della copia.
 Libreria: 5 file a caso decifrati, dimensioni giuste.
 Esito registrato: lo vedi in Piattaforma → Stato.
 ```
 
-«la chiave non apre questa copia» vuol dire che la chiave che hai non è quella di `BACKUP_AGE_RECIPIENT`: vedi «Chiave persa» qui sotto.
+«la chiave non apre questa copia» vuol dire che la chiave che hai non è quella di `BACKUP_AGE_RECIPIENT`: vedi «Chiave persa» qui sotto. «le chiavi di secrets/ non aprono i token e le password della copia» vuol dire che i file di `secrets/` sono stati cambiati a mano dopo la copia: rimetti quelli del blocco salvato (`sudo ./scripts/keys.sh import --replace`) o, se il blocco è vecchio, rifai la prova dopo il backup della notte.
+
+Fai la prova **dopo il backup della notte**: subito dopo un aggiornamento che aggiunge regole RLS, la copia di prima ne ha meno del database in uso e la prova risulta non riuscita senza motivo.
 
 ## Ripristino sulla stessa VPS
 
@@ -80,37 +100,71 @@ cd ~/feedway
 
 Lo script:
 
-1. chiede la chiave privata e controlla che apra la copia, **prima di toccare qualcosa**;
-2. chiede di scrivere `RIPRISTINA`;
-3. ferma web, worker, mcp e backup;
-4. ricrea il database dalla copia e rimette i file della libreria (quelli già presenti con la stessa dimensione restano);
+1. chiede la chiave privata e la prova su un file della libreria;
+2. ripristina la copia in un database a parte (`app_restore_incoming`), accanto a quello in uso, e controlla che le chiavi di `secrets/` aprano i suoi token e password. Se qualcosa non va si ferma qui: **fino a questo punto non ha toccato nulla**;
+3. dice quante pubblicazioni erano programmate tra l'ora della copia e adesso (vedi «Dopo il ripristino») e chiede di scrivere `RIPRISTINA`;
+4. ferma web, worker, mcp e backup, mette la copia al posto del database e rimette i file della libreria (quelli già presenti con la stessa dimensione restano);
 5. riavvia tutto, con le migrazioni, e controlla `/api/ready`.
 
-Ciò che è stato fatto dopo la copia va perso. I file della libreria tornano com'erano all'ora della copia del database: quelli tolti prima non tornano, quelli tolti dopo sì (il database li conosce ancora). Prima di fermare qualcosa lo script prova la chiave anche su un file della libreria. Se la libreria non torna tutta (un errore su qualche file), rilancia lo script: rimette solo quelli che mancano. Se la cancellazione di qualcuno era stata fatta dopo la copia, ripetila ([cancellazione-dati.md](cancellazione-dati.md), passo 5).
+Per qualche minuto il database c'è due volte: serve spazio libero almeno quanto il database (lo stesso che serve alla prova notturna). Ciò che è stato fatto dopo la copia va perso. I file della libreria tornano com'erano all'ora della copia del database: quelli tolti prima non tornano, quelli tolti dopo sì (il database li conosce ancora). Prima di fermare qualcosa lo script prova la chiave anche su un file della libreria. Se la libreria non torna tutta (un errore su qualche file), rilancia lo script: rimette solo quelli che mancano. Se la cancellazione di qualcuno era stata fatta dopo la copia, ripetila ([cancellazione-dati.md](cancellazione-dati.md), passo 5).
+
+## Dopo il ripristino
+
+Due cose sono normali e vanno sapute prima.
+
+**I post usciti dopo la copia risultano «non pubblicati».** La copia è delle 03:10: nel database ripristinato i post usciti dopo quell'ora sono ancora «programmati», perché la copia non sa che sono usciti. Appena riparte, il worker:
+
+- segna «non pubblicato» quelli di più di 15 minuti fa, e le agenzie ricevono un avviso per ognuno (pannello, email, Telegram);
+- **pubblica di nuovo** quelli degli ultimi 15 minuti.
+
+`restore.sh` dice quanti sono prima di chiedere `RIPRISTINA`. Quindi:
+
+1. Se puoi, ripristina quando nei 15 minuti prima non c'è niente di programmato (lo vedi nel calendario), o subito dopo la notte.
+2. Avvisa le agenzie: i post tra l'ora della copia e il ripristino sono probabilmente già usciti, l'avviso «non pubblicato» va controllato sul profilo.
+3. **Non premere «Riprova»** su un post di quella fascia prima di aver guardato il profilo Instagram o Facebook: se è già uscito, «Riprova» lo pubblica una seconda volta. Se è già uscito, lascialo così (o annullalo dal pannello); se non c'è, «Riprova».
+
+Un ripristino che ferma le pubblicazioni di quella fascia da solo è previsto dopo la 1.0 (decisioni aperte, D-148 R).
+
+**Arriva subito l'avviso «Backup non riuscito».** Il database ripristinato ricorda solo i giri fino alla copia, quindi il controllo di ogni minuto può credere che manchi un backup da più di 26 ore prima che il servizio finisca il suo primo giro. È normale: il giro parte da solo. Se vuoi la riga della pagina Stato subito a posto, premi «Fai un backup adesso».
 
 ## Ripristino su una VPS nuova
 
-1. Prepara la VPS come per la prima installazione ([installazione.md](installazione.md)) e lancia `./scripts/install.sh`. La chiave di `age` che mostra **non serve**: le copie si aprono con quella vecchia.
-2. Rimetti la chiave pubblica vecchia, così le copie di domani si aprono con la stessa chiave privata: in `.env` scrivi `BACKUP_AGE_RECIPIENT=age1…` (la trovi nel `.env` vecchio, oppure la ricavi dalla privata con `age-keygen -y chiave.txt`; `restore.sh` la stampa se è diversa). Poi `./scripts/compose.sh up -d backup`.
-3. Scarica le copie da Drive in una cartella della VPS e rendila leggibile ai container:
+Servono tre cose che stanno fuori dalla VPS: la chiave privata di `age`, il **blocco delle chiavi dei dati** (`keys.sh export`, «Le chiavi dei dati» qui sopra) e le copie su Drive. Lancia tutto da una shell di root (`sudo -i`).
+
+1. **Tailscale.** In [login.tailscale.com](https://login.tailscale.com/admin/machines) → Machines togli i nodi della VPS persa (il pannello e l'host pubblico): così la VPS nuova riprende gli stessi nomi. Prepara una chiave di autenticazione nuova (e una per l'host pubblico, se lo usi).
+2. **Prerequisiti e codice**, come per la prima installazione ([installazione.md](installazione.md)): Docker, `openssl`, `age`, il clone in `/opt/feedway` e `git checkout` della versione che girava (o dell'ultima).
+3. **Rimetti le chiavi, prima di `install.sh`:**
 
    ```bash
-   sudo mkdir -p /srv/restore && sudo chown "$USER" /srv/restore
+   cd /opt/feedway
+   ./scripts/keys.sh import
+   ```
+
+   Incolla il blocco salvato e premi Invio. Lo script scrive le quattro chiavi in `secrets/` e la chiave pubblica dei backup in `.env`, così `install.sh` non ne crea di nuove. Le password del database e le chiavi di Tailscale non servono: `install.sh` le fa nuove.
+4. **Installa:** `./scripts/install.sh`. Usa le chiavi nuove di Tailscale del passo 1. Non mostra una chiave di `age` nuova: quella di prima vale ancora.
+5. **Scarica le copie** da Drive in una cartella della VPS leggibile ai container:
+
+   ```bash
+   mkdir -p /srv/restore
    rclone copy gdrive:feedway-backup /srv/restore --exclude ".tmp/**"
    chmod -R a+rX /srv/restore
    ```
 
-4. Ripristina da quella cartella:
+6. **Ripristina:**
 
    ```bash
    ./scripts/restore.sh --from /srv/restore
    ```
 
-5. Entra nel pannello, controlla gli ultimi post e la libreria, poi cancella `/srv/restore`.
+   Se si ferma con «Chiavi diverse da quelle della copia», le chiavi di `secrets/` non sono quelle del blocco giusto: hai lanciato `install.sh` prima del passo 3, o la copia è di prima di un cambio della chiave. Rimetti il blocco giusto con `./scripts/keys.sh import --replace` (tiene le chiavi tolte in `secrets/replaced-…/`) e rilancia `restore.sh`. Fino a lì non ha cambiato nulla.
+7. Leggi «Dopo il ripristino» qui sopra, entra nel pannello, controlla gli ultimi post e la libreria. Poi cancella `/srv/restore` e, se c'è, `secrets/replaced-…/`.
+8. Rifai i passi che dipendono dalla VPS: il filtro in uscita e la scadenza della chiave di Tailscale ([installazione.md](installazione.md)), e il tuo rclone (stessa cartella `BACKUP_DIR`).
 
 Con `STORAGE_DRIVER=s3` i file tornano nel bucket scritto in `.env`: deve esistere ed essere raggiungibile.
 
 Le copie sono cifrate ma non firmate: `--from` si fida della cartella. Scarica solo dalla tua cartella di Drive, e se pensi che qualcuno vi abbia scritto (accesso a Google rubato) non ripristinare da lì.
+
+**Senza il blocco delle chiavi** la copia non serve: `restore.sh` si ferma prima di toccare qualcosa, perché il worker non aprirebbe le chiavi delle agenzie e Feedway non partirebbe. Le chiavi non si possono ricavare dalla copia. Per questo il blocco va salvato subito dopo l'installazione e dopo ogni cambio di una chiave.
 
 ## Chiave persa
 
@@ -125,6 +179,30 @@ age-keygen            # sulla tua macchina, non sulla VPS: mostra la privata e l
 3. In Piattaforma → Stato, «Fai un backup adesso»; il mese dopo, la prova con la chiave nuova.
 4. Le copie vecchie sono inutili: quando hai 7 giorni di copie nuove puoi toglierle (`daily/`, `weekly/`, `monthly/` più vecchie del cambio). La copia della libreria si rifà da sola solo per i file cambiati: per rifarla tutta con la chiave nuova, togli `library/` e lascia girare il backup della notte (finché non lo fai, `restore.sh` si ferma prima di toccare qualcosa: la chiave nuova non apre i file vecchi).
 
+## Spazio sul disco
+
+La copia della libreria sta in `BACKUP_DIR/library`, di solito **sullo stesso disco** dei file veri: ogni foto e video c'è due volte, cifrato, più i file tolti negli ultimi 30 giorni. Con le copie del database (7 + 4 + 3) i backup occupano circa quanto la libreria, più 14 volte il database compresso. Lo spazio utile per i file dei clienti è quindi circa la metà del disco libero.
+
+Per vedere a che punto sei:
+
+```bash
+df -h /srv/backups/feedway
+sudo du -sh /srv/backups/feedway/library /srv/backups/feedway/daily
+sudo du -sh /var/lib/docker/volumes/*_media
+```
+
+La pagina Stato mostra lo spazio del disco e la dimensione dell'ultima copia, e l'avviso del disco arriva al 90%.
+
+**Quando la libreria supera un quarto del disco**, sposta `BACKUP_DIR` su un secondo disco (un volume a blocchi del fornitore della VPS, a pagamento):
+
+1. Crea e collega il volume seguendo la guida del fornitore, montato per esempio in `/mnt/backup` e scritto in `/etc/fstab` perché torni dopo un riavvio.
+2. `./scripts/compose.sh stop backup`
+3. `rsync -aH /srv/backups/feedway/ /mnt/backup/feedway/` (`-H` tiene i collegamenti fisici di `weekly/` e `monthly/`).
+4. In `.env` scrivi `BACKUP_DIR=/mnt/backup/feedway`, poi `./scripts/compose.sh up -d backup` e «Fai un backup adesso».
+5. Cambia la cartella del tuo rclone (`rclone sync /mnt/backup/feedway …`). Quando il giro è andato, cancella `/srv/backups/feedway`.
+
+Non provato su una VPS vera.
+
 ## Problemi
 
 | Cosa vedi | Cosa fare |
@@ -134,4 +212,6 @@ age-keygen            # sulla tua macchina, non sulla VPS: mostra la privata e l
 | `restore_check_skipped` | Non c'era spazio per la prova notturna: la copia c'è, non è provata. Libera spazio. |
 | `library_failed`, «lo storage elenca N file invece di M» | Lo storage ha risposto con meno della metà dei file (volume non montato, bucket irraggiungibile): nessun file è stato segnato come sparito. Controlla il volume `media` o il bucket, poi «Fai un backup adesso». Se la libreria si è davvero più che dimezzata (un'agenzia grande cancellata), sposta `BACKUP_DIR/library` fuori dalla cartella (tienila finché la copia nuova non c'è) e premi «Fai un backup adesso»: la copia della libreria si rifà da capo. |
 | `library_failed`, «N file della libreria non copiati» | Alcuni file non si leggevano: il prossimo giro li riprova. Se resta, guarda i log. |
+| `restore.sh`: «Chiavi diverse da quelle della copia» | Le chiavi di `secrets/` non aprono i dati della copia: vedi «Ripristino su una VPS nuova», passo 6. |
+| Dopo un ripristino il worker non parte e il log dice `encryption keys do not open the stored values` | Come sopra: rimetti il blocco giusto con `./scripts/keys.sh import --replace` e `./scripts/compose.sh up -d`. |
 | Nessun avviso ma `last_success` vecchio | Controlla che il servizio giri: `./scripts/compose.sh ps backup`. |

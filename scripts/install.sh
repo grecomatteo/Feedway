@@ -239,5 +239,8 @@ dc up -d --wait web worker backup
 
 log ""
 log "Fatto. Il pannello è raggiungibile su: $(env_get PANEL_URL)"
+log "Salva nel gestore di password, accanto alla chiave dei backup, le chiavi dei dati:"
+log "  sudo ./scripts/keys.sh export"
+log "Senza di loro le copie del database non bastano per ripartire su una VPS nuova."
 [ -z "$(env_get PUBLIC_URL)" ] || log "Host pubblico dei media: $(env_get PUBLIC_URL)"
 print_bootstrap_link

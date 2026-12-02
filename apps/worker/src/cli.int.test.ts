@@ -787,6 +787,57 @@ test('cli restore-library puts the copy back in the library, with the key from s
   }
 })
 
+// restore.sh asks it on the copy before replacing anything (tappa 11 review, point 1)
+test('cli check-encryption-keys says whether the keys open the sealed values, on app or a restored copy', async () => {
+  const created = await runCliCaptured([
+    'create-organization',
+    '--name',
+    'Agenzia Chiavi',
+    '--owner-email',
+    'chiavi@esempio.it',
+  ])
+  expect(created.exitCode).toBe(0)
+  const { id } = (await organization('agenzia-chiavi')) ?? { id: '' }
+  // the agency's data key, made by its first sealed value
+  const handle = createDb(tdb.runtimeUrl, { max: 1, applicationName: 'cli-test' })
+  const uow = createUnitOfWork({
+    db: handle.db,
+    ids: uuidV7Generator,
+    logger: createLogger({ service: 'cli', level: 'error' }),
+  })
+  const keyRing = createKeyRing({
+    platformKey: Buffer.from(env['APP_ENCRYPTION_KEY'] ?? '', 'base64'),
+    clock: systemClock,
+  })
+  await uow.runAsSystem('test', async (tx) => {
+    ;(await keyRing.forOrganization(tx, id)).seal('token-meta', 'aad')
+  })
+  await handle.close()
+  const ok = capture()
+  expect(await runCli(['check-encryption-keys'], env, ok.io)).toBe(0)
+  expect(ok.out).toEqual(['Le chiavi aprono tutti i dati cifrati.'])
+
+  // the keys of another server: it says which agencies, never a key
+  const other = randomBytes(32).toString('base64')
+  const wrong = capture()
+  expect(
+    await runCli(['check-encryption-keys'], { ...env, APP_ENCRYPTION_KEY: other }, wrong.io),
+  ).toBe(1)
+  expect(wrong.err.join('\n')).toContain(`agenzia ${id}`)
+  expect(wrong.err.join('\n')).not.toContain(other)
+
+  // --database: the same connection to another database (here one that is not there)
+  const absent = capture()
+  expect(
+    await runCli(['check-encryption-keys', '--database', 'app_restore_absent'], env, absent.io),
+  ).toBe(70)
+  // only the scripts' own databases
+  for (const name of ['postgres', 'app;drop', 'template1']) {
+    const refused = capture()
+    expect(await runCli(['check-encryption-keys', '--database', name], env, refused.io)).toBe(64)
+  }
+})
+
 // D-35 (plan 11 Task 8): a new version of APP_ENCRYPTION_KEY without losing anything
 test('cli rotate-encryption-key seals everything again with the new version, and can run again', async () => {
   const created = await runCliCaptured([
