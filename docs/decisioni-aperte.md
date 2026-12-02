@@ -1655,6 +1655,14 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   5. **Il calendario dentro la pagina di un cliente** resta disegnato nel browser: la prova di carico non lo misura. Si porta sul server nello stesso modo se serve.
   6. **Elenco del calendario:** il server disegna le prime 40 righe, il browser le altre appena ha preso la pagina. Con i dati della prova di carico (~560 post nei 42 giorni dell'elenco) disegnarle tutte rallentava la risposta del server (0,5 CPU sul VPS) e l'LCP saliva a ~7,5 s nella CI; con 40 righe il server risponde in ~0,3 s invece di ~0,8 s (in locale).
   7. **La prova di carico misura «Calendario» con lo user agent di un telefono** (Pixel 7), come manda un telefono vero: prima usava quello di un computer con lo schermo di un telefono, quindi il server disegnava il mese e il browser rileggeva l'elenco (~6,5 s nella CI). Con l'agenzia della prova, in locale: ~1,0 s.
+- **p95 del calendario sotto carico (#438, 2/12): aspetta Matteo.** Dopo le pagine disegnate dal server, la prova in CI è verde per l'LCP («Oggi» ~0,8 s, «Calendario» ~1,2 s) e per il picco. Il calendario resta a p95 ~0,7 s contro 0,5 s.
+  - **Cosa fa la #438:** ogni lettura faceva 36 query in 4 transazioni, con sessione, persona, iscrizioni e ruoli riletti 2-3 volte. Ora le query sono 29 in 3 transazioni. In locale la CPU del web per lettura scende di ~15 % e le letture al secondo, con web e Postgres a mezza CPU come nel compose, salgono di ~20 %. Nella CI il p95 resta ~0,7 s: tra una prova e l'altra varia di ±30 % (0,66–0,93 s su main).
+  - **Perché:** la prova tiene 20 letture in parallelo senza pause, cioè ~50 letture al secondo. `web` e `postgres` hanno mezza CPU ciascuno (§16.6) e sono entrambi al massimo (53 % e 51 % nella CI). Il p95 è quindi il tempo in coda: una lettura da sola costa ~30-40 ms lato server. 50 agenzie vere fanno una frazione di quelle letture.
+  - **Opzioni:**
+    - A) Tenere 500 ms ma misurarlo a un carico realistico (per esempio 5 letture in parallelo), e tenere le 20 letture come misura di capacità, con il numero nel riepilogo senza farlo fallire. Pro: misura ciò che vive una persona. Contro: cambia il §6.4 della specifica.
+    - B) Dare più CPU a `web` o `postgres` sul VPS. Pro: nessun codice. Contro: cambia i limiti del §16.6 e la macchina da comprare.
+    - C) Altro lavoro sul codice: una transazione sola per richiesta, query preparate. Stima: un altro 10-20 % di CPU, senza garanzia di arrivare a 500 ms con 20 letture in parallelo. Contro: tocca l'unità di lavoro e la RLS, quindi va rivisto per la sicurezza.
+  - **Consiglio:** A. La #438 entra comunque: toglie letture ripetute senza cambiare il comportamento.
 - **Stato:** scelte provvisorie; correzioni del Task 7 nella PR dei colli di bottiglia.
 
 ### D-148 E · Chiavi, accessi, ingresso pubblico e firma delle immagini (Task 8): scelte provvisorie
