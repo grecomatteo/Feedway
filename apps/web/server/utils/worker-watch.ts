@@ -6,6 +6,7 @@ import {
   createTelegramTargets,
   notificationKinds,
   watchBackup,
+  watchDisk,
   watchWorker,
   type WorkerWatchDeps,
 } from '@app/application'
@@ -14,6 +15,7 @@ import { createAdvisoryLock } from '@app/infrastructure'
 import type { Deps } from './deps.js'
 import { everyMinute } from './every-minute.js'
 import { monitoringDeps } from './monitoring.js'
+import { mediaDisk } from './platform-status.js'
 
 const KINDS = notificationKinds()
 
@@ -58,8 +60,8 @@ export function workerWatchDeps(deps: Deps): WorkerWatchDeps {
 }
 
 /**
- * The web's rounds over the platform (§16.7): the watch over the worker and over the nightly
- * backup (plan 11 P2; one web at a time, the locks) and the call to healthchecks.io (R4 of the tappa 8 review). The call comes from the web
+ * The web's rounds over the platform (§16.7): the watch over the worker, over the nightly
+ * backup (plan 11 P2) and over the disk (P8; one web at a time, the locks) and the call to healthchecks.io (R4 of the tappa 8 review). The call comes from the web
  * because the web serves the panel and `/m/*` to Meta: when it stops, or the database or the
  * VPS does, nobody calls and the external watch raises its alarm; a worker that stops is told
  * by the watch above. No lock for the call: each web calls, and a second call in the same
@@ -79,10 +81,18 @@ export function startPlatformWatch(deps: Deps, everyMs = 60_000): () => void {
     logger: deps.logger.child({ component: 'backup-watch' }),
     timeZone: deps.config.defaultTimezone,
   }
+  const disk = {
+    uow: deps.uow,
+    clock: deps.clock,
+    lock: createAdvisoryLock(deps.pool),
+    logger: deps.logger.child({ component: 'disk-watch' }),
+    disk: mediaDisk(deps),
+  }
   return everyMinute(
     [
       { name: 'worker-watch', run: () => watchWorker(watchDeps) },
       { name: 'backup-watch', run: () => watchBackup(backup) },
+      { name: 'disk-watch', run: () => watchDisk(disk) },
       { name: 'external-watch', run: () => callExternalWatch(external) },
     ],
     deps.logger.child({ component: 'platform-watch' }),

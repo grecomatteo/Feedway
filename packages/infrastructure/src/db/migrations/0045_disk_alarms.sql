@@ -1,0 +1,15 @@
+ALTER TABLE "outbox_events" DROP CONSTRAINT "outbox_events_type";--> statement-breakpoint
+ALTER TABLE "notification_deliveries" DROP CONSTRAINT "notification_deliveries_kind";--> statement-breakpoint
+ALTER TABLE "notification_prefs" DROP CONSTRAINT "notification_prefs_kind";--> statement-breakpoint
+ALTER TABLE "notifications" DROP CONSTRAINT "notifications_kind";--> statement-breakpoint
+-- one open request at a time from now on: extra open ones (none expected) count as taken, since
+-- the backup service takes every open request in one run anyway
+UPDATE "backup_requests" SET "taken_at" = "requested_at"
+ WHERE "taken_at" IS NULL
+   AND "id" <> (SELECT "id" FROM "backup_requests" WHERE "taken_at" IS NULL
+                ORDER BY "requested_at", "id" LIMIT 1);--> statement-breakpoint
+CREATE UNIQUE INDEX "backup_requests_one_open_idx" ON "backup_requests" USING btree ((true)) WHERE "backup_requests"."taken_at" is null;--> statement-breakpoint
+ALTER TABLE "outbox_events" ADD CONSTRAINT "outbox_events_type" CHECK (type in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled'));--> statement-breakpoint
+ALTER TABLE "notification_deliveries" ADD CONSTRAINT "notification_deliveries_kind" CHECK (kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled'));--> statement-breakpoint
+ALTER TABLE "notification_prefs" ADD CONSTRAINT "notification_prefs_kind" CHECK (kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled'));--> statement-breakpoint
+ALTER TABLE "notifications" ADD CONSTRAINT "notifications_kind" CHECK (kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled'));

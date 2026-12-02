@@ -26,15 +26,13 @@ const ready = computed(
 
 <template>
   <PageShell :title="$t('calendar.title')">
-    <!-- in the browser only: «oggi» is the browser's moment in the agency's zone, and the
-         server's could differ from it (a clock, a page left open) -->
-    <ClientOnly>
-      <CalendarView
-        :workspace="workspace"
-        :profile-account-ids="profileAccountIds"
-        :profiles="profiles.data.value?.items ?? []"
-        :ready="ready"
-      />
-    </ClientOnly>
+    <!-- drawn by the server with its days (plan 11 Task 7): «oggi» is the agency's day at the
+         server's moment, which the browser keeps while it takes over (useCalendar) -->
+    <CalendarView
+      :workspace="workspace"
+      :profile-account-ids="profileAccountIds"
+      :profiles="profiles.data.value?.items ?? []"
+      :ready="ready"
+    />
   </PageShell>
 </template>

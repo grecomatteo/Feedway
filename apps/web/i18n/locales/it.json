@@ -565,7 +565,8 @@
     "signOut": "Esci",
     "signOutFailed": "Uscita non riuscita: la sessione è ancora aperta. Riprova tra poco.",
     "settings": "Impostazioni",
-    "platformIntegrations": "Integrazioni della piattaforma"
+    "platformIntegrations": "Integrazioni della piattaforma",
+    "platformStatus": "Stato del server"
   },
   "signIn": {
     "title": "Accedi",
@@ -3199,6 +3200,16 @@
         "many": "{n} backup non sono riusciti",
         "line": "Controlla i log del backup sulla VPS."
       },
+      "system_disk_low": {
+        "one": "Il disco è pieno al {used}%",
+        "many": "Il disco è quasi pieno",
+        "line": "Restano {free} liberi su {total}: quando lo spazio finisce si fermano i caricamenti, le conversioni dei video e il backup."
+      },
+      "system_disk_ok": {
+        "one": "Il disco è tornato sotto l'85%",
+        "many": "Il disco è tornato sotto l'85%",
+        "line": "Restano {free} liberi su {total}."
+      },
       "plan_due_soon": {
         "one": "Da preparare, mancano meno di 36 ore: «{title}»",
         "many": "{n} contenuti del piano da preparare: mancano meno di 36 ore",
@@ -3219,7 +3230,7 @@
     "open": {
       "accounts": "Apri gli account",
       "meta": "Apri Integrazioni → Meta",
-      "platform": "Apri il pannello",
+      "platform": "Apri lo stato del server",
       "plan": "Apri il piano"
     },
     "skipped": {
@@ -3389,6 +3400,8 @@
       "system_worker_down": "Worker fermo",
       "system_worker_up": "Worker ripartito",
       "system_backup_failed": "Backup non riuscito",
+      "system_disk_low": "Disco quasi pieno",
+      "system_disk_ok": "Disco di nuovo libero",
       "plan_due_soon": "Contenuto del piano da preparare, a meno di 36 ore",
       "bulk_completed": "Programmazione in blocco completata",
       "agent_posts_scheduled": "Post programmati da un agente o da un token"
@@ -3478,7 +3491,104 @@
   },
   "platformIntegrations": {
     "title": "Integrazioni della piattaforma",
-    "explain": "I servizi che valgono per tutte le agenzie e lo stato del worker. Li vedi solo tu, come amministratore della piattaforma."
+    "explain": "I servizi che valgono per tutte le agenzie. Li vedi solo tu, come amministratore della piattaforma.",
+    "workerMoved": "Il battito del worker è in Stato del server."
+  },
+  "platformStatus": {
+    "title": "Stato del server",
+    "explain": "Lo stato del server. Si guarda quando arriva un avviso o qualcosa non va.",
+    "loadError": "Non riesco a leggere lo stato del server.",
+    "stale": "Non riesco ad aggiornare lo stato: quello che vedi è delle {time}. Riprovo da solo.",
+    "ago": {
+      "second": "1 secondo fa",
+      "seconds": "{n} secondi fa",
+      "minute": "1 minuto fa",
+      "minutes": "{n} minuti fa"
+    },
+    "tonight": "stanotte alle {time}",
+    "worker": {
+      "title": "Worker",
+      "lastBeat": "ultimo battito {when}",
+      "silent": "Fermo, ultimo battito {when}",
+      "silentExplain": "Pubblicazioni e notifiche sono ferme finché non riparte. Controlla con docker compose ps sul server."
+    },
+    "backup": {
+      "title": "Backup",
+      "state": {
+        "late": "In ritardo",
+        "failed": "Non riuscito",
+        "never": "Ancora nessuno"
+      },
+      "lastOk": "Ultimo backup riuscito",
+      "lateExplain": "È di {days} giorni fa: se il disco si rompe perdi i post di questi giorni.",
+      "lateExplainOne": "È di ieri: se il disco si rompe perdi i post di oggi.",
+      "never": "Nessun backup ancora",
+      "neverExplain": "Il primo parte {when}.",
+      "notTested": "Non è stato provato a ripristinarlo: sul disco non c'era spazio per una seconda copia del database.",
+      "lastFailed": "Ultimo tentativo",
+      "failedExplain": "{reason} Controlla i log con docker compose logs backup sul server.",
+      "reason": {
+        "dump_failed": "Non è riuscito a copiare il database.",
+        "restore_check_failed": "La copia non si è ripristinata come il database: non è stata tenuta.",
+        "restore_check_skipped": "Non è stato provato a ripristinarlo.",
+        "encrypt_failed": "Non è riuscito a cifrare la copia.",
+        "write_failed": "Non è riuscito a scrivere la copia nella cartella dei backup.",
+        "library_failed": "Non è riuscito a copiare i file della libreria.",
+        "interrupted": "Si è interrotto a metà, forse per un riavvio.",
+        "unexpected": "Si è fermato per un errore imprevisto."
+      },
+      "running": "In corso",
+      "runningSince": "iniziato {when}",
+      "next": "Prossimo",
+      "size": "{size}",
+      "files": "{n} file della libreria",
+      "service": "Servizio di backup",
+      "serviceSilent": "Fermo, ultimo battito {when}",
+      "serviceNever": "Mai partito",
+      "serviceExplain": "Senza il servizio non parte nessun backup, nemmeno quello che chiedi qui. Controlla con docker compose ps sul server.",
+      "requested": "Richiesto",
+      "requestedAt": "{when}: parte entro un minuto",
+      "restoreCheck": "Prova con la chiave",
+      "restoreState": {
+        "due": "Da fare",
+        "failed": "Non riuscita",
+        "never": "Non ancora fatta"
+      },
+      "restoreExplain": {
+        "due": "Una volta al mese si prova ad aprire un backup con la chiave privata: è l'unico modo di sapere che il ripristino funziona davvero. Ci vogliono 5 minuti.",
+        "failed": "La chiave non ha aperto il backup o il ripristino non è riuscito: rifalla seguendo la guida.",
+        "never": "Una volta al mese, con la chiave privata: 5 minuti."
+      },
+      "guide": "Apri la guida",
+      "now": "Fai un backup adesso",
+      "nowDone": "Backup richiesto: parte entro un minuto.",
+      "actions": "Azioni del backup",
+      "tryRestore": "Prova il ripristino",
+      "howToRestore": "Come si ripristina",
+      "tryRestoreDone": "Backup richiesto: ogni backup si ripristina come prova prima di essere tenuto. Per la prova con la chiave segui la guida."
+    },
+    "disk": {
+      "title": "Spazio su disco",
+      "free": "{free} liberi su {total}",
+      "used": "{n}% usato",
+      "kind": {
+        "media": "Libreria e caricamenti",
+        "backup": "Cartella dei backup"
+      },
+      "backupMeasured": "misurato {when}, all'ultimo backup",
+      "warningExplain": "Dal 90% arriva un avviso: libera spazio o allarga il disco.",
+      "none": "Non riesco a misurare il disco."
+    },
+    "cleanup": {
+      "title": "Pulizia dei media",
+      "last": "Ultima passata",
+      "lastValue": "{when} · {freed} liberati",
+      "failed": "Non riuscita del tutto",
+      "failedExplain": "Alcune cose non sono state tolte: la prossima passata riprova. Controlla i log del worker.",
+      "never": "Ancora nessuna",
+      "running": "In corso",
+      "next": "Prossima"
+    }
   },
   "workerStatus": {
     "title": "Stato del worker",

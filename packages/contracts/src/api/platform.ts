@@ -186,6 +186,98 @@ export const testExternalWatchRoute = defineContract({
   scope: 'platform',
 })
 
+const BackupRun = z.object({
+  startedAt: Timestamp,
+  finishedAt: Timestamp.nullable(),
+  /** bytes of the encrypted dump */
+  dumpBytes: z.number().int().nullable(),
+  libraryBytes: z.number().int().nullable(),
+  libraryFiles: z.number().int().nullable(),
+  /** restored as a test and matched; null: not tested */
+  verified: z.boolean().nullable(),
+  /** why it failed, or (on a good run) why the test restore was skipped; never a secret */
+  errorCode: z
+    .enum([
+      'dump_failed',
+      'restore_check_failed',
+      'restore_check_skipped',
+      'encrypt_failed',
+      'write_failed',
+      'library_failed',
+      'interrupted',
+      'unexpected',
+    ])
+    .nullable(),
+})
+
+/** Piattaforma → Stato (plan 11 Task 5): what the administrator opens when an alarm comes. */
+export const PlatformStatus = z.object({
+  now: Timestamp,
+  /** the server's zone (TZ_DEFAULT): the night's jobs run at its local times */
+  timeZone: z.string(),
+  workers: z.array(WorkerBeat),
+  backup: z.object({
+    state: z.enum(['ok', 'late', 'failed', 'never']),
+    /** the backup service's last beat; null: it never beat */
+    service: z
+      .object({ lastBeatAt: Timestamp, health: z.enum(['ok', 'late', 'silent']) })
+      .nullable(),
+    lastOk: BackupRun.nullable(),
+    lastFailed: BackupRun.nullable(),
+    running: z.object({ startedAt: Timestamp }).nullable(),
+    nextAt: Timestamp,
+    request: z.object({ requestedAt: Timestamp }).nullable(),
+    restoreCheck: z.object({
+      state: z.enum(['ok', 'failed', 'due', 'never']),
+      checkedAt: Timestamp.nullable(),
+    }),
+  }),
+  /** one disk when the media volume and BACKUP_DIR share it, two when not, none unmeasured */
+  disks: z.array(
+    z.object({
+      kind: z.enum(['shared', 'media', 'backup']),
+      freeBytes: z.number().int(),
+      totalBytes: z.number().int(),
+      usedPercent: z.number().int(),
+      level: z.enum(['ok', 'warning', 'danger']),
+      measuredAt: Timestamp,
+    }),
+  ),
+  cleanup: z.object({
+    last: z
+      .object({
+        finishedAt: Timestamp,
+        status: z.enum(['done', 'failed']),
+        freedBytes: z.number().int(),
+        removedRows: z.number().int(),
+      })
+      .nullable(),
+    running: z.boolean(),
+    nextAt: Timestamp,
+  }),
+})
+export type PlatformStatus = z.infer<typeof PlatformStatus>
+
+export const platformStatusRoute = defineContract({
+  method: 'GET',
+  path: '/api/v1/platform/status',
+  summary: 'Stato del server: worker, backup, spazio su disco e pulizia della notte',
+  request: {},
+  response: PlatformStatus,
+  auth: 'session',
+  scope: 'platform',
+})
+
+export const requestBackupRoute = defineContract({
+  method: 'POST',
+  path: '/api/v1/platform/status/backup',
+  summary: 'Fai un backup adesso: al più una richiesta aperta (409 se ce n’è già una)',
+  request: {},
+  response: z.object({ requestedAt: Timestamp }),
+  auth: 'session',
+  scope: 'platform',
+})
+
 export const platformRoutes = [
   platformMailSettingsRoute,
   replacePlatformMailSettingsRoute,
@@ -197,4 +289,6 @@ export const platformRoutes = [
   replaceExternalWatchRoute,
   removeExternalWatchRoute,
   testExternalWatchRoute,
+  platformStatusRoute,
+  requestBackupRoute,
 ] as const

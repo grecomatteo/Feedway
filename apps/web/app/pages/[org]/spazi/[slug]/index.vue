@@ -134,7 +134,8 @@ watch(
   clientIdRef,
   (id) => {
     // an archived client has nothing planned, and the agenda does not know it (404)
-    if (id && client.value?.archivedAt === null) void agenda.refresh()
+    // a read of the browser's: the server, which knows the client too, leaves it
+    if (id && client.value?.archivedAt === null && import.meta.client) void agenda.refresh()
   },
   { immediate: true },
 )
@@ -294,7 +295,7 @@ const {
 watch(
   membersPath,
   (p) => {
-    if (p) void refreshMembers()
+    if (p && import.meta.client) void refreshMembers()
   },
   { immediate: true },
 )

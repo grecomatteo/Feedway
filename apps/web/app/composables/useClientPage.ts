@@ -15,7 +15,8 @@ export function useClientPage() {
   watch(
     clientId,
     (id) => {
-      if (id) void profiles.refresh()
+      // a read of the browser's: the server, which knows the client too, leaves it
+      if (id && import.meta.client) void profiles.refresh()
     },
     { immediate: true },
   )

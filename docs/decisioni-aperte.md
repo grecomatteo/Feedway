@@ -1615,6 +1615,21 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   8. Con `STORAGE_DRIVER=s3` il backup usa le chiavi S3 dell'app (lettura e scrittura) e la rete verso fuori: una chiave di sola lettura per il backup è possibile, ma chiederebbe a Matteo un'altra chiave del bucket; per ora no.
 - **Stato:** scelte provvisorie.
 
+### D-148 C · Piattaforma → Stato e avvisi del disco (Task 5): scelte provvisorie
+
+- **Origine:** tappa 11, Task 5 (thread C), 2/12/2026. Migrazione 0045.
+- **Scelte provvisorie** (tecniche o di disegno, Matteo può cambiarle):
+  1. **Guscio della pagina:** la tavola 20 la mostra dentro il pannello con un menu «Piattaforma» a sinistra; le altre due pagine della piattaforma (Email, Integrazioni) usano il guscio `auth` fuori dal pannello (D-99, `DESIGN.md`). Stato fa come loro, con gli stessi gruppi e righe della tavola; voce «Stato del server» nel menu della persona e nella barra della piattaforma. Portare tutte e tre dentro il pannello con il menu della tavola è un lavoro a parte (proposta: dopo la 1.0).
+  2. **Le rotte rispondono 404 a chi non è amministratore della piattaforma**, non 403 come dice il piano: è la regola di tutte le rotte della piattaforma (non devono sembrare esistere).
+  3. **«Fai un backup adesso» senza riconferma dell'identità:** non cambia niente e al più una richiesta è aperta (indice unico `backup_requests_one_open_idx`, una seconda è 409). Scrive `requested_by` e `platform.backup_requested` nel registro.
+  4. **«⋯ → Prova il ripristino»** chiede lo stesso backup (ogni giro si ripristina come prova prima di essere tenuto) e dice di seguire la guida per la prova con la chiave; «Come si ripristina» apre il runbook su GitHub.
+  5. **Avviso del disco solo per il volume dei media**, misurato dal web ogni minuto. La cartella dei backup, se è su un altro disco, si vede con i numeri dell'ultimo giro (una riga in più) e non ha un avviso suo: un backup che non riesce a scrivere dà già `system.backup_failed`. Due misure sono lo stesso disco quando hanno la stessa dimensione totale.
+  6. **Ore nel fuso del server**, qualunque sia il fuso di chi legge: il backup gira alle 03:10 del fuso `TZ_DEFAULT`, la pulizia alle 04:15 di Roma come gli altri lavori notturni del worker (`CLEANUP_TIME_ZONE`). La pagina scrive entrambe le ore nel fuso `TZ_DEFAULT`. Una pulizia ancora «in corso» dopo 6 ore conta come interrotta (il worker si è fermato a metà) e la pagina la dà come non riuscita.
+  7. **Il link di ogni avviso della piattaforma** (worker fermo e ripartito, backup, disco) apre `/piattaforma/stato`; il testo del link diventa «Apri lo stato del server».
+  8. Nessun «copia su rclone» nella riga «Prossimo» della tavola: Feedway non sa se il rclone di Matteo ha copiato. La riga dice ora, dimensione e file della libreria dell'ultimo backup.
+  9. La prova mensile con la chiave mai fatta non si segnala nei primi 35 giorni dall'installazione del backup, poi è «Da fare» in ambra.
+- **Stato:** scelte provvisorie.
+
 ### D-148 D · Prova di carico e scansione ZAP: scelte provvisorie (Task 6)
 
 - **Origine:** tappa 11, Task 6 (thread D), 1/12/2026.
@@ -1632,7 +1647,14 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   - la prova programma il picco dopo i 15 minuti di preparazione, come per un post programmato il giorno prima: prima cadeva a 5 minuti e le preparazioni finivano nel minuto della pubblicazione;
   - il pool di connessioni del worker cresce con la concorrenza (una ogni due chiamate, almeno 5: 10 con 20), così la transazione dopo la chiamata a Meta non aspetta una connessione.
 - **Dopo le correzioni** (prova in CI sulla PR, 50 agenzie): picco p100 45 s ✅; calendario p95 ~0,7 s (limite 0,5 s); LCP «Oggi» 4,3 s e «Calendario» 4,9 s (limite 2,5 s). Il container `web` resta al 100 % della sua mezza CPU con 20 letture in parallelo: il resto è costo fisso per richiesta (lettura della sessione, più transazioni per richiesta), da ridurre nel seguito del Task 7.
-- **In programma:** «Oggi» e «Calendario» chiedono i dati solo dal browser (`useAgenda` con `server: false`), quindi l'LCP aspetta JavaScript, traduzioni e una chiamata in più. Per scendere sotto 2,5 s vanno resi sul server. Lo fa questo filone in una PR separata, dopo che tutte le PR del design sono in main (coordinatore, 1/12).
+- **Rendering sul server di «Oggi» e «Calendario»** (PR separata, dopo le PR del design, 2/12): prima i dati partivano solo dal browser, dopo JavaScript (~400 KB) e traduzioni, e l'LCP aspettava tutta la catena. Ora il server legge i giorni, i clienti e «Da sistemare» e manda la pagina già piena; il browser la riprende così com'è, senza rileggere. In locale, sul telefono lento della prova: «Oggi» da ~4,4 s a ~1,0 s, «Calendario» da ~5,2 s a ~1,1 s. Scelte provvisorie:
+  1. **Fuso dei giorni di «Oggi»:** quello della persona (Account), altrimenti quello del browser, come dice già `format-date.ts` per le date del pannello. Prima era sempre il fuso del browser: chi ha scelto un fuso nell'Account ora vede i giorni di quel fuso. Il server non conosce il fuso del browser: disegna nel fuso dell'agenzia e il browser passa al suo appena ha preso la pagina. Solo chi non ha un fuso suo ed è fuori dal fuso dell'agenzia vede i giorni cambiare (una lettura in più). Nessun cookie nuovo.
+  2. **«Adesso»:** quello del server, che viaggia con la pagina. Se l'orologio del browser è lontano più di un minuto, la pagina segue il browser (come prima).
+  3. **Vista del calendario senza `?vista=`:** il server non conosce la larghezza dello schermo; sceglie l'elenco se il browser dice di essere un telefono (`Sec-CH-UA-Mobile`, altrimenti lo user agent), il mese altrimenti. Il browser controlla la sua larghezza dopo e cambia vista solo se il server ha sbagliato.
+  4. **Clienti e «Da sistemare»** si leggono sul server per tutte le pagine dell'agenzia (barra laterale e selettore pieni dal primo disegno), una volta sola per pagina.
+  5. **Il calendario dentro la pagina di un cliente** resta disegnato nel browser: la prova di carico non lo misura. Si porta sul server nello stesso modo se serve.
+  6. **Elenco del calendario:** il server disegna le prime 40 righe, il browser le altre appena ha preso la pagina. Con i dati della prova di carico (~560 post nei 42 giorni dell'elenco) disegnarle tutte rallentava la risposta del server (0,5 CPU sul VPS) e l'LCP saliva a ~7,5 s nella CI; con 40 righe il server risponde in ~0,3 s invece di ~0,8 s (in locale).
+  7. **La prova di carico misura «Calendario» con lo user agent di un telefono** (Pixel 7), come manda un telefono vero: prima usava quello di un computer con lo schermo di un telefono, quindi il server disegnava il mese e il browser rileggeva l'elenco (~6,5 s nella CI). Con l'agenzia della prova, in locale: ~1,0 s.
 - **Stato:** scelte provvisorie; correzioni del Task 7 nella PR dei colli di bottiglia.
 
 ### D-148 E · Chiavi, accessi, ingresso pubblico e firma delle immagini (Task 8): scelte provvisorie

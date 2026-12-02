@@ -39,6 +39,11 @@ const failed = ref(false)
 watch(photo, () => {
   failed.value = false
 })
+// a picture the server drew may fail before the page runs, when no one listens to `error` yet
+const image = useTemplateRef<HTMLImageElement>('image')
+onMounted(() => {
+  if (image.value?.complete && image.value.naturalWidth === 0) failed.value = true
+})
 </script>
 
 <template>
@@ -54,6 +59,7 @@ watch(photo, () => {
     referrerpolicy="no-referrer"
     :class="kind === 'agency' ? 'object-contain' : 'object-cover'"
     :data-avatar="kind"
+    ref="image"
     @error="failed = true"
   />
   <span

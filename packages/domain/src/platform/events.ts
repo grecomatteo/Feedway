@@ -6,4 +6,7 @@ export const PLATFORM_EVENT_TYPES = [
   'system.worker_up',
   /** written by stage 11 */
   'system.backup_failed',
+  /** the disk past 90%, and back under 85% (plan 11 P8), written by the web's minute watch */
+  'system.disk_low',
+  'system.disk_ok',
 ] as const

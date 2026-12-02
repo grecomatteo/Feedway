@@ -18,6 +18,7 @@ import {
   pgTable,
   smallint,
   text,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { bytea, createdAt, inList, tz, updatedAt } from '../columns.js'
@@ -143,6 +144,11 @@ export const backupRequests = pgTable(
   (t) => [
     index('backup_requests_open_idx')
       .on(t.requestedAt)
+      .where(sql`${t.takenAt} is null`),
+    // «Fai un backup adesso» (plan 11 Task 5): one open request at a time, also for two clicks
+    // in the same instant; the backup service takes them all at once anyway
+    uniqueIndex('backup_requests_one_open_idx')
+      .on(sql`(true)`)
       .where(sql`${t.takenAt} is null`),
   ],
 )

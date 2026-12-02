@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { createDb } from '@app/infrastructure'
 import {
   E2E_PASSWORD,
   adminQuery,
@@ -8,10 +7,11 @@ import {
   ownAddress,
   signInWithTotp,
 } from './support/people.ts'
+import { oneAtATime } from './support/platform.ts'
 
-// Piattaforma → Integrazioni (plan 08 Task 9): the worker's beats and the external watch. The
-// worker does not run here, so the beats are written by hand; the watch's address points at a
-// port nobody listens on, so «Prova» fails the same way every time.
+// Piattaforma → Integrazioni (plan 08 Task 9): the external watch. Its address points at a port
+// nobody listens on, so «Prova» fails the same way every time. The worker's beats moved to
+// Piattaforma → Stato (plan 11 Task 5, platform-status.spec.ts): a link points there.
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -32,35 +32,9 @@ const shot = (page: Page, name: string, isMobile: boolean) =>
       })
     : Promise.resolve()
 
-/** The beats and the watch are one for the whole platform: the four projects take turns. */
-async function oneAtATime(fn: () => Promise<void>) {
-  const url = process.env.E2E_ADMIN_URL
-  if (!url) throw new Error('e2e database not available')
-  const db = createDb(url, { max: 1, applicationName: 'e2e-platform-monitoring' })
-  const client = await db.pool.connect()
-  try {
-    await client.query("select pg_advisory_lock(hashtext('e2e:platform-monitoring'))")
-    await fn()
-  } finally {
-    await client.query("select pg_advisory_unlock(hashtext('e2e:platform-monitoring'))")
-    client.release()
-    await db.close()
-  }
-}
-
-const beat = (instance: string, secondsAgo: number, version: string) =>
-  adminQuery(
-    `insert into system_heartbeats (process, instance, last_beat_at, details)
-       values ('worker', $1, now() - make_interval(secs => $2), $3)`,
-    [instance, secondsAgo, JSON.stringify({ version, queues: 9 })],
-  )
-
 const UNREACHABLE = 'https://127.0.0.1:9/ping/e2e-indirizzo-segreto'
 
-test('the worker’s beats and the external watch, for the platform administrator', async ({
-  page,
-  isMobile,
-}) => {
+test('the external watch, for the platform administrator', async ({ page, isMobile }) => {
   // the other projects may hold the turn for a while
   test.setTimeout(120_000)
   const admin = await newPerson('Matteo Piattaforma', 'owner')
@@ -68,25 +42,16 @@ test('the worker’s beats and the external watch, for the platform administrato
   await signInWithTotp(page.request, admin)
 
   await oneAtATime(async () => {
-    await adminQuery("delete from system_heartbeats where process = 'worker'")
     await adminQuery("delete from integrations where kind = 'heartbeat'")
     await page.goto('/piattaforma/integrazioni')
-    await expect(page.getByTestId('worker-none')).toContainText('Nessun battito ricevuto')
     await expect(page.getByTestId('external-watch-state')).toHaveText('Da configurare')
     await expect(page.getByRole('region', { name: 'Come impostarla' })).toBeVisible()
+    await expect(page.getByTestId('worker-moved').getByRole('link')).toHaveAttribute(
+      'href',
+      '/piattaforma/stato',
+    )
     expect((await axe(page)).violations).toEqual([])
     await shot(page, 'monitoraggio-vuoto', isMobile)
-
-    // one instance beats, the other stopped five minutes ago
-    await beat('feedway-worker-1', 10, '0.14.0')
-    await beat('feedway-worker-old', 300, '0.13.2')
-    await page.reload()
-    const row = (name: string) => page.getByTestId('worker-instance').filter({ hasText: name })
-    await expect(row('feedway-worker-1')).toContainText('In funzione')
-    await expect(row('feedway-worker-1')).toContainText('versione 0.14.0')
-    await expect(row('feedway-worker-old')).toContainText('Fermo')
-    // one beating instance is enough to run the jobs
-    await expect(page.getByTestId('worker-state')).toHaveText('In funzione')
 
     // only https
     await page.getByLabel('Indirizzo del controllo').fill('http://hc-ping.com/abc')
@@ -123,7 +88,6 @@ test('the worker’s beats and the external watch, for the platform administrato
          'ok', true, 'status', 200, 'problem', null)
        where kind = 'heartbeat'`,
     )
-    await adminQuery("delete from system_heartbeats where instance = 'feedway-worker-old'")
     await page.reload()
     await expect(page.getByTestId('external-watch-state')).toHaveText('Attiva')
     await expect(page.getByTestId('external-watch-last')).toContainText('Riuscita oggi alle')
@@ -139,6 +103,5 @@ test('the worker’s beats and the external watch, for the platform administrato
     await expect(dialog).toBeHidden()
     await expect(page.getByRole('status').filter({ hasText: 'Sorveglianza tolta' })).toBeVisible()
     await expect(page.getByTestId('external-watch-state')).toHaveText('Da configurare')
-    await adminQuery("delete from system_heartbeats where process = 'worker'")
   })
 })

@@ -3,7 +3,7 @@ import type { BackupErrorCode, BackupKind, BackupRunStatus } from '@app/domain'
 import { and, asc, desc, eq, gt, isNull, max, ne, or } from 'drizzle-orm'
 import type { DbExecutor } from '../client.js'
 import type { TxContext } from '../tx-context.js'
-import { backupInstallation, backupRequests, backupRuns } from './schema.js'
+import { backupInstallation, backupRequests, backupRuns, restoreChecks } from './schema.js'
 
 function assertSystem(ctx: TxContext): void {
   if (ctx.kind !== 'system') throw new Error('the backup runs only in the system scope')
@@ -118,9 +118,57 @@ export function drizzleBackups(
       return rows.map(recordOf)
     },
 
+    async lastOkRun() {
+      assertSystem(ctx)
+      const [row] = await db
+        .select()
+        .from(backupRuns)
+        .where(eq(backupRuns.status, 'ok'))
+        .orderBy(desc(backupRuns.finishedAt))
+        .limit(1)
+      return row ? recordOf(row) : null
+    },
+
     async request({ requestedBy, at }) {
       assertSystem(ctx)
-      await db.insert(backupRequests).values({ id: ids.newId(), requestedBy, requestedAt: at })
+      // the unique index on the open request: a second one is no error, nothing is added
+      const rows = await db
+        .insert(backupRequests)
+        .values({ id: ids.newId(), requestedBy, requestedAt: at })
+        .onConflictDoNothing()
+        .returning({ id: backupRequests.id })
+      return rows.length > 0
+    },
+
+    async openRequest() {
+      assertSystem(ctx)
+      const [row] = await db
+        .select({ requestedAt: backupRequests.requestedAt })
+        .from(backupRequests)
+        .where(isNull(backupRequests.takenAt))
+        .orderBy(asc(backupRequests.requestedAt))
+        .limit(1)
+      return row ?? null
+    },
+
+    async lastRestoreCheck() {
+      assertSystem(ctx)
+      const [row] = await db
+        .select({
+          checkedAt: restoreChecks.checkedAt,
+          status: restoreChecks.status,
+          tablesChecked: restoreChecks.tablesChecked,
+        })
+        .from(restoreChecks)
+        .orderBy(desc(restoreChecks.checkedAt))
+        .limit(1)
+      return row
+        ? {
+            checkedAt: row.checkedAt,
+            status: row.status as 'ok' | 'failed',
+            tablesChecked: row.tablesChecked,
+          }
+        : null
     },
   }
 }

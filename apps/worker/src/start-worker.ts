@@ -1,5 +1,6 @@
 import { recordWorkerBeat, wakeMediaProcessing } from '@app/application'
 import type { JobQueue, JobScheduler, Logger, QueueName } from '@app/application'
+import { CLEANUP_TIME_ZONE } from '@app/domain'
 import { accountsAvatar } from './handlers/accounts-avatar.js'
 import { bulkImport } from './handlers/bulk-import.js'
 import { accountsDaily } from './handlers/accounts-daily.js'
@@ -231,7 +232,14 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
   if (queues.includes('posts.drafts_cleanup'))
     await queue.schedule('posts.drafts_cleanup', DRAFTS_CLEANUP_CRON, {}, { tz: RETENTION_TZ })
   if (queues.includes('maintenance.cleanup'))
-    await queue.schedule('maintenance.cleanup', MAINTENANCE_CLEANUP_CRON, {}, { tz: RETENTION_TZ })
+    await queue.schedule(
+      'maintenance.cleanup',
+      MAINTENANCE_CLEANUP_CRON,
+      {},
+      {
+        tz: CLEANUP_TIME_ZONE,
+      },
+    )
   if (queues.includes('media.process') || queues.includes('media.publish_copies'))
     await wakeMediaProcessing({ uow: deps.services.uow, queue, logger })
   const stopHeartbeat = startHeartbeat(deps.heartbeatPath, deps.heartbeatEveryMs)
