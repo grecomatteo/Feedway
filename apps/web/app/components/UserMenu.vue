@@ -158,12 +158,14 @@ const close = () => (open.value = false)
         type="button"
         :disabled="!ready"
         aria-haspopup="menu"
-        :aria-label="$t('userMenu.tab', { name: me.name })"
         class="flex h-[59px] w-full flex-col items-center justify-center gap-[3px] text-[11px] leading-[14px] font-medium text-(--app-text-muted) outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) focus-visible:ring-inset aria-expanded:font-semibold aria-expanded:text-(--app-text) data-[current]:font-semibold data-[current]:text-(--app-text)"
         :data-current="current || undefined"
       >
         <Avatar :name="me.name" :src="me.avatarUrl" kind="person" :size="22" />
-        {{ $t('userMenu.you') }}
+        <!-- the name comes from the text, not from aria-label, so it starts with what is on
+             screen and the hidden initials do not count (WCAG 2.5.3) -->
+        {{ $t('userMenu.you')
+        }}<span class="sr-only">{{ $t('userMenu.tab', { name: me.name }) }}</span>
       </button>
       <template #body>
         <div ref="panel" @keydown="onKey">

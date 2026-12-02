@@ -156,7 +156,7 @@ async function sendTest() {
             class="text-detail"
           />
         </template>
-        <form class="grid gap-4 p-4 sm:p-5" novalidate @submit.prevent="submit">
+        <form class="grid grid-cols-1 gap-4 p-4 sm:p-5" novalidate @submit.prevent="submit">
           <p v-if="settings" class="text-detail text-(--app-text-muted)">
             {{ $t('systemEmail.updatedAt', { when: formatRelative(settings.updatedAt) }) }}
             <template v-if="settings.verifiedAt">
@@ -171,7 +171,7 @@ async function sendTest() {
           >
             <UInput v-model="form.host" autocomplete="off" class="w-full" />
           </UFormField>
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <UFormField :label="$t('systemEmail.port')" name="port" :error="fieldError('port')">
               <USelect v-model="form.port" :items="portItems" class="w-full" />
             </UFormField>

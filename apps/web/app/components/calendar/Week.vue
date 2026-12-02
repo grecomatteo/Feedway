@@ -32,6 +32,7 @@ const LONG = new Intl.DateTimeFormat('it-IT', {
   month: 'long',
   timeZone: 'UTC',
 })
+const MONTH = new Intl.DateTimeFormat('it-IT', { month: 'long', timeZone: 'UTC' })
 const columns = computed(() =>
   props.days.map((date) => {
     const day = new Date(`${date}T00:00:00Z`)
@@ -45,7 +46,9 @@ const columns = computed(() =>
       add: newPostOn(date),
       long: LONG.format(day),
       all,
-      label: [LONG.format(day), ...(props.loading ? [] : dayCount(all, t))]
+      // what the button says after its visible «gio 19» (WCAG 2.5.3: the name starts with what is
+      // on screen): «novembre, 3 post»
+      rest: [MONTH.format(day), ...(props.loading ? [] : dayCount(all, t))]
         .filter(Boolean)
         .join(', '),
     }
@@ -129,7 +132,6 @@ const isFolded = (date: LocalDate) => !unfolded.value && (folded.value?.has(date
         <div class="group/day relative flex border-b border-(--app-border)">
           <button
             type="button"
-            :aria-label="c.label"
             class="flex flex-1 items-baseline gap-1.5 px-3 pt-2.5 pb-2 text-start hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus)"
             data-day-open
             @click="emit('openDay', c.date)"
@@ -140,6 +142,7 @@ const isFolded = (date: LocalDate) => !unfolded.value && (folded.value?.has(date
               :class="c.past ? 'text-(--app-text-muted)' : ''"
               >{{ c.number }}</span
             >
+            <span class="sr-only">{{ c.rest }}</span>
           </button>
           <!-- «+»: on hover and focus, always on a touch screen -->
           <NuxtLink

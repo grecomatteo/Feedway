@@ -150,6 +150,8 @@ const head = computed(() => [
       <!-- under 1280 px (a phone, or a computer with the side bars) one line per entry: four
            columns there squeeze «Cosa» to a word per line (prova 0.16.0, nota 13) -->
       <div v-else class="grid gap-5">
+        <!-- the days are h3 under this heading: the titles go in order (h1, h2, h3) -->
+        <h2 class="sr-only">{{ $t('audit.byDay') }}</h2>
         <section
           v-for="(group, g) in days"
           :key="group.day"

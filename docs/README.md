@@ -13,6 +13,7 @@
 | [ADR](adr/README.md) | Decisioni architetturali con le alternative scartate | Una nuova scheda per ogni decisione importante |
 | [Decisioni aperte](decisioni-aperte.md) | Le scelte che aspettano Matteo, con origine, opzioni e stato | A ogni PR che apre, cambia o chiude una scelta |
 | [Revisione di sicurezza 1.0](sicurezza/revisione-1.0.md) | Ogni superficie provata prima della 1.0: come, esito, gravità, correzione | Alla prossima revisione di sicurezza completa |
+| [Accessibilità](accessibilita.md) | Cosa è verificato di WCAG 2.2 AA, come, e cosa non lo è | Quando cambia una prova di accessibilità o si aggiunge un controllo |
 | [Flusso Git](flusso-git.md) | Rami, commit, PR, protezione di `main`, rilasci | Quando cambia il modo di lavorare |
 | [Convenzioni](convenzioni.md) | Lingua, TypeScript, nomi, errori, tempo, database, interfaccia | Quando nasce una regola nuova |
 | [Meta](platforms/meta.md) | Cosa dice la documentazione di Meta: versione, accessi, permessi, salute, errori, con fonte e data | A ogni cambio di versione della Graph API e dopo ogni prova su Meta vera |

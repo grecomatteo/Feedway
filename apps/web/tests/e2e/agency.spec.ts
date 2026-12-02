@@ -343,7 +343,7 @@ test('a suspended agency hides the menu, and one click leaves it', async ({ page
   await expect(page.getByRole('navigation', { name: 'Navigazione principale' })).toHaveCount(0)
   if (isMobile) {
     // no bar at the bottom: «Tu» stays at the top, with «Impostazioni» and «Esci»
-    const menu = await openUserMenu(page, 'Tu, menu di')
+    const menu = await openUserMenu(page, 'Tu ?, menu di')
     await expect(menu.getByRole('menuitem', { name: 'Impostazioni' })).toBeVisible()
     await expect(menu.getByRole('menuitem', { name: 'Esci' })).toBeVisible()
     await page.keyboard.press('Escape')

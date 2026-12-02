@@ -131,8 +131,8 @@ test('the sections: what to fix, the week, the drafts and the clients', async ({
   await expect(days).toHaveCount(7)
   await expect(days.nth(0)).toHaveAttribute('data-today')
   await expect(week(page).locator('[data-today]')).toContainText('oggi')
-  await expect(days.nth(2)).toHaveAccessibleName('sab 21, 1 post')
-  await expect(days.nth(6)).toHaveAccessibleName('mer 25, nessun post')
+  await expect(days.nth(2)).toHaveAccessibleName(/^sab 21 ?, 1 post$/)
+  await expect(days.nth(6)).toHaveAccessibleName(/^mer 25 ?, nessun post$/)
   const out = section(page, 'In uscita')
   await expect(out.getByRole('region', { name: 'Oggi' })).toContainText('Il pane del giovedì')
   await expect(out.getByRole('region', { name: 'Domani, venerdì 20' })).toContainText(
@@ -186,7 +186,7 @@ test('the client of the selector narrows the page', async ({ page }) => {
   await expect(out.getByRole('region', { name: 'Oggi' })).toContainText('Niente in programma.')
   await expect(out).not.toContainText('Il pane del giovedì')
   await expect(out).toContainText('Il menu del venerdì')
-  await expect(week(page).getByRole('button').nth(2)).toHaveAccessibleName('sab 21, 1 post')
+  await expect(week(page).getByRole('button').nth(2)).toHaveAccessibleName(/^sab 21 ?, 1 post$/)
   // Forno Prova's draft is not here, and the clients' list is for all of them only
   await expect(section(page, 'Bozze da finire')).toHaveCount(0)
   await expect(section(page, 'Clienti recenti')).toHaveCount(0)
@@ -237,7 +237,7 @@ test('on a phone: one column, the week with dots, nothing sideways', async ({ pa
   const days = week(page).getByRole('button')
   await expect(days).toHaveCount(7)
   // the count of posts under the number gives way to the dots
-  await expect(days.nth(3)).not.toContainText('post', { useInnerText: true })
+  await expect(days.nth(3).locator('[data-day-count]')).toBeHidden()
   const out = await section(page, 'In uscita').boundingBox()
   const drafts = await section(page, 'Bozze da finire').boundingBox()
   expect(drafts?.y ?? 0).toBeGreaterThan((out?.y ?? 0) + (out?.height ?? 0) - 1)

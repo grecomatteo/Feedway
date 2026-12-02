@@ -664,6 +664,17 @@ const narrowed = computed(
 
 // ---- the day: in a sheet on a computer; on a phone the month lists the chosen day under it
 const phone = ref(false)
+
+const body = useTemplateRef<HTMLElement>('body')
+function toFirstPost() {
+  const cards = body.value?.querySelectorAll<HTMLElement>('[data-post], [data-plan]') ?? []
+  // no card drawn (a filter hides them all): the first day, past the bar all the same
+  const first =
+    [...cards].find((el) => el.getClientRects().length > 0) ??
+    body.value?.querySelector<HTMLElement>('[data-day-open]')
+  first?.focus()
+  first?.scrollIntoView({ block: 'nearest' })
+}
 let phoneQuery: MediaQueryList | null = null
 const onPhone = () => (phone.value = phoneQuery?.matches ?? false)
 onMounted(() => {
@@ -740,9 +751,22 @@ const listedTitle = computed(() => {
     </div>
     <div
       v-else
+      ref="body"
       class="flex min-w-0 flex-col gap-stack"
       :data-ready="(hydrated && (data !== null || failed)) || undefined"
     >
+      <!-- «Vai ai post» (pre-1.0 review, accessibility 1): past the bar and the days' buttons,
+           straight to the first post shown; it shows itself, above the bar, when it gets the
+           focus -->
+      <button
+        v-if="!phone && !trashView && byDay.size > 0"
+        type="button"
+        class="sr-only self-start focus:not-sr-only focus:inline-flex focus:h-control focus:items-center focus:rounded-control focus:border focus:border-(--app-border-strong) focus:bg-(--app-surface) focus:px-3 focus:font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--app-focus)"
+        data-skip-posts
+        @click="toFirstPost"
+      >
+        {{ $t('calendar.skipToPosts') }}
+      </button>
       <!-- the bar: arrows, period, «Oggi»; the views, «⋯» and «Filtri» at the end (screen 07,
            pre-1.0 review 1). «Eliminati» does not depend on the days: no period there (F5 of the
            stage 9 review) -->

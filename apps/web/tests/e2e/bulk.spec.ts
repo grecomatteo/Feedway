@@ -148,6 +148,9 @@ test('a sheet from the template: its rows in the table with their files, account
   test.setTimeout(90_000)
   const { org, client } = await bakery(page)
   await page.goto(`/${org}/spazi/${client.slug}/post/in-blocco`)
+  // the count beside the title, on a computer
+  if ((page.viewportSize()?.width ?? 1440) >= 768)
+    await expect(page.getByText(/^nessun post · fino a \d+ per volta$/)).toBeVisible()
   await page.locator('[data-bulk-sheet]').click()
   const dialog = page.getByRole('dialog', { name: 'Da un foglio' })
   await expect(dialog).toBeVisible()

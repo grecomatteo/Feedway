@@ -4,7 +4,8 @@ import { vScrollEdges } from '~/utils/scroll-edges'
 /**
  * The filter above a list («Tutti 9 · Bozze 2 · Programmati 3», D-81): toggle buttons in a sunken
  * well, the chosen one on a white surface. On a phone each choice is 36 high, and in a `Toolbar`
- * the filter fills the line, and fades at the edge where more of it scrolls (D-102.8).
+ * the filter fills the line, and fades at the edge where more of it scrolls (D-102.8). Never wider
+ * than its place: on a 320 px phone the choices scroll inside it, not the page (WCAG 1.4.10).
  */
 withDefaults(
   defineProps<{
@@ -23,7 +24,7 @@ const model = defineModel<T>({ required: true })
     v-scroll-edges
     role="group"
     :aria-label="label"
-    class="gap-0.5 rounded-control border border-(--app-border) bg-(--app-surface-sunken) p-[3px]"
+    class="max-w-full gap-0.5 overflow-x-auto rounded-control border border-(--app-border) bg-(--app-surface-sunken) p-[3px] [scrollbar-width:none]"
     :class="wide ? 'flex' : 'inline-flex'"
     data-segmented
   >

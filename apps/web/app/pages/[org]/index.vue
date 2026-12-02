@@ -126,7 +126,6 @@ const days = computed(() =>
       weekday: today ? t('today.week.today') : weekday(day),
       number,
       posts: own,
-      label: `${today ? t('today.week.today') : weekday(day)} ${String(number)}`,
     }
   }),
 )
@@ -383,15 +382,6 @@ const ready = computed(
                   :key="d.key"
                   type="button"
                   :aria-pressed="picked === d.key"
-                  :aria-label="
-                    known
-                      ? $t(
-                          'today.week.dayLabel',
-                          { day: d.label, n: d.posts.length },
-                          d.posts.length,
-                        )
-                      : d.label
-                  "
                   class="relative border-s border-(--app-border) px-3.5 pt-2.5 pb-3 text-start first:border-s-0 hover:bg-(--app-nav-hover) aria-pressed:bg-(--app-nav-hover) max-md:px-0 max-md:pt-2 max-md:pb-2.5 max-md:text-center"
                   :data-today="d.today || undefined"
                   @click="pick(d.key, d.today)"
@@ -404,12 +394,18 @@ const ready = computed(
                     <span
                       v-if="known"
                       class="text-caption font-normal text-(--app-text-muted) max-md:hidden"
+                      aria-hidden="true"
+                      data-day-count
                       >{{
                         d.posts.length === 0
                           ? $t('today.week.free')
                           : $t('today.week.posts', { n: d.posts.length }, d.posts.length)
                       }}</span
                     >
+                    <!-- the name is the text on screen, «sab 21», then how many posts (WCAG 2.5.3) -->
+                    <span v-if="known" class="sr-only">{{
+                      $t('today.week.count', { n: d.posts.length }, d.posts.length)
+                    }}</span>
                   </span>
                   <span
                     class="mt-2 flex h-1 gap-[3px] overflow-hidden max-md:justify-center max-md:h-[5px]"

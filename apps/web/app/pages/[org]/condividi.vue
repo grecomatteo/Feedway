@@ -55,7 +55,10 @@ onBeforeUnmount(() => {
 
 /** The client chosen with «Carica nella libreria»: from then on ShareUpload drives the upload. */
 const chosen = ref<WorkspaceView | null>(null)
+// the button stays pressable (aria-disabled): without a client it says so under the field
+const asked = ref(false)
 function upload() {
+  asked.value = true
   if (client.value && batch.value && batch.value.files.length > 0) chosen.value = client.value
 }
 /** The files are in the upload now: nothing of them stays in the browser's inbox. */
@@ -126,7 +129,11 @@ function started() {
       </section>
 
       <section v-if="!chosen" class="flex max-w-form flex-col gap-stack">
-        <UFormField :label="$t('app.share.client')" :description="$t('app.share.uploadTo')">
+        <UFormField
+          :label="$t('app.share.client')"
+          :description="$t('app.share.uploadTo')"
+          :error="asked && !client ? $t('app.share.clientMissing') : undefined"
+        >
           <USelect
             v-model="clientId"
             :items="clientItems"
@@ -140,7 +147,8 @@ function started() {
         <UButton
           class="min-h-control justify-center self-start max-md:self-stretch"
           icon="i-lucide-upload"
-          :disabled="!client"
+          :aria-disabled="!client || undefined"
+          data-share-upload
           @click="upload"
         >
           {{ $t('app.share.upload') }}

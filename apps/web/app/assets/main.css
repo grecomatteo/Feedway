@@ -77,6 +77,14 @@
   }
 }
 
+/* computer: the editor's and «In blocco»'s bar at the top (h-14) stays on screen too; Shift+Tab
+   stops clear of it (WCAG 2.4.11) */
+@media (width >= 48rem) {
+  html:has([data-editor-bar], [data-bulk-page]) {
+    scroll-padding-top: 3.5rem;
+  }
+}
+
 /* phone: the measures of a finger (base.css switches at 760; the panel keeps its own 768) */
 @media (width < 48rem) {
   :root {
