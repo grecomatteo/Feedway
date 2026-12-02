@@ -5,6 +5,7 @@ import {
   formatRelative,
   formatShort,
   formatTime,
+  formatWeekday,
   formatWallSentence,
   formatWallShort,
 } from '../app/utils/format-date.ts'
@@ -159,4 +160,11 @@ test('a wall date and time inside a sentence', () => {
   const now = new Date('2026-11-19T09:00:00Z')
   expect(formatWallSentence('2026-11-20', '08:00', now)).toBe('ven 20 nov alle 08:00')
   expect(formatWallSentence('2027-01-04', '18:30', now)).toBe('lun 4 gen 2027 alle 18:30')
+})
+
+test('the short weekday of an instant, in the zone', () => {
+  // Thursday 19 November 2026, 23:30 in Rome: still Thursday there, Friday in Tokyo
+  const at = '2026-11-19T22:30:00Z'
+  expect(formatWeekday(at, 'Europe/Rome')).toBe('gio')
+  expect(formatWeekday(at, 'Asia/Tokyo')).toBe('ven')
 })

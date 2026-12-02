@@ -24,6 +24,11 @@ const failed = ref(false)
 watch(file, () => {
   failed.value = false
 })
+// a picture the server drew may fail before the page runs, when no one listens to `error` yet
+const image = useTemplateRef<HTMLImageElement>('image')
+onMounted(() => {
+  if (image.value?.complete && image.value.naturalWidth === 0) failed.value = true
+})
 const box = computed(() => (props.size === 'lg' ? 'size-24 rounded-xl' : 'size-8 rounded-md'))
 </script>
 
@@ -36,6 +41,7 @@ const box = computed(() => (props.size === 'lg' ? 'size-24 rounded-xl' : 'size-8
     :width="size === 'lg' ? 96 : 32"
     :height="size === 'lg' ? 96 : 32"
     :aria-hidden="size === 'lg' ? undefined : 'true'"
+    ref="image"
     @error="failed = true"
   />
   <span

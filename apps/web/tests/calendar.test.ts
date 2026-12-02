@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import {
   cardLook,
   listGroupOf,
   periodLabel,
   periodOf,
+  phoneHint,
   postsByDay,
   shiftDate,
   shownInDay,
@@ -149,5 +150,25 @@ describe('cardLook', () => {
 
   it('draws a content of the plan dashed, whatever its state', () => {
     expect(cardLook({ kind: 'plan', status: null, tone: 'danger' })).toBe('plan')
+  })
+})
+
+describe('phoneHint', () => {
+  const pixel =
+    'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+  const iphone =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+  const mac =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+
+  test("the browser's own hint first", () => {
+    expect(phoneHint('?1', mac)).toBe(true)
+    expect(phoneHint('?0', pixel)).toBe(false)
+  })
+  test('else the user agent', () => {
+    expect(phoneHint(undefined, pixel)).toBe(true)
+    expect(phoneHint(undefined, iphone)).toBe(true)
+    expect(phoneHint(undefined, mac)).toBe(false)
+    expect(phoneHint(undefined, undefined)).toBe(false)
   })
 })

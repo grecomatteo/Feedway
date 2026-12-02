@@ -45,7 +45,8 @@ const { data, error, refresh } = useFetch<{ items: WorkspaceMember[] }>(path, {
 watch(
   path,
   (p) => {
-    if (p) void refresh()
+    // a read of the browser's: the server, which knows the client too, leaves it
+    if (p && import.meta.client) void refresh()
   },
   { immediate: true },
 )

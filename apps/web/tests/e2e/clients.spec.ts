@@ -237,7 +237,16 @@ test('while the clients load, the shape of their rows', async ({ page }) => {
     await held
     await route.continue()
   })
-  await page.goto(`/${org}/spazi`)
+  // the server draws the agency's pages with the clients (plan 11 Task 7): they load in the
+  // browser when it moves there from a page outside the agency
+  await page.goto('/privacy')
+  await page.waitForFunction(() => '__vue_app__' in (document.querySelector('#__nuxt') ?? {}))
+  await page.evaluate(async (to) => {
+    const root = document.querySelector('#__nuxt') as unknown as {
+      __vue_app__: { config: { globalProperties: { $router: { push: (to: string) => unknown } } } }
+    }
+    await root.__vue_app__.config.globalProperties.$router.push(to)
+  }, `/${org}/spazi`)
   const loading = page.getByRole('status').filter({ hasText: 'Carico i clienti…' })
   await expect(loading).toBeAttached()
   await expect(page.locator('[data-skeleton-row]').filter({ visible: true }).first()).toBeVisible()

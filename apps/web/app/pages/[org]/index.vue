@@ -7,9 +7,13 @@
  * client in the selector the page is about that client only.
  */
 import type { AgendaIssue, AgendaPost, DraftToFinish } from '@app/contracts'
+import { localDateOf } from '@app/domain'
 import type { StatusTone } from '~/components/StatusDot.vue'
 
 definePageMeta({ layout: 'agency' })
+// the server reads the clients first: the client of the address (`?spazio=`) decides which days
+// it reads (plan 11 Task 7)
+if (import.meta.server) await useWorkspaces()
 
 const org = useOrganization()
 const { t, te } = useI18n()
@@ -22,13 +26,16 @@ const setup = useFirstSetup()
 useHead({ title: () => t('today.title') })
 
 const workspaceId = computed(() => workspace.value?.id ?? null)
-const { now, from, agenda, drafts, clients } = useAgenda(workspaceId)
+const { now, zone, from, agenda, drafts, clients } = useAgenda(workspaceId)
 const issuesRead = useAgendaIssues()
-// the issues may have changed since the sidebar read them
+// the issues may have changed since the sidebar read them, or since the moment the server read
+// them, when the browser's clock is not the server's
 onMounted(() => void issuesRead.refresh())
+watch(now, () => void issuesRead.refresh())
 // the page was left open into another day: «Oggi» starts again from the new day
 function newDay() {
-  if (document.visibilityState === 'visible' && !sameDay(now, new Date())) reloadNuxtApp()
+  if (document.visibilityState === 'visible' && !sameDay(now.value, new Date(), zone.value))
+    reloadNuxtApp()
 }
 onMounted(() => document.addEventListener('visibilitychange', newDay))
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', newDay))
@@ -62,7 +69,7 @@ const issueKey = (i: AgendaIssue) =>
       : i.mediaId
 const issueTitle = (i: AgendaIssue) =>
   i.kind === 'post'
-    ? postIssueTitle(i, t, now)
+    ? postIssueTitle(i, t, now.value)
     : i.kind === 'profile'
       ? t(`today.issues.profile.${i.link}`, { name: i.name })
       : t('today.issues.media', { name: i.name })
@@ -78,7 +85,7 @@ const issueDetail = (i: AgendaIssue) => {
   const client = clientName(i.workspaceId)
   if (i.kind === 'post') return `${client} · ${postIssueReason(i, t, te)}`
   if (i.kind === 'media')
-    return `${client} · ${formatRelative(i.failedAt, { sentence: true, now })}`
+    return `${client} · ${formatRelative(i.failedAt, { sentence: true, now: now.value, timeZone: zone.value })}`
   const where = t(`today.issues.where.${i.platform}`)
   return `${client} · ${t('today.issues.scheduled', { n: i.scheduled, where }, i.scheduled)}`
 }
@@ -102,22 +109,24 @@ async function retry(i: AgendaIssue & { kind: 'media' }) {
 }
 
 // ---- In uscita: the seven days from today in a strip, then today and tomorrow or the day picked
-const WEEKDAY = new Intl.DateTimeFormat('it-IT', { weekday: 'short' }) // «lun»
+const weekday = (day: Date) => formatWeekday(day, zone.value) // «lun»
 const posts = computed(() => agenda.data.value?.items ?? [])
 // while the read is on its way or failed the strip says nothing about the days
 const known = computed(() => agenda.status.value === 'success')
 const days = computed(() =>
   Array.from({ length: 7 }, (_, i) => {
-    const day = dayStart(from, i)
-    const own = posts.value.filter((p) => sameDay(new Date(p.scheduledAt), day))
+    const day = dayStart(from.value, i, zone.value)
+    const own = posts.value.filter((p) => sameDay(new Date(p.scheduledAt), day, zone.value))
+    const today = sameDay(day, now.value, zone.value)
+    const number = Number(localDateOf(day, zone.value).slice(8))
     return {
       key: day.toISOString(),
       day,
-      today: sameDay(day, now),
-      weekday: sameDay(day, now) ? t('today.week.today') : WEEKDAY.format(day),
-      number: day.getDate(),
+      today,
+      weekday: today ? t('today.week.today') : weekday(day),
+      number,
       posts: own,
-      label: `${sameDay(day, now) ? t('today.week.today') : WEEKDAY.format(day)} ${String(day.getDate())}`,
+      label: `${today ? t('today.week.today') : weekday(day)} ${String(number)}`,
     }
   }),
 )
@@ -139,9 +148,11 @@ const stateOf = (p: AgendaPost) => postStateLabel(p, t)
 const capitalised = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** The groups of the list: today and tomorrow, or the day picked in the strip. */
 const groups = computed(() => {
-  const wanted = picked.value ? [new Date(picked.value)] : [dayStart(now), dayStart(now, 1)]
+  const wanted = picked.value
+    ? [new Date(picked.value)]
+    : [dayStart(now.value, 0, zone.value), dayStart(now.value, 1, zone.value)]
   return wanted.map((day, i) => {
-    const long = formatDay(day, { now }) // «venerdì 20 novembre»
+    const long = formatDay(day, { now: now.value, timeZone: zone.value }) // «venerdì 20 novembre»
     const short = long.split(' ').slice(0, 2).join(' ') // «venerdì 20»
     let label = capitalised(short)
     if (!picked.value && i === 0) label = t('today.list.today')
@@ -149,7 +160,7 @@ const groups = computed(() => {
     return {
       key: day.toISOString(),
       label,
-      posts: posts.value.filter((p) => sameDay(new Date(p.scheduledAt), day)),
+      posts: posts.value.filter((p) => sameDay(new Date(p.scheduledAt), day, zone.value)),
     }
   })
 })
@@ -188,13 +199,22 @@ const recent = computed(() =>
 )
 
 const skeletonRows = [0, 1, 2]
+// the skeleton only before the first answer: a read again (the browser's zone or clock after the
+// page the server drew) keeps the rows until the new ones arrive
 const agendaLoading = computed(
-  () => agenda.status.value === 'pending' || agenda.status.value === 'idle',
+  () =>
+    (agenda.status.value === 'pending' || agenda.status.value === 'idle') &&
+    agenda.data.value === undefined,
 )
-// every read has answered (for the measures and the comparisons)
+// every read has answered and the page runs in the browser (for the measures and the
+// comparisons): the server draws the page with its reads (plan 11 Task 7)
 const settled = (s: string) => s === 'success' || s === 'error'
+// after the browser's own zone and clock (usePanelMoment), which may read the days again
+const hydrated = ref(false)
+onNuxtReady(() => (hydrated.value = true))
 const ready = computed(
   () =>
+    hydrated.value &&
     settled(agenda.status.value) &&
     settled(drafts.status.value) &&
     settled(clients.status.value) &&
@@ -204,7 +224,7 @@ const ready = computed(
 
 <template>
   <PageShell v-if="org.organization.value" :title="$t('today.title')">
-    <template #aside>{{ formatDay(now, { now }) }}</template>
+    <template #aside>{{ formatDay(now, { now, timeZone: zone }) }}</template>
 
     <!-- the first setup: a quiet row like «Da sistemare», not a box of its own (C1) -->
     <section
@@ -581,7 +601,7 @@ const ready = computed(
                     </span>
                   </span>
                   <span class="text-detail text-(--app-text-muted)">{{
-                    formatRelative(d.updatedAt, { time: false, now })
+                    formatRelative(d.updatedAt, { time: false, now, timeZone: zone })
                   }}</span>
                 </ListRow>
               </ListSurface>

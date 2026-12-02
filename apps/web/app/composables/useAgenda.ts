@@ -17,7 +17,8 @@ export function useAgendaIssues() {
         return new Date().toISOString()
       },
     },
-    server: false,
+    // drawn by the server too: the sidebar's count is there from the first paint (plan 11 Task 7)
+    ...sharedRead<{ items: AgendaIssue[] }>(),
     lazy: true,
     immediate: org.active.value,
   })
@@ -28,34 +29,27 @@ export function issuesOf(items: readonly AgendaIssue[], workspaceId: string | nu
   return workspaceId === null ? [...items] : items.filter((i) => i.workspaceId === workspaceId)
 }
 
-/** Midnight of the day of `at` in the browser's zone, `days` later. */
-export function dayStart(at: Date, days = 0): Date {
-  const d = new Date(at)
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() + days)
-  return d
-}
-
-/** The same day, in the browser's zone. */
-export const sameDay = (a: Date, b: Date) => dayStart(a).getTime() === dayStart(b).getTime()
-
 /**
- * The reads of «Oggi»: the seven days from today, the drafts to
- * finish and the clients' activity, for the client of the selector or for all of them.
+ * The reads of «Oggi»: the seven days from today, the drafts to finish and the clients'
+ * activity, for the client of the selector or for all of them. The server reads them and draws
+ * the page with them (plan 11 Task 7): the days are those of the person's zone (usePanelMoment).
  */
 export function useAgenda(workspaceId: Ref<string | null>) {
   const org = useOrganization()
-  const now = new Date()
+  const { now, zone } = usePanelMoment()
   // the seven days from today: the days already gone are not «free» (D-102.9)
-  const from = dayStart(now)
-  const to = dayStart(from, 7)
+  const from = computed(() => dayStart(now.value, 0, zone.value))
+  const to = computed(() => dayStart(now.value, 7, zone.value))
   const narrowed = () => (workspaceId.value === null ? {} : { workspaceId: workspaceId.value })
   const key = (what: string) => `agenda-${what}-${org.slug.value}-${workspaceId.value ?? 'all'}`
 
   const agenda = useFetch<{ items: AgendaPost[] }>(() => org.api('/agenda'), {
     key: () => key('posts'),
-    query: computed(() => ({ from: from.toISOString(), to: to.toISOString(), ...narrowed() })),
-    server: false,
+    query: computed(() => ({
+      from: from.value.toISOString(),
+      to: to.value.toISOString(),
+      ...narrowed(),
+    })),
     lazy: true,
   })
   const drafts = useFetch<{ items: DraftToFinish[]; total: number }>(
@@ -63,24 +57,27 @@ export function useAgenda(workspaceId: Ref<string | null>) {
     {
       key: () => key('drafts'),
       query: computed(() => ({ limit: 3, ...narrowed() })),
-      server: false,
       lazy: true,
     },
   )
-  const clients = useClientActivity(now)
-  return { now, from, to, agenda, drafts, clients }
+  const clients = useClientActivity(now, { server: true })
+  return { now, zone, from, agenda, drafts, clients }
 }
 
 /**
  * For every client the person sees with some posts: how many go out from `now`, the next one and
  * the latest change (D-88.7). «Oggi» and «Clienti» share it; a client without posts is not there.
+ * «Oggi» has the server read it (`server`); «Clienti» reads it in the browser.
  */
-export function useClientActivity(now = new Date()) {
+export function useClientActivity(
+  now: MaybeRefOrGetter<Date> = new Date(),
+  opts: { server?: boolean } = {},
+) {
   const org = useOrganization()
   return useFetch<{ items: ClientActivity[] }>(() => org.api('/agenda/clients'), {
     key: () => `agenda-clients-${org.slug.value}`,
-    query: { from: now.toISOString() },
-    server: false,
+    query: computed(() => ({ from: toValue(now).toISOString() })),
+    server: opts.server ?? false,
     lazy: true,
   })
 }
