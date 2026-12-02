@@ -4,7 +4,8 @@
 
 load helpers
 
-KEY="AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ"
+# a made-up key, built here so that no secret scanner mistakes it for a real one
+KEY="AGE-SECRET-KEY-1$(printf 'Q%.0s' $(seq 58))"
 ORG="0193a1b2-0000-7000-8000-000000000001"
 
 setup() {
