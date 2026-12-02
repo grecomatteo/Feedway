@@ -39,7 +39,7 @@ export async function watchDisk(deps: DiskWatchDeps): Promise<DiskWatchReport> {
           organizationId: null,
           type: alarm === 'low' ? 'system.disk_low' : 'system.disk_ok',
           payload: {
-            usedPercent: Math.round(diskUsedRatio(disk) * 100),
+            usedPercent: Math.floor(diskUsedRatio(disk) * 100),
             freeBytes: disk.freeBytes,
             totalBytes: disk.totalBytes,
             at: deps.clock.now().toISOString(),

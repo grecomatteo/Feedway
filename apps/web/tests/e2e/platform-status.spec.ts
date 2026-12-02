@@ -176,6 +176,22 @@ test('a status that cannot be read says so and offers to try again', async ({ pa
   expect((await axe(page)).violations).toEqual([])
 })
 
+test('a refresh that fails keeps the status it read, with a note', async ({ page }) => {
+  const admin = await newPerson('Matteo Stato Vecchio', 'owner')
+  await adminQuery("update users set platform_role = 'admin' where id = $1", [admin.userId])
+  await signInWithTotp(page.request, admin)
+  await page.clock.install()
+  await page.goto('/piattaforma/stato')
+  await expect(page.getByTestId('status-worker')).toBeVisible()
+  await page.route('**/api/v1/platform/status', (route) =>
+    route.fulfill({ status: 500, body: '{"error":{"code":"INTERNAL","message":"x"}}' }),
+  )
+  await page.clock.runFor(31_000)
+  await expect(page.getByTestId('status-stale')).toContainText('Non riesco ad aggiornare lo stato')
+  await expect(page.getByTestId('status-worker')).toBeVisible()
+  await expect(page.getByText('Non riesco a leggere lo stato del server.')).toBeHidden()
+})
+
 test('an agency’s Owner does not see the page', async ({ page }) => {
   const owner = await newPerson('Giulia Ferri', 'owner')
   await signInWithTotp(page.request, owner)

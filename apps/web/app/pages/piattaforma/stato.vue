@@ -23,11 +23,27 @@ const session = useSession()
 
 useHead({ title: () => t('platformStatus.title') })
 
-const { data, status, error, refresh } = useFetch<PlatformStatus>(API, {
+const {
+  data: fresh,
+  status,
+  error,
+  refresh,
+} = useFetch<PlatformStatus>(API, {
   key: 'platform-status',
   server: false,
   lazy: true,
 })
+// a failed refresh empties the fetched data: the page keeps the last it read, with a note,
+// rather than trading the whole status for an error on the phone of who opened it from an alarm
+const data = shallowRef<PlatformStatus | null>(null)
+watch(
+  fresh,
+  (v) => {
+    if (v) data.value = v
+  },
+  { immediate: true },
+)
+const stale = computed(() => data.value !== null && error.value != null)
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   timer = setInterval(() => {
@@ -124,6 +140,13 @@ const restore = computed(() => backup.value?.restoreCheck ?? null)
 const RESTORE_TONE = { due: 'warning', failed: 'danger', never: 'neutral' } as const
 
 const asked = reactive({ sending: false, done: '' as '' | 'now' | 'restore', problem: '' })
+// «Richiesto» goes once the service takes the request: so does the line that announced it
+watch(
+  () => backup.value?.request ?? null,
+  (request, before) => {
+    if (request === null && before !== null) asked.done = ''
+  },
+)
 async function askBackup(kind: 'now' | 'restore') {
   Object.assign(asked, { sending: true, done: '', problem: '' })
   try {
@@ -141,7 +164,7 @@ const backupActions = computed<DropdownMenuItem[]>(() => [
   {
     label: t('platformStatus.backup.tryRestore'),
     icon: 'i-lucide-rotate-ccw',
-    disabled: backup.value?.request != null,
+    disabled: backup.value?.request != null || backup.value?.running != null,
     onSelect: () => void askBackup('restore'),
   },
   {
@@ -207,6 +230,14 @@ const home = computed(() => {
     />
 
     <template v-else-if="data && backup && cleanup">
+      <p
+        v-if="stale"
+        role="status"
+        class="-mt-4 text-center text-detail text-(--app-warning)"
+        data-testid="status-stale"
+      >
+        {{ $t('platformStatus.stale', { time: formatTime(data.now, { timeZone }) }) }}
+      </p>
       <SettingsGroup :title="$t('platformStatus.worker.title')" data-testid="status-worker">
         <div v-if="data.workers.length === 0" class="p-4" data-testid="worker-none">
           <p class="font-medium">{{ $t('workerStatus.noneTitle') }}</p>
@@ -372,7 +403,7 @@ const home = computed(() => {
             variant="outline"
             class="min-h-control"
             :loading="asked.sending"
-            :disabled="backup.request !== null"
+            :disabled="backup.request !== null || backup.running !== null"
             data-testid="backup-now"
             @click="askBackup('now')"
           >

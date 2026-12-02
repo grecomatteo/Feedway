@@ -3498,6 +3498,7 @@
     "title": "Stato del server",
     "explain": "Lo stato del server. Si guarda quando arriva un avviso o qualcosa non va.",
     "loadError": "Non riesco a leggere lo stato del server.",
+    "stale": "Non riesco ad aggiornare lo stato: quello che vedi è delle {time}. Riprovo da solo.",
     "ago": {
       "second": "1 secondo fa",
       "seconds": "{n} secondi fa",

@@ -120,7 +120,11 @@ test('two webs at once write one alarm', async () => {
     watchDisk(diskWatch(new Date(), disk)),
     watchDisk(diskWatch(new Date(), disk)),
   ])
-  expect(reports.map((r) => r.outcome).sort()).toEqual(['busy', 'low'])
+  // the second either finds the lock taken or, a moment later, the alarm already written
+  expect([
+    ['busy', 'low'],
+    ['low', 'same'],
+  ]).toContainEqual(reports.map((r) => r.outcome).sort())
   expect(await diskAlarms()).toEqual(['system.disk_low'])
 })
 
@@ -139,13 +143,13 @@ test('the alarm reaches the platform admin', async () => {
   expect(rows).toEqual([{ kind: 'system.disk_low', email: 'eva@example.org', used: 95 }])
 })
 
-const status = (at: Date, media: DiskUsage | null = usage(40)) =>
+const status = (at: Date, media: DiskUsage | null = usage(40), timeZone = 'Europe/Rome') =>
   getPlatformStatus(
     {
       uow: runtime.uow,
       clock: testClock(at),
       disk: { measure: () => Promise.resolve(media) },
-      timeZone: 'Europe/Rome',
+      timeZone,
     },
     SYSTEM_PLATFORM_ACTOR,
   )
@@ -245,6 +249,32 @@ test('the last clean-up and what it freed', async () => {
   const s = await status(now)
   expect(s.cleanup.last?.status).toBe('done')
   expect(s.cleanup.freedBytes).toBe(412_000_000)
+})
+
+test('a clean-up cut off hours ago failed; one just started is under way', async () => {
+  const now = new Date()
+  await admin.query(
+    `insert into maintenance_runs (id, started_at, status, removed)
+     values (gen_random_uuid(), $1, 'running', '{}')`,
+    [new Date(now.getTime() - 7 * HOUR)],
+  )
+  let s = await status(now)
+  expect(s.cleanup).toMatchObject({ running: false, last: { status: 'failed' } })
+  await admin.query(
+    `insert into maintenance_runs (id, started_at, status, removed)
+     values (gen_random_uuid(), $1, 'running', '{}')`,
+    [new Date(now.getTime() - 60_000)],
+  )
+  s = await status(now)
+  expect(s.cleanup).toMatchObject({ running: true, last: { status: 'failed' } })
+})
+
+test('the clean-up runs in Italian time whatever TZ_DEFAULT says', async () => {
+  const now = new Date('2026-12-02T10:00:00Z')
+  const s = await status(now, usage(40), 'America/New_York')
+  expect(s.cleanup.nextAt.toISOString()).toBe('2026-12-03T03:15:00.000Z')
+  // the backup follows TZ_DEFAULT: 03:10 in New York
+  expect(s.backup.nextAt.toISOString()).toBe('2026-12-03T08:10:00.000Z')
 })
 
 test('«Fai un backup adesso»: one open request at a time, with its entry in the log', async () => {

@@ -1,6 +1,8 @@
 import {
   BACKUP_LOCAL_TIME,
   CLEANUP_LOCAL_TIME,
+  CLEANUP_STALE_MS,
+  CLEANUP_TIME_ZONE,
   DomainError,
   backupState,
   diskLevel,
@@ -103,6 +105,13 @@ function disksOf(media: DiskUsage | null, lastRun: BackupRunRecord | null, now: 
 const freedBytes = (run: MaintenanceRunRecord | null) =>
   run === null ? 0 : Object.values(run.removed).reduce((sum, r) => sum + (r.bytes ?? 0), 0)
 
+/** A run left `running` for hours was cut off: it counts as failed, ended when it started. */
+function cutOff(run: MaintenanceRunRecord, now: Date): MaintenanceRunRecord {
+  if (run.status !== 'running' || now.getTime() - run.startedAt.getTime() < CLEANUP_STALE_MS)
+    return run
+  return { ...run, status: 'failed', finishedAt: run.startedAt, errorText: 'interrupted' }
+}
+
 export async function getPlatformStatus(
   deps: PlatformStatusDeps,
   caller: PlatformCaller,
@@ -122,7 +131,7 @@ export async function getPlatformStatus(
         : (latest ?? null)
     const lastCheck = await tx.backups.lastRestoreCheck()
     const installedAt = await tx.backups.installedAt()
-    const runs = await tx.maintenanceRuns.latest(5)
+    const runs = (await tx.maintenanceRuns.latest(5)).map((r) => cutOff(r, now))
     const lastCleanup = runs.find((r) => r.status !== 'running') ?? null
     return {
       now,
@@ -162,7 +171,7 @@ export async function getPlatformStatus(
         last: lastCleanup,
         running: runs[0]?.status === 'running',
         freedBytes: freedBytes(lastCleanup),
-        nextAt: nextLocalTime(now, CLEANUP_LOCAL_TIME, deps.timeZone),
+        nextAt: nextLocalTime(now, CLEANUP_LOCAL_TIME, CLEANUP_TIME_ZONE),
       },
     }
   })

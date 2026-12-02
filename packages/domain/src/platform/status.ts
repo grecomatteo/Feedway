@@ -73,6 +73,13 @@ export function restoreCheckState(
 
 /** Local time of the night's general clean-up (plan 11 Scelta 2, `MAINTENANCE_CLEANUP_CRON`). */
 export const CLEANUP_LOCAL_TIME = '04:15'
+/** The clean-up runs in Italian time, as the other night jobs of the worker; not in TZ_DEFAULT. */
+export const CLEANUP_TIME_ZONE = 'Europe/Rome'
+/**
+ * A clean-up still `running` after this long was cut off (the worker died or restarted): the
+ * page says it failed, not «In corso» until the next night. A night's run takes minutes.
+ */
+export const CLEANUP_STALE_MS = 6 * 60 * 60 * 1000
 
 /** The next `HH:MM` of the zone after `now`: today's if still to come, else tomorrow's. */
 export function nextLocalTime(now: Date, localTime: string, timeZone: string): Date {

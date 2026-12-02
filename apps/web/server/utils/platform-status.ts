@@ -60,7 +60,7 @@ export function platformStatusDto(view: PlatformStatus) {
       kind: d.kind,
       freeBytes: d.freeBytes,
       totalBytes: d.totalBytes,
-      usedPercent: Math.round(d.usedRatio * 100),
+      usedPercent: Math.floor(d.usedRatio * 100),
       level: d.level,
       measuredAt: d.measuredAt.toISOString(),
     })),
