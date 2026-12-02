@@ -12,4 +12,9 @@ export interface OrganizationKeysRepository {
   list(organizationId: string): Promise<OrganizationKeyRecord[]>
   insert(organizationId: string, version: number, keyEnc: string): Promise<void>
   retire(organizationId: string, version: number, at: Date): Promise<void>
+  /**
+   * The same data key sealed again (a rotation of the platform key, D-35), only if the row
+   * still holds `from`. false: nothing written.
+   */
+  replaceSealed(organizationId: string, version: number, from: string, to: string): Promise<boolean>
 }

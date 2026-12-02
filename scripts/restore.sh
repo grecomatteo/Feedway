@@ -60,8 +60,9 @@ bytes="$(age_in_image "$folder" "/restore/$dump" 2>/dev/null | wc -c)" || bytes=
 if [ "$has_library" = 1 ]; then
   # a library copied with an older key would stop the restore half way, the app stopped
   read -r key size <<<"$(library_sample "$folder" 1)" || key=""
-  [ -n "$key" ] && [ "$key" != invalid ] ||
+  if [ -z "$key" ] || [ "$key" = invalid ]; then
     die "La copia della libreria in $folder non si legge (index.json). Non ho cambiato nulla."
+  fi
   got="$(age_in_image "$folder" "/restore/library/$key.age" 2>/dev/null | wc -c)" || got=-1
   [ "$got" -eq "$size" ] || die "La chiave non apre la copia della libreria in $folder/library (copiata con un'altra chiave?). Non ho cambiato nulla: vedi «Chiave persa» nel runbook."
 fi

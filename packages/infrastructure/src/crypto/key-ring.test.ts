@@ -21,6 +21,11 @@ function memoryTx() {
         if (r) r.retiredAt = at
         return Promise.resolve()
       },
+      replaceSealed(org, version, from, to) {
+        const r = rows.get(org)?.find((x) => x.version === version && x.keyEnc === from)
+        if (r) r.keyEnc = to
+        return Promise.resolve(r !== undefined)
+      },
     },
   }
   return { tx, rows }
@@ -93,4 +98,65 @@ test('decrypted keys stay in memory for at most 10 minutes', async () => {
   expect((await ring2.forOrganization(tx, 'A')).open(sealed, 'k')).toBe('x')
   clock.advance(2 * 60_000)
   await expect(ring2.forOrganization(tx, 'A')).rejects.toThrow()
+})
+
+// D-35: more than one version of APP_ENCRYPTION_KEY
+test('the newest platform key seals, every listed one opens, an unknown one is refused', async () => {
+  const one = randomBytes(32)
+  const two = randomBytes(32)
+  const old = createKeyRing({ platformKey: one, clock })
+  const { tx } = memoryTx()
+  await old.createOrganizationKey(tx, 'A')
+  const secret = (await old.forOrganization(tx, 'A')).seal('token', 'k')
+  const platformSecret = old.platform().seal('smtp', 'p')
+  expect(old.platformVersion()).toBe(1)
+
+  const both = createKeyRing({
+    platformKey: [
+      { version: 1, key: one },
+      { version: 2, key: two },
+    ],
+    clock,
+  })
+  expect(both.platformVersion()).toBe(2)
+  expect(both.platform().open(platformSecret, 'p')).toBe('smtp')
+  expect((await both.forOrganization(tx, 'A')).open(secret, 'k')).toBe('token')
+  const resealed = both.platform().seal('smtp', 'p')
+  expect(resealed).toMatch(/^v1\.2\./)
+
+  const onlyNew = createKeyRing({ platformKey: [{ version: 2, key: two }], clock })
+  expect(onlyNew.platform().open(resealed, 'p')).toBe('smtp')
+  expect(() => onlyNew.platform().open(platformSecret, 'p')).toThrow(/unknown key version 1/)
+})
+
+test('resealing moves the data keys to the newest platform key, and leaves unreadable ones', async () => {
+  const one = randomBytes(32)
+  const two = randomBytes(32)
+  const { tx, rows } = memoryTx()
+  const old = createKeyRing({ platformKey: one, clock })
+  await old.createOrganizationKey(tx, 'A')
+  await old.rotateOrganizationKey(tx, 'A')
+  const secret = (await old.forOrganization(tx, 'A')).seal('meta-token', 'k')
+  const both = createKeyRing({
+    platformKey: [
+      { version: 2, key: two },
+      { version: 1, key: one },
+    ],
+    clock,
+  })
+  expect(await both.resealOrganizationKeys(tx, 'A')).toEqual({ resealed: 2, unreadable: 0 })
+  expect(rows.get('A')?.map((r) => r.keyEnc.slice(0, 5))).toEqual(['v1.2.', 'v1.2.'])
+  // a second run has nothing left to do
+  expect(await both.resealOrganizationKeys(tx, 'A')).toEqual({ resealed: 0, unreadable: 0 })
+  // without the old version the agency's secrets still open
+  const onlyNew = createKeyRing({ platformKey: [{ version: 2, key: two }], clock })
+  expect((await onlyNew.forOrganization(tx, 'A')).open(secret, 'k')).toBe('meta-token')
+
+  // a key sealed with a version nobody lists is left alone and counted
+  const { tx: tx2 } = memoryTx()
+  await createKeyRing({
+    platformKey: [{ version: 3, key: randomBytes(32) }],
+    clock,
+  }).createOrganizationKey(tx2, 'B')
+  expect(await both.resealOrganizationKeys(tx2, 'B')).toEqual({ resealed: 0, unreadable: 1 })
 })

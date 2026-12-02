@@ -66,6 +66,8 @@ services:
       <<: &app-env
         DATABASE_URL_FILE: /run/secrets/database_url
         APP_ENCRYPTION_KEY_FILE: /run/secrets/app_encryption_key
+        # the versions during a change of the key (D-35); only comments while there is none
+        APP_ENCRYPTION_KEYS_FILE: /run/secrets/app_encryption_keys
         PANEL_URL: ${PANEL_URL:?PANEL_URL manca (vedi .env.example)}
         PUBLIC_URL: ${PUBLIC_URL:-}
         # the web's public entry, the only port tailscale-public reaches (plan 04 Task 11)
@@ -93,7 +95,16 @@ services:
         LOG_LEVEL: ${LOG_LEVEL:-info}
       # only the web signs sessions; the worker never sees this secret
       BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
-    secrets: [database_url, app_encryption_key, better_auth_secret]
+      # the versions during a change of the secret (D-35); only comments while there is none
+      BETTER_AUTH_SECRETS_FILE: /run/secrets/better_auth_secrets
+    secrets:
+      [
+        database_url,
+        app_encryption_key,
+        app_encryption_keys,
+        better_auth_secret,
+        better_auth_secrets,
+      ]
     volumes:
       - media:/media
     depends_on:
@@ -128,7 +139,7 @@ services:
       <<: *app-env
       WORKER_QUEUES: ${WORKER_QUEUES:-all}
       WORKER_PUBLISH_CONCURRENCY: ${WORKER_PUBLISH_CONCURRENCY:-20}
-    secrets: [database_url, app_encryption_key]
+    secrets: [database_url, app_encryption_key, app_encryption_keys]
     volumes:
       - media:/media
     depends_on:
@@ -159,7 +170,7 @@ services:
     environment:
       <<: *app-env
       MCP_PORT: 3100
-    secrets: [database_url, app_encryption_key]
+    secrets: [database_url, app_encryption_key, app_encryption_keys]
     volumes:
       - media:/media:ro
     depends_on:
@@ -293,6 +304,11 @@ secrets:
     file: ./secrets/app_encryption_key
   better_auth_secret:
     file: ./secrets/better_auth_secret
+  # D-35: install.sh and update.sh write them with a comment only (docs/runbooks/rotazione-segreti.md)
+  app_encryption_keys:
+    file: ./secrets/app_encryption_keys
+  better_auth_secrets:
+    file: ./secrets/better_auth_secrets
   ts_authkey:
     file: ./secrets/ts_authkey
   ts_public_authkey:

@@ -47,3 +47,18 @@ test('a token changed by one byte, cut, or not one of ours does not open', () =>
   for (const bad of ['', 'x', 'a'.repeat(5000), '..%2Fme', '1790000000000001'])
     expect(tokens.open(scope, bad, now)).toBeNull()
 })
+
+test('after a rotation the new key seals and a token sealed before still opens (D-35)', () => {
+  const one = randomBytes(32)
+  const two = randomBytes(32)
+  const old = createGridPictureTokens(one)
+  const rotated = createGridPictureTokens([
+    { version: 2, key: two },
+    { version: 1, key: one },
+  ])
+  const before = old.seal(scope, picture, later(300_000))
+  expect(rotated.open(scope, before, now)).toEqual(picture)
+  const after = rotated.seal(scope, picture, later(300_000))
+  expect(createGridPictureTokens(two).open(scope, after, now)).toEqual(picture)
+  expect(old.open(scope, after, now)).toBeNull()
+})

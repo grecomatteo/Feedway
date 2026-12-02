@@ -1,3 +1,4 @@
+import { checkEncryptionKeys } from '@app/application'
 import { ConfigError, PRODUCT_NAME, loadConfig } from '@app/config'
 import { WORKER_BEAT_EVERY_MS, photoMaxBytesOf } from '@app/domain'
 import { hostname } from 'node:os'
@@ -49,6 +50,24 @@ async function main(): Promise<void> {
     applicationName: 'worker-locks',
   })
   const { logger, queue, uow, clock, ids, storage, mailer, signedTokens } = runtime
+  // D-35: a key version missing or rewritten shows now, while update.sh can still put the old
+  // version back, not at the first publication that needs a token
+  const keys = await checkEncryptionKeys({
+    uow,
+    keyRing: runtime.keyRing,
+    integrations: runtime.integrations,
+  })
+  if (keys.unreadableOrganizations.length > 0 || keys.unreadablePlatformSecrets.length > 0) {
+    // ids and kinds only: never a key or a sealed value
+    logger.error(
+      {
+        unreadableOrganizations: keys.unreadableOrganizations,
+        unreadablePlatformSecrets: keys.unreadablePlatformSecrets,
+      },
+      'encryption keys do not open the stored values: check APP_ENCRYPTION_KEY and APP_ENCRYPTION_KEYS (docs/runbooks/rotazione-segreti.md)',
+    )
+    process.exit(EXIT_CONFIG)
+  }
   // read once before the jobs: from now on the dispatcher asks the memory, not the database
   await mailer.isConfigured().catch(() => undefined)
   const worker = await startWorker({

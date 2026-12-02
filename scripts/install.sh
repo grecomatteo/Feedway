@@ -158,6 +158,7 @@ if [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ]; then
   chown_secrets 70 postgres_password db_migrator_password db_runtime_password
 fi
 ensure_backup_secret
+ensure_rotation_secrets
 
 # 4) backup key (age): the private half is shown once and never stored here
 if [ -z "$(env_get BACKUP_AGE_RECIPIENT)" ]; then

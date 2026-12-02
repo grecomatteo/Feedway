@@ -1,3 +1,5 @@
+import type { AttemptThrottle } from '@app/domain'
+
 /**
  * Counters shared by every process, on the database. A key is used either for hits or for
  * failures: name them apart (`ip:…`, `login:…`).
@@ -19,11 +21,15 @@ export interface RateLimiter {
     windowMs: number,
   ): Promise<{ allowed: boolean; retryAfterMs: number }>
   /**
-   * For the growing wait on an account (`loginDelayMs`). Failures whose last one is older than
-   * `forgetAfterMs` count as none, and the next one starts again from one.
+   * The growing wait on an account (`loginDelayMs`, D-38): counts the attempt as a failure
+   * before it is made, in one statement, only if the wait after the failures so far is over.
+   * Concurrent attempts therefore never pass together. A success clears it with `reset`.
+   * Failures whose last one is older than `forgetAfterMs` count as none.
    */
-  failures(key: string, forgetAfterMs: number): Promise<{ count: number; lastAt: Date | null }>
-  recordFailure(key: string, forgetAfterMs: number): Promise<void>
+  reserveAttempt(
+    key: string,
+    throttle: AttemptThrottle,
+  ): Promise<{ allowed: boolean; retryAfterMs: number }>
   /** Clears both the hits and the failures of the key. */
   reset(key: string): Promise<void>
   /** Deletes every counter not touched since `before` (retention): how many went. */

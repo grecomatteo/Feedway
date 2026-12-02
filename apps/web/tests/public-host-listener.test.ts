@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, expect, test } from 'vitest'
+import { createAddressLimits } from '../server/public-host/address-limits.ts'
 import { publicHostListener } from '../server/public-host/listener.ts'
 import type { Deps } from '../server/utils/deps.ts'
 
@@ -19,7 +20,7 @@ afterEach(async () => {
 const silent = { debug() {}, info() {}, warn() {}, error() {}, child: () => silent }
 
 /** A host whose lookups wait for `open`. */
-async function hostWithSlowLookups() {
+async function hostWithSlowLookups(limits = createAddressLimits()) {
   let open: () => void = () => undefined
   const opened = new Promise<void>((resolve) => (open = resolve))
   let lookups = 0
@@ -36,7 +37,7 @@ async function hostWithSlowLookups() {
       },
     },
   } as unknown as Deps
-  const s = createServer(publicHostListener(deps))
+  const s = createServer(publicHostListener(deps, limits))
   server = s
   await new Promise<void>((resolve) => s.listen(0, '127.0.0.1', resolve))
   const url = `http://127.0.0.1:${String((s.address() as AddressInfo).port)}`
@@ -67,4 +68,28 @@ test('robots.txt and a name of the wrong form never wait for a place', async () 
   expect((await fetch(`${host.url}/m/corto.jpg`)).status).toBe(404)
   host.open()
   await Promise.all(busy)
+})
+
+test('an address that keeps guessing pages is refused; the media are never limited (D-38)', async () => {
+  const host = await hostWithSlowLookups(
+    createAddressLimits({ requestsPerMinute: 100, missesPer10Minutes: 2, maxAddresses: 10 }),
+  )
+  host.open()
+  const from = (ip: string) => ({ headers: { 'x-forwarded-for': ip } })
+  // what a browser asks for on its own is no guess
+  for (const path of ['/favicon.ico', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png'])
+    expect((await fetch(`${host.url}${path}`, from('203.0.113.7'))).status).toBe(404)
+  // a missing medium is no guess either: Meta fetches for every agency from shared addresses
+  for (const n of [1, 2, 3])
+    expect((await fetch(`${host.url}/m/${token(n)}`, from('203.0.113.7'))).status).toBe(404)
+  expect((await fetch(`${host.url}/nulla`, from('203.0.113.7'))).status).toBe(404)
+  expect((await fetch(`${host.url}/ancora-nulla`, from('203.0.113.7'))).status).toBe(404)
+  const refused = await fetch(`${host.url}/altro`, from('203.0.113.7'))
+  expect(refused.status).toBe(429)
+  expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(500)
+  // the media still answer for the same address
+  expect((await fetch(`${host.url}/m/${token(4)}`, from('203.0.113.7'))).status).toBe(404)
+  expect(host.lookups()).toBe(4)
+  // another address is not touched
+  expect((await fetch(`${host.url}/nulla`, from('203.0.113.8'))).status).toBe(404)
 })

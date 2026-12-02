@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=scripts/lib/common.sh
 source scripts/lib/common.sh
+# shellcheck source=scripts/lib/provenance.sh
+source scripts/lib/provenance.sh
 
 state_file=".state/previous_tag"
 
@@ -48,12 +50,38 @@ fi
 if printf '%s\n' "$required" | grep -qx './secrets/database_backup_url'; then
   ensure_backup_secret
 fi
+# The versions of the keys while they change (0.17.0, D-35): a comment until they are used.
+if printf '%s\n' "$required" | grep -qx './secrets/app_encryption_keys'; then
+  ensure_rotation_secrets
+fi
 missing=""
 for secret in $required; do
   [ -s "$secret" ] || missing="$missing ${secret#./secrets/}"
 done
 if [ -n "$missing" ]; then
   die "La versione '$target' richiede questi segreti, che mancano in secrets/:$missing. Non ho cambiato nulla."
+fi
+
+# The image must be the one the release workflow built from this tag (D-38): checked before
+# anything changes. FEEDWAY_UNVERIFIED_IMAGE=<tag> skips it for that tag alone, for an image
+# published again by hand (docs/runbooks/installazione.md).
+image="$(env_get IMAGE)"
+image="${image:-ghcr.io/grecomatteo/feedway}"
+verified=""
+if ! release_is_attested "$target"; then
+  log "La versione $target è di prima delle attestazioni: non controllo da dove viene l'immagine."
+elif [ "${FEEDWAY_UNVERIFIED_IMAGE:-}" = "$target" ]; then
+  warn "Non controllo da dove viene l'immagine di $target (FEEDWAY_UNVERIFIED_IMAGE): lo hai chiesto tu."
+else
+  log "Controllo che l'immagine di $target sia quella costruita dal rilascio…"
+  docker buildx version >/dev/null 2>&1 ||
+    die "Manca 'docker buildx' (il pacchetto docker-buildx-plugin): serve per leggere l'immagine nel registro. Non ho cambiato nulla."
+  digest="$(image_digest "$image:$target")" || digest=""
+  [ -n "$digest" ] || die "Non trovo l'immagine $image:$target nel registro. Non ho cambiato nulla."
+  commit="$(git rev-parse "refs/tags/$target^{commit}")"
+  verify_image_provenance "$image" "$digest" "$commit" ||
+    die "L'immagine $image:$target non ha l'attestazione del rilascio per il commit del tag: potrebbe non essere quella costruita da GitHub. Non ho cambiato nulla (vedi docs/runbooks/installazione.md, «Da dove viene l’immagine»)."
+  verified="$image@$digest"
 fi
 
 # The web reads the name when the first account is created: it must be in .env before it starts.
@@ -107,6 +135,10 @@ fi
 
 log "Scarico le immagini di $target…"
 dc pull || put_back
+if [ -n "$verified" ] && ! pulled_digest_is "$image:$target" "$verified"; then
+  warn "L'immagine scaricata non è quella controllata ($verified): il tag è cambiato nel frattempo."
+  put_back
+fi
 # The migration runs alone first: if it fails, the running web and worker are left untouched.
 log "Migrazione del database…"
 dc run --rm --no-deps migrate || put_back

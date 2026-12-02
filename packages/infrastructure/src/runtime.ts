@@ -69,6 +69,8 @@ export type RuntimeConfig = Pick<
   WebConfig,
   'nodeEnv' | 'databaseUrl' | 'encryptionKey' | 'logLevel'
 > &
+  // every version of the key (D-35); the tests may give the single key alone
+  Partial<Pick<WebConfig, 'encryptionKeys'>> &
   // left out by the tests of modules that never call Meta
   Partial<
     Pick<
@@ -247,10 +249,11 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
       logger,
       afterEventsCommitted: () => wakeDispatcher?.() ?? Promise.resolve(),
     })
-    const keyRing = createKeyRing({ platformKey: config.encryptionKey, clock })
+    const platformKeys = config.encryptionKeys ?? config.encryptionKey
+    const keyRing = createKeyRing({ platformKey: platformKeys, clock })
     const rateLimiter = createPgRateLimiter({ db: handle.db, clock })
     const storage = createStorage(config)
-    const signedTokens = createSignedTokens(config.encryptionKey)
+    const signedTokens = createSignedTokens(platformKeys)
     const integrations = createIntegrationStore({ keyRing })
     const mailer = createMailer(config.nodeEnv, {
       ids,
@@ -289,8 +292,8 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
         dir: config.media?.uploadDir ?? join(config.mediaRoot ?? DEFAULT_MEDIA_ROOT, 'uploads'),
       }),
       signedTokens,
-      gridPictures: createGridPictureTokens(config.encryptionKey),
-      shareCookies: createShareCookies(config.encryptionKey),
+      gridPictures: createGridPictureTokens(platformKeys),
+      shareCookies: createShareCookies(platformKeys),
       tokens: createTokenService(),
       random: systemRandom,
       integrations,
