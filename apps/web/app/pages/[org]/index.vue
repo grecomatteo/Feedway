@@ -199,13 +199,19 @@ const recent = computed(() =>
 )
 
 const skeletonRows = [0, 1, 2]
+// the skeleton only before the first answer: a read again (the browser's zone or clock after the
+// page the server drew) keeps the rows until the new ones arrive
 const agendaLoading = computed(
-  () => agenda.status.value === 'pending' || agenda.status.value === 'idle',
+  () =>
+    (agenda.status.value === 'pending' || agenda.status.value === 'idle') &&
+    agenda.data.value === undefined,
 )
 // every read has answered and the page runs in the browser (for the measures and the
 // comparisons): the server draws the page with its reads (plan 11 Task 7)
 const settled = (s: string) => s === 'success' || s === 'error'
-const hydrated = useHydrated()
+// after the browser's own zone and clock (usePanelMoment), which may read the days again
+const hydrated = ref(false)
+onNuxtReady(() => (hydrated.value = true))
 const ready = computed(
   () =>
     hydrated.value &&
