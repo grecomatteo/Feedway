@@ -803,3 +803,14 @@ test('no answer hands the session token to the page', async () => {
   expect(parsed.session).toHaveProperty('id')
   expect(parsed.user).toBeTruthy()
 })
+
+test('a first setup left open for a while still registers the first passkey', async () => {
+  // the session cannot confirm until it has a second factor, and adds nothing next to one
+  const p = await person(['admin'])
+  const cookie = await signIn(p.email)
+  await admin.query(
+    "update sessions set created_at = now() - interval '1 hour', reauthenticated_at = null where user_id = $1",
+    [p.id],
+  )
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+})

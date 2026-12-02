@@ -319,7 +319,8 @@ const NEEDS_REAUTH: ReadonlySet<string> = new Set([
 /**
  * A new way to sign in outlives a password change: only a session signed in or confirmed in
  * the last minutes may add one. An account with no password and no passkey has nothing to
- * confirm with; its session comes from an activation or recovery link.
+ * confirm with; its session comes from an activation or recovery link. A session that owes its
+ * first second factor is let through too: the gate above already keeps it to that first setup.
  */
 const ADDS_SIGN_IN_METHOD: ReadonlySet<string> = new Set([
   '/passkey/generate-register-options',
@@ -328,10 +329,13 @@ const ADDS_SIGN_IN_METHOD: ReadonlySet<string> = new Set([
 
 function mayAddSignInMethod(
   session: AuthSessionInfo,
-  user: { hasPassword: boolean; secondFactor: { passkeys: number } },
+  resolved: { user: SessionUser; state: SessionState },
   now: Date,
 ): boolean {
+  const { user } = resolved
   if (!user.hasPassword && user.secondFactor.passkeys === 0) return true
+  // the first setup of a second factor: such a session reaches nothing else and cannot confirm
+  if (resolved.state === 'second_factor_required') return true
   return hasRecentReauth(session.reauthenticatedAt, now) || hasRecentReauth(session.createdAt, now)
 }
 
@@ -448,7 +452,7 @@ async function enforceAccountRules(
       code: 'REAUTH_REQUIRED',
     })
 
-  if (ADDS_SIGN_IN_METHOD.has(path) && !mayAddSignInMethod(found, resolved.user, deps.clock.now()))
+  if (ADDS_SIGN_IN_METHOD.has(path) && !mayAddSignInMethod(found, resolved, deps.clock.now()))
     throw new APIError('FORBIDDEN', {
       message: 'Conferma la tua identità per continuare',
       code: 'REAUTH_REQUIRED',
