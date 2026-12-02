@@ -314,7 +314,7 @@
         },
         {
           "q": "E se il server si guasta?",
-          "a": "Ogni notte Feedway fa una copia cifrata del database e dei file, la prova ripristinandola e la tiene anche fuori dal server: le copie degli ultimi 7 giorni, 4 settimane e 3 mesi. Se una copia non riesce lo sappiamo subito, e il ripristino segue una procedura scritta e provata."
+          "a": "Ogni notte Feedway fa una copia cifrata del database, la prova ripristinandola e la tiene anche fuori dal server, con le copie degli ultimi 7 giorni, 4 settimane e 3 mesi. Anche i file sono copiati e cifrati: uno eliminato si recupera per 30 giorni. Se una copia non riesce lo sappiamo subito, e il ripristino segue una procedura scritta e provata."
         },
         {
           "q": "Dove stanno i dati?",

@@ -1723,7 +1723,6 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Non verificato:** nessun ripristino su una VPS nuova vera; il flusso è provato con gli script finti (`scripts/tests/restore.bats`, `keys.bats`) e con il ripristino del compose di prova in CI.
 - **Stato:** scelte provvisorie.
 
-
 ### D-148 H · Rilascio della 0.17.0 (Task 11): scelte provvisorie e punti rimasti
 
 - **Origine:** tappa 11, Task 11 (thread del rilascio, 2/12/2026), con il punto 8 della revisione finale.
