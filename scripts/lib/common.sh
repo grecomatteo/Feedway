@@ -164,6 +164,22 @@ prepare_backup_dir() {
   fi
 }
 
+# ensure_rotation_secrets: secrets/app_encryption_keys and secrets/better_auth_secrets (D-35),
+# the versions of a key while it changes. Docker wants the files: when missing they are written
+# with a comment only, which the app reads as "not set". Never overwritten.
+ROTATION_PLACEHOLDER='# Vuoto: vale il file senza la «s». Per cambiare la chiave: docs/runbooks/rotazione-segreti.md'
+ensure_rotation_secrets() {
+  local name file
+  for name in app_encryption_keys better_auth_secrets; do
+    file="secrets/$name"
+    [ ! -e "$file" ] || continue
+    (umask 077 && printf '%s\n' "$ROTATION_PLACEHOLDER" >"$file")
+    if [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ] && ! as_root chown 10001:10001 "$file" 2>/dev/null; then
+      warn "non riesco a dare $file all'utente 10001 dell'app: lancia 'sudo chown 10001:10001 $file'."
+    fi
+  done
+}
+
 # ensure_backup_secret: secrets/database_backup_url, the backup's connection as `postgres`
 # (plan 11), made from secrets/postgres_password when missing and given to the backup's user
 # (10001). The password stays in this shell: printf is a builtin, never in a command line.

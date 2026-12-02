@@ -6,6 +6,7 @@ Come mettere Feedway su una VPS, aggiornarlo e tornare alla versione precedente.
 
 - Una VPS Linux con **Docker 24 o successivo** e **Docker Compose v2** (il comando `docker compose`).
 - `openssl` e `age` (su Debian e Ubuntu: `apt install openssl age`).
+- `docker buildx` (con Docker CE c'è già; altrimenti `apt install docker-buildx-plugin`): `update.sh` lo usa per controllare da dove viene l'immagine.
 - **L'utente `root`**, oppure un utente nel gruppo `docker` con `sudo` senza password: lo script dà i file dei segreti agli utenti dei container con `chown`. Se Docker richiede `sudo`, lancia con `sudo` anche `install.sh` e `update.sh`.
 - Un account Tailscale con **HTTPS attivo** nella rete (impostazioni DNS di Tailscale) e una chiave di autenticazione. Una chiave **monouso** basta per l'installazione; se in futuro il volume `tailscale-state` va perso, ne serve una nuova.
 - Finché il repository è privato: un modo per leggerlo dalla VPS e un accesso all'immagine (vedi sotto).
@@ -60,6 +61,23 @@ Lo script passa alla versione indicata, scarica l'immagine, **esegue prima la mi
 ```
 
 Il secondo giro non cambia la versione da cui tornare indietro: resta quella di prima dell'aggiornamento.
+
+### Da dove viene l'immagine
+
+Da Feedway 0.17.0 ogni immagine pubblicata ha un'**attestazione di provenienza** firmata da GitHub (D-38): dice che l'ha costruita il flusso di rilascio di questo repository, su `main`, da un certo commit. Prima di cambiare qualcosa `update.sh` la controlla con `cosign` (dalla sua immagine ufficiale, fissata per digest: non c'è nulla da installare) e vuole che il commit sia proprio quello del tag che sta per installare. Poi, dopo lo scaricamento, controlla che l'immagine scaricata sia quella controllata.
+
+- Serve `docker buildx` (il pacchetto `docker-buildx-plugin`, già presente con Docker CE).
+- Le versioni prima della 0.17.0 non hanno l'attestazione: un ritorno indietro verso di loro non la controlla, e lo dice.
+- Se il controllo fallisce, lo script si ferma prima di toccare qualcosa. Non forzarlo: vuol dire che l'immagine nel registro non è quella costruita dal rilascio per quel tag. Guarda prima la corsa del flusso «Rilascio» su GitHub (il passo «Provenienza controllata come in update.sh» fa lo stesso controllo).
+- Unico caso noto in cui il controllo fallisce senza un problema: un'immagine ripubblicata a mano dal flusso «Rilascio» (`workflow_dispatch`), perché l'attestazione nomina il commit su cui è partita la corsa e non quello del tag. Dopo aver verificato su GitHub che la corsa è tua, puoi saltare il controllo per quella sola versione:
+
+  ```bash
+  FEEDWAY_UNVERIFIED_IMAGE=v0.17.0 ./scripts/update.sh v0.17.0
+  ```
+
+  La variabile vale solo per il tag che nomina.
+
+**Non verificato su una VPS vera:** il controllo è provato nei test di `update.sh` (con un `docker` finto) e su GitHub, nel flusso di rilascio, con la stessa funzione. La prima prova vera è l'aggiornamento alla 0.17.0.
 
 ## Tornare alla versione precedente
 

@@ -1461,7 +1461,8 @@ Solo queste variabili, **scritte da `install.sh`**; validate all'avvio con Zod (
 | `DATABASE_MIGRATOR_URL` | `postgres://app_migrator:…@postgres/app` | sì | Solo migrate |
 | `DATABASE_RUNTIME_ROLE` | `app_runtime` | | Ruolo a cui il migratore concede i permessi |
 | `APP_ENCRYPTION_KEY` | 32 byte base64 | sì | Chiave della piattaforma: cifra integrazioni predefinite, le chiavi dati delle organizzazioni ed eventuali segreti 2FA (§15.1) |
-| `BETTER_AUTH_SECRET` | 32 byte base64 | sì | Firma di cookie e token di Better Auth; rotazione con `BETTER_AUTH_SECRETS` |
+| `APP_ENCRYPTION_KEYS` | `2:nuova,1:vecchia` | no | Le versioni della chiave durante un cambio (D-35, tappa 11): la più alta cifra e firma, tutte aprono; `fw rotate-encryption-key` ricifra con la nuova. `APP_ENCRYPTION_KEY` deve essere una di queste |
+| `BETTER_AUTH_SECRET` | 32 byte base64 | sì | Firma di cookie e token di Better Auth; rotazione con `BETTER_AUTH_SECRETS` (file segreto `better_auth_secrets` nel compose, tappa 11) |
 | `BACKUP_AGE_RECIPIENT` | `age1…` | | Chiave pubblica con cui si cifrano i backup; la privata resta fuori dalla VPS |
 | `PANEL_URL` | `https://feedway.tuo-tailnet.ts.net` | | |
 | `PUBLIC_URL` | `https://pub.tuodominio.it` | | Host pubblico. `PUBLIC_HOST` non è una variabile: è l'host di `PUBLIC_URL`, che deve essere diverso da quello di `PANEL_URL`. Senza `PUBLIC_URL` l'host pubblico è spento (ADR 021) |

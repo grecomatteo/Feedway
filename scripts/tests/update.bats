@@ -121,6 +121,21 @@ teardown() {
   [ "$(stat -c %a secrets/ts_public_authkey)" = "600" ]
 }
 
+@test "an installation older than the key rotation gets the placeholder files (D-35)" {
+  rm secrets/app_encryption_keys secrets/better_auth_secrets
+  ./scripts/update.sh v0.2.0 >/dev/null
+  for f in app_encryption_keys better_auth_secrets; do
+    grep -q '^# Vuoto' "secrets/$f"
+    [ "$(stat -c %a "secrets/$f")" = "600" ]
+  done
+}
+
+@test "update never overwrites the versions of a key being changed" {
+  printf '2:nuova,1:vecchia' >secrets/app_encryption_keys
+  ./scripts/update.sh v0.2.0 >/dev/null
+  [ "$(cat secrets/app_encryption_keys)" = "2:nuova,1:vecchia" ]
+}
+
 @test "update refuses a release whose compose file cannot be read" {
   git checkout -q -b broken v0.2.0
   git rm -q docker/compose.yml && git commit -q -m "release 0.4.0" && git tag v0.4.0
@@ -218,4 +233,63 @@ teardown() {
   sed -i '/^BACKUP_DIR=/d' .env
   ./scripts/update.sh v0.3.0 >/dev/null 2>&1
   ! grep -q '^BACKUP_DIR=' .env
+}
+
+# D-38: the image must be the one the release workflow built from the tag
+attested_release() {
+  git checkout -q main
+  echo "0.17.0" >VERSION && git add -A && git commit -q -m "release 0.17.0" && git tag v0.17.0
+  git checkout -q v0.1.0
+}
+
+@test "an attested release is checked against the commit of its tag, by digest" {
+  attested_release
+  ./scripts/update.sh v0.17.0 >/dev/null
+  commit="$(git rev-parse 'v0.17.0^{commit}')"
+  grep -q "verify-attestation --type slsaprovenance1" "$STUB_LOG"
+  grep -q -- "--certificate-github-workflow-sha $commit" "$STUB_LOG"
+  grep -q "ghcr.io/example/app@sha256:aaaa" "$STUB_LOG"
+  grep -q '^IMAGE_TAG=v0.17.0$' .env
+}
+
+@test "an image without a valid attestation is refused and nothing changes" {
+  attested_release
+  STUB_COSIGN=fails run ./scripts/update.sh v0.17.0
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"attestazione"* ]]
+  grep -q '^IMAGE_TAG=v0.1.0$' .env
+  [ "$(git describe --tags --exact-match)" = "v0.1.0" ]
+  ! grep -q "compose.* pull" "$STUB_LOG"
+}
+
+@test "an image missing from the registry is refused and nothing changes" {
+  attested_release
+  STUB_DIGEST= run ./scripts/update.sh v0.17.0
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Non trovo l'immagine"* ]]
+  grep -q '^IMAGE_TAG=v0.1.0$' .env
+}
+
+@test "a tag moved between the check and the pull puts the old version back" {
+  attested_release
+  STUB_PULLED_DIGEST="sha256:$(printf 'b%.0s' {1..64})" run ./scripts/update.sh v0.17.0
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"non è quella controllata"* ]]
+  grep -q '^IMAGE_TAG=v0.1.0$' .env
+  ! grep -q "up -d --wait" "$STUB_LOG"
+}
+
+@test "a release older than the attestations is installed without the check (a rollback)" {
+  ./scripts/update.sh v0.2.0 >/dev/null
+  ! grep -q "verify-attestation" "$STUB_LOG"
+}
+
+@test "FEEDWAY_UNVERIFIED_IMAGE skips the check for that tag only" {
+  attested_release
+  FEEDWAY_UNVERIFIED_IMAGE=v0.17.0 STUB_COSIGN=fails run ./scripts/update.sh v0.17.0
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"FEEDWAY_UNVERIFIED_IMAGE"* ]]
+  git checkout -q v0.1.0 && sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=v0.1.0/' .env
+  FEEDWAY_UNVERIFIED_IMAGE=v0.16.0 STUB_COSIGN=fails run ./scripts/update.sh v0.17.0
+  [ "$status" -ne 0 ]
 }

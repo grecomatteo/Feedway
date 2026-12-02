@@ -5,7 +5,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import pg from 'pg'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { createLibraryVault, createLocalDiskStorage } from '@app/infrastructure'
+import {
+  createDb,
+  createIntegrationStore,
+  createKeyRing,
+  createLibraryVault,
+  createLocalDiskStorage,
+  createLogger,
+  createUnitOfWork,
+  systemClock,
+  uuidV7Generator,
+} from '@app/infrastructure'
 import { seed, startTestDatabase } from '@app/infrastructure/testing'
 import type { TestDatabase } from '@app/infrastructure/testing'
 import { runCli } from './cli.js'
@@ -774,4 +784,84 @@ test('cli restore-library puts the copy back in the library, with the key from s
   } finally {
     await rm(backupDir, { recursive: true, force: true })
   }
+})
+
+// D-35 (plan 11 Task 8): a new version of APP_ENCRYPTION_KEY without losing anything
+test('cli rotate-encryption-key seals everything again with the new version, and can run again', async () => {
+  const created = await runCliCaptured([
+    'create-organization',
+    '--name',
+    'Agenzia Rotazione',
+    '--owner-email',
+    'rotazione@esempio.it',
+  ])
+  expect(created.exitCode).toBe(0)
+  const smtp = withStdin(SMTP_PASSWORD)
+  expect(await runCli(SET, env, smtp.io)).toBe(0)
+
+  const handle = createDb(tdb.runtimeUrl, { max: 1, applicationName: 'cli-test' })
+  const uow = createUnitOfWork({
+    db: handle.db,
+    ids: uuidV7Generator,
+    logger: createLogger({ service: 'cli', level: 'error' }),
+  })
+  const oldKey = Buffer.from(env['APP_ENCRYPTION_KEY'] ?? '', 'base64')
+  const newKey = randomBytes(32)
+  const { id: organizationId } = (await organization('agenzia-rotazione')) ?? { id: '' }
+  // an agency secret sealed before the rotation, with the agency's data key
+  const before = createKeyRing({ platformKey: oldKey, clock: systemClock })
+  const sealed = await uow.runAsSystem('test', async (tx) =>
+    (await before.forOrganization(tx, organizationId)).seal('token-meta', 'aad'),
+  )
+
+  const rotatedEnv = {
+    ...env,
+    APP_ENCRYPTION_KEYS: `2:${newKey.toString('base64')},1:${oldKey.toString('base64')}`,
+  }
+  const first = capture()
+  expect(await runCli(['rotate-encryption-key'], rotatedEnv, first.io)).toBe(0)
+  expect(first.out).toContain('Chiave in uso: versione 2')
+  expect(first.out).toContain('Segreti della piattaforma ricifrati: 1')
+  const { rows: keys } = await admin.query<{ key_enc: string }>(
+    'select key_enc from organization_keys',
+  )
+  expect(keys.length).toBeGreaterThan(0)
+  expect(keys.every((k) => k.key_enc.startsWith('v1.2.'))).toBe(true)
+  const { rows: platform } = await admin.query<{ key_version: number }>(
+    `select key_version from integrations where organization_id is null and kind = 'smtp'`,
+  )
+  expect(platform[0]?.key_version).toBe(2)
+  expect(await lastAuditAsSystem()).toMatchObject({ action: 'platform.encryption_key_rotated' })
+
+  // run again (an interrupted rotation): nothing left
+  const again = capture()
+  expect(await runCli(['rotate-encryption-key'], rotatedEnv, again.io)).toBe(0)
+  expect(again.out).toContain('Chiavi delle agenzie ricifrate: 0')
+
+  // the old version gone: the agency's secret and the SMTP password still open
+  const onlyNew = createKeyRing({ platformKey: [{ version: 2, key: newKey }], clock: systemClock })
+  await uow.runAsSystem('test', async (tx) => {
+    expect((await onlyNew.forOrganization(tx, organizationId)).open(sealed, 'aad')).toBe(
+      'token-meta',
+    )
+    const smtpSecret = await createIntegrationStore({ keyRing: onlyNew }).platformCredentials(
+      tx,
+      'smtp',
+    )
+    expect(smtpSecret?.secret).toBe(SMTP_PASSWORD)
+  })
+
+  // a value no listed version opens is reported and left alone, with a failing exit code
+  const unknown = capture()
+  const other = randomBytes(32).toString('base64')
+  expect(
+    await runCli(
+      ['rotate-encryption-key'],
+      { ...env, APP_ENCRYPTION_KEY: other, APP_ENCRYPTION_KEYS: `3:${other}` },
+      unknown.io,
+    ),
+  ).toBe(1)
+  expect(unknown.err.join('\n')).toContain('segreto della piattaforma smtp')
+  expect(unknown.err.join('\n')).not.toContain(SMTP_PASSWORD)
+  await handle.close()
 })

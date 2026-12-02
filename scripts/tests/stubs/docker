@@ -5,6 +5,36 @@ echo "docker $*" >>"${STUB_LOG:?}"
 case "$1" in
   --version) echo "Docker version ${STUB_DOCKER_VERSION:-27.3.1}, build stub" ;;
   info) exit 0 ;;
+  # the provenance of the image (scripts/lib/provenance.sh): STUB_DIGEST, STUB_COSIGN=fails,
+  # STUB_PULLED_DIGEST (the digest the pull brought), STUB_NO_BUILDX
+  buildx)
+    [ -z "${STUB_NO_BUILDX:-}" ] || exit 1
+    case "$*" in
+      *"imagetools inspect"*)
+        [ "${STUB_DIGEST-x}" != "" ] || exit 1
+        printf '{"mediaType":"application/vnd.oci.image.index.v1+json","digest":"%s","size":1}\n' \
+          "${STUB_DIGEST:-sha256:$(printf 'a%.0s' {1..64})}"
+        ;;
+    esac
+    ;;
+  run)
+    case "$*" in
+      *"verify-attestation"*)
+        [ -z "${STUB_COSIGN:-}" ] || {
+          echo "Error: none of the attestations matched the predicate type" >&2
+          exit 1
+        }
+        ;;
+    esac
+    ;;
+  image)
+    case "$*" in
+      *"inspect"*)
+        ref="${*: -1}"
+        printf '%s@%s\n' "${ref%:*}" "${STUB_PULLED_DIGEST:-${STUB_DIGEST:-sha256:$(printf 'a%.0s' {1..64})}}"
+        ;;
+    esac
+    ;;
   compose)
     shift
     while [ "${1:-}" = "--project-directory" ] || [ "${1:-}" = "-f" ] || [ "${1:-}" = "-p" ]; do shift 2; done

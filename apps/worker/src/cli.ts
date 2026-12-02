@@ -14,6 +14,7 @@ import {
   reactivateOrganization,
   recoverUserAccess,
   replacePlatformMailSettings,
+  rotateEncryptionKey,
   sendPlatformTestEmail,
   setOrganizationLimits,
   setOrganizationModules,
@@ -76,6 +77,8 @@ const USAGE = [
   '  mail-settings set --host <host> --port 465|587|2525 --username <utente> --from <email> [--security tls|starttls]',
   '      (la password solo da stdin; vuota: resta quella salvata)',
   '  mail-settings test <email>',
+  '  rotate-encryption-key',
+  '      (dopo una chiave nuova in app_encryption_keys: ricifra con quella le chiavi delle agenzie e i segreti della piattaforma)',
   '  restore-library <cartella> [--copy-at <istante ISO>]',
   '      (rimette i file della copia nella libreria; la chiave privata di age solo da stdin)',
 ].join('\n')
@@ -128,6 +131,7 @@ type Command =
     }
   | { name: 'mail-settings-test'; to: string }
   | { name: 'restore-library'; folder: string; copyAt: Date | null }
+  | { name: 'rotate-encryption-key' }
 
 /** `--verified-by`: how the identity was checked, from a fixed list (never free text). */
 const VERIFIED_BY: ReadonlyMap<string, IdentityVerificationMethod> = new Map([
@@ -190,6 +194,7 @@ function parseCommand(args: readonly string[]): Command {
     }
     case 'bootstrap-link':
     case 'list-organizations':
+    case 'rotate-encryption-key':
       parse({}, 0)
       return { name }
     case 'create-organization': {
@@ -622,6 +627,8 @@ async function execute(
       return
     case 'restore-library':
       return restoreLibraryCommand(command, createStorage(config), io)
+    case 'rotate-encryption-key':
+      return rotateEncryptionKeyCommand(deps, io)
     case 'anonymize-user': {
       const userId = await platformUserIdByEmail(deps, system, command.email)
       const result = await anonymizeUserByPlatform(
@@ -640,6 +647,36 @@ async function execute(
       return
     }
   }
+}
+
+/** `rotate-encryption-key` (D-35): `docs/runbooks/rotazione-segreti.md` says when. */
+async function rotateEncryptionKeyCommand(deps: PlatformDeps, io: CliIo): Promise<number> {
+  const report = await rotateEncryptionKey(
+    { ...deps, integrations: createIntegrationStore({ keyRing: deps.keyRing }) },
+    SYSTEM_PLATFORM_ACTOR,
+    (done, total) => {
+      if (done % 50 === 0 && done < total) io.err(`${String(done)} agenzie su ${String(total)}…`)
+    },
+  )
+  io.out(`Chiave in uso: versione ${String(report.version)}`)
+  io.out(`Chiavi delle agenzie ricifrate: ${String(report.organizationKeys)}`)
+  io.out(`Segreti della piattaforma ricifrati: ${String(report.platformSecrets)}`)
+  const unreadable = [
+    ...report.unreadableOrganizations.map((id) => `agenzia ${id}`),
+    ...report.unreadablePlatformSecrets.map((kind) => `segreto della piattaforma ${kind}`),
+  ]
+  if (unreadable.length > 0) {
+    io.err(
+      'Nessuna delle chiavi elencate apre questi valori, rimasti come erano: ' +
+        `${unreadable.join(', ')}. Non togliere le versioni vecchie finché non li hai sistemati.`,
+    )
+    return EXIT_FAILED
+  }
+  io.err(
+    'Fatto: tutto è cifrato con la versione in uso. Ora puoi togliere le versioni vecchie da ' +
+      'app_encryption_keys (docs/runbooks/rotazione-segreti.md).',
+  )
+  return 0
 }
 
 const AGE_IDENTITY = /^AGE-SECRET-KEY-1[0-9A-Z]{58}$/
@@ -724,7 +761,7 @@ export async function runCli(
   const logger = createLogger({ service: 'cli', level: 'warn', destination: process.stderr })
   const handle = createDb(config.databaseUrl, { max: 1, applicationName: 'cli' })
   try {
-    const keyRing = createKeyRing({ platformKey: config.encryptionKey, clock: systemClock })
+    const keyRing = createKeyRing({ platformKey: config.encryptionKeys, clock: systemClock })
     const ids = uuidV7Generator
     const uow = createUnitOfWork({ db: handle.db, ids, logger })
     const settings = createMailSettings({ uow, integrations: createIntegrationStore({ keyRing }) })

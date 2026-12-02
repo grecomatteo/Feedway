@@ -20,6 +20,14 @@ const SECRET_MAX = 1024
 
 /** Binds a sealed secret to its row: a value copied to another kind or owner does not open. */
 const aadFor = (kind: PlatformIntegrationKind) => `integrations:platform:${kind}`
+// every kind the platform may hold a row for (a Record: a new kind must be added here too, or a
+// rotation of the key would leave its secret under the old version)
+const PLATFORM_KINDS: Readonly<Record<PlatformIntegrationKind, true>> = {
+  smtp: true,
+  telegram: true,
+  heartbeat: true,
+}
+const PLATFORM_INTEGRATION_KINDS = Object.keys(PLATFORM_KINDS) as PlatformIntegrationKind[]
 const orgAadFor = (organizationId: string, kind: OrganizationIntegrationKind) =>
   `integrations:org:${organizationId}:${kind}`
 
@@ -81,6 +89,26 @@ export function createIntegrationStore(deps: { keyRing: KeyRing }): IntegrationS
     async getPlatform(tx, kind) {
       const record = await tx.integrations.findPlatform(kind)
       return record === null ? null : viewOf(kind, record)
+    },
+
+    async resealPlatform(tx) {
+      const active = deps.keyRing.platformVersion()
+      let resealed = 0
+      const unreadable: PlatformIntegrationKind[] = []
+      for (const kind of PLATFORM_INTEGRATION_KINDS) {
+        const record = await tx.integrations.findPlatform(kind)
+        if (record === null || sealedKeyVersion(record.secretEnc) === active) continue
+        let secretEnc: string
+        try {
+          secretEnc = box().seal(box().open(record.secretEnc, aadFor(kind)), aadFor(kind))
+        } catch {
+          unreadable.push(kind)
+          continue
+        }
+        if (await tx.integrations.replacePlatformSecret(kind, record.secretEnc, secretEnc, active))
+          resealed += 1
+      }
+      return { resealed, unreadable }
     },
 
     async platformCredentials(tx, kind) {

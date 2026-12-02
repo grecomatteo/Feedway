@@ -1,5 +1,6 @@
 import { eq, inArray, lt, sql } from 'drizzle-orm'
 import type { Clock, RateLimiter } from '@app/application'
+import { loginDelayMs } from '@app/domain'
 import type { DbExecutor } from './client.js'
 import { rateLimitCounters } from './platform/schema.js'
 
@@ -45,18 +46,16 @@ export function createPgRateLimiter(deps: { db: DbExecutor; clock: Clock }): Rat
       if (!row || left <= 0 || row.count < limit) return { allowed: true, retryAfterMs: 0 }
       return { allowed: false, retryAfterMs: Math.min(windowMs, left) }
     },
-    async failures(key, forgetAfterMs) {
-      const [row] = await db
-        .select({ count: t.count, lastAt: t.updatedAt })
-        .from(t)
-        .where(eq(t.key, failureKey(key)))
-      const forgotten = row && clock.now().getTime() - row.lastAt.getTime() >= forgetAfterMs
-      return row && !forgotten ? row : { count: 0, lastAt: null }
-    },
-    async recordFailure(key, forgetAfterMs) {
+    async reserveAttempt(key, throttle) {
       const now = clock.now()
+      const { freeAttempts, baseDelayMs, maxDelayMs, forgetAfterMs } = throttle
       const forgotten = sql`${t.updatedAt} <= ${new Date(now.getTime() - forgetAfterMs)}`
-      await db
+      // loginDelayMs in SQL: the wait after `count` failures, from the last one
+      const waited = sql`${t.updatedAt} <= ${now}::timestamptz - least(
+        ${baseDelayMs}::float8 * power(2, least(${t.count} - ${freeAttempts}, 10)),
+        ${maxDelayMs}::float8
+      ) * interval '1 millisecond'`
+      const [row] = await db
         .insert(t)
         .values({ key: failureKey(key), count: 1, startedAt: now, updatedAt: now })
         .onConflictDoUpdate({
@@ -66,7 +65,18 @@ export function createPgRateLimiter(deps: { db: DbExecutor; clock: Clock }): Rat
             startedAt: sql`case when ${forgotten} then ${now} else ${t.startedAt} end`,
             updatedAt: now,
           },
+          setWhere: sql`${forgotten} or ${t.count} < ${freeAttempts} or ${waited}`,
         })
+        .returning({ count: t.count })
+      if (row) return { allowed: true, retryAfterMs: 0 }
+      const [held] = await db
+        .select({ count: t.count, lastAt: t.updatedAt })
+        .from(t)
+        .where(eq(t.key, failureKey(key)))
+      // gone meanwhile (a success): the next attempt finds the way open
+      if (!held) return { allowed: false, retryAfterMs: 1000 }
+      const left = loginDelayMs(held.count, throttle) - (now.getTime() - held.lastAt.getTime())
+      return { allowed: false, retryAfterMs: Math.max(1000, left) }
     },
     async reset(key) {
       await db.delete(t).where(inArray(t.key, [hitKey(key), failureKey(key)]))

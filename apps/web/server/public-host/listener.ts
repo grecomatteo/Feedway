@@ -6,7 +6,9 @@ import { SHARE_PREFIX, serveShare } from './share/handler.js'
 import { UPLOAD_PREFIX, serveUpload } from './upload/handler.js'
 import { parseByteRange } from '../utils/byte-range.js'
 import { pathForLog } from '../utils/log-path.js'
+import { clientIp } from '@app/infrastructure'
 import { isAgentAccessPath, serveAgentAccess } from './oauth.js'
+import { createAddressLimits, type AddressLimits } from './address-limits.js'
 import type { Deps } from '../utils/deps.js'
 
 /**
@@ -39,8 +41,17 @@ function baseHeaders(res: ServerResponse, hsts: boolean) {
   if (hsts) res.setHeader('strict-transport-security', 'max-age=31536000')
 }
 
+/** The address the request comes from: the last hop Funnel (or the tunnel) added. */
+function addressOf(req: IncomingMessage): string | null {
+  const forwarded = req.headers['x-forwarded-for']
+  return clientIp(
+    new Headers(typeof forwarded === 'string' ? { 'x-forwarded-for': forwarded } : {}),
+    req.socket.remoteAddress,
+  )
+}
+
 /** The request listener of the public entry. */
-export function publicHostListener(deps: Deps) {
+export function publicHostListener(deps: Deps, limits: AddressLimits = createAddressLimits()) {
   const hsts = deps.config.publicUrl?.protocol === 'https:'
   const publicOrigin = deps.config.publicUrl?.origin ?? 'http://localhost'
   let lookups = 0
@@ -68,7 +79,18 @@ export function publicHostListener(deps: Deps) {
         'request',
       )
     })
+    const address = addressOf(req)
+    // a name that leads nowhere counts against the address (`AddressLimits`)
+    res.once('finish', () => {
+      if (res.statusCode === 404 && path !== '/robots.txt') limits.miss(address, Date.now())
+    })
     const serve = async () => {
+      const allowed = limits.check(address, Date.now())
+      if (!allowed.allowed) {
+        res.setHeader('retry-after', String(allowed.retryAfterSeconds))
+        text(res, 429, 'Too Many Requests', head)
+        return
+      }
       if (path === '/robots.txt' || media) {
         if (method !== 'GET' && !head) {
           res.setHeader('allow', 'GET, HEAD')
