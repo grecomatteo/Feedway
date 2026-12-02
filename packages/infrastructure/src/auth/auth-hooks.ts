@@ -836,23 +836,49 @@ export function createAfterHook(deps: HookDeps) {
       )
     }
     await recordEvent(deps, ctx, ctx.request)
-    if (ctx.path !== '/sign-in/email') return
-    const email = (ctx.body as Record<string, unknown> | undefined)?.['email']
-    if (typeof email !== 'string') return
-    const returned = ctx.context.returned
-    if (!(returned instanceof APIError)) {
-      // the attempt was counted as a failure before it was made (`enforceLoginDelay`)
-      await deps.rateLimiter.reset(loginKey(email))
-      return
-    }
-    // A refused session (disabled or anonymized account) answers like a wrong password.
-    const code = returned.body?.code
-    if (code === 'FAILED_TO_CREATE_SESSION' || code === 'INVALID_EMAIL_OR_PASSWORD')
-      throw new APIError('UNAUTHORIZED', {
-        message: INVALID_CREDENTIALS,
-        code: 'INVALID_EMAIL_OR_PASSWORD',
-      })
+    await afterPasswordSignIn(deps, ctx)
+    const answer = withoutSessionToken(ctx.context.returned)
+    if (answer !== null) return ctx.json(answer)
   })
+}
+
+async function afterPasswordSignIn(deps: HookDeps, ctx: HookContext): Promise<void> {
+  if (ctx.path !== '/sign-in/email') return
+  const email = (ctx.body as Record<string, unknown> | undefined)?.['email']
+  if (typeof email !== 'string') return
+  const returned = ctx.context.returned
+  if (!(returned instanceof APIError)) {
+    // the attempt was counted as a failure before it was made (`enforceLoginDelay`)
+    await deps.rateLimiter.reset(loginKey(email))
+    return
+  }
+  // A refused session (disabled or anonymized account) answers like a wrong password.
+  const code = returned.body?.code
+  if (code === 'FAILED_TO_CREATE_SESSION' || code === 'INVALID_EMAIL_OR_PASSWORD')
+    throw new APIError('UNAUTHORIZED', {
+      message: INVALID_CREDENTIALS,
+      code: 'INVALID_EMAIL_OR_PASSWORD',
+    })
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * The library answers a sign-in with the session's token, and get-session with the session and
+ * its token: the same value as the HttpOnly cookie, which a script could then read (security
+ * review 1.0, 1.2). The panel needs neither. Null: the answer has no token to take out.
+ */
+export function withoutSessionToken(returned: unknown): Record<string, unknown> | null {
+  if (!isRecord(returned) || returned instanceof APIError || returned instanceof Response)
+    return null
+  const session = returned['session']
+  const inSession = isRecord(session) && 'token' in session
+  if (!('token' in returned) && !inSession) return null
+  const { token: _token, ...rest } = returned
+  if (!inSession) return rest
+  const { token: _sessionToken, ...sessionRest } = session
+  return { ...rest, session: sessionRest }
 }
 
 /** A disabled or anonymized person opens no session, whatever the method. */

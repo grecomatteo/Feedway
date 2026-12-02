@@ -781,3 +781,25 @@ test('an account with no way to confirm may still add its first passkey', async 
   )
   expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
 })
+
+// security review 1.0, 1.2: the session token stays in its HttpOnly cookie, out of JavaScript
+test('no answer hands the session token to the page', async () => {
+  const p = await person()
+  const signIn = await post('/sign-in/email', { email: p.email, password: PASSWORD })
+  expect(signIn.status).toBe(200)
+  const cookie = cookieHeader(signIn.headers.getSetCookie())
+  const token = /__Host-session=([^.;]+)/.exec(cookie)?.[1] ?? ''
+  expect(token).not.toBe('')
+  const signedIn = (await signIn.json()) as Record<string, unknown>
+  expect(signedIn).not.toHaveProperty('token')
+  expect(signedIn).toHaveProperty('user')
+
+  const session = await call('GET', '/get-session', cookie)
+  expect(session.status).toBe(200)
+  const body = await session.text()
+  expect(body).not.toContain(token)
+  const parsed = JSON.parse(body) as { session: Record<string, unknown>; user: unknown }
+  expect(parsed.session).not.toHaveProperty('token')
+  expect(parsed.session).toHaveProperty('id')
+  expect(parsed.user).toBeTruthy()
+})
