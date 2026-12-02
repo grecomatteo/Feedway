@@ -1158,6 +1158,7 @@
     "show": "Mostra",
     "search": "Cerca",
     "noMatch": "Nessuna attività con questi filtri.",
+    "byDay": "Attività per giorno",
     "kinds": {
       "all": "Tutto",
       "posts": "Post",

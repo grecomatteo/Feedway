@@ -150,15 +150,17 @@ const head = computed(() => [
       <!-- under 1280 px (a phone, or a computer with the side bars) one line per entry: four
            columns there squeeze «Cosa» to a word per line (prova 0.16.0, nota 13) -->
       <div v-else class="grid gap-5">
+        <!-- the days are h3 under this heading: the titles go in order (h1, h2, h3) -->
+        <h2 class="sr-only">{{ $t('audit.byDay') }}</h2>
         <section
           v-for="(group, g) in days"
           :key="group.day"
           :aria-label="dayTitle(group.day)"
           data-audit-day
         >
-          <h2 class="mb-2 text-detail font-semibold text-(--app-text-muted)">
+          <h3 class="mb-2 text-detail font-semibold text-(--app-text-muted)">
             {{ dayTitle(group.day) }}
-          </h2>
+          </h3>
           <ListSurface
             columns="120px 150px minmax(0,1fr) 150px"
             :head="head"
