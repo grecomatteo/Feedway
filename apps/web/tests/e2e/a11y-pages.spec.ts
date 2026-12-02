@@ -366,10 +366,13 @@ for (let g = 0; g < GROUPS; g++) {
         return null
       })
       if (!shown) continue
-      found.push(...(await audit(shown, item.name)))
-      found.push(...(await reflow(shown, item.name, isMobile)))
-      if (shown !== page) await shown.context().close()
-      else await size(page, isMobile)
+      try {
+        found.push(...(await audit(shown, item.name)))
+        found.push(...(await reflow(shown, item.name, isMobile)))
+      } finally {
+        if (shown !== page) await shown.context().close()
+        else await size(page, isMobile)
+      }
     }
     expect(found).toEqual([])
   })

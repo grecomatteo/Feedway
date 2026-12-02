@@ -668,7 +668,10 @@ const phone = ref(false)
 const body = useTemplateRef<HTMLElement>('body')
 function toFirstPost() {
   const cards = body.value?.querySelectorAll<HTMLElement>('[data-post], [data-plan]') ?? []
-  const first = [...cards].find((el) => el.getClientRects().length > 0)
+  // no card drawn (a filter hides them all): the first day, past the bar all the same
+  const first =
+    [...cards].find((el) => el.getClientRects().length > 0) ??
+    body.value?.querySelector<HTMLElement>('[data-day-open]')
   first?.focus()
   first?.scrollIntoView({ block: 'nearest' })
 }

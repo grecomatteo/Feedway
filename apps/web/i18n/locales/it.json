@@ -3973,7 +3973,7 @@
     "title": "In blocco",
     "pageTitle": "In blocco · {name}",
     "back": "Torna al calendario di {name}",
-    "count": ", nessun post | , 1 post | , {n} post",
+    "count": "nessun post | 1 post | {n} post",
     "max": "fino a {n} per volta",
     "entry": "Tanti file? Programmali in blocco",
     "drop": {
