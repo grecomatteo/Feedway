@@ -222,8 +222,8 @@ install_from_scratch() {
 check "install from scratch" install_from_scratch
 
 # A full restore (plan 11 Task 2) on the installation just made: a person and a library file
-# before the copy, another person after it; restore.sh with the private key on stdin brings
-# back the first two, not the third, and the panel is ready again.
+# before the copy, another person after it; restore.sh with the private key on stdin checks the
+# keys of secrets/ on the copy, brings back the first two, not the third, and the panel is ready.
 in_install_psql() { in_install exec -T postgres psql -U postgres -d app -tAq -c "$1"; }
 restore_from_copy() {
   local key="0193a1b2-0000-7000-8000-0000000000ab" status="" output="$work/restore.log" code=0
@@ -254,6 +254,8 @@ restore_from_copy() {
     [ "$(in_install_psql "select count(*) from users where email = 'prima@example.invalid'")" = 1 ] &&
     [ "$(in_install_psql "select count(*) from users where email = 'dopo@example.invalid'")" = 0 ] &&
     in_install exec -T worker grep -q 'foto-di-prova' "$file" &&
+    # the keys of secrets/ checked on the copy for real, not skipped (review 11, point 1)
+    ! grep -q 'non sono riuscito a controllare le chiavi' "$output" &&
     # the key never in the output
     ! grep -q 'AGE-SECRET-KEY' "$output"
 }

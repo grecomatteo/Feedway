@@ -101,6 +101,30 @@ copy_instant() {
   TZ=UTC date -d "TZ=\"${tz:-Europe/Rome}\" $stamp" +%Y-%m-%dT%H:%M:00Z
 }
 
+# grant_schema DB: what the first start of postgres gives the app's database
+# (docker/postgres/roles.sql), on a database restored from a copy: pg_dump does not carry it.
+grant_schema() {
+  psql_app -d "$1" >/dev/null <<'SQL'
+ALTER SCHEMA public OWNER TO app_migrator;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO app_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_migrator IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE app_migrator IN SCHEMA public
+  GRANT USAGE, SELECT ON SEQUENCES TO app_runtime;
+SQL
+}
+
+# check_keys_on DB: the keys of secrets/ (app_encryption_key, app_encryption_keys) against the
+# sealed values of DB, a copy restored next to `app`. 0: they open everything; 3: they do not
+# (another server's keys, or a copy from before a rotation); 70: not checked, the query failed
+# (a copy of an older version); anything else: the check did not run (configuration, image).
+check_keys_on() {
+  local code=0
+  dc run --rm --no-deps -T worker cli check-encryption-keys --database "$1" </dev/null >/dev/null || code=$?
+  return "$code"
+}
+
 # psql_app ARGS...: psql as postgres in the postgres container, stopping at the first error.
 psql_app() {
   dc exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 -X -q -At "$@"

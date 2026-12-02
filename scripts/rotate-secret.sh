@@ -81,6 +81,7 @@ restart
 if [ "$name" = better_auth_secret ]; then
   # the old versions stay: Better Auth reads with them the 2FA written before (D-148 E)
   log "Fatto. Da ora i cookie si firmano con la versione $newest_version: tutti rifanno l'accesso."
+  log "Salva le chiavi nuove nel gestore di password, al posto del blocco di prima: ./scripts/keys.sh export"
   exit 0
 fi
 
@@ -96,4 +97,6 @@ printf '%s' "${newest#*:}" >"$single"
 printf '%s\n' "$newest" >"$list"
 log "Versione $newest_version in uso, le versioni vecchie tolte da $list."
 restart
-log "Fatto. Aggiorna la copia di secrets/ che tieni fuori dalla VPS: da ora serve anche $list."
+log "Fatto. Salva le chiavi nuove nel gestore di password: ./scripts/keys.sh export"
+log "Tieni anche il blocco di prima per 3 mesi: le copie del database fatte prima di oggi si aprono"
+log "solo con quello (docs/runbooks/backup-e-ripristino.md, «Le chiavi»)."

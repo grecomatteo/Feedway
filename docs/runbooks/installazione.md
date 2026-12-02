@@ -29,6 +29,14 @@ Le domande sono quattro: il nome host Tailscale (di solito `pannello`), la chiav
 
 Lo script mostra **una sola volta** la chiave privata dei backup. Salvala subito nel gestore di password: senza di lei i backup non si possono aprire. Non viene scritta da nessuna parte sul server.
 
+**Subito dopo, salva anche le chiavi dei dati**, nella stessa nota del gestore di password:
+
+```bash
+sudo ./scripts/keys.sh export
+```
+
+Stampa un blocco di testo (da `feedway-keys-v1` a `fine`) con le chiavi che aprono i token di Meta, le password delle email e la 2FA. Le copie del database sono cifrate con quelle chiavi: senza il blocco, su una VPS nuova Feedway non riparte ([backup e ripristino](backup-e-ripristino.md), «Le chiavi dei dati»).
+
 Si può rilanciare senza rischi: i segreti e le chiavi che esistono già non vengono mai riscritti.
 
 **Subito dopo: la scadenza della chiave di Tailscale.** Tailscale fa scadere dopo 180 giorni la chiave di un dispositivo entrato con una chiave di autenticazione normale: quel giorno il pannello smette di aprirsi, senza preavviso. In [login.tailscale.com](https://login.tailscale.com/admin/machines) → Machines apri il nodo del pannello (il nome host scelto sopra), poi **… → Disable key expiry**: sotto il nome compare «Expiry disabled». Se anche il nodo dell'host pubblico mostra una data di scadenza, fai lo stesso.
@@ -38,7 +46,7 @@ Si può rilanciare senza rischi: i segreti e le chiavi che esistono già non ven
 - `secrets/` (permessi `700`, file `600`): password di Postgres, URL del database, chiave di cifratura dei dati, chiavi di Tailscale (pannello e host pubblico). **Non vanno persi né pubblicati.** Se perdi `app_encryption_key`, i dati cifrati nel database (per esempio i token) non si possono più leggere. Dopo un cambio della chiave ([cambiare i segreti](rotazione-segreti.md)) vale lo stesso per `app_encryption_keys`: i dati si aprono con la versione scritta lì.
 - `.env`: solo impostazioni senza segreti (immagine, versione, indirizzo del pannello, email dell'Owner, chiave pubblica dei backup).
 - Se un segreto è stato esposto: [cambiare i segreti](rotazione-segreti.md).
-- Fai una copia di `secrets/` in un posto sicuro fuori dalla VPS (per esempio nei backup cifrati) e aggiornala dopo ogni cambio di un segreto. È l'unica copia della chiave dei dati: senza di lei non si leggono più. Su una VPS nuova rimetti questa copia in `secrets/` **prima** di lanciare `install.sh`, che altrimenti crea una chiave nuova. Tieni la chiave privata dei backup separata dal backup stesso.
+- Tieni le chiavi dei dati fuori dalla VPS con `sudo ./scripts/keys.sh export` (vedi sopra) e rifallo dopo ogni cambio di una chiave. È l'unica copia: il backup non le contiene, e senza di loro i dati cifrati non si leggono più. Le altre voci di `secrets/` (password del database, chiavi di Tailscale) su una VPS nuova si rifanno da sole. Su una VPS nuova rimetti il blocco con `./scripts/keys.sh import` **prima** di lanciare `install.sh`, che altrimenti crea chiavi nuove ([backup e ripristino](backup-e-ripristino.md), «Ripristino su una VPS nuova»). Il blocco sta nel gestore di password, non nella cartella dei backup né su Drive.
 
 ## Email di sistema e filtro in uscita
 
