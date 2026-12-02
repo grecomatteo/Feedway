@@ -42,6 +42,14 @@ test('the email logo is served to anyone, without a session', async () => {
   expect(png.subarray(1, 4).toString()).toBe('PNG')
 })
 
+test('an API path without a route is a JSON 404, also with a session-like cookie', async () => {
+  for (const path of ['/api/nessuna-rotta', '/api/v2/orgs', '/api/v1/nessuna/rotta']) {
+    const r = await fetch(url(path), { headers: { cookie: '__Host-session=x' } })
+    expect(r.status, path).toBe(404)
+    expect(r.headers.get('content-type')).toContain('application/json')
+  }
+})
+
 test('client supplied request id is ignored', async () => {
   const r = await fetch(url('/api/health'), { headers: { 'x-request-id': 'evil' } })
   expect(r.headers.get('x-request-id')).not.toBe('evil')
