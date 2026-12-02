@@ -10,7 +10,7 @@ import {
   type LocalDate,
   type QuickFilter,
 } from '@app/domain'
-import { LIST_PAGE, periodOf, shiftDate, type PeriodView } from '~/utils/calendar'
+import { LIST_PAGE, periodOf, phoneHint, shiftDate, type PeriodView } from '~/utils/calendar'
 
 export type CalendarPostRow = CalendarPost & { marks: string[] }
 
@@ -27,6 +27,35 @@ interface DraftsResponse {
   timeZone: string
   items: CalendarPost[]
   truncated: boolean
+}
+
+/** What the server read for the page it drew, with the request it answers. */
+interface ServerRead {
+  key: string
+  data: CalendarResponse | DraftsResponse | null
+  status: 'idle' | 'pending' | 'success' | 'error'
+}
+type FirstRead = Partial<Record<'days' | 'drafts', ServerRead>>
+
+/**
+ * The view without one in the address: the month on a computer, the list under 768 px (§11.4).
+ * The server does not know the screen: it guesses from the browser's hints (a phone asks for the
+ * phone's site), and the browser keeps that guess while it takes over the page, then reads its own
+ * width once. A later page reads the width at once.
+ */
+function useCalendarFallback() {
+  const nuxtApp = useNuxtApp()
+  const narrow = () => window.matchMedia('(max-width: 47.99rem)').matches
+  const guess = useState<PeriodView>('calendar-fallback', () => {
+    if (import.meta.client) return narrow() ? 'list' : 'month'
+    const headers = useRequestHeaders(['sec-ch-ua-mobile', 'user-agent'])
+    return phoneHint(headers['sec-ch-ua-mobile'], headers['user-agent']) ? 'list' : 'month'
+  })
+  if (import.meta.client && !nuxtApp.isHydrating) guess.value = narrow() ? 'list' : 'month'
+  onMounted(() => {
+    guess.value = narrow() ? 'list' : 'month'
+  })
+  return guess
 }
 
 /** The views of a period; «griglia» is the fourth, inside a client only (plan 09 Scelta 10). */
@@ -52,9 +81,15 @@ export function useCalendar(scope: {
   const org = useOrganization()
   const api = useApi()
 
+  const nuxtApp = useNuxtApp()
+  // the server's own reads go with the browser's cookie
+  const fetcher = import.meta.server ? useRequestFetch() : $fetch
   const timeZone = computed(() => org.organization.value?.timezone ?? 'Europe/Rome')
-  // «oggi» of the agency (D-58), counted again when the tab comes back on another day
-  const now = ref(new Date())
+  // «oggi» of the agency (D-58), counted again when the tab comes back on another day; the
+  // server's moment while the browser takes over the page the server drew (plan 11 Task 7)
+  const moment = usePanelMoment().now
+  const now = ref(moment.value)
+  watch(moment, (at) => (now.value = at))
   const today = computed(() => localDateOf(now.value, timeZone.value))
   const wake = () => {
     if (document.visibilityState === 'visible') now.value = new Date()
@@ -68,11 +103,12 @@ export function useCalendar(scope: {
 
   const query = computed<CalendarQuery>(() => parseCalendarQuery(route.query))
   // the month on a computer, the list under 768 px (§11.4); read once, as the page opens
-  const fallback: PeriodView =
-    import.meta.client && window.matchMedia('(max-width: 47.99rem)').matches ? 'list' : 'month'
+  const fallback = useCalendarFallback()
   const view = computed<PeriodView>(() => {
     const asked = query.value.view
-    return asked && (DRAWN as readonly string[]).includes(asked) ? (asked as PeriodView) : fallback
+    return asked && (DRAWN as readonly string[]).includes(asked)
+      ? (asked as PeriodView)
+      : fallback.value
   })
   /**
    * Instagram's grid instead of a period (plan 09 Task 12): only inside a client; in «Tutti i
@@ -227,16 +263,35 @@ export function useCalendar(scope: {
   const more = ref<CalendarResponse[]>([])
   const moreStatus = ref<'idle' | 'pending' | 'error'>('idle')
   let running: AbortController | null = null
+  /**
+   * The first read of the page the server drew goes with it (plan 11 Task 7): the browser draws
+   * the same days as it takes over, without reading them again. Any later page reads its own.
+   */
+  const first = useState<FirstRead | null>('calendar-first-read', () => null)
+  if (import.meta.client && !nuxtApp.isHydrating) first.value = null
+  function fromServer(what: 'days' | 'drafts', key: string) {
+    const read = first.value?.[what]
+    if (!import.meta.client || !nuxtApp.isHydrating || read?.key !== key) return null
+    return read
+  }
+  const remember = (what: 'days' | 'drafts', read: ServerRead) => {
+    if (import.meta.server) first.value = { ...first.value, [what]: read }
+  }
   async function load() {
-    // read in the browser only, as the panel's other reads (`server: false`)
-    if (import.meta.server) return
+    const key = JSON.stringify(apiQuery.value)
+    const drawn = fromServer('days', key)
+    if (drawn) {
+      data.value = drawn.data as CalendarResponse | null
+      status.value = drawn.status
+      return
+    }
     running?.abort()
     const mine = new AbortController()
     running = mine
     status.value = 'pending'
     moreStatus.value = 'idle'
     try {
-      const res = await $fetch<CalendarResponse>(org.api('/calendar'), {
+      const res = await fetcher<CalendarResponse>(org.api('/calendar'), {
         query: apiQuery.value,
         signal: mine.signal,
       })
@@ -248,6 +303,7 @@ export function useCalendar(scope: {
       if (running !== mine) return
       status.value = 'error'
     }
+    remember('days', { key, data: data.value, status: status.value })
   }
   /**
    * The days shown read again in place, after a move: the period and every page of «Mostra
@@ -304,10 +360,12 @@ export function useCalendar(scope: {
   // «Eliminati» shows no days
   const waiting = computed(() => !scope.ready.value || grid.value)
   const daysWaiting = computed(() => waiting.value || trashView.value)
+  /** the server draws the page once its reads have answered */
+  const serverReads: Promise<void>[] = []
   watch(
     () => (daysWaiting.value ? null : JSON.stringify(apiQuery.value)),
     (key) => {
-      if (key !== null) void load()
+      if (key !== null) serverReads.push(load())
     },
     { immediate: true },
   )
@@ -323,11 +381,19 @@ export function useCalendar(scope: {
   let draftsRunning: AbortController | null = null
   let draftsOfTrash = false
   async function loadDrafts() {
-    if (import.meta.server) return
     draftsRunning?.abort()
     if (!wantsDrafts.value) {
       drafts.value = null
       draftsStatus.value = 'idle'
+      return
+    }
+    const query = trashView.value ? { ...filterQuery.value, trashed: '1' } : filterQuery.value
+    const key = JSON.stringify(query)
+    const drawn = fromServer('drafts', key)
+    if (drawn) {
+      draftsOfTrash = trashView.value
+      drafts.value = drawn.data as DraftsResponse | null
+      draftsStatus.value = drawn.status
       return
     }
     // the drafts are not shown as «Eliminati» while those are read, nor the other way round
@@ -339,8 +405,8 @@ export function useCalendar(scope: {
     draftsRunning = mine
     draftsStatus.value = 'pending'
     try {
-      const res = await $fetch<DraftsResponse>(org.api('/calendar/drafts'), {
-        query: trashView.value ? { ...filterQuery.value, trashed: '1' } : filterQuery.value,
+      const res = await fetcher<DraftsResponse>(org.api('/calendar/drafts'), {
+        query,
         signal: mine.signal,
       })
       if (draftsRunning !== mine) return
@@ -350,6 +416,7 @@ export function useCalendar(scope: {
       if (draftsRunning !== mine) return
       draftsStatus.value = 'error'
     }
+    remember('drafts', { key, data: drafts.value, status: draftsStatus.value })
   }
   watch(
     () =>
@@ -357,10 +424,11 @@ export function useCalendar(scope: {
         ? null
         : `${String(wantsDrafts.value)} ${String(trashView.value)} ${JSON.stringify(filterQuery.value)}`,
     (key) => {
-      if (key !== null) void loadDrafts()
+      if (key !== null) serverReads.push(loadDrafts())
     },
     { immediate: true },
   )
+  if (import.meta.server) onServerPrefetch(() => Promise.all(serverReads))
   onBeforeUnmount(() => draftsRunning?.abort())
   // posts changed elsewhere (the undo of the editor's «Elimina»): what is shown is read again
   watch(usePostsRevision(), () => {

@@ -394,8 +394,10 @@ test('«Nuovo post» from «Tutti i clienti» asks the client in a window over t
   const { org } = await ownerWithClient(page, 'Olga Finestra')
   const second = await newWorkspace(page.request, org, 'Forno Luce')
   await page.goto(`/${org}/spazi`)
-  // the clients read (before, an early click lands on the page with the same window)
+  // the clients read and the page running in the browser (before, an early click lands on the
+  // page with the same window)
   await expect(page.getByRole('main').getByRole('link', { name: 'Forno Luce' })).toBeVisible()
+  await expect(page.locator('[data-ready]')).toHaveCount(1)
   // the sidebar on a computer, the + of the bar on a phone: the page stays, the window opens
   // (revisione 1.0, 13)
   const newPost = isMobile

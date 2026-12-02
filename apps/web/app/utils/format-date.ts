@@ -105,6 +105,11 @@ export function formatDay(at: string | Date, options: DateOptions = {}): string 
   return `${p.weekdayLong} ${String(p.day)} ${p.monthLong}${yearOf(p, now, options.timeZone)}`
 }
 
+/** «ven»: the short weekday of an instant in the zone. */
+export function formatWeekday(at: string | Date, timeZone?: string | null): string {
+  return parts(at, timeZone).weekdayShort
+}
+
 /** «ven 20 nov», with the year only when it is not the current one. */
 function shortDay(p: Parts, now: Date, timeZone?: string | null): string {
   return `${p.weekdayShort} ${String(p.day)} ${p.monthShort}${yearOf(p, now, timeZone)}`

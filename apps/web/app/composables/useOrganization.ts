@@ -72,7 +72,9 @@ export function useWorkspaces() {
   const org = useOrganization()
   return useFetch<{ items: WorkspaceView[] }>(() => org.api('/workspaces'), {
     key: () => `workspaces-${org.slug.value}`,
-    server: false,
+    // read by the server too: the client selector and the pages it serves are drawn with it
+    // (plan 11 Task 7)
+    ...sharedRead<{ items: WorkspaceView[] }>(),
     lazy: true,
     immediate: org.active.value,
   })

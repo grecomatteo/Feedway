@@ -651,6 +651,8 @@ async function removeEmpty() {
   }
 }
 const failed = computed(() => status.value === 'error')
+// the days are there and the page runs in the browser: the server draws it with its days
+const hydrated = useHydrated()
 const nothing = computed(
   () => data.value !== null && status.value === 'success' && byDay.value.size === 0,
 )
@@ -738,7 +740,7 @@ const listedTitle = computed(() => {
     <div
       v-else
       class="flex min-w-0 flex-col gap-stack"
-      :data-ready="data !== null || failed || undefined"
+      :data-ready="(hydrated && (data !== null || failed)) || undefined"
     >
       <!-- the bar: arrows, period, «Oggi»; the views, «⋯» and «Filtri» at the end (screen 07,
            pre-1.0 review 1). «Eliminati» does not depend on the days: no period there (F5 of the

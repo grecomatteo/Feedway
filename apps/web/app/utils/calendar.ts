@@ -184,3 +184,14 @@ export function listGroupOf(date: LocalDate, today: LocalDate): ListGroup {
  */
 export type NewPostOn = (date: LocalDate) => { path: string; query: Record<string, string> } | null
 export const CALENDAR_NEW_POST: InjectionKey<NewPostOn> = Symbol('calendar-new-post')
+
+/**
+ * Whether the browser that asks for a page is a phone, before it runs (plan 11 Task 7): its
+ * hint `Sec-CH-UA-Mobile` where it sends one (Chromium), else its user agent. The browser checks
+ * its own width once it runs; this only picks what the server draws first.
+ */
+export function phoneHint(mobileHint: string | undefined, userAgent: string | undefined): boolean {
+  if (mobileHint === '?1') return true
+  if (mobileHint === '?0') return false
+  return /Mobi|iPhone|iPod/.test(userAgent ?? '')
+}
