@@ -75,3 +75,57 @@ export async function rotateEncryptionKey(
   )
   return report
 }
+
+const PLATFORM_KINDS: Readonly<Record<PlatformIntegrationKind, true>> = {
+  smtp: true,
+  telegram: true,
+  heartbeat: true,
+}
+
+export interface EncryptionKeyCheck {
+  /** Agencies whose data key none of the configured versions opens. */
+  unreadableOrganizations: string[]
+  unreadablePlatformSecrets: PlatformIntegrationKind[]
+}
+
+/**
+ * At the worker's start (D-35): every agency's data key and every platform secret opens with
+ * the configured versions of APP_ENCRYPTION_KEY. A version missing from APP_ENCRYPTION_KEYS, or
+ * a key that is not the one that sealed (a file rewritten by hand), shows here, at the update,
+ * instead of at the first token a publication needs.
+ */
+export async function checkEncryptionKeys(deps: {
+  uow: UnitOfWork
+  keyRing: KeyRing
+  integrations: IntegrationStore
+}): Promise<EncryptionKeyCheck> {
+  const check: EncryptionKeyCheck = { unreadableOrganizations: [], unreadablePlatformSecrets: [] }
+  const ids = await deps.uow.runAsSystem('platform: list organizations to check', async (tx) =>
+    (await tx.organizations.listAll()).map((o) => o.id),
+  )
+  for (const organizationId of ids) {
+    const opened = await deps.uow
+      .runAsSystem('platform: open an organization key', async (tx) => {
+        // an agency without a data key has nothing sealed to open
+        if ((await tx.organizationKeys.list(organizationId)).length > 0)
+          await deps.keyRing.forOrganization(tx, organizationId)
+      })
+      .then(
+        () => true,
+        () => false,
+      )
+    if (!opened) check.unreadableOrganizations.push(organizationId)
+  }
+  for (const kind of Object.keys(PLATFORM_KINDS) as PlatformIntegrationKind[]) {
+    const opened = await deps.uow
+      .runAsSystem('platform: open a platform secret', (tx) =>
+        deps.integrations.platformCredentials(tx, kind),
+      )
+      .then(
+        () => true,
+        () => false,
+      )
+    if (!opened) check.unreadablePlatformSecrets.push(kind)
+  }
+  return check
+}

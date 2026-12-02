@@ -42,7 +42,8 @@ let admin: Db
 let instance: BetterAuthInstance
 let broken: BetterAuthInstance
 let uow: UnitOfWork
-const tokens = createSignedTokens(randomBytes(32))
+const deviceKey = randomBytes(32)
+const tokens = createSignedTokens(deviceKey)
 const queued: { name: string; data: JobPayloads['identity.security_email'] }[] = []
 const errors: unknown[] = []
 
@@ -211,6 +212,32 @@ test('first device sends no email, a second device does, the same device again d
   const stored = await admin.select().from(knownDevices).where(eq(knownDevices.userId, id))
   expect(stored).toHaveLength(2)
   expect(stored.map((d) => d.deviceHash.toString('base64url'))).not.toContain(deviceA)
+})
+
+test('after a new key version a known device stays known, its row moves to the new hash (D-35)', async () => {
+  const { id, email } = await newUser()
+  const device = deviceId()
+  await signIn(email, PASSWORD, { userAgent: chromeWindows, deviceId: device })
+  const newKey = randomBytes(32)
+  const rotatedTokens = createSignedTokens([
+    { version: 2, key: newKey },
+    { version: 1, key: deviceKey },
+  ])
+  const sinkWith = (t: typeof tokens) =>
+    build(createAuthEventSink({ uow, queue, tokens: t, clock: systemClock, logger }))
+  await signIn(
+    email,
+    PASSWORD,
+    { userAgent: chromeWindows, deviceId: device },
+    sinkWith(rotatedTokens),
+  )
+  expect(securityEmails(id)).toEqual([])
+  const stored = await admin.select().from(knownDevices).where(eq(knownDevices.userId, id))
+  expect(stored.map((d) => d.deviceHash)).toEqual([rotatedTokens.deviceHash(id, device)])
+  // with the old version gone, the same device is still the known one
+  const onlyNew = createSignedTokens([{ version: 2, key: newKey }])
+  await signIn(email, PASSWORD, { userAgent: chromeWindows, deviceId: device }, sinkWith(onlyNew))
+  expect(securityEmails(id)).toEqual([])
 })
 
 test('same browser and os on another device is a new device', async () => {

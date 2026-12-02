@@ -16,6 +16,7 @@ import {
   systemClock,
   uuidV7Generator,
 } from '@app/infrastructure'
+import { SYSTEM_PLATFORM_ACTOR, checkEncryptionKeys, rotateEncryptionKey } from '@app/application'
 import { seed, startTestDatabase } from '@app/infrastructure/testing'
 import type { TestDatabase } from '@app/infrastructure/testing'
 import { runCli } from './cli.js'
@@ -832,6 +833,17 @@ test('cli rotate-encryption-key seals everything again with the new version, and
   )
   expect(platform[0]?.key_version).toBe(2)
   expect(await lastAuditAsSystem()).toMatchObject({ action: 'platform.encryption_key_rotated' })
+  // counts only: never a key, a sealed value or a name
+  const { rows: audit } = await admin.query<{ data: Record<string, unknown> }>(
+    `select data from audit_log where action = 'platform.encryption_key_rotated'
+      order by created_at desc, id desc limit 1`,
+  )
+  expect(Object.keys(audit[0]?.data ?? {}).sort()).toEqual([
+    'organizationKeys',
+    'platformSecrets',
+    'unreadable',
+    'version',
+  ])
 
   // run again (an interrupted rotation): nothing left
   const again = capture()
@@ -863,5 +875,70 @@ test('cli rotate-encryption-key seals everything again with the new version, and
   ).toBe(1)
   expect(unknown.err.join('\n')).toContain('segreto della piattaforma smtp')
   expect(unknown.err.join('\n')).not.toContain(SMTP_PASSWORD)
+
+  // a rotation stopped halfway (D-35): one agency sealed again, the others not; a new run
+  // finishes, and every value opens with the new version alone
+  expect(
+    (
+      await runCliCaptured([
+        'create-organization',
+        '--name',
+        'Agenzia Due',
+        '--owner-email',
+        'due@esempio.it',
+      ])
+    ).exitCode,
+  ).toBe(0)
+  const third = randomBytes(32)
+  const twoAndThree = [
+    { version: 3, key: third },
+    { version: 2, key: newKey },
+    { version: 1, key: oldKey },
+  ]
+  const keyRing = createKeyRing({ platformKey: twoAndThree, clock: systemClock })
+  const deps = { uow, keyRing, integrations: createIntegrationStore({ keyRing }) }
+  await expect(
+    rotateEncryptionKey(deps, SYSTEM_PLATFORM_ACTOR, () => {
+      throw new Error('interrupted')
+    }),
+  ).rejects.toThrow('interrupted')
+  const versions = async () =>
+    (await admin.query<{ key_enc: string }>('select key_enc from organization_keys')).rows.map(
+      (r) => r.key_enc.split('.')[1],
+    )
+  expect(await versions()).toContain('3')
+  expect((await versions()).some((v) => v !== '3')).toBe(true)
+  const finish = capture()
+  const finishEnv = {
+    ...env,
+    APP_ENCRYPTION_KEYS: twoAndThree
+      .map((k) => `${String(k.version)}:${k.key.toString('base64')}`)
+      .join(','),
+  }
+  expect(await runCli(['rotate-encryption-key'], finishEnv, finish.io)).toBe(0)
+  expect(new Set(await versions())).toEqual(new Set(['3']))
+
+  // the worker's start: every value opens with the configured versions, or it says which not
+  const checkWith = (platformKey: { version: number; key: Buffer }[]) => {
+    const ring = createKeyRing({ platformKey, clock: systemClock })
+    return checkEncryptionKeys({
+      uow,
+      keyRing: ring,
+      integrations: createIntegrationStore({ keyRing: ring }),
+    })
+  }
+  expect(await checkWith([{ version: 3, key: third }])).toEqual({
+    unreadableOrganizations: [],
+    unreadablePlatformSecrets: [],
+  })
+  const { rows: organizations } = await admin.query<{ id: string }>(
+    'select distinct organization_id as id from organization_keys',
+  )
+  // the version missing from the list, or another key written under its number
+  for (const wrong of [[{ version: 2, key: newKey }], [{ version: 3, key: randomBytes(32) }]]) {
+    const check = await checkWith(wrong)
+    expect(check.unreadableOrganizations.sort()).toEqual(organizations.map((o) => o.id).sort())
+    expect(check.unreadablePlatformSecrets).toEqual(['smtp'])
+  }
   await handle.close()
 })

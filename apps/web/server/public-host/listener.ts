@@ -41,6 +41,9 @@ function baseHeaders(res: ServerResponse, hsts: boolean) {
   if (hsts) res.setHeader('strict-transport-security', 'max-age=31536000')
 }
 
+/** What browsers and crawlers ask for by themselves: a 404 there is no guess. */
+const BROWSER_OWN_PATH = /^\/(?:robots\.txt|favicon\.ico|apple-touch-icon[\w-]*\.png)$/
+
 /** The address the request comes from: the last hop Funnel (or the tunnel) added. */
 function addressOf(req: IncomingMessage): string | null {
   const forwarded = req.headers['x-forwarded-for']
@@ -79,10 +82,11 @@ export function publicHostListener(deps: Deps, limits: AddressLimits = createAdd
         'request',
       )
     })
-    const address = addressOf(req)
-    // a name that leads nowhere counts against the address (`AddressLimits`)
+    // the media stay out of the limits: Meta fetches them for every agency (`AddressLimits`)
+    const address = media ? null : addressOf(req)
+    // a name that leads nowhere counts against the address, except what browsers ask on their own
     res.once('finish', () => {
-      if (res.statusCode === 404 && path !== '/robots.txt') limits.miss(address, Date.now())
+      if (res.statusCode === 404 && !BROWSER_OWN_PATH.test(path)) limits.miss(address, Date.now())
     })
     const serve = async () => {
       const allowed = limits.check(address, Date.now())

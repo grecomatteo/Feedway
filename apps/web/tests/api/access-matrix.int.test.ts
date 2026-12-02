@@ -1232,6 +1232,8 @@ const NOT_EXERCISED: readonly AuditAction[] = [
   'post.target_failed',
   // at the consent, after the OAuth round: checked in infrastructure agents.int.test.ts
   'agent.connected',
+  // from the CLI only (rotate-encryption-key): checked in apps/worker cli.int.test.ts
+  'platform.encryption_key_rotated',
 ]
 
 /** `a`, `a.b`, `a[].b`; an empty list stands as `a[]`. */

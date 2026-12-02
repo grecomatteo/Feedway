@@ -28,6 +28,13 @@ test('redacts secret-looking keys at any depth', () => {
   expect(out).toContain('[REDACTED]')
 })
 
+test('the versions of the encryption key never reach the log', () => {
+  const out = captureLog((l) => {
+    l.info({ config: { encryptionKeys: [{ version: 2, key: 'K2-secret' }] } })
+  })
+  expect(out).not.toContain('K2-secret')
+})
+
 test('scrubs access tokens and url credentials inside strings and errors', () => {
   const out = captureLog((l) => {
     l.error({

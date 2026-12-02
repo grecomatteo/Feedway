@@ -97,9 +97,11 @@ export function createIntegrationStore(deps: { keyRing: KeyRing }): IntegrationS
       const unreadable: PlatformIntegrationKind[] = []
       for (const kind of PLATFORM_INTEGRATION_KINDS) {
         const record = await tx.integrations.findPlatform(kind)
-        if (record === null || sealedKeyVersion(record.secretEnc) === active) continue
+        if (record === null) continue
         let secretEnc: string
         try {
+          // a malformed value counts as unreadable, like in the key ring: the others go on
+          if (sealedKeyVersion(record.secretEnc) === active) continue
           secretEnc = box().seal(box().open(record.secretEnc, aadFor(kind)), aadFor(kind))
         } catch {
           unreadable.push(kind)

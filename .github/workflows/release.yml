@@ -35,9 +35,11 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # Each architecture builds on its own runner: emulating arm64 on amd64 can stall the Nuxt build
-  # for hours. The arm64 runners are free while the repository is public.
-  publish-image:
+  # Builds and scans each architecture on its own runner: emulating arm64 on amd64 can stall the
+  # Nuxt build for hours. The arm64 runners are free while the repository is public.
+  # No write permission and no OIDC token here: the third-party actions (Buildx, Trivy) never
+  # sit next to what pushes and signs (D-38). The image leaves as an artifact before Trivy runs.
+  build-image:
     needs: release-please
     if: >-
       !cancelled() && (needs.release-please.outputs.release_created == 'true'
@@ -52,25 +54,23 @@ jobs:
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
-      packages: write
-      # the provenance of each image (D-38), signed with the identity of this workflow
-      id-token: write
-      attestations: write
     env:
       TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
-      # where the image goes: the release's tag, or prova-<run> for a test of this workflow
-      PUBLISHED: ${{ inputs.prova && format('prova-{0}', github.run_id) || inputs.tag || needs.release-please.outputs.tag_name }}
+    outputs:
+      # one output per architecture: the matrix jobs write different keys
+      sha-amd64: ${{ steps.save.outputs.sha-amd64 }}
+      sha-arm64: ${{ steps.save.outputs.sha-arm64 }}
     steps:
       - name: Tag del rilascio
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag non valido: $TAG" >&2; exit 1; }
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
-          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/feedway" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Immagine per la scansione
+      - name: Immagine
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -78,27 +78,68 @@ jobs:
           platforms: linux/${{ matrix.arch }}
           load: true
           build-args: APP_VERSION=${{ env.VERSION }}
-          tags: ${{ env.IMAGE }}:${{ env.PUBLISHED }}-${{ matrix.arch }}
+          tags: feedway-release:${{ matrix.arch }}
           # a release is built from scratch: with the GHA cache (even with no-cache-filters on
           # media-tools) Trivy saw Debian versions the build log never installed and stopped
           # v0.15.0 (27/11); the cache is the presumed cause, not a verified one: without it
           # v0.15.0 and v0.15.1 passed
           no-cache: true
+      - name: Immagine salvata
+        id: save
+        run: |
+          docker save --output "image-${{ matrix.arch }}.tar" "feedway-release:${{ matrix.arch }}"
+          sha="$(sha256sum "image-${{ matrix.arch }}.tar" | cut -d' ' -f1)"
+          echo "sha-${{ matrix.arch }}=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.arch }}
+          path: image-${{ matrix.arch }}.tar
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ env.IMAGE }}:${{ env.PUBLISHED }}-${{ matrix.arch }}
+          image-ref: feedway-release:${{ matrix.arch }}
           # no layer results from older scans: the release image is judged only on what it holds
           cache: false
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
           format: table
+
+  # Pushes and attests the very image Trivy scanned, with first-party actions and the docker CLI
+  # only. Its digest is what the manifest joins and the attestation names (D-38): never the tag.
+  publish-image:
+    needs: [release-please, build-image]
+    if: ${{ !cancelled() && needs.build-image.result == 'success' }}
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      # the provenance of each image (D-38), signed with the identity of this workflow
+      id-token: write
+      attestations: write
+    env:
+      # where the image goes: the release's tag, or prova-<run> for a test of this workflow
+      PUBLISHED: ${{ inputs.prova && format('prova-{0}', github.run_id) || inputs.tag || needs.release-please.outputs.tag_name }}
+      SAVED_SHA: ${{ matrix.arch == 'amd64' && needs.build-image.outputs.sha-amd64 || needs.build-image.outputs.sha-arm64 }}
+    steps:
+      - name: Nome immagine
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/feedway" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: image-${{ matrix.arch }}
+      - name: Immagine caricata
+        run: |
+          echo "$SAVED_SHA  image-${{ matrix.arch }}.tar" | sha256sum --check --strict
+          docker load --input "image-${{ matrix.arch }}.tar"
+          docker tag "feedway-release:${{ matrix.arch }}" "$IMAGE:$PUBLISHED-${{ matrix.arch }}"
       - name: Accesso a GHCR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-      # the very image Trivy scanned, not a second build of the same sources. Its digest is what
-      # the manifest joins and the attestation names (D-38): never the tag again
       - name: Pubblicazione su GHCR (${{ matrix.arch }})
         id: push
         run: |
@@ -141,12 +182,12 @@ jobs:
           pattern: digest-*
           path: digests
           merge-multiple: true
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Accesso a GHCR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-      # by digest (D-38): the two images the jobs above scanned and pushed, even if a tag moved
+      # by digest (D-38): the two images the jobs above scanned and pushed, even if a tag moved.
+      # The runner's own buildx: no third-party action in a job that signs.
       - name: Tag unico per amd64 e arm64
         id: manifest
         run: |
@@ -176,14 +217,15 @@ jobs:
         run: |
           echo "Immagine pubblicata (amd64 e arm64) con attestazione: $IMAGE:$PUBLISHED@$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # What update.sh checks on the VPS (D-38), with its own code: a release whose attestation does
-  # not verify turns red here, not at the first update.
+  # What update.sh checks on the VPS (D-38), with its own code and a docker login like the VPS's:
+  # a release whose attestation does not verify turns red here, not at the first update.
   verify-provenance:
     needs: [release-please, publish-manifest]
     if: ${{ !cancelled() && needs.publish-manifest.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     env:
       PUBLISHED: ${{ inputs.prova && format('prova-{0}', github.run_id) || inputs.tag || needs.release-please.outputs.tag_name }}
       IDENTITY: https://github.com/${{ github.workflow_ref }}
@@ -191,6 +233,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Accesso a GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Provenienza controllata come in update.sh
         run: |
           # shellcheck source=scripts/lib/provenance.sh

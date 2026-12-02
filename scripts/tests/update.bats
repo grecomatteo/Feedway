@@ -293,3 +293,19 @@ attested_release() {
   FEEDWAY_UNVERIFIED_IMAGE=v0.16.0 STUB_COSIGN=fails run ./scripts/update.sh v0.17.0
   [ "$status" -ne 0 ]
 }
+
+@test "a tag not shaped vX.Y.Z is checked, never let through" {
+  git checkout -q main && git tag 0.18.0 && git checkout -q v0.1.0
+  STUB_COSIGN=fails run ./scripts/update.sh 0.18.0
+  [ "$status" -ne 0 ]
+  grep -q "verify-attestation" "$STUB_LOG"
+}
+
+@test "cosign reads the docker login of this user, as this user" {
+  attested_release
+  export DOCKER_CONFIG="$work/../docker-config-$$"
+  mkdir -p "$DOCKER_CONFIG" && printf '{"auths":{}}' >"$DOCKER_CONFIG/config.json"
+  ./scripts/update.sh v0.17.0 >/dev/null
+  grep -q -- "--user $(id -u):$(id -g) .*-v $DOCKER_CONFIG/config.json:/docker-config/config.json:ro" "$STUB_LOG"
+  rm -rf "$DOCKER_CONFIG"
+}

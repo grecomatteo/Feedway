@@ -9,6 +9,10 @@
  * - misses (a 404: a name that is no file, link or upload page): `missesPer10Minutes`, after
  *   which the address gets nothing for the rest of the window. Guessing names is the abuse
  *   the entry is open to, and nobody with a real link misses that often.
+ *
+ * An IPv6 address counts by its /64, which one client gets whole and can rotate through.
+ * The media under `/m/` stay out (the listener never asks): Meta fetches them from addresses
+ * shared by every agency, and a block there would fail other agencies' publishing (D-148 E).
  */
 export interface AddressLimits {
   /** Whether a request from `address` may go on; null: the address is unknown, never limited. */
@@ -44,24 +48,60 @@ export const PUBLIC_LIMITS: Readonly<AddressLimitSettings> = Object.freeze({
 const MINUTE = 60_000
 const TEN_MINUTES = 10 * MINUTE
 
+/** The 16-bit groups of an IPv6 address, or null when it is not one. */
+function ipv6Groups(address: string): number[] | null {
+  const halves = address.split('::')
+  if (halves.length > 2) return null
+  const parse = (part: string | undefined) => (part ? part.split(':') : [])
+  const head = parse(halves[0])
+  const tail = parse(halves[1])
+  const last = tail.at(-1) ?? head.at(-1)
+  // an IPv4 address written at the end (`::ffff:1.2.3.4`) takes two groups
+  const groups = [...head, ...tail].length + (last?.includes('.') ? 1 : 0)
+  const missing = halves.length === 2 ? 8 - groups : 0
+  if (missing < 0 || (halves.length === 1 && groups !== 8)) return null
+  const all = [...head, ...Array<string>(missing).fill('0'), ...tail]
+  return all.map((g) => (g.includes('.') ? 0 : Number.parseInt(g, 16)))
+}
+
+/** The key an address counts under: an IPv4 address whole, an IPv6 one by its /64. */
+export function addressKey(address: string): string {
+  if (!address.includes(':')) return address
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)
+  if (mapped?.[1] !== undefined) return mapped[1]
+  const groups = ipv6Groups(address.split('%')[0] ?? address)
+  if (groups === null || groups.some((g) => Number.isNaN(g))) return address
+  return `${groups
+    .slice(0, 4)
+    .map((g) => g.toString(16))
+    .join(':')}::/64`
+}
+
 export function createAddressLimits(
   limits: Readonly<AddressLimitSettings> = PUBLIC_LIMITS,
 ): AddressLimits {
   const counters = new Map<string, Counter>()
+  let sweptAt = Number.NEGATIVE_INFINITY
 
   function counterOf(address: string, now: number): Counter {
-    let counter = counters.get(address)
+    const key = addressKey(address)
+    let counter = counters.get(key)
     if (counter === undefined) {
       if (counters.size >= limits.maxAddresses) {
-        for (const [key, c] of counters)
-          if (c.requestsFrom + MINUTE <= now && c.missesFrom + TEN_MINUTES <= now)
-            counters.delete(key)
+        // the expired entries go, at most once a minute: a flood of new addresses never
+        // costs a walk of the whole map per request
+        if (sweptAt + MINUTE <= now) {
+          sweptAt = now
+          for (const [k, c] of counters)
+            if (c.requestsFrom + MINUTE <= now && c.missesFrom + TEN_MINUTES <= now)
+              counters.delete(k)
+        }
         // still full: the oldest entry makes room (a Map keeps insertion order)
         const oldest = counters.keys().next()
         if (counters.size >= limits.maxAddresses && !oldest.done) counters.delete(oldest.value)
       }
       counter = { requestsFrom: now, requests: 0, missesFrom: now, misses: 0 }
-      counters.set(address, counter)
+      counters.set(key, counter)
     }
     if (counter.requestsFrom + MINUTE <= now) {
       counter.requestsFrom = now

@@ -77,6 +77,11 @@ case "$1" in
             echo "File rimessi: 2 (20 byte); già presenti: 0; non riusciti: 0"
             ;;
           *"--no-deps migrate"*) [ -z "${STUB_MIGRATE_FAILS:-}" ] || exit 1 ;;
+          # rotate-secret.sh: STUB_RESEAL_FAILS, and the keys the cli would read at that moment
+          *"cli rotate-encryption-key"*)
+            echo "keys at reseal: $(grep -v '^#' secrets/app_encryption_keys 2>/dev/null)" >>"$STUB_LOG"
+            [ -z "${STUB_RESEAL_FAILS:-}" ] || exit 1
+            ;;
           *"cli bootstrap-link"*)
             # STUB_BOOTSTRAP: link (default), exists (an administrator exists), missing (old release)
             case "${STUB_BOOTSTRAP:-link}" in
