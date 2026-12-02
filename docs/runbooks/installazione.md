@@ -6,6 +6,7 @@ Come mettere Feedway su una VPS, aggiornarlo e tornare alla versione precedente.
 
 - Una VPS Linux con **Docker 24 o successivo** e **Docker Compose v2** (il comando `docker compose`).
 - `openssl` e `age` (su Debian e Ubuntu: `apt install openssl age`).
+- `docker buildx` (con Docker CE c'è già; altrimenti `apt install docker-buildx-plugin`): `update.sh` lo usa per controllare da dove viene l'immagine.
 - **L'utente `root`**, oppure un utente nel gruppo `docker` con `sudo` senza password: lo script dà i file dei segreti agli utenti dei container con `chown`. Se Docker richiede `sudo`, lancia con `sudo` anche `install.sh` e `update.sh`.
 - Un account Tailscale con **HTTPS attivo** nella rete (impostazioni DNS di Tailscale) e una chiave di autenticazione. Una chiave **monouso** basta per l'installazione; se in futuro il volume `tailscale-state` va perso, ne serve una nuova.
 - Finché il repository è privato: un modo per leggerlo dalla VPS e un accesso all'immagine (vedi sotto).
@@ -15,7 +16,7 @@ Come mettere Feedway su una VPS, aggiornarlo e tornare alla versione precedente.
 Finché il repository e l'immagine sono privati servono due accessi, entrambi in sola lettura:
 
 - **Codice**: una *deploy key* di sola lettura sul repository (Impostazioni → Deploy keys) usata con un alias SSH, oppure un token. Poi `git clone git@<alias>:grecomatteo/Feedway.git /opt/feedway`. Con il repository pubblico basta `git clone https://github.com/grecomatteo/Feedway /opt/feedway`.
-- **Immagine**: `docker login ghcr.io -u <utente>` con un token *classic* che ha solo `read:packages`, incollato nel terminale della VPS (mai in chat). Il token resta salvato in `~/.docker/config.json` e serve a ogni aggiornamento: revocalo quando non serve più e creane uno nuovo per il prossimo aggiornamento.
+- **Immagine**: `docker login ghcr.io -u <utente>` con un token *classic* che ha solo `read:packages`, incollato nel terminale della VPS (mai in chat). Il token resta salvato in `~/.docker/config.json` e serve a ogni aggiornamento: revocalo quando non serve più e creane uno nuovo per il prossimo aggiornamento. Fai il login con lo stesso utente che lancia `update.sh` e senza un *credential helper* (`credsStore` in quel file): il controllo della provenienza legge il token da `config.json` e da dentro il suo container non vede gli helper.
 
 ```bash
 cd /opt/feedway
@@ -34,10 +35,10 @@ Si può rilanciare senza rischi: i segreti e le chiavi che esistono già non ven
 
 ## Dove sono i segreti
 
-- `secrets/` (permessi `700`, file `600`): password di Postgres, URL del database, chiave di cifratura dei dati, chiavi di Tailscale (pannello e host pubblico). **Non vanno persi né pubblicati.** Se perdi `app_encryption_key`, i dati cifrati nel database (per esempio i token) non si possono più leggere.
+- `secrets/` (permessi `700`, file `600`): password di Postgres, URL del database, chiave di cifratura dei dati, chiavi di Tailscale (pannello e host pubblico). **Non vanno persi né pubblicati.** Se perdi `app_encryption_key`, i dati cifrati nel database (per esempio i token) non si possono più leggere. Dopo un cambio della chiave ([cambiare i segreti](rotazione-segreti.md)) vale lo stesso per `app_encryption_keys`: i dati si aprono con la versione scritta lì.
 - `.env`: solo impostazioni senza segreti (immagine, versione, indirizzo del pannello, email dell'Owner, chiave pubblica dei backup).
 - Se un segreto è stato esposto: [cambiare i segreti](rotazione-segreti.md).
-- Fai una copia di `secrets/` in un posto sicuro fuori dalla VPS (per esempio nei backup cifrati). È l'unica copia della chiave dei dati: senza di lei non si leggono più. Tieni la chiave privata dei backup separata dal backup stesso.
+- Fai una copia di `secrets/` in un posto sicuro fuori dalla VPS (per esempio nei backup cifrati) e aggiornala dopo ogni cambio di un segreto. È l'unica copia della chiave dei dati: senza di lei non si leggono più. Su una VPS nuova rimetti questa copia in `secrets/` **prima** di lanciare `install.sh`, che altrimenti crea una chiave nuova. Tieni la chiave privata dei backup separata dal backup stesso.
 
 ## Email di sistema e filtro in uscita
 
@@ -60,6 +61,36 @@ Lo script passa alla versione indicata, scarica l'immagine, **esegue prima la mi
 ```
 
 Il secondo giro non cambia la versione da cui tornare indietro: resta quella di prima dell'aggiornamento.
+
+**Aggiornamento alla 0.17.0 (o successiva) da una versione precedente.** La 0.17.0 vuole tre file nuovi in `secrets/` (`database_backup_url`, `app_encryption_keys`, `better_auth_secrets`), che solo il suo `update.sh` sa scrivere, e controlla la provenienza dell'immagine con il suo. Lo script della versione installata si fermerebbe con «richiede questi segreti, che mancano». Una volta sola, passa prima alla versione nuova e poi aggiorna:
+
+```bash
+cd /opt/feedway
+git fetch --tags
+git checkout v0.17.0
+./scripts/update.sh v0.17.0
+```
+
+Il ritorno indietro resta verso la versione di prima (è scritta in `.env`, non nel repository).
+
+### Da dove viene l'immagine
+
+Da Feedway 0.17.0 ogni immagine pubblicata ha un'**attestazione di provenienza** firmata da GitHub (D-38): dice che l'ha costruita il flusso di rilascio di questo repository, su `main`, da un certo commit. Prima di cambiare qualcosa `update.sh` la controlla con `cosign` (dalla sua immagine ufficiale, fissata per digest: non c'è nulla da installare) e vuole che il commit sia proprio quello del tag che sta per installare. Poi, dopo lo scaricamento, controlla che l'immagine scaricata sia quella controllata.
+
+- Serve `docker buildx` (il pacchetto `docker-buildx-plugin`, già presente con Docker CE).
+- Le versioni prima della 0.17.0 non hanno l'attestazione: un ritorno indietro verso di loro non la controlla, e lo dice.
+- Se il controllo fallisce, lo script si ferma prima di toccare qualcosa. Non forzarlo: vuol dire che l'immagine nel registro non è quella costruita dal rilascio per quel tag. Guarda prima la corsa del flusso «Rilascio» su GitHub (il passo «Provenienza controllata come in update.sh» fa lo stesso controllo).
+- Unico caso noto in cui il controllo fallisce senza un problema: un'immagine ripubblicata a mano dal flusso «Rilascio» (`workflow_dispatch`), perché l'attestazione nomina il commit su cui è partita la corsa e non quello del tag. Dopo aver verificato su GitHub che la corsa è tua, puoi saltare il controllo per quella sola versione:
+
+  ```bash
+  FEEDWAY_UNVERIFIED_IMAGE=v0.17.0 ./scripts/update.sh v0.17.0
+  ```
+
+  La variabile vale solo per il tag che nomina.
+
+- Un tag che non ha la forma `vX.Y.Z` viene sempre controllato.
+
+**Non verificato su una VPS vera:** il controllo è provato nei test di `update.sh` (con un `docker` finto) e su GitHub, nel flusso di rilascio, con la stessa funzione e un `docker login` come quello della VPS. La prima prova vera è l'aggiornamento alla 0.17.0 fatto come sopra (versione nuova prima, poi `update.sh`): è il primo giro con lo script che controlla.
 
 ## Tornare alla versione precedente
 

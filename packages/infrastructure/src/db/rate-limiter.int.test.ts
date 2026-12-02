@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { loginDelayMs } from '@app/domain'
 import { fixedClock, startTestDatabase, withScope } from '../testing/index.js'
 import type { TestDatabase } from '../testing/index.js'
 import { createDb } from './client.js'
@@ -70,22 +71,45 @@ test('concurrent hits are all counted', async () => {
   expect((await la.hit('ip:3', 11, 60_000)).allowed).toBe(false)
 })
 
-test('failures are counted and reset', async () => {
+const THROTTLE = { freeAttempts: 5, baseDelayMs: 30_000, maxDelayMs: 900_000, forgetAfterMs: DAY }
+const reserve = (key: string, h: DbHandle = a) => limiterOn(h).reserveAttempt(key, THROTTLE)
+
+test('attempts are counted before they are made, and reset clears them', async () => {
+  for (let i = 0; i < 5; i++)
+    expect(await reserve('login:x')).toEqual({ allowed: true, retryAfterMs: 0 })
+  expect(await reserve('login:x')).toEqual({ allowed: false, retryAfterMs: 30_000 })
   const limiter = limiterOn(a)
-  expect(await limiter.failures('login:x', DAY)).toEqual({ count: 0, lastAt: null })
-  for (let i = 0; i < 3; i++) await limiter.recordFailure('login:x', DAY)
-  expect(await limiter.failures('login:x', DAY)).toEqual({ count: 3, lastAt: clock.now() })
   await limiter.hit('login:x', 5, 60_000)
   await limiter.reset('login:x')
-  expect((await limiter.failures('login:x', DAY)).count).toBe(0)
   expect(await rawKeys('login:x')).toEqual([])
+  expect((await reserve('login:x')).allowed).toBe(true)
 })
 
 test('a hit key never meets a failure key', async () => {
   const limiter = limiterOn(a)
-  await limiter.recordFailure('login:y', DAY)
+  await reserve('login:y')
   await limiter.hit('failures:login:y', 5, 60_000)
-  expect((await limiter.failures('login:y', DAY)).count).toBe(1)
+  expect(await rawKeys('login:y')).toEqual(['failures:login:y', 'hits:failures:login:y'])
+})
+
+test('the wait in the database is loginDelayMs, failure after failure', async () => {
+  for (let i = 0; i < 5; i++) await reserve('login:steps')
+  for (let failures = 5; failures <= 16; failures++) {
+    const wait = loginDelayMs(failures, THROTTLE)
+    clock.advance(wait - 1000)
+    expect(await reserve('login:steps')).toEqual({ allowed: false, retryAfterMs: 1000 })
+    clock.advance(1000)
+    expect((await reserve('login:steps')).allowed).toBe(true)
+  }
+})
+
+test('attempts in parallel from two processes never pass together (D-38)', async () => {
+  for (let i = 0; i < 4; i++) await reserve('login:race')
+  // the fifth free attempt and then the wait: of 20 at once only one is let through
+  const results = await Promise.all(
+    Array.from({ length: 20 }, (_, i) => reserve('login:race', i % 2 === 0 ? a : b)),
+  )
+  expect(results.filter((r) => r.allowed)).toHaveLength(1)
 })
 
 test('a limit of zero blocks the first hit for the whole window', async () => {
@@ -116,20 +140,22 @@ test('peek tells whether a hit would pass, without counting', async () => {
 })
 
 test('failures older than the memory are forgotten, and a new one starts again from one', async () => {
-  const limiter = limiterOn(a)
-  for (let i = 0; i < 6; i++) await limiter.recordFailure('login:old', DAY)
-  clock.advance(DAY - 1)
-  expect((await limiter.failures('login:old', DAY)).count).toBe(6)
-  clock.advance(1)
-  expect(await limiter.failures('login:old', DAY)).toEqual({ count: 0, lastAt: null })
-  await limiter.recordFailure('login:old', DAY)
-  expect(await limiter.failures('login:old', DAY)).toEqual({ count: 1, lastAt: clock.now() })
+  for (let i = 0; i < 5; i++) await reserve('login:old')
+  expect((await reserve('login:old')).allowed).toBe(false)
+  clock.advance(DAY)
+  expect((await reserve('login:old')).allowed).toBe(true)
+  const counted = await withScope(tdb.runtimeUrl, { kind: 'none' }, (c) =>
+    c.query<{ count: number }>(
+      `select count from rate_limit_counters where key = 'failures:login:old'`,
+    ),
+  )
+  expect(counted.rows[0]?.count).toBe(1)
 })
 
 test('deleteIdleBefore removes the counters nobody touched since, and only those', async () => {
   const limiter = limiterOn(a)
   await limiter.hit('ip:idle', 5, 60_000)
-  await limiter.recordFailure('login:idle', DAY)
+  await reserve('login:idle')
   clock.advance(3 * DAY)
   await limiter.hit('ip:busy', 5, 60_000)
   const cutoff = new Date(clock.now().getTime() - 2 * DAY)

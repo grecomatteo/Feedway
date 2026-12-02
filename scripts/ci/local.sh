@@ -29,7 +29,7 @@ step "lint-types"
 pnpm format:check
 pnpm lint
 pnpm typecheck
-shellcheck docker/entrypoint.sh scripts/install.sh scripts/update.sh scripts/fw.sh scripts/compose.sh scripts/restore.sh scripts/restore-check.sh scripts/lib/*.sh scripts/ci/*.sh scripts/github/*.sh scripts/tests/stubs/*
+shellcheck docker/entrypoint.sh scripts/install.sh scripts/update.sh scripts/fw.sh scripts/compose.sh scripts/rotate-secret.sh scripts/restore.sh scripts/restore-check.sh scripts/lib/*.sh scripts/ci/*.sh scripts/github/*.sh scripts/tests/stubs/*
 optional actionlint "actionlint" actionlint
 
 step "architecture"

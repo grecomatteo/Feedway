@@ -58,6 +58,7 @@ export const AUDIT_ACTIONS = [
   'platform.external_watch_changed',
   'platform.external_watch_removed',
   'platform.backup_requested',
+  'platform.encryption_key_rotated',
   'integration.meta_changed',
   'integration.meta_tested',
   'integration.telegram_changed',

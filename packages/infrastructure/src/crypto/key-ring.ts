@@ -1,13 +1,31 @@
 import { hkdfSync, randomBytes } from 'node:crypto'
 import type { Clock, KeyRing, KeyTx, OrganizationKeyRecord } from '@app/application'
-import { createSecretBox } from './secret-box.js'
+import { createSecretBox, sealedKeyVersion } from './secret-box.js'
 
-const PLATFORM_KEY_VERSION = 1
 const DEFAULT_CACHE_TTL_MS = 10 * 60_000
 
+/** A version of APP_ENCRYPTION_KEY (D-35). */
+export interface PlatformKeyVersion {
+  version: number
+  key: Buffer
+}
+
+/**
+ * APP_ENCRYPTION_KEY alone (version 1), or every version of APP_ENCRYPTION_KEYS: the highest
+ * seals, all of them open.
+ */
+export type PlatformKeys = Buffer | readonly PlatformKeyVersion[]
+
+/** The versions, newest first. */
+export function platformKeyVersions(keys: PlatformKeys): PlatformKeyVersion[] {
+  const list = Buffer.isBuffer(keys) ? [{ version: 1, key: keys }] : [...keys]
+  if (list.length === 0) throw new Error('no platform key')
+  return list.sort((a, b) => b.version - a.version)
+}
+
 export interface KeyRingOptions {
-  /** APP_ENCRYPTION_KEY, 32 bytes */
-  platformKey: Buffer
+  /** APP_ENCRYPTION_KEY (32 bytes), or the versions of APP_ENCRYPTION_KEYS */
+  platformKey: PlatformKeys
   clock: Clock
   /** How long a decrypted organization key stays in memory (at most 10 minutes). */
   cacheTtlMs?: number
@@ -22,12 +40,16 @@ const aadFor = (organizationId: string, version: number) =>
  */
 export function createKeyRing(opts: KeyRingOptions): KeyRing {
   // Derived rather than used directly: APP_ENCRYPTION_KEY also feeds the signed-token keys.
-  const platformKey = Buffer.from(
-    hkdfSync('sha256', opts.platformKey, Buffer.alloc(0), 'feedway:platform-secret-box', 32),
-  )
+  const versions = platformKeyVersions(opts.platformKey)
+  const activeVersion = versions[0]?.version ?? 0
   const platform = createSecretBox(
-    new Map([[PLATFORM_KEY_VERSION, platformKey]]),
-    PLATFORM_KEY_VERSION,
+    new Map(
+      versions.map((v) => [
+        v.version,
+        Buffer.from(hkdfSync('sha256', v.key, Buffer.alloc(0), 'feedway:platform-secret-box', 32)),
+      ]),
+    ),
+    activeVersion,
   )
   const ttl = Math.min(opts.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS, DEFAULT_CACHE_TTL_MS)
   const cache = new Map<string, { key: Buffer; expiresAt: number }>()
@@ -67,6 +89,7 @@ export function createKeyRing(opts: KeyRingOptions): KeyRing {
 
   return {
     platform: () => platform,
+    platformVersion: () => activeVersion,
 
     async forOrganization(tx, organizationId) {
       const records = await tx.organizationKeys.list(organizationId)
@@ -82,6 +105,32 @@ export function createKeyRing(opts: KeyRingOptions): KeyRing {
       const records = await tx.organizationKeys.list(organizationId)
       if (records.length > 0) throw new Error('organization already has a data key')
       await seal(tx, organizationId, 1)
+    },
+
+    async resealOrganizationKeys(tx, organizationId) {
+      let written = 0
+      let unreadable = 0
+      for (const record of await tx.organizationKeys.list(organizationId)) {
+        const aad = aadFor(organizationId, record.version)
+        let resealed: string
+        try {
+          if (sealedKeyVersion(record.keyEnc) === activeVersion) continue
+          resealed = platform.seal(platform.open(record.keyEnc, aad), aad)
+        } catch {
+          unreadable += 1
+          continue
+        }
+        if (
+          await tx.organizationKeys.replaceSealed(
+            organizationId,
+            record.version,
+            record.keyEnc,
+            resealed,
+          )
+        )
+          written += 1
+      }
+      return { resealed: written, unreadable }
     },
 
     async rotateOrganizationKey(tx, organizationId) {

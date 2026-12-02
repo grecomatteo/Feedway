@@ -5,6 +5,37 @@ echo "docker $*" >>"${STUB_LOG:?}"
 case "$1" in
   --version) echo "Docker version ${STUB_DOCKER_VERSION:-27.3.1}, build stub" ;;
   info) exit 0 ;;
+  # the provenance of the image (scripts/lib/provenance.sh): STUB_DIGEST, STUB_COSIGN=fails,
+  # STUB_PULLED_DIGEST (the digest the pull brought), STUB_NO_BUILDX
+  buildx)
+    [ -z "${STUB_NO_BUILDX:-}" ] || exit 1
+    case "$*" in
+      *"imagetools inspect"*)
+        [ "${STUB_DIGEST-x}" != "" ] || exit 1
+        # indented, as buildx prints it
+        printf '{\n  "mediaType": "application/vnd.oci.image.index.v1+json",\n  "digest": "%s",\n  "size": 1\n}\n' \
+          "${STUB_DIGEST:-sha256:$(printf 'a%.0s' {1..64})}"
+        ;;
+    esac
+    ;;
+  run)
+    case "$*" in
+      *"verify-attestation"*)
+        [ -z "${STUB_COSIGN:-}" ] || {
+          echo "Error: none of the attestations matched the predicate type" >&2
+          exit 1
+        }
+        ;;
+    esac
+    ;;
+  image)
+    case "$*" in
+      *"inspect"*)
+        ref="${*: -1}"
+        printf '%s@%s\n' "${ref%:*}" "${STUB_PULLED_DIGEST:-${STUB_DIGEST:-sha256:$(printf 'a%.0s' {1..64})}}"
+        ;;
+    esac
+    ;;
   compose)
     shift
     while [ "${1:-}" = "--project-directory" ] || [ "${1:-}" = "-f" ] || [ "${1:-}" = "-p" ]; do shift 2; done
@@ -47,6 +78,11 @@ case "$1" in
             echo "File rimessi: 2 (20 byte); già presenti: 0; non riusciti: 0"
             ;;
           *"--no-deps migrate"*) [ -z "${STUB_MIGRATE_FAILS:-}" ] || exit 1 ;;
+          # rotate-secret.sh: STUB_RESEAL_FAILS, and the keys the cli would read at that moment
+          *"cli rotate-encryption-key"*)
+            echo "keys at reseal: $(grep -v '^#' secrets/app_encryption_keys 2>/dev/null)" >>"$STUB_LOG"
+            [ -z "${STUB_RESEAL_FAILS:-}" ] || exit 1
+            ;;
           *"cli bootstrap-link"*)
             # STUB_BOOTSTRAP: link (default), exists (an administrator exists), missing (old release)
             case "${STUB_BOOTSTRAP:-link}" in

@@ -104,3 +104,9 @@ export type {
 } from './status.js'
 export { DISK_WATCH_LOCK, watchDisk } from './watch-disk.js'
 export type { DiskWatchDeps, DiskWatchReport } from './watch-disk.js'
+export {
+  checkEncryptionKeys,
+  rotateEncryptionKey,
+  type EncryptionKeyCheck,
+  type EncryptionKeyRotationReport,
+} from './rotate-encryption-key.js'

@@ -232,8 +232,17 @@ export interface SessionsRepository {
 /** Devices a person signed in from, by keyed hash of the `__Host-device` cookie id. */
 export interface KnownDevicesRepository {
   count(userId: string): Promise<number>
-  /** Records the device or refreshes `last_seen_at`; true when it was not known. */
-  touch(userId: string, deviceHash: Buffer, at: Date): Promise<boolean>
+  /**
+   * Records the device or refreshes `last_seen_at`; true when it was not known. A row under one
+   * of `olderHashes` (the same device before a key rotation, D-35) moves to `deviceHash` and
+   * counts as known.
+   */
+  touch(
+    userId: string,
+    deviceHash: Buffer,
+    at: Date,
+    olderHashes?: readonly Buffer[],
+  ): Promise<boolean>
   /** Forgets every device of the person; returns how many. */
   deleteAllForUser(userId: string): Promise<number>
   /** When each device was first and last seen; never the hash. The person's own scope. */

@@ -17,8 +17,7 @@ import {
   checkPassword,
   hasRecentReauth,
   isBeyondAbsoluteLifetime,
-  LOGIN_FAILURE_MEMORY_MS,
-  loginDelayMs,
+  LOGIN_THROTTLE,
   type AuthMethod,
   sessionSatisfiesSecondFactor,
 } from '@app/domain'
@@ -258,16 +257,17 @@ async function rememberBefore(deps: HookDeps, ctx: HookContext, request: Request
 
 type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]
 
-/** Growing wait per account after five consecutive failures (`loginDelayMs`). */
+/**
+ * Growing wait per account after five consecutive failures (`loginDelayMs`). The attempt is
+ * counted as a failure before Better Auth checks the password, in one statement (D-38): attempts
+ * in parallel from many addresses cannot all slip into the same opening. A success clears it.
+ */
 async function enforceLoginDelay(deps: HookDeps, email: string): Promise<void> {
-  const { count, lastAt } = await deps.rateLimiter.failures(
+  const { allowed, retryAfterMs } = await deps.rateLimiter.reserveAttempt(
     loginKey(email),
-    LOGIN_FAILURE_MEMORY_MS,
+    LOGIN_THROTTLE,
   )
-  const delay = loginDelayMs(count)
-  if (delay === 0 || lastAt === null) return
-  const waitedMs = deps.clock.now().getTime() - lastAt.getTime()
-  if (waitedMs < delay) throw tooManyRequests(Math.ceil((delay - waitedMs) / 1000))
+  if (!allowed) throw tooManyRequests(Math.ceil(retryAfterMs / 1000))
 }
 
 /**
@@ -814,13 +814,12 @@ export function createAfterHook(deps: HookDeps) {
     if (ctx.path !== '/sign-in/email') return
     const email = (ctx.body as Record<string, unknown> | undefined)?.['email']
     if (typeof email !== 'string') return
-    const key = loginKey(email)
     const returned = ctx.context.returned
     if (!(returned instanceof APIError)) {
-      await deps.rateLimiter.reset(key)
+      // the attempt was counted as a failure before it was made (`enforceLoginDelay`)
+      await deps.rateLimiter.reset(loginKey(email))
       return
     }
-    await deps.rateLimiter.recordFailure(key, LOGIN_FAILURE_MEMORY_MS)
     // A refused session (disabled or anonymized account) answers like a wrong password.
     const code = returned.body?.code
     if (code === 'FAILED_TO_CREATE_SESSION' || code === 'INVALID_EMAIL_OR_PASSWORD')

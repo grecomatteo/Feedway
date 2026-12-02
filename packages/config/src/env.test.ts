@@ -465,3 +465,62 @@ test('the MCP server listens on 3100 unless MCP_PORT says otherwise, and holds n
     catchConfigError(() => loadConfig('mcp', { ...env, MCP_PORT: 'zero' })).issues,
   ).toContainEqual(expect.objectContaining({ variable: 'MCP_PORT' }))
 })
+
+// D-35: APP_ENCRYPTION_KEYS and the placeholders of the optional secret files (plan 11 Task 8)
+const KEY_ONE = Buffer.alloc(32, 7).toString('base64')
+const KEY_TWO = Buffer.alloc(32, 3).toString('base64')
+
+test('without APP_ENCRYPTION_KEYS the key is version 1', () => {
+  const c = loadConfig('web', validWebEnv)
+  expect(c.encryptionKeys).toEqual([{ version: 1, key: Buffer.from(KEY_ONE, 'base64') }])
+})
+
+test('APP_ENCRYPTION_KEYS lists every version, newest first', () => {
+  const c = loadConfig(
+    'worker',
+    { ...validWebEnv, APP_ENCRYPTION_KEYS_FILE: '/run/secrets/app_encryption_keys' },
+    () => `1:${KEY_ONE},2:${KEY_TWO}\n`,
+  )
+  expect(c.encryptionKeys.map((k) => k.version)).toEqual([2, 1])
+  expect(c.encryptionKeys[0]?.key).toEqual(Buffer.from(KEY_TWO, 'base64'))
+  expect(c.encryptionKey).toEqual(Buffer.from(KEY_TWO, 'base64'))
+})
+
+test('APP_ENCRYPTION_KEY must be one of APP_ENCRYPTION_KEYS', () => {
+  const other = Buffer.alloc(32, 5).toString('base64')
+  const issues = issuesOf({ ...validWebEnv, APP_ENCRYPTION_KEYS: `2:${KEY_TWO},1:${other}` })
+  expect(issues).toContainEqual(expect.objectContaining({ variable: 'APP_ENCRYPTION_KEY' }))
+})
+
+test.each(['senza-versione', `2:${KEY_TWO},2:${KEY_ONE}`, '1:c2hvcnQ='])(
+  'rejects APP_ENCRYPTION_KEYS %s without echoing it',
+  (value) => {
+    const err = catchConfigError(() =>
+      loadConfig('web', { ...validWebEnv, APP_ENCRYPTION_KEYS: value }),
+    )
+    expect(err.issues).toContainEqual(expect.objectContaining({ variable: 'APP_ENCRYPTION_KEYS' }))
+    expect(err.message).not.toContain(value)
+  },
+)
+
+test.each(['APP_ENCRYPTION_KEYS', 'BETTER_AUTH_SECRETS'])(
+  'a %s file with only comments is not set (the placeholder of update.sh)',
+  (name) => {
+    const c = loadConfig(
+      'web',
+      { ...validWebEnv, [`${name}_FILE`]: '/run/secrets/x' },
+      () => '# vuoto: vedi docs/runbooks/rotazione-segreti.md\n\n',
+    )
+    expect(c.encryptionKeys).toHaveLength(1)
+    expect(c.betterAuth.secrets).toHaveLength(1)
+  },
+)
+
+test('comment lines around the versions are ignored', () => {
+  const c = loadConfig(
+    'web',
+    { ...validWebEnv, APP_ENCRYPTION_KEYS_FILE: '/run/secrets/app_encryption_keys' },
+    () => `# rotazione del 2/12\n2:${KEY_TWO},1:${KEY_ONE}\n`,
+  )
+  expect(c.encryptionKeys.map((k) => k.version)).toEqual([2, 1])
+})

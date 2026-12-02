@@ -101,7 +101,12 @@ async function recordLogin(deps: AuthEventDeps, event: Extract<AuthEvent, { kind
     // Without the cookie id we cannot tell the device apart: it counts as new.
     const isNew =
       event.deviceId === null ||
-      (await tx.knownDevices.touch(userId, deps.tokens.deviceHash(userId, event.deviceId), now))
+      (await tx.knownDevices.touch(
+        userId,
+        deps.tokens.deviceHash(userId, event.deviceId),
+        now,
+        deps.tokens.olderDeviceHashes(userId, event.deviceId),
+      ))
     await tx.audit.record({
       organizationId: null,
       actorId: userId,
