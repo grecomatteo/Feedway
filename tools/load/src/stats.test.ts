@@ -102,6 +102,10 @@ test('the report lists every target with its outcome, the RLS cost and the peaks
       { name: 'B', value: null, limit: 20, unit: 'ms', passed: false, note: 'nessun dato' },
     ],
     rls: { mese: 1.2 },
+    capacity: {
+      concurrency: 20,
+      reads: { serverMs: { mese: [400, 800], settimana: [] }, failures: { '0': 3 } },
+    },
     containers: [{ name: 'web', cpuPercent: 49.6, memoryMiB: 300.2 }],
     notes: ['Finto Graph API con tempi stimati'],
   })
@@ -109,6 +113,10 @@ test('the report lists every target with its outcome, the RLS cost and the peaks
   expect(text).toContain('| B (nessun dato) | — | 20 ms | ❌ |')
   expect(text).toContain('p95 con 50 agenzie')
   expect(text).toContain('| mese | 1.2× |')
+  expect(text).toContain('Capacità: 20 letture in parallelo (nessun obiettivo)')
+  expect(text).toContain('| mese | 2 | 400 ms | 800 ms | 800 ms |')
+  expect(text).toContain('| settimana | 0 | — | — | — |')
+  expect(text).toContain('Risposte non riuscite: 0 3.')
   expect(text).toContain('| web | 50 % | 300 MiB |')
   expect(text).toContain('- Finto Graph API con tempi stimati')
 })
