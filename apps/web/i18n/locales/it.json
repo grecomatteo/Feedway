@@ -3723,6 +3723,7 @@
   },
   "calendar": {
     "title": "Calendario",
+    "skipToPosts": "Vai ai post",
     "today": "Oggi",
     "noTime": "Senza ora",
     "posts": "Nessun post | 1 post | {n} post",

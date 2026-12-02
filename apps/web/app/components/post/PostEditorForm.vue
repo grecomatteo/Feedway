@@ -167,7 +167,9 @@ const readOnly = computed(() => {
 
 function goto(section: string) {
   const el = document.getElementById(section)
-  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  // a scroll asked from script ignores the CSS of reduced motion: it asks itself
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
   // the ids are on the headings: the first control is in their section, and in «Controlli» the
   // first one of a choice still to make or of a block, not of a warning already answered
   const area = el?.closest('section') ?? el
