@@ -110,6 +110,7 @@ async function main(): Promise<void> {
       version: process.env['APP_VERSION'] ?? 'dev',
       everyMs: WORKER_BEAT_EVERY_MS,
     },
+    publishConcurrency: config.workerPublishConcurrency,
     queues:
       config.workerQueues === 'all'
         ? QUEUE_NAMES

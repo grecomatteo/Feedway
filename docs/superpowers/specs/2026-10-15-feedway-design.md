@@ -1487,6 +1487,7 @@ Solo queste variabili, **scritte da `install.sh`**; validate all'avvio con Zod (
 | `BOOTSTRAP_OWNER_EMAIL` | | | Solo al primo avvio |
 | `BOOTSTRAP_ORGANIZATION_NAME` | `Agenzia Rossi` | | Solo al primo avvio: nome della prima organizzazione |
 | `WORKER_QUEUES` | `*` | | Code servite da questo worker (§6.4) |
+| `WORKER_PUBLISH_CONCURRENCY` | `20` | | Chiamate di pubblicazione insieme in questo worker, da 1 a 50 (§6.4, prova di carico); il rallentamento di §8.6 vale per ciascuna |
 | `LOG_LEVEL` | `info` | | |
 | `SENTRY_DSN` | | | Facoltativo (anche GlitchTip) |
 
