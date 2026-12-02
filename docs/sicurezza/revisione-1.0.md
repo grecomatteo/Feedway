@@ -12,7 +12,7 @@ Legenda:
 
 | # | Gravità | Superficie | Punto | Dove | Stato |
 |---|---|---|---|---|---|
-| 1 | media | 1 | Registrare una passkey non chiede una riautenticazione recente | `packages/infrastructure/src/auth/auth-hooks.ts` | corretto; la pagina Sicurezza passa al thread delle pagine |
+| 1 | media | 1 | Registrare una passkey non chiede una riautenticazione recente | `packages/infrastructure/src/auth/auth-hooks.ts` | corretto, anche nella pagina Sicurezza |
 | 2 | media | 11 | Il servizio `mcp`, esposto via Funnel, riceve le chiavi di cifratura che non usa | `docker/compose.yml` | corretto |
 | 3 | media | 3 | Un flood anonimo su `/m/` occupa i 3 lookup globali; Meta riceve 503 e la pubblicazione può fallire | `apps/web/server/public-host/listener.ts` | corretto, scelta provvisoria in D-148 F |
 | 4 | media | 8 | Manca il test del piano che cerca segreti nei log di una corsa E2E | `apps/web/tests/e2e/global-setup.ts` | corretto |
@@ -88,7 +88,7 @@ Dopo le correzioni non restano punti critici, alti o medi aperti. Resta il 12.1 
 - **Test che lo prova:** in `apps/web/tests/api/http-layer.int.test.ts` (o nel test degli hook di better-auth):
   - con una sessione senza riautenticazione recente, `generate-register-options` risponde 403 `REAUTH_REQUIRED`;
   - dopo la riautenticazione risponde 200.
-- **[UI]:** la pagina Sicurezza deve gestire `REAUTH_REQUIRED` all'aggiunta di una passkey, chiedendo la conferma dell'identità e poi riprovando.
+- **Pagina:** «Aggiungi passkey» passa da `withReauth`, come «Elimina»; una sessione che deve ancora configurare il primo secondo fattore non deve confermare (non potrebbe).
 
 ### 1.2 `session.token` leggibile da JavaScript: bassa (corretto)
 - **Esito:**
@@ -357,7 +357,7 @@ Gravità: nessun punto. Non verificato con l'API Telegram vera.
 - **Correzione:**
   - `cap_drop: [ALL]` più le sole capacità necessarie (per tailscale in userspace nessuna o `NET_ADMIN`; per postgres `CHOWN`, `SETUID`, `SETGID`, `DAC_OVERRIDE`, `FOWNER`);
   - `no-new-privileges`.
-- **Correzione fatta:** così; Tailscale anche con la radice in sola lettura e `/tmp` in memoria. Provato in un container: Postgres parte su un volume nuovo e su uno già inizializzato (con tre sole capacità fallisce: `chmod` e `find` negati); Tailscale arriva al login e scrive il suo stato. **Non verificato** sulla VPS: serve, Funnel e il certificato (D-148 F punto 4, con come tornare indietro).
+- **Correzione fatta:** così; Tailscale anche con la radice in sola lettura, `/tmp` in memoria e la sola `DAC_READ_SEARCH`, perché la sua chiave di accesso è un file 600 di chi ha lanciato `install.sh` (senza, root nel container non la apre: provato). Provato in un container: Postgres parte su un volume nuovo e su uno già inizializzato (con tre sole capacità fallisce: `chmod` e `find` negati); Tailscale arriva al login e scrive il suo stato. **Non verificato** sulla VPS: serve, Funnel e il certificato (D-148 F punto 4, con come tornare indietro).
 - **Test:** un test sul compose che lo richiede per ogni servizio, con eccezioni scritte.
 
 ### 11.3 Informativi
@@ -399,8 +399,8 @@ Informativa.
 - 3.1: la difesa di `/m/` dal flood: fatta con una ricerca per indirizzo e la coda, scelta provvisoria.
 - 12.1: l'autenticità dei backup (manifesto firmato sì o no, e dove tenere la chiave): aperta.
 
-## Cosa tocca una pagina (thread delle pagine)
-- 1.1: la pagina Sicurezza deve gestire `REAUTH_REQUIRED` quando si aggiunge una passkey su una sessione aperta da più di 10 minuti: chiedere la conferma dell'identità e riprovare.
+## Cosa tocca una pagina
+- 1.1: «Aggiungi passkey» in Sicurezza chiede la conferma dell'identità e riprova (`PasskeyList.vue`, E2E in `passkey.spec.ts`): fatto qui, una riga.
 - 9.1: fatto qui, era solo configurazione.
 
 ## Non verificato
