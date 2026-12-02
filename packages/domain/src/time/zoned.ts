@@ -40,17 +40,22 @@ function formatterOf(timeZone: string): Intl.DateTimeFormat {
 
 /** The wall clock of the zone at that instant, read as if it were UTC. */
 function wallClockMs(instantMs: number, timeZone: string): number {
-  const parts = formatterOf(timeZone).formatToParts(new Date(instantMs))
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((p) => p.type === type)?.value)
-  return Date.UTC(
-    part('year'),
-    part('month') - 1,
-    part('day'),
-    part('hour'),
-    part('minute'),
-    part('second'),
-  )
+  // one pass over the parts: this runs for every post of a calendar read
+  let year = NaN
+  let month = NaN
+  let day = NaN
+  let hour = NaN
+  let minute = NaN
+  let second = NaN
+  for (const { type, value } of formatterOf(timeZone).formatToParts(new Date(instantMs))) {
+    if (type === 'year') year = Number(value)
+    else if (type === 'month') month = Number(value)
+    else if (type === 'day') day = Number(value)
+    else if (type === 'hour') hour = Number(value)
+    else if (type === 'minute') minute = Number(value)
+    else if (type === 'second') second = Number(value)
+  }
+  return Date.UTC(year, month - 1, day, hour, minute, second)
 }
 
 /** Minutes ahead of UTC at that instant (+120 for Rome in summer). */
@@ -109,8 +114,11 @@ export function instantToZoned(
   instant: Date,
   timeZone: string,
 ): { localDate: string; localTime: string; offset: string } {
-  const wall = new Date(wallClockMs(instant.getTime(), timeZone))
-  const offset = offsetMinutes(instant.getTime(), timeZone)
+  // one reading of the zone's clock gives both the wall time and the offset (offsetMinutes)
+  const ms = instant.getTime()
+  const wallMs = wallClockMs(ms, timeZone)
+  const wall = new Date(wallMs)
+  const offset = Math.round((wallMs - Math.floor(ms / 1000) * 1000) / 60_000)
   const sign = offset < 0 ? '-' : '+'
   const abs = Math.abs(offset)
   return {

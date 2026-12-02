@@ -12,7 +12,7 @@ import {
 } from '../db/identity/schema.js'
 import type { Db } from '../db/client.js'
 import { uuidV7Generator } from '../system/id-generator.js'
-import { toSessionInfo } from './auth-method.js'
+import { toSessionInfo, type SessionRow } from './auth-method.js'
 import type { BetterAuthInstance } from './better-auth.js'
 import { PANEL_RESET_TOKEN_PREFIX, PASSWORD_RESET_PAGE } from './auth-hooks.js'
 
@@ -43,8 +43,9 @@ export function createAuthAdapter(instance: BetterAuthInstance, deps: AuthAdapte
         returnHeaders: true,
       })
       if (!result) return null
-      const [row] = await db.select().from(sessions).where(eq(sessions.id, result.session.id))
-      if (!row) return null
+      // Better Auth has just read the row (no cookie cache): its fields, ours included, are
+      // the row's; not read again on every request (plan 11 Task 7)
+      const row = sessionRowOf(result.session)
       const now = clock.now()
       if (row.expiresAt <= now || isBeyondAbsoluteLifetime(row.createdAt, now)) {
         await remove(row.id)
@@ -246,3 +247,30 @@ export function createCredentialEraser(deps: { db: Db }): Auth['deleteAllCredent
 
 /** The address as a literal inside a LIKE pattern. */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`)
+
+/** The session Better Auth read, as a `sessions` row; anything else is a bug, not a guess. */
+function sessionRowOf(found: Record<string, unknown>): SessionRow {
+  const date = (key: string): Date => {
+    const value = found[key]
+    if (!(value instanceof Date)) throw new Error(`session field ${key} is not a date`)
+    return value
+  }
+  const text = (key: string): string | null => {
+    const value = found[key]
+    if (value === null || value === undefined) return null
+    if (typeof value !== 'string') throw new Error(`session field ${key} is not text`)
+    return value
+  }
+  const reauthenticatedAt = found['reauthenticatedAt']
+  return {
+    id: String(found['id']),
+    userId: String(found['userId']),
+    createdAt: date('createdAt'),
+    expiresAt: date('expiresAt'),
+    updatedAt: date('updatedAt'),
+    ipAddress: text('ipAddress'),
+    userAgent: text('userAgent'),
+    authMethod: String(found['authMethod']),
+    reauthenticatedAt: reauthenticatedAt == null ? null : date('reauthenticatedAt'),
+  }
+}

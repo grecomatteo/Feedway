@@ -93,12 +93,7 @@ export async function resolveSessionUser(
     const memberships = (await tx.orgMembers.listForUser(userId)).filter(
       (m) => m.status === 'active',
     )
-    return {
-      user,
-      memberships,
-      passkeys: await tx.users.countPasskeys(userId),
-      hasPassword: await tx.credentials.hasPassword(userId),
-    }
+    return { user, memberships, ...(await tx.users.signInFactors(userId)) }
   })
   if (!loaded) return null
   const { user, memberships, passkeys, hasPassword } = loaded

@@ -9,8 +9,22 @@ export function toAuthMethod(value: unknown): AuthMethod {
   return found
 }
 
+/** The columns of a `sessions` row the application knows. */
+export type SessionRow = Pick<
+  typeof sessions.$inferSelect,
+  | 'id'
+  | 'userId'
+  | 'createdAt'
+  | 'expiresAt'
+  | 'updatedAt'
+  | 'ipAddress'
+  | 'userAgent'
+  | 'authMethod'
+  | 'reauthenticatedAt'
+>
+
 /** A `sessions` row as the rest of the application knows it. */
-export function toSessionInfo(row: typeof sessions.$inferSelect): AuthSessionInfo {
+export function toSessionInfo(row: SessionRow): AuthSessionInfo {
   return {
     id: row.id,
     userId: row.userId,

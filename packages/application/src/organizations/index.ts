@@ -1,4 +1,4 @@
-export { resolveOrgActor } from './org-actor.js'
+export { resolveOrgActor, type SessionView } from './org-actor.js'
 export {
   getOrganizationSettings,
   listMyOrganizations,
