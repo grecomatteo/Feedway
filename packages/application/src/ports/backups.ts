@@ -59,8 +59,24 @@ export interface BackupsRepository {
   installedAt(): Promise<Date | null>
   /** Failed runs that ended after `since`, oldest first. */
   failedSince(since: Date): Promise<BackupRunRecord[]>
-  /** «Fai un backup adesso» (Piattaforma → Stato). */
-  request(input: { requestedBy: string | null; at: Date }): Promise<void>
+  /** The last good run, for its size and test (Piattaforma → Stato). */
+  lastOkRun(): Promise<BackupRunRecord | null>
+  /**
+   * «Fai un backup adesso» (Piattaforma → Stato): false when a request is already waiting (one
+   * open at a time, a unique index: two clicks in the same instant make one).
+   */
+  request(input: { requestedBy: string | null; at: Date }): Promise<boolean>
+  /** The request still waiting for the backup service, if any. */
+  openRequest(): Promise<{ requestedAt: Date } | null>
+  /** The latest monthly test with the key (`restore-check.sh`). */
+  lastRestoreCheck(): Promise<RestoreCheckRecord | null>
+}
+
+export interface RestoreCheckRecord {
+  checkedAt: Date
+  status: 'ok' | 'failed'
+  tablesChecked: number
+  errorText: string | null
 }
 
 /** What the database held when it was dumped, to compare the test restore with. */

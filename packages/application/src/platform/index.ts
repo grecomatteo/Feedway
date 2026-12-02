@@ -95,3 +95,12 @@ export { BACKUP_WATCH_LOCK, watchBackup } from './watch-backup.js'
 export type { BackupWatchDeps, BackupWatchReport } from './watch-backup.js'
 export { copyLibrary } from './backup-library.js'
 export type { LibraryCopyDeps, LibraryCopyReport } from './backup-library.js'
+export { getPlatformStatus, requestBackup } from './status.js'
+export type {
+  BackupRequestOutcome,
+  PlatformStatus,
+  PlatformStatusDeps,
+  StatusDisk,
+} from './status.js'
+export { DISK_WATCH_LOCK, watchDisk } from './watch-disk.js'
+export type { DiskWatchDeps, DiskWatchReport } from './watch-disk.js'

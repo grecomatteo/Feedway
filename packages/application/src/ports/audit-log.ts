@@ -57,6 +57,7 @@ export const AUDIT_ACTIONS = [
   'platform.telegram_bot_removed',
   'platform.external_watch_changed',
   'platform.external_watch_removed',
+  'platform.backup_requested',
   'integration.meta_changed',
   'integration.meta_tested',
   'integration.telegram_changed',
