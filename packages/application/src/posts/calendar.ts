@@ -13,6 +13,7 @@ import {
 } from '@app/domain'
 import { getAccountPlatforms } from '../accounts/index.js'
 import type { PostRecord } from '../ports/posts.js'
+import type { WorkspaceRecord } from '../ports/repositories.js'
 import type { Tx } from '../ports/tx.js'
 import {
   detailsOf,
@@ -99,6 +100,8 @@ export async function listPostsInRange(
     timeZone: string
     filters: PostRangeFilters
     limit: number
+    /** the actor's visible workspaces, when the caller has just read them */
+    visible?: readonly WorkspaceRecord[]
   },
 ): Promise<{ items: CalendarPostDto[]; truncated: boolean }> {
   const { organizationId } = actor
@@ -123,7 +126,10 @@ export async function listPostsInRange(
   })
   const truncated = records.length > input.limit
   const kept = truncated ? records.slice(0, input.limit) : records
-  return { truncated, items: await calendarPostsOf(tx, actor, kept, input.timeZone) }
+  return {
+    truncated,
+    items: await calendarPostsOf(tx, actor, kept, input.timeZone, input.visible),
+  }
 }
 
 /** The rows of these posts as the calendar draws them, the days in `timeZone`. */
@@ -132,13 +138,14 @@ async function calendarPostsOf(
   actor: OrgActor,
   records: readonly PostRecord[],
   timeZone: string,
+  visible?: readonly WorkspaceRecord[],
 ): Promise<CalendarPostDto[]> {
   const details = await detailsOf(tx, actor, records)
   const retention = new Map(
     records.length === 0
       ? []
       : // the night leaves an archived client alone: nothing to announce
-        (await tx.workspaces.listVisible(actor)).map((w) => [
+        (visible ?? (await tx.workspaces.listVisible(actor))).map((w) => [
           w.id,
           w.archivedAt === null ? w.draftRetentionDays : null,
         ]),

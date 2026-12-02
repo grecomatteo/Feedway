@@ -123,6 +123,8 @@ export interface UsersRepository {
   /** The agency the panel opens next time. */
   setLastOrganization(id: string, organizationId: string): Promise<void>
   countPasskeys(id: string): Promise<number>
+  /** The passkeys of the person and whether they have a password, in one read. */
+  signInFactors(id: string): Promise<{ passkeys: number; hasPassword: boolean }>
   /**
    * "Elimina il mio account": name, email, nickname, photo and time zone go, the account is
    * disabled for good. Dates already set stay (a repeated run changes nothing). Own scope.
@@ -385,6 +387,11 @@ export interface OrgMembersRepository {
   /** Every membership of the user, disabled ones included: the caller filters. */
   listForUser(userId: string): Promise<UserOrganizationRecord[]>
   find(organizationId: string, userId: string): Promise<OrgMemberRecord | null>
+  /** Same, with the person's roles in the agency's workspaces (`rolesOf`), in one read. */
+  findWithRoles(
+    organizationId: string,
+    userId: string,
+  ): Promise<(OrgMemberRecord & { workspaceRoles: ReadonlyMap<string, WorkspaceRole> }) | null>
   /** Same, and locks the row until the transaction ends: checks on it hold until the commit. */
   findForUpdate(organizationId: string, userId: string): Promise<OrgMemberRecord | null>
   /** Memberships in any agency, disabled ones and suspended agencies included. */
