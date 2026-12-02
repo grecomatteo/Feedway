@@ -36,6 +36,13 @@ export const TARGETS = {
   lcpMs: 2_500,
 } as const
 
+/**
+ * Calendar reads kept going at once, without pauses. The target is measured at the realistic
+ * load (a few people of an agency at the same time); the heavy one shows what the VPS's half
+ * CPU can take and is only reported (Matteo, 2/12, D-148 D).
+ */
+export const READ_CONCURRENCY = { realistic: 5, capacity: 20 } as const
+
 export interface Check {
   name: string
   /** what is measured, in the unit of `limit` */
@@ -69,7 +76,7 @@ export interface LcpResult {
 }
 
 export function checkPublishing(r: PublishingResult): Check {
-  const missing = Object.values(r.notPublished).reduce((a, b) => a + b, 0)
+  const missing = sumCounts(r.notPublished)
   const value = percentile(r.delaysMs, 100)
   const passed =
     r.destinations > 0 &&
@@ -88,7 +95,7 @@ export function checkPublishing(r: PublishingResult): Check {
 }
 
 export function checkReads(r: ReadsResult, label: string): Check[] {
-  const failed = Object.values(r.failures).reduce((a, b) => a + b, 0)
+  const failed = sumCounts(r.failures)
   return Object.entries(r.serverMs).map(([view, values]) => {
     const value = percentile(values, 95)
     return {
@@ -100,6 +107,19 @@ export function checkReads(r: ReadsResult, label: string): Check[] {
       ...(failed > 0 && { note: `risposte non riuscite: ${describeCounts(r.failures)}` }),
     }
   })
+}
+
+export interface CapacityRow {
+  view: string
+  count: number
+  p50: number | null
+  p95: number | null
+  max: number | null
+}
+
+/** The reads at capacity, by view: numbers for the report, no target. */
+export function capacityRows(r: ReadsResult): CapacityRow[] {
+  return Object.entries(r.serverMs).map(([view, values]) => ({ view, ...summarize(values) }))
 }
 
 export function checkLcp(r: LcpResult): Check[] {
@@ -131,6 +151,10 @@ export function rlsCost(one: ReadsResult, all: ReadsResult): Record<string, numb
   )
 }
 
+function sumCounts(counts: Record<string, number>): number {
+  return Object.values(counts).reduce((a, b) => a + b, 0)
+}
+
 function describeCounts(counts: Record<string, number>): string {
   return Object.entries(counts)
     .map(([k, n]) => `${k} ${String(n)}`)
@@ -150,9 +174,12 @@ export function markdownReport(report: {
   agencies: number
   checks: Check[]
   rls: Record<string, number | null>
+  capacity?: { concurrency: number; reads: ReadsResult }
   containers: ContainerPeak[]
   notes: string[]
 }): string {
+  const capacity = report.capacity
+  const capacityFailed = capacity === undefined ? 0 : sumCounts(capacity.reads.failures)
   const lines = [
     '## Prova di carico',
     '',
@@ -170,6 +197,22 @@ export function markdownReport(report: {
     ...Object.entries(report.rls).map(
       ([view, ratio]) => `| ${view} | ${ratio === null ? '—' : `${String(ratio)}×`} |`,
     ),
+    ...(capacity === undefined
+      ? []
+      : [
+          '',
+          `### Capacità: ${String(capacity.concurrency)} letture in parallelo (nessun obiettivo)`,
+          '',
+          '| Vista | Letture | p50 | p95 | Massimo |',
+          '|---|---|---|---|---|',
+          ...capacityRows(capacity.reads).map(
+            (r) =>
+              `| ${r.view} | ${String(r.count)} | ${ms(r.p50)} | ${ms(r.p95)} | ${ms(r.max)} |`,
+          ),
+          ...(capacityFailed > 0
+            ? ['', `Risposte non riuscite: ${describeCounts(capacity.reads.failures)}.`]
+            : []),
+        ]),
     '',
     '### Picchi dei container',
     '',
