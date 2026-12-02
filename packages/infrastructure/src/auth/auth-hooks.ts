@@ -875,11 +875,12 @@ export function withoutSessionToken(returned: unknown): Record<string, unknown> 
   const session = returned['session']
   const inSession = isRecord(session) && 'token' in session
   if (!('token' in returned) && !inSession) return null
-  const { token: _token, ...rest } = returned
-  if (!inSession) return rest
-  const { token: _sessionToken, ...sessionRest } = session
-  return { ...rest, session: sessionRest }
+  const rest = withoutKey(returned, 'token')
+  return inSession ? { ...rest, session: withoutKey(session, 'token') } : rest
 }
+
+const withoutKey = (record: Record<string, unknown>, key: string): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
 
 /** A disabled or anonymized person opens no session, whatever the method. */
 export async function mayOpenSession(db: Db, userId: string): Promise<boolean> {

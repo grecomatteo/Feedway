@@ -236,14 +236,17 @@ type PlatformKeys = Buffer | NonNullable<RuntimeConfig['encryptionKeys']>
  * A service that needs the encryption key, in a process that does not hold it (the MCP server,
  * security review 1.0, 11.1): it may be passed around, and fails as soon as it is used.
  */
-function withoutKey<T extends object>(name: string, role: RuntimeRole): T {
-  return new Proxy({} as T, {
-    get(_, property) {
-      // looked up by await and by the logger's inspection: not a use
-      if (typeof property === 'symbol' || property === 'then') return undefined
-      throw new Error(`${name}.${property}: the ${role} process holds no encryption key`)
+function withoutKey(name: string, role: RuntimeRole): object {
+  return new Proxy(
+    {},
+    {
+      get(_, property) {
+        // looked up by await and by the logger's inspection: not a use
+        if (typeof property === 'symbol' || property === 'then') return undefined
+        throw new Error(`${name}.${property}: the ${role} process holds no encryption key`)
+      },
     },
-  })
+  )
 }
 
 export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): Promise<Runtime> {
@@ -270,7 +273,7 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
         ? config.encryptionKeys
         : config.encryptionKey
     const keyed = <T extends object>(name: string, make: (key: PlatformKeys) => T): T =>
-      platformKeys === null ? withoutKey<T>(name, role) : make(platformKeys)
+      platformKeys === null ? (withoutKey(name, role) as T) : make(platformKeys)
     const keyRing = keyed('keyRing', (key) => createKeyRing({ platformKey: key, clock }))
     const rateLimiter = createPgRateLimiter({ db: handle.db, clock })
     const storage = createStorage(config)

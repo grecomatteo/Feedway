@@ -50,7 +50,9 @@ const from = (ip: string) => ({ headers: { 'x-forwarded-for': ip } })
 
 test('a fourth lookup at once is told to come back in a few seconds; the others answer', async () => {
   const host = await hostWithSlowLookups()
-  const first = [1, 2, 3].map((n) => fetch(`${host.url}/m/${token(n)}`, from(`203.0.113.${n}`)))
+  const first = [1, 2, 3].map((n) =>
+    fetch(`${host.url}/m/${token(n)}`, from(`203.0.113.${String(n)}`)),
+  )
   await expect.poll(() => host.lookups()).toBe(3)
   const fourth = await fetch(`${host.url}/m/${token(4)}`, from('203.0.113.4'))
   expect(fourth.status).toBe(503)
@@ -64,7 +66,9 @@ test('a fourth lookup at once is told to come back in a few seconds; the others 
 
 test('robots.txt and a name of the wrong form never wait for a place', async () => {
   const host = await hostWithSlowLookups()
-  const busy = [1, 2, 3].map((n) => fetch(`${host.url}/m/${token(n)}`, from(`203.0.113.${n}`)))
+  const busy = [1, 2, 3].map((n) =>
+    fetch(`${host.url}/m/${token(n)}`, from(`203.0.113.${String(n)}`)),
+  )
   await expect.poll(() => host.lookups()).toBe(3)
   expect((await fetch(`${host.url}/robots.txt`)).status).toBe(200)
   expect((await fetch(`${host.url}/m/corto.jpg`)).status).toBe(404)
