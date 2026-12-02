@@ -266,8 +266,13 @@ test('«Fai un backup adesso»: one open request at a time, with its entry in th
     'select count(*)::int as n from backup_requests where taken_at is null',
   )
   expect(rows[0]?.n).toBe(1)
-  // taken by the service: a new one can be asked
+  // taken by the service: while its run goes, a new one is refused; after, it can be asked
   await admin.query('update backup_requests set taken_at = now()')
+  await run({ status: 'running', startedAt: now })
+  await expect(requestBackup(deps, SYSTEM_PLATFORM_ACTOR)).rejects.toMatchObject({
+    code: 'CONFLICT',
+  })
+  await admin.query("update backup_runs set status = 'ok', finished_at = now()")
   await requestBackup(deps, SYSTEM_PLATFORM_ACTOR)
   const log = await admin.query<{ n: number }>(
     "select count(*)::int as n from audit_log where action = 'platform.backup_requested'",

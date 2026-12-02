@@ -154,7 +154,11 @@ export function drizzleBackups(
     async lastRestoreCheck() {
       assertSystem(ctx)
       const [row] = await db
-        .select()
+        .select({
+          checkedAt: restoreChecks.checkedAt,
+          status: restoreChecks.status,
+          tablesChecked: restoreChecks.tablesChecked,
+        })
         .from(restoreChecks)
         .orderBy(desc(restoreChecks.checkedAt))
         .limit(1)
@@ -163,7 +167,6 @@ export function drizzleBackups(
             checkedAt: row.checkedAt,
             status: row.status as 'ok' | 'failed',
             tablesChecked: row.tablesChecked,
-            errorText: row.errorText,
           }
         : null
     },

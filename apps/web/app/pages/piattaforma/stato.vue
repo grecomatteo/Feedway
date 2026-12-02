@@ -93,7 +93,7 @@ const backupDot = computed(() => {
 const lateExplain = computed(() => {
   const at = backup.value?.lastOk?.finishedAt
   if (!at) return null
-  const days = Math.floor((now.value.getTime() - Date.parse(at)) / DAY)
+  const days = Math.round((now.value.getTime() - Date.parse(at)) / DAY)
   return days <= 1
     ? t('platformStatus.backup.lateExplainOne')
     : t('platformStatus.backup.lateExplain', { days })

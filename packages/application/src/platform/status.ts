@@ -172,7 +172,8 @@ export type BackupRequestOutcome = { requestedAt: Date }
 
 /**
  * «Fai un backup adesso»: a request the backup service takes within a minute. One open at a
- * time: while one waits, a second is refused (the unique index decides between two at once).
+ * time: while one waits, or a run is under way, a second is refused (the unique index decides
+ * between two at once); the route is rate limited too.
  * The activity log says who asked.
  */
 export async function requestBackup(
@@ -184,6 +185,13 @@ export async function requestBackup(
   return deps.uow.runAsSystem('platform: ask for a backup', async (tx) => {
     const author = await platformAuthor(tx, caller, request)
     const at = deps.clock.now()
+    // a run under way: the next one would only copy the same again, right after
+    const [latest] = await tx.backups.latestRuns(1)
+    if (latest?.status === 'running')
+      throw new DomainError(
+        'CONFLICT',
+        'C’è un backup in corso: quando finisce lo vedi qui, senza chiederne un altro',
+      )
     if (!(await tx.backups.request({ requestedBy: author.actorId, at })))
       throw new DomainError(
         'CONFLICT',

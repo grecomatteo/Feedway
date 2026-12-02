@@ -72,11 +72,11 @@ export interface BackupsRepository {
   lastRestoreCheck(): Promise<RestoreCheckRecord | null>
 }
 
+/** The page needs when and how: the error's text stays in the table and the script's output. */
 export interface RestoreCheckRecord {
   checkedAt: Date
   status: 'ok' | 'failed'
   tablesChecked: number
-  errorText: string | null
 }
 
 /** What the database held when it was dumped, to compare the test restore with. */
