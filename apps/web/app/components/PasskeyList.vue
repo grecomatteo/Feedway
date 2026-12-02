@@ -47,7 +47,11 @@ async function run(key: string, action: () => Promise<void>, success: string) {
 const add = () =>
   run(
     'add',
-    () => passkey.register(t('security.passkeys.defaultName')),
+    // a new way in needs a recent sign-in or confirmation (security review 1.0, 1.1)
+    () =>
+      props.withReauth(async () => {
+        await passkey.register(t('security.passkeys.defaultName'))
+      }),
     t('security.passkeys.added'),
   )
 

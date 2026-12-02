@@ -123,6 +123,30 @@ test('passkey added from the security page is audited and mailed, renamed and re
   ).toHaveLength(0)
 })
 
+// security review 1.0, 1.1: a new way in needs a recent sign-in or confirmation
+test('adding a passkey to a session signed in a while ago asks who you are first', async ({
+  page,
+}) => {
+  const person = await newMember()
+  await addVirtualAuthenticator(page)
+  await signIn(page.request, person)
+  await adminQuery(
+    "update sessions set created_at = now() - interval '1 hour', reauthenticated_at = null where user_id = $1",
+    [person.userId],
+  )
+  await page.goto('/account/sicurezza')
+  const passkeys = await openPasskeys(page)
+  await passkeys.getByRole('button', { name: 'Aggiungi passkey' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Conferma che sei tu' })
+  await expect(dialog).toBeVisible()
+  await dialog.getByLabel('Password').fill(E2E_PASSWORD)
+  await dialog.getByRole('button', { name: 'Conferma' }).click()
+  await expect(passkeys.getByRole('status')).toHaveText('Passkey aggiunta.')
+  expect(
+    await adminQuery('select id from passkeys where user_id = $1', [person.userId]),
+  ).toHaveLength(1)
+})
+
 test('passkey reauth replaces the session with a reauthenticated one', async ({ page }) => {
   const person = await newMember()
   await addVirtualAuthenticator(page)

@@ -46,11 +46,15 @@ async function hostWithSlowLookups(limits = createAddressLimits()) {
 
 const token = (n: number) => `${String(n).padStart(2, '0')}${'a'.repeat(30)}.jpg`
 
+const from = (ip: string) => ({ headers: { 'x-forwarded-for': ip } })
+
 test('a fourth lookup at once is told to come back in a few seconds; the others answer', async () => {
   const host = await hostWithSlowLookups()
-  const first = [1, 2, 3].map((n) => fetch(`${host.url}/m/${token(n)}`))
+  const first = [1, 2, 3].map((n) =>
+    fetch(`${host.url}/m/${token(n)}`, from(`203.0.113.${String(n)}`)),
+  )
   await expect.poll(() => host.lookups()).toBe(3)
-  const fourth = await fetch(`${host.url}/m/${token(4)}`)
+  const fourth = await fetch(`${host.url}/m/${token(4)}`, from('203.0.113.4'))
   expect(fourth.status).toBe(503)
   expect(fourth.headers.get('retry-after')).toBe('5')
   expect(host.lookups()).toBe(3)
@@ -62,7 +66,9 @@ test('a fourth lookup at once is told to come back in a few seconds; the others 
 
 test('robots.txt and a name of the wrong form never wait for a place', async () => {
   const host = await hostWithSlowLookups()
-  const busy = [1, 2, 3].map((n) => fetch(`${host.url}/m/${token(n)}`))
+  const busy = [1, 2, 3].map((n) =>
+    fetch(`${host.url}/m/${token(n)}`, from(`203.0.113.${String(n)}`)),
+  )
   await expect.poll(() => host.lookups()).toBe(3)
   expect((await fetch(`${host.url}/robots.txt`)).status).toBe(200)
   expect((await fetch(`${host.url}/m/corto.jpg`)).status).toBe(404)
@@ -75,7 +81,6 @@ test('an address that keeps guessing pages is refused; the media are never limit
     createAddressLimits({ requestsPerMinute: 100, missesPer10Minutes: 2, maxAddresses: 10 }),
   )
   host.open()
-  const from = (ip: string) => ({ headers: { 'x-forwarded-for': ip } })
   // what a browser asks for on its own is no guess
   for (const path of ['/favicon.ico', '/apple-touch-icon.png', '/apple-touch-icon-precomposed.png'])
     expect((await fetch(`${host.url}${path}`, from('203.0.113.7'))).status).toBe(404)
@@ -92,4 +97,32 @@ test('an address that keeps guessing pages is refused; the media are never limit
   expect(host.lookups()).toBe(4)
   // another address is not touched
   expect((await fetch(`${host.url}/nulla`, from('203.0.113.8'))).status).toBe(404)
+})
+
+// security review 1.0, 3.1: one address cannot hold the places Meta needs for its fetches
+test('an address waits for its own lookup before the next; the others still get theirs', async () => {
+  const host = await hostWithSlowLookups()
+  // every address of one /64 is the same client
+  const flood = Array.from({ length: 20 }, (_, n) =>
+    fetch(`${host.url}/m/${token(n + 10)}`, from(`2001:db8:1:2::${String(n + 1)}`)),
+  )
+  await expect.poll(() => host.lookups()).toBe(1)
+  const meta = fetch(`${host.url}/m/${token(41)}`, from('198.51.100.20'))
+  await expect.poll(() => host.lookups()).toBe(2)
+  host.open()
+  expect((await meta).status).toBe(404)
+  const answers = (await Promise.all(flood)).map((r) => r.status)
+  // one looked up, ten waited their turn, the rest were told to come back
+  expect(answers.filter((s) => s === 404)).toHaveLength(11)
+  expect(answers.filter((s) => s === 503)).toHaveLength(9)
+  expect(host.lookups()).toBe(12)
+})
+
+test("Meta's fetches of a carousel from one address all answer, one after the other", async () => {
+  const host = await hostWithSlowLookups()
+  host.open()
+  const carousel = await Promise.all(
+    [1, 2, 3, 4, 5, 6].map((n) => fetch(`${host.url}/m/${token(n)}`, from('198.51.100.20'))),
+  )
+  expect(carousel.map((r) => r.status)).toEqual([404, 404, 404, 404, 404, 404])
 })

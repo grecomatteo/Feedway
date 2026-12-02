@@ -52,3 +52,5 @@ overrides:
   # Advisory of 01/12 (GHSA-25mm-r35j-6hgm, UnpackSync): tar of node-pre-gyp, which Nuxt's build
   # only loads to find native binaries, never to unpack.
   '@mapbox/node-pre-gyp>tar': 8.0.4
+  # Advisory GHSA-6jpm-p5cq-9q44 (security review 1.0, 10.1): terser of Vite and Nitro, build only.
+  'terser@<5.51.3': 5.51.3

@@ -6,7 +6,7 @@ Dalla 0.16.0 (tappa 10) Claude, ChatGPT, Claude Code e gli script parlano con Fe
 
 | Pezzo | Dove | Cosa fa |
 |---|---|---|
-| Servizio `mcp` | container `mcp`, porta 3100, reti `internal` e `agents` | Il server MCP (`/mcp`) e i metadati della risorsa (`/.well-known/oauth-protected-resource[/mcp]`). Controlla il token a ogni chiamata leggendo le tabelle (ADR 027): una revoca vale dalla chiamata dopo. Non ha uscita su Internet. |
+| Servizio `mcp` | container `mcp`, porta 3100, reti `internal` e `agents` | Il server MCP (`/mcp`) e i metadati della risorsa (`/.well-known/oauth-protected-resource[/mcp]`). Controlla il token a ogni chiamata leggendo le tabelle (ADR 027): una revoca vale dalla chiamata dopo. Non ha uscita su Internet e, dalla 0.17.0, non riceve la chiave di cifratura (solo `database_url`). |
 | Server di autorizzazione | dentro `web`, porta 3001 (solo host pubblico) | `/api/auth/oauth2/{authorize,token,register,revoke}` e `/.well-known/oauth-authorization-server[/api/auth]`. Niente introspezione e niente `client_credentials` su Internet. |
 | Pagina del consenso | pannello, `/agenti/collega` | Dove la persona accede e sceglie agenzia e permessi. È dietro Tailscale: chi collega una chat deve avere Tailscale acceso **in quel momento**. |
 | Token personali e API REST | pannello, `/api/v1` | Per script e n8n. Solo dalla tailnet; da fuori (Make nel cloud) si usa `/mcp` con lo stesso token. |
