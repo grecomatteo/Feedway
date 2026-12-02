@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { PANEL_COOKIES } from '@app/infrastructure'
 import { startTestDatabase } from '@app/infrastructure/testing'
 import type { TestDatabase } from '@app/infrastructure/testing'
 import { startWeb } from './helpers.js'
@@ -86,4 +87,17 @@ test('pages and files go compressed when the browser takes it (plan 11 Task 7)',
     headers: { accept: 'text/html', 'accept-encoding': 'identity' },
   })
   expect(plain.headers.get('content-encoding')).toBeNull()
+})
+
+// security review 1.0, 9.1: a page sets only the cookies the privacy notice lists
+test('the pages set no cookie outside the listed ones', async () => {
+  const listed = PANEL_COOKIES.map((c) => c.name)
+  for (const path of ['/', '/accedi', '/reimposta']) {
+    const r = await fetch(web.url(path), { redirect: 'manual' })
+    const names = r.headers.getSetCookie().map((c) => c.split('=')[0] ?? '')
+    expect(
+      names.filter((name) => !listed.includes(name)),
+      path,
+    ).toEqual([])
+  }
 })

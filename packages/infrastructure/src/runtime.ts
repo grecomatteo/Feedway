@@ -65,10 +65,10 @@ import { uuidV7Generator } from './system/id-generator.js'
 export type RuntimeRole = 'web' | 'worker' | 'mcp'
 
 /** The settings the runtime reads; web and worker configs both carry them. */
-export type RuntimeConfig = Pick<
-  WebConfig,
-  'nodeEnv' | 'databaseUrl' | 'encryptionKey' | 'logLevel'
-> &
+export type RuntimeConfig = Pick<WebConfig, 'nodeEnv' | 'databaseUrl' | 'logLevel'> & {
+  /** Null only for the MCP server: what needs it is then left unusable (see `withoutKey`). */
+  encryptionKey: Buffer | null
+} &
   // every version of the key (D-35); the tests may give the single key alone
   Partial<Pick<WebConfig, 'encryptionKeys'>> &
   // left out by the tests of modules that never call Meta
@@ -230,6 +230,25 @@ export function createStorage(config: Pick<RuntimeConfig, 'mediaRoot' | 'storage
   return createLocalDiskStorage({ root: config.mediaRoot ?? DEFAULT_MEDIA_ROOT })
 }
 
+type PlatformKeys = Buffer | NonNullable<RuntimeConfig['encryptionKeys']>
+
+/**
+ * A service that needs the encryption key, in a process that does not hold it (the MCP server,
+ * security review 1.0, 11.1): it may be passed around, and fails as soon as it is used.
+ */
+function withoutKey(name: string, role: RuntimeRole): object {
+  return new Proxy(
+    {},
+    {
+      get(_, property) {
+        // looked up by await and by the logger's inspection: not a use
+        if (typeof property === 'symbol' || property === 'then') return undefined
+        throw new Error(`${name}.${property}: the ${role} process holds no encryption key`)
+      },
+    },
+  )
+}
+
 export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): Promise<Runtime> {
   const logger = createLogger({ service: role, level: config.logLevel })
   const clock = systemClock
@@ -249,11 +268,16 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
       logger,
       afterEventsCommitted: () => wakeDispatcher?.() ?? Promise.resolve(),
     })
-    const platformKeys = config.encryptionKeys ?? config.encryptionKey
-    const keyRing = createKeyRing({ platformKey: platformKeys, clock })
+    const platformKeys =
+      config.encryptionKeys !== undefined && config.encryptionKeys.length > 0
+        ? config.encryptionKeys
+        : config.encryptionKey
+    const keyed = <T extends object>(name: string, make: (key: PlatformKeys) => T): T =>
+      platformKeys === null ? (withoutKey(name, role) as T) : make(platformKeys)
+    const keyRing = keyed('keyRing', (key) => createKeyRing({ platformKey: key, clock }))
     const rateLimiter = createPgRateLimiter({ db: handle.db, clock })
     const storage = createStorage(config)
-    const signedTokens = createSignedTokens(platformKeys)
+    const signedTokens = keyed('signedTokens', createSignedTokens)
     const integrations = createIntegrationStore({ keyRing })
     const mailer = createMailer(config.nodeEnv, {
       ids,
@@ -292,8 +316,8 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
         dir: config.media?.uploadDir ?? join(config.mediaRoot ?? DEFAULT_MEDIA_ROOT, 'uploads'),
       }),
       signedTokens,
-      gridPictures: createGridPictureTokens(platformKeys),
-      shareCookies: createShareCookies(platformKeys),
+      gridPictures: keyed('gridPictures', createGridPictureTokens),
+      shareCookies: keyed('shareCookies', createShareCookies),
       tokens: createTokenService(),
       random: systemRandom,
       integrations,

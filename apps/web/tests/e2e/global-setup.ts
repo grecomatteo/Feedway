@@ -3,6 +3,11 @@ import { startTestDatabase } from '@app/infrastructure/testing'
 import { startMetaMock } from '@app/meta-mock'
 import { startTelegramMock } from '@app/telegram-mock'
 import { freePort, startWeb } from '../api/helpers.ts'
+import { findSecretsInLog } from './log-secrets.ts'
+import { E2E_PASSWORD } from './support/people.ts'
+
+// the passwords the tests sign in with (login.spec.ts changes to the second): never in a log line
+const TEST_PASSWORDS = [E2E_PASSWORD, 'tramonto-fiume-scala-violino']
 
 /** Starts a throwaway database and the production build; the base URL goes to the tests through the environment. */
 export default async function globalSetup(): Promise<() => Promise<void>> {
@@ -12,6 +17,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const port = await freePort()
   const panelUrl = `http://localhost:${String(port)}`
   const encryptionKey = randomBytes(32).toString('base64')
+  const authSecret = randomBytes(32).toString('base64')
   // the public entry on a port and a host name of its own (127.0.0.1, not localhost: cookies
   // ignore the port), so the client's links can be created and opened (plan 10 Task 6)
   const publicPort = await freePort()
@@ -24,7 +30,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     {
       DATABASE_URL: tdb.runtimeUrl,
       APP_ENCRYPTION_KEY: encryptionKey,
-      BETTER_AUTH_SECRET: randomBytes(32).toString('base64'),
+      BETTER_AUTH_SECRET: authSecret,
       PANEL_URL: panelUrl,
       PUBLIC_URL: publicUrl,
       PUBLIC_PORT: String(publicPort),
@@ -50,5 +56,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await meta.stop()
     await telegram.stop()
     await tdb.stop()
+    // plan 11 Task 9: everything the server logged in the run, searched for secrets
+    const findings = findSecretsInLog(web.output(), [encryptionKey, authSecret, ...TEST_PASSWORDS])
+    if (findings.length > 0) {
+      const first = findings.slice(0, 10).map((f) => `${f.rule} (line ${String(f.line)})`)
+      throw new Error(
+        `${String(findings.length)} secrets in the server's log, first: ${first.join(', ')}`,
+      )
+    }
   }
 }

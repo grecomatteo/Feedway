@@ -35,6 +35,8 @@ export default defineNuxtConfig({
     defaultLocale: 'it',
     strategy: 'no_prefix',
     locales: [{ code: 'it', language: 'it-IT', file: 'it.json', name: 'Italiano' }],
+    // one language: no `i18n_redirected` cookie to remember it (security review 1.0, 9.1)
+    detectBrowserLanguage: false,
   },
   icon: {
     provider: 'none',

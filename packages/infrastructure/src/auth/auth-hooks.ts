@@ -316,6 +316,29 @@ const NEEDS_REAUTH: ReadonlySet<string> = new Set([
   '/passkey/delete-passkey',
 ])
 
+/**
+ * A new way to sign in outlives a password change: only a session signed in or confirmed in
+ * the last minutes may add one. An account with no password and no passkey has nothing to
+ * confirm with; its session comes from an activation or recovery link. A session that owes its
+ * first second factor is let through too: the gate above already keeps it to that first setup.
+ */
+const ADDS_SIGN_IN_METHOD: ReadonlySet<string> = new Set([
+  '/passkey/generate-register-options',
+  '/passkey/verify-registration',
+])
+
+function mayAddSignInMethod(
+  session: AuthSessionInfo,
+  resolved: { user: SessionUser; state: SessionState },
+  now: Date,
+): boolean {
+  const { user } = resolved
+  if (!user.hasPassword && user.secondFactor.passkeys === 0) return true
+  // the first setup of a second factor: such a session reaches nothing else and cannot confirm
+  if (resolved.state === 'second_factor_required') return true
+  return hasRecentReauth(session.reauthenticatedAt, now) || hasRecentReauth(session.createdAt, now)
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const sessionExpired = () =>
@@ -424,6 +447,12 @@ async function enforceAccountRules(
     })
 
   if (NEEDS_REAUTH.has(path) && !hasRecentReauth(found.reauthenticatedAt, deps.clock.now()))
+    throw new APIError('FORBIDDEN', {
+      message: 'Conferma la tua identità per continuare',
+      code: 'REAUTH_REQUIRED',
+    })
+
+  if (ADDS_SIGN_IN_METHOD.has(path) && !mayAddSignInMethod(found, resolved, deps.clock.now()))
     throw new APIError('FORBIDDEN', {
       message: 'Conferma la tua identità per continuare',
       code: 'REAUTH_REQUIRED',
@@ -811,24 +840,51 @@ export function createAfterHook(deps: HookDeps) {
       )
     }
     await recordEvent(deps, ctx, ctx.request)
-    if (ctx.path !== '/sign-in/email') return
-    const email = (ctx.body as Record<string, unknown> | undefined)?.['email']
-    if (typeof email !== 'string') return
-    const returned = ctx.context.returned
-    if (!(returned instanceof APIError)) {
-      // the attempt was counted as a failure before it was made (`enforceLoginDelay`)
-      await deps.rateLimiter.reset(loginKey(email))
-      return
-    }
-    // A refused session (disabled or anonymized account) answers like a wrong password.
-    const code = returned.body?.code
-    if (code === 'FAILED_TO_CREATE_SESSION' || code === 'INVALID_EMAIL_OR_PASSWORD')
-      throw new APIError('UNAUTHORIZED', {
-        message: INVALID_CREDENTIALS,
-        code: 'INVALID_EMAIL_OR_PASSWORD',
-      })
+    await afterPasswordSignIn(deps, ctx)
+    const answer = withoutSessionToken(ctx.context.returned)
+    if (answer !== null) return ctx.json(answer)
   })
 }
+
+async function afterPasswordSignIn(deps: HookDeps, ctx: HookContext): Promise<void> {
+  if (ctx.path !== '/sign-in/email') return
+  const email = (ctx.body as Record<string, unknown> | undefined)?.['email']
+  if (typeof email !== 'string') return
+  const returned = ctx.context.returned
+  if (!(returned instanceof APIError)) {
+    // the attempt was counted as a failure before it was made (`enforceLoginDelay`)
+    await deps.rateLimiter.reset(loginKey(email))
+    return
+  }
+  // A refused session (disabled or anonymized account) answers like a wrong password.
+  const code = returned.body?.code
+  if (code === 'FAILED_TO_CREATE_SESSION' || code === 'INVALID_EMAIL_OR_PASSWORD')
+    throw new APIError('UNAUTHORIZED', {
+      message: INVALID_CREDENTIALS,
+      code: 'INVALID_EMAIL_OR_PASSWORD',
+    })
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/**
+ * The library answers a sign-in with the session's token, and get-session with the session and
+ * its token: the same value as the HttpOnly cookie, which a script could then read (security
+ * review 1.0, 1.2). The panel needs neither. Null: the answer has no token to take out.
+ */
+export function withoutSessionToken(returned: unknown): Record<string, unknown> | null {
+  if (!isRecord(returned) || returned instanceof APIError || returned instanceof Response)
+    return null
+  const session = returned['session']
+  const inSession = isRecord(session) && 'token' in session
+  if (!('token' in returned) && !inSession) return null
+  const rest = withoutKey(returned, 'token')
+  return inSession ? { ...rest, session: withoutKey(session, 'token') } : rest
+}
+
+const withoutKey = (record: Record<string, unknown>, key: string): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(record).filter(([k]) => k !== key))
 
 /** A disabled or anonymized person opens no session, whatever the method. */
 export async function mayOpenSession(db: Db, userId: string): Promise<boolean> {

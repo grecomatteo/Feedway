@@ -838,6 +838,29 @@ describe('platform users', () => {
     expect((await signIn(user.email, NEW_PASSWORD)).status).toBe(401)
   })
 
+  // security review 1.0, 1.3: whoever took the account keeps no way in through an agent
+  test('recover-user ends the agents and the personal API tokens too', async () => {
+    const user = await person('agenti-recupero')
+    let org = ''
+    await seed(tdb.runtimeUrl, async (s) => {
+      org = await s.organization()
+      await s.member(org, user.id, 'owner')
+    })
+    const tokenId = randomUUID()
+    await admin.query(
+      `insert into api_tokens (id, organization_id, user_id, name, token_hash, scopes)
+       values ($1, $2, $3, 'cli', $4, '{read}')`,
+      [tokenId, org, user.id, randomBytes(32)],
+    )
+    await recoverUserAccess(deps, SYSTEM_PLATFORM_ACTOR, user.id, phone)
+    const { rows } = await admin.query<{ revoked_at: Date | null; revoked_reason: string | null }>(
+      'select revoked_at, revoked_reason from api_tokens where id = $1',
+      [tokenId],
+    )
+    expect(rows[0]?.revoked_at).not.toBeNull()
+    expect(rows[0]?.revoked_reason).toBe('security_lock')
+  })
+
   test('recover-user leaves a disabled account to enable-user', async () => {
     const user = await person('spento')
     await disableUserEverywhere(deps, SYSTEM_PLATFORM_ACTOR, user.id)

@@ -524,3 +524,20 @@ test('comment lines around the versions are ignored', () => {
   )
   expect(c.encryptionKeys.map((k) => k.version)).toEqual([2, 1])
 })
+
+// security review 1.0, 11.1: the MCP server is on the internet and never opens a sealed value
+test('the MCP server starts without the encryption key; the web and the worker do not', () => {
+  const env = {
+    ...validWebEnv,
+    PUBLIC_URL: 'https://pubblico.example.it',
+    APP_ENCRYPTION_KEY: undefined,
+  }
+  const mcp = loadConfig('mcp', env)
+  expect(mcp.encryptionKey).toBeNull()
+  expect(mcp.encryptionKeys).toEqual([])
+  for (const role of ['web', 'worker'] as const)
+    expect(catchConfigError(() => loadConfig(role, env)).issues).toContainEqual({
+      variable: 'APP_ENCRYPTION_KEY',
+      problem: 'obbligatoria',
+    })
+})

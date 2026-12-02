@@ -750,3 +750,67 @@ test('with a passkey and no password, the authenticator app asks no password', a
   const res = await post('/two-factor/enable', {}, q.cookie)
   expect(res.status).toBe(200)
 })
+
+test('adding a passkey to an older session needs a recent reauth', async () => {
+  const p = await person()
+  const cookie = await signIn(p.email)
+  // signed in a moment ago: as good as a confirmation
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+
+  await admin.query(
+    "update sessions set created_at = now() - interval '1 hour', reauthenticated_at = null where user_id = $1",
+    [p.id],
+  )
+  for (const res of [
+    await call('GET', '/passkey/generate-register-options', cookie),
+    await post('/passkey/verify-registration', { response: {} }, cookie),
+  ]) {
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ code: 'REAUTH_REQUIRED' })
+  }
+
+  await reauth(cookie)
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+})
+
+test('an account with no way to confirm may still add its first passkey', async () => {
+  const { id, cookie } = await withoutPassword('member')
+  await admin.query(
+    "update sessions set created_at = now() - interval '1 hour' where user_id = $1",
+    [id],
+  )
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+})
+
+// security review 1.0, 1.2: the session token stays in its HttpOnly cookie, out of JavaScript
+test('no answer hands the session token to the page', async () => {
+  const p = await person()
+  const signIn = await post('/sign-in/email', { email: p.email, password: PASSWORD })
+  expect(signIn.status).toBe(200)
+  const cookie = cookieHeader(signIn.headers.getSetCookie())
+  const token = /__Host-session=([^.;]+)/.exec(cookie)?.[1] ?? ''
+  expect(token).not.toBe('')
+  const signedIn = (await signIn.json()) as Record<string, unknown>
+  expect(signedIn).not.toHaveProperty('token')
+  expect(signedIn).toHaveProperty('user')
+
+  const session = await call('GET', '/get-session', cookie)
+  expect(session.status).toBe(200)
+  const body = await session.text()
+  expect(body).not.toContain(token)
+  const parsed = JSON.parse(body) as { session: Record<string, unknown>; user: unknown }
+  expect(parsed.session).not.toHaveProperty('token')
+  expect(parsed.session).toHaveProperty('id')
+  expect(parsed.user).toBeTruthy()
+})
+
+test('a first setup left open for a while still registers the first passkey', async () => {
+  // the session cannot confirm until it has a second factor, and adds nothing next to one
+  const p = await person(['admin'])
+  const cookie = await signIn(p.email)
+  await admin.query(
+    "update sessions set created_at = now() - interval '1 hour', reauthenticated_at = null where user_id = $1",
+    [p.id],
+  )
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+})

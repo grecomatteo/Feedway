@@ -8,7 +8,7 @@ import { parseByteRange } from '../utils/byte-range.js'
 import { pathForLog } from '../utils/log-path.js'
 import { clientIp } from '@app/infrastructure'
 import { isAgentAccessPath, serveAgentAccess } from './oauth.js'
-import { createAddressLimits, type AddressLimits } from './address-limits.js'
+import { addressKey, createAddressLimits, type AddressLimits } from './address-limits.js'
 import type { Deps } from '../utils/deps.js'
 
 /**
@@ -25,9 +25,13 @@ const MEDIA_PATH = /^\/m\/([^/]+)$/
 /**
  * Lookups at once: each is a transaction on the pool the panel uses, so a burst of addresses
  * (the host is public and its name is in the certificate logs) cannot take it (P3, D-08). Meta
- * retries a 503.
+ * retries a 503. One address (an IPv6 one by its /64) has one lookup at a time and the others
+ * wait their turn, so a single client cannot hold the places Meta needs while Meta's own fetches
+ * of a carousel still all answer (security review 1.0, 3.1; D-148 F).
  */
 const MAX_LOOKUPS = 3
+/** Lookups of one address waiting their turn; beyond, a 503. */
+const MAX_WAITING_PER_ADDRESS = 10
 const RETRY_AFTER_SECONDS = '5'
 const ROBOTS = 'User-agent: *\nDisallow: /\n'
 
@@ -53,11 +57,40 @@ function addressOf(req: IncomingMessage): string | null {
   )
 }
 
+function busy(res: ServerResponse, head: boolean) {
+  res.setHeader('retry-after', RETRY_AFTER_SECONDS)
+  text(res, 503, 'Service Unavailable', head)
+}
+
+/** Who a media lookup is for: the address's key, or null when it is unknown. */
+function mediaClient(req: IncomingMessage): string | null {
+  const address = addressOf(req)
+  return address === null ? null : addressKey(address)
+}
+
 /** The request listener of the public entry. */
 export function publicHostListener(deps: Deps, limits: AddressLimits = createAddressLimits()) {
   const hsts = deps.config.publicUrl?.protocol === 'https:'
   const publicOrigin = deps.config.publicUrl?.origin ?? 'http://localhost'
   let lookups = 0
+  /** Addresses with a lookup in progress, by `addressKey`, and the lookups waiting after it. */
+  const looking = new Map<string, (() => void)[]>()
+  /** False: too many are already waiting for this address. */
+  const turnOf = async (client: string): Promise<boolean> => {
+    const waiting = looking.get(client)
+    if (!waiting) {
+      looking.set(client, [])
+      return true
+    }
+    if (waiting.length >= MAX_WAITING_PER_ADDRESS) return false
+    await new Promise<void>((resolve) => waiting.push(resolve))
+    return true
+  }
+  const endTurn = (client: string) => {
+    const next = looking.get(client)?.shift()
+    if (next) next()
+    else looking.delete(client)
+  }
   return (req: IncomingMessage, res: ServerResponse): void => {
     const started = Date.now()
     const requestId = deps.ids.newId()
@@ -106,9 +139,15 @@ export function publicHostListener(deps: Deps, limits: AddressLimits = createAdd
           return
         }
         const name = media[1] ?? ''
-        if (isPublicMediaName(name) && lookups >= MAX_LOOKUPS) {
-          res.setHeader('retry-after', RETRY_AFTER_SECONDS)
-          text(res, 503, 'Service Unavailable', head)
+        const valid = isPublicMediaName(name)
+        const from = valid ? mediaClient(req) : null
+        if (from !== null && !(await turnOf(from))) {
+          busy(res, head)
+          return
+        }
+        if (valid && lookups >= MAX_LOOKUPS) {
+          if (from !== null) endTurn(from)
+          busy(res, head)
           return
         }
         const header = req.headers.range
@@ -121,6 +160,7 @@ export function publicHostListener(deps: Deps, limits: AddressLimits = createAdd
           })
         } finally {
           lookups -= 1
+          if (from !== null) endTurn(from)
         }
         if (!file) {
           text(res, 404, 'Not Found', head)

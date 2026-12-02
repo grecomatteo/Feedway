@@ -83,3 +83,34 @@ test('a runtime that cannot reach the database fails at start-up', async () => {
     ),
   ).rejects.toThrow()
 })
+
+// security review 1.0, 11.1: the MCP server is on the internet and gets no encryption key
+test('the MCP runtime starts without the encryption key, and nothing keyed works in it', async () => {
+  const mediaRoot = await mkdtemp(join(tmpdir(), 'feedway-runtime-'))
+  const runtime = await createRuntime(
+    {
+      nodeEnv: 'production',
+      databaseUrl: tdb.runtimeUrl,
+      encryptionKey: null,
+      encryptionKeys: [],
+      logLevel: 'error',
+      mediaRoot,
+    },
+    'mcp',
+  )
+  try {
+    const member = await runtime.uow.run({ organizationId: orgA, userId: ownerA }, (tx) =>
+      tx.orgMembers.find(orgA, ownerA),
+    )
+    expect(member?.role).toBe('owner')
+    await expect(runtime.queue.ping()).resolves.toBeUndefined()
+    expect(() => runtime.keyRing.platform()).toThrow('holds no encryption key')
+    expect(() => runtime.signedTokens.sign('security_lock', {} as never)).toThrow(
+      'holds no encryption key',
+    )
+  } finally {
+    await rm(mediaRoot, { recursive: true, force: true })
+    await runtime.queue.stop({ graceful: false, timeoutMs: 1000 })
+    await runtime.close()
+  }
+})
