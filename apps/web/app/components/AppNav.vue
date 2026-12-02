@@ -14,6 +14,7 @@ const links = computed(() => {
   if (value.platformRole === 'admin') {
     list.push({ to: '/piattaforma/email', label: 'nav.systemEmail' })
     list.push({ to: '/piattaforma/integrazioni', label: 'nav.platformIntegrations' })
+    list.push({ to: '/piattaforma/stato', label: 'nav.platformStatus' })
   }
   return list
 })

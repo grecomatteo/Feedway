@@ -97,6 +97,17 @@ const icon = 'size-4 shrink-0 text-(--app-text-muted)'
         <UIcon name="i-lucide-plug" :class="icon" aria-hidden="true" />
         {{ $t('nav.platformIntegrations') }}
       </NuxtLink>
+      <NuxtLink
+        v-if="me.platformRole === 'admin'"
+        to="/piattaforma/stato"
+        role="menuitem"
+        tabindex="-1"
+        :class="entry"
+        @click="emit('navigate')"
+      >
+        <UIcon name="i-lucide-activity" :class="icon" aria-hidden="true" />
+        {{ $t('nav.platformStatus') }}
+      </NuxtLink>
       <button
         v-if="install === 'prompt'"
         type="button"

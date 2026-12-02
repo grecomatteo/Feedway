@@ -19,6 +19,7 @@ import {
   setOrganizationLimits,
   suspendOrganization,
   removeExternalWatch,
+  requestBackup,
   replaceExternalWatch,
 } from '@app/application'
 import type { AuditAction, JobPayloads, JobQueue } from '@app/application'
@@ -1149,6 +1150,7 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   // that it changed: never the address of the watch
   'platform.external_watch_changed': [],
   'platform.external_watch_removed': [],
+  'platform.backup_requested': [],
   'platform.encryption_key_rotated': [
     'version',
     'organizationKeys',
@@ -1583,6 +1585,8 @@ async function produceEveryAction() {
     const watchDeps = { uow, clock: systemClock, integrations: mailDeps.integrations }
     await replaceExternalWatch(watchDeps, actor, { url: 'https://hc-ping.com/registro-segreto' })
     await removeExternalWatch(watchDeps, actor)
+    // «Fai un backup adesso» (its routes: platform-routes.int.test.ts)
+    await requestBackup({ uow, clock: systemClock }, actor)
   } finally {
     await handle.close()
   }

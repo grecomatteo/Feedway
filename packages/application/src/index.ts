@@ -78,8 +78,10 @@ export type {
   DumpExpectation,
   DumpFile,
   LibraryVault,
+  RestoreCheckRecord,
   RestoreCheckResult,
 } from './ports/backups.js'
+export type { DiskGauge } from './ports/disk-gauge.js'
 export { MAINTENANCE_RUN_STATUSES } from './ports/maintenance-runs.js'
 export type {
   MaintenanceRemoved,

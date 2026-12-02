@@ -84,6 +84,11 @@ test('a failed backup goes to the platform administrators, everywhere', () => {
   expect(deliveries('system.backup_failed')).toEqual({ eva: ['panel', 'telegram', 'email'] })
 })
 
+test('a disk nearly full, and back to normal, goes to the platform administrators, everywhere', () => {
+  expect(deliveries('system.disk_low')).toEqual({ eva: ['panel', 'telegram', 'email'] })
+  expect(deliveries('system.disk_ok')).toEqual({ eva: ['panel', 'telegram', 'email'] })
+})
+
 test('a content of the plan to prepare by tomorrow goes to who prepares it, in the panel and on Telegram', () => {
   expect(deliveries('plan.due_soon')).toEqual({ fede: ['panel', 'telegram'] })
 })

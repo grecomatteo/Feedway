@@ -240,9 +240,14 @@ test('the run happens once a night, and a request makes one more', async () => {
   expect(await backupTick(deps(night))).toMatchObject({ outcome: 'ok' })
   const later = new Date(night.getTime() + 60_000)
   expect(await backupTick(deps(later))).toEqual({ outcome: 'idle' })
-  // two requests at the same time: one run
+  // two requests at the same time: one row (the open request is unique, migration 0045), one run
   await admin.query(
-    `insert into backup_requests (id, requested_at) values (gen_random_uuid(), now()), (gen_random_uuid(), now())`,
+    `insert into backup_requests (id, requested_at) values (gen_random_uuid(), now())
+     on conflict do nothing`,
+  )
+  await admin.query(
+    `insert into backup_requests (id, requested_at) values (gen_random_uuid(), now())
+     on conflict do nothing`,
   )
   const asked = new Date(night.getTime() + 6 * 3600_000)
   expect(await backupTick(deps(asked))).toMatchObject({ outcome: 'ok', kind: 'requested' })
