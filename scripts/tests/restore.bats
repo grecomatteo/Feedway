@@ -100,10 +100,9 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   FEEDWAY_TEST_RESTORE_CONFIRM=si run ./scripts/restore.sh <"$keyfile"
   [ "$status" -ne 0 ]
   [[ "$output" == *"Conferma non data"* ]]
-  run grep -q 'stop web\|drop database if exists app with\|rename to app' "$STUB_LOG"
+  # asked before the copy is even opened: an unsigned copy is not run without a yes
+  run grep -q 'stop web\|create database\|pg_restore\|rename' "$STUB_LOG"
   [ "$status" -ne 0 ]
-  # the copy restored next to the database in use goes away
-  [ "$(grep -c 'drop database if exists app_restore_incoming' "$STUB_LOG")" -ge 2 ]
 }
 
 @test "restore with the wrong key stops before anything" {
@@ -122,14 +121,18 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   grant="$(line_of 'GRANT USAGE ON SCHEMA public TO app_runtime')"
   keys="$(line_of 'worker cli check-encryption-keys --database app_restore_incoming')"
   stop="$(line_of 'stop web worker mcp backup')"
+  aside="$(line_of 'alter database app rename to app_restore_previous')"
   swap="$(line_of 'alter database app_restore_incoming rename to app')"
   library="$(line_of 'worker cli restore-library /restore-library')"
   up="$(grep -n 'up -d --wait$' "$STUB_LOG" | head -1 | cut -d: -f1)"
   ready="$(line_of 'api/ready')"
+  dropped="$(grep -n 'drop database if exists app_restore_previous' "$STUB_LOG" | tail -1 | cut -d: -f1)"
   [ "$restore" -lt "$grant" ] && [ "$grant" -lt "$keys" ] && [ "$keys" -lt "$stop" ]
-  [ "$stop" -lt "$swap" ] && [ "$swap" -lt "$library" ]
-  [ "$library" -lt "$up" ] && [ "$up" -lt "$ready" ]
-  grep -q 'drop database if exists app with (force)' "$STUB_LOG"
+  [ "$stop" -lt "$aside" ] && [ "$aside" -lt "$swap" ] && [ "$swap" -lt "$library" ]
+  [ "$library" -lt "$up" ] && [ "$up" -lt "$ready" ] && [ "$ready" -lt "$dropped" ]
+  # the database in use is never dropped, only put aside
+  run grep -q 'drop database if exists app with' "$STUB_LOG"
+  [ "$status" -ne 0 ]
   grep -q -- "$(cd "$backups" && pwd)/library:/restore-library:ro" "$STUB_LOG"
   # the posts due between the copy and now are counted on the copy
   grep -q "p.scheduled_at > :'copy_at'::timestamptz" "$STUB_LOG"
@@ -143,7 +146,15 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   STUB_KEYS=differ FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
   [ "$status" -ne 0 ]
   [[ "$output" == *"keys.sh import --replace"* ]]
-  [[ "$output" == *"Non ho cambiato nulla"* ]]
+  [[ "$output" == *"Non ho cambiato il database in uso"* ]]
+  run grep -q 'stop web\|rename to app' "$STUB_LOG"
+  [ "$status" -ne 0 ]
+}
+
+@test "restore stops when the key check does not run" {
+  STUB_KEYS=broken FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"Il controllo delle chiavi non è partito"* ]]
   run grep -q 'stop web\|rename to app' "$STUB_LOG"
   [ "$status" -ne 0 ]
 }
@@ -172,7 +183,7 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   STUB_PG_RESTORE_FAILS=1 FEEDWAY_TEST_RESTORE_CONFIRM=RIPRISTINA run ./scripts/restore.sh <"$keyfile"
   [ "$status" -ne 0 ]
   [[ "$output" == *"non si ripristina"* ]]
-  [[ "$output" == *"Non ho cambiato nulla"* ]]
+  [[ "$output" == *"Non ho cambiato il database in uso"* ]]
   run grep -q 'stop web\|rename to app' "$STUB_LOG"
   [ "$status" -ne 0 ]
   STUB_AGE_RECIPIENT=age1altra FEEDWAY_TEST_RESTORE_CONFIRM=no run ./scripts/restore.sh <"$keyfile"

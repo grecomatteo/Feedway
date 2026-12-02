@@ -55,6 +55,8 @@ import { loadItalianMessages } from './i18n.js'
 import { readSecret, SecretInputError } from './read-secret.js'
 
 const EXIT_FAILED = 1
+/** `check-encryption-keys`: the keys do not open the values (restore.sh tells it apart). */
+const EXIT_KEYS_DIFFER = 3
 const EXIT_USAGE = 64
 const EXIT_SOFTWARE = 70
 const EXIT_CONFIG = 78
@@ -705,15 +707,16 @@ async function checkEncryptionKeysCommand(deps: PlatformDeps, io: CliIo): Promis
     ...deps,
     integrations: createIntegrationStore({ keyRing: deps.keyRing }),
   })
+  // the ids come from a copy that may not be ours: nothing but the characters of an id
   const unreadable = [
-    ...check.unreadableOrganizations.map((id) => `agenzia ${id}`),
+    ...check.unreadableOrganizations.map((id) => `agenzia ${id.replace(/[^0-9a-f-]/gi, '')}`),
     ...check.unreadablePlatformSecrets.map((kind) => `segreto della piattaforma ${kind}`),
   ]
   if (unreadable.length > 0) {
     io.err(
       `Le chiavi di app_encryption_key e app_encryption_keys non aprono: ${unreadable.join(', ')}.`,
     )
-    return EXIT_FAILED
+    return EXIT_KEYS_DIFFER
   }
   io.out('Le chiavi aprono tutti i dati cifrati.')
   return 0

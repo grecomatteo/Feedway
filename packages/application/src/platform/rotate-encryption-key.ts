@@ -94,6 +94,19 @@ export interface EncryptionKeyCheck {
  * a key that is not the one that sealed (a file rewritten by hand), shows here, at the update,
  * instead of at the first token a publication needs.
  */
+/**
+ * A value the keys do not open counts as unreadable; a failed query (a table of another version,
+ * a database down) is not about the keys and is thrown: `restore.sh` must not send the person
+ * to change keys that are right (review of PR #440).
+ */
+function notOpened(error: unknown): false {
+  for (let e: unknown = error; e instanceof Error; e = e.cause) {
+    const code = (e as { code?: unknown }).code
+    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) throw error
+  }
+  return false
+}
+
 export async function checkEncryptionKeys(deps: {
   uow: UnitOfWork
   keyRing: KeyRing
@@ -110,10 +123,7 @@ export async function checkEncryptionKeys(deps: {
         if ((await tx.organizationKeys.list(organizationId)).length > 0)
           await deps.keyRing.forOrganization(tx, organizationId)
       })
-      .then(
-        () => true,
-        () => false,
-      )
+      .then(() => true, notOpened)
     if (!opened) check.unreadableOrganizations.push(organizationId)
   }
   for (const kind of Object.keys(PLATFORM_KINDS) as PlatformIntegrationKind[]) {
@@ -121,10 +131,7 @@ export async function checkEncryptionKeys(deps: {
       .runAsSystem('platform: open a platform secret', (tx) =>
         deps.integrations.platformCredentials(tx, kind),
       )
-      .then(
-        () => true,
-        () => false,
-      )
+      .then(() => true, notOpened)
     if (!opened) check.unreadablePlatformSecrets.push(kind)
   }
   return check

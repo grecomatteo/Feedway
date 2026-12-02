@@ -87,10 +87,27 @@ teardown() {
   run ./scripts/keys.sh import --replace < <(sed 's/^app_encryption_key .*/app_encryption_key YWJj/' "$block")
   [ "$status" -ne 0 ]
   [[ "$output" == *"32 byte"* ]]
+  run ./scripts/keys.sh import --replace < <(sed "s/^app_encryption_keys .*/app_encryption_keys $(printf '2:abc' | base64 -w0)/" "$block")
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"app_encryption_keys del blocco"* ]]
   run ./scripts/keys.sh import --replace < <(sed 's/^fine$/postgres_password YWJj\nfine/' "$block")
   [ "$status" -ne 0 ]
   [[ "$output" == *"riga sconosciuta"* ]]
   [ "$(cat secrets/app_encryption_key)" = "$before" ]
   run ls -d secrets/replaced-*
   [ "$status" -ne 0 ]
+}
+
+@test "import never writes through a link, and export names a missing file" {
+  ./scripts/keys.sh export >"$block" 2>/dev/null
+  ln -sf "$work/../elsewhere-$$" secrets/better_auth_secrets.link
+  rm secrets/better_auth_secrets && mv secrets/better_auth_secrets.link secrets/better_auth_secrets
+  run ./scripts/keys.sh import --replace <"$block"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"è un collegamento"* ]]
+  [ ! -e "$work/../elsewhere-$$" ]
+  rm secrets/better_auth_secrets
+  run ./scripts/keys.sh export
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"manca secrets/better_auth_secrets"* ]]
 }

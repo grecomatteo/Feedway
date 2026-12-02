@@ -77,14 +77,16 @@ case "$1" in
             [ -z "${STUB_RESTORE_LIBRARY_FAILS:-}" ] || exit 1
             echo "File rimessi: 2 (20 byte); già presenti: 0; non riusciti: 0"
             ;;
-          # restore.sh, restore-check.sh: STUB_KEYS=differ (other keys) or old (not checked)
+          # restore.sh, restore-check.sh: STUB_KEYS=differ (other keys), old (not checked) or
+          # broken (the command did not run)
           *"cli check-encryption-keys --database "*)
             case "${STUB_KEYS:-ok}" in
               differ)
                 echo "Le chiavi di app_encryption_key e app_encryption_keys non aprono: agenzia x." >&2
-                exit 1
+                exit 3
                 ;;
               old) exit 70 ;;
+              broken) exit 78 ;;
               *) echo "Le chiavi aprono tutti i dati cifrati." ;;
             esac
             ;;

@@ -106,11 +106,16 @@ fi
 # the keys of secrets/ open the tokens and passwords of the copy: the copy alone is not enough
 # to start again (review 11, point 1)
 keys=0
-grant_schema "$CHECK_DB" && check_keys_on "$CHECK_DB" || keys=$?
+if grant_schema "$CHECK_DB"; then
+  check_keys_on "$CHECK_DB" || keys=$?
+else
+  keys=70
+fi
 case "$keys" in
   0) ;;
-  1) problems+=("le chiavi di secrets/ non aprono i token e le password della copia") ;;
-  *) warn "chiavi di secrets/ non controllate su questa copia (una copia di una versione precedente?)." ;;
+  3) problems+=("le chiavi di secrets/ non aprono i token e le password della copia") ;;
+  70) warn "chiavi di secrets/ non controllate su questa copia (una copia di una versione precedente?)." ;;
+  *) problems+=("il controllo delle chiavi di secrets/ non è partito (codice $keys): vedi i messaggi qui sopra") ;;
 esac
 
 if [ "$library" = 1 ]; then

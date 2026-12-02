@@ -101,12 +101,13 @@ cd ~/feedway
 Lo script:
 
 1. chiede la chiave privata e la prova su un file della libreria;
-2. ripristina la copia in un database a parte (`app_restore_incoming`), accanto a quello in uso, e controlla che le chiavi di `secrets/` aprano i suoi token e password. Se qualcosa non va si ferma qui: **fino a questo punto non ha toccato nulla**;
-3. dice quante pubblicazioni erano programmate tra l'ora della copia e adesso (vedi «Dopo il ripristino») e chiede di scrivere `RIPRISTINA`;
-4. ferma web, worker, mcp e backup, mette la copia al posto del database e rimette i file della libreria (quelli già presenti con la stessa dimensione restano);
-5. riavvia tutto, con le migrazioni, e controlla `/api/ready`.
+2. chiede di scrivere `RIPRISTINA`;
+3. ripristina la copia in un database a parte (`app_restore_incoming`), accanto a quello in uso, e controlla che le chiavi di `secrets/` aprano i suoi token e password. Se qualcosa non va si ferma qui: **il database in uso e i servizi non sono stati toccati**;
+4. se ci sono pubblicazioni programmate tra l'ora della copia e adesso, dice quante sono (vedi «Dopo il ripristino») e chiede di nuovo `RIPRISTINA`;
+5. ferma web, worker, mcp e backup, mette da parte il database in uso (`app_restore_previous`), mette la copia al suo posto e rimette i file della libreria (quelli già presenti con la stessa dimensione restano);
+6. riavvia tutto, con le migrazioni, controlla `/api/ready` e solo allora cancella il database di prima.
 
-Per qualche minuto il database c'è due volte: serve spazio libero almeno quanto il database (lo stesso che serve alla prova notturna). Ciò che è stato fatto dopo la copia va perso. I file della libreria tornano com'erano all'ora della copia del database: quelli tolti prima non tornano, quelli tolti dopo sì (il database li conosce ancora). Prima di fermare qualcosa lo script prova la chiave anche su un file della libreria. Se la libreria non torna tutta (un errore su qualche file), rilancia lo script: rimette solo quelli che mancano. Se la cancellazione di qualcuno era stata fatta dopo la copia, ripetila ([cancellazione-dati.md](cancellazione-dati.md), passo 5).
+Per qualche minuto il database c'è due volte: serve spazio libero almeno quanto il database (lo stesso che serve alla prova notturna). Il controllo delle chiavi prova la chiave dei dati (`app_encryption_key`), non quella della 2FA (`better_auth_secret`): con un blocco giusto sono giuste entrambe, ma se hai cambiato a mano solo `better_auth_secret` chi ha la 2FA non riesce a entrare dopo il ripristino. Ciò che è stato fatto dopo la copia va perso. I file della libreria tornano com'erano all'ora della copia del database: quelli tolti prima non tornano, quelli tolti dopo sì (il database li conosce ancora). Prima di fermare qualcosa lo script prova la chiave anche su un file della libreria. Se la libreria non torna tutta (un errore su qualche file), rilancia lo script: rimette solo quelli che mancano. Se la cancellazione di qualcuno era stata fatta dopo la copia, ripetila ([cancellazione-dati.md](cancellazione-dati.md), passo 5).
 
 ## Dopo il ripristino
 
@@ -117,7 +118,7 @@ Due cose sono normali e vanno sapute prima.
 - segna «non pubblicato» quelli di più di 15 minuti fa, e le agenzie ricevono un avviso per ognuno (pannello, email, Telegram);
 - **pubblica di nuovo** quelli degli ultimi 15 minuti.
 
-`restore.sh` dice quanti sono prima di chiedere `RIPRISTINA`. Quindi:
+`restore.sh` dice quanti sono e chiede di nuovo `RIPRISTINA` prima di fermare qualcosa. Quindi:
 
 1. Se puoi, ripristina quando nei 15 minuti prima non c'è niente di programmato (lo vedi nel calendario), o subito dopo la notte.
 2. Avvisa le agenzie: i post tra l'ora della copia e il ripristino sono probabilmente già usciti, l'avviso «non pubblicato» va controllato sul profilo.
@@ -162,7 +163,7 @@ Servono tre cose che stanno fuori dalla VPS: la chiave privata di `age`, il **bl
 
 Con `STORAGE_DRIVER=s3` i file tornano nel bucket scritto in `.env`: deve esistere ed essere raggiungibile.
 
-Le copie sono cifrate ma non firmate: `--from` si fida della cartella. Scarica solo dalla tua cartella di Drive, e se pensi che qualcuno vi abbia scritto (accesso a Google rubato) non ripristinare da lì.
+Le copie sono cifrate ma non firmate: `--from` si fida della cartella, e aprire una copia (anche solo per il controllo, dopo `RIPRISTINA`) esegue ciò che c'è dentro con i permessi dell'amministratore del database. Scarica solo dalla tua cartella di Drive, e se pensi che qualcuno vi abbia scritto (accesso a Google rubato) non ripristinare da lì.
 
 **Senza il blocco delle chiavi** la copia non serve: `restore.sh` si ferma prima di toccare qualcosa, perché il worker non aprirebbe le chiavi delle agenzie e Feedway non partirebbe. Le chiavi non si possono ricavare dalla copia. Per questo il blocco va salvato subito dopo l'installazione e dopo ogni cambio di una chiave.
 
@@ -213,5 +214,7 @@ Non provato su una VPS vera.
 | `library_failed`, «lo storage elenca N file invece di M» | Lo storage ha risposto con meno della metà dei file (volume non montato, bucket irraggiungibile): nessun file è stato segnato come sparito. Controlla il volume `media` o il bucket, poi «Fai un backup adesso». Se la libreria si è davvero più che dimezzata (un'agenzia grande cancellata), sposta `BACKUP_DIR/library` fuori dalla cartella (tienila finché la copia nuova non c'è) e premi «Fai un backup adesso»: la copia della libreria si rifà da capo. |
 | `library_failed`, «N file della libreria non copiati» | Alcuni file non si leggevano: il prossimo giro li riprova. Se resta, guarda i log. |
 | `restore.sh`: «Chiavi diverse da quelle della copia» | Le chiavi di `secrets/` non aprono i dati della copia: vedi «Ripristino su una VPS nuova», passo 6. |
+| `restore.sh`: «Il database di prima è in app_restore_previous…» | Il cambio di nome non è riuscito a metà. Con i servizi fermi: `./scripts/compose.sh exec -T postgres psql -U postgres -d postgres -c "alter database app_restore_previous rename to app"`, poi rilancia lo script. |
+| `restore.sh` si ferma dopo il riavvio e dice che il database di prima è in `app_restore_previous` | Feedway con la copia non riparte: guarda i log. Il database di prima resta lì finché non lo togli (`drop database app_restore_previous`) o non lo rimetti al posto di `app` come nella riga sopra, dopo aver tolto `app`. |
 | Dopo un ripristino il worker non parte e il log dice `encryption keys do not open the stored values` | Come sopra: rimetti il blocco giusto con `./scripts/keys.sh import --replace` e `./scripts/compose.sh up -d`. |
 | Nessun avviso ma `last_success` vecchio | Controlla che il servizio giri: `./scripts/compose.sh ps backup`. |

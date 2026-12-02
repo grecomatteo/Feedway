@@ -4,10 +4,11 @@
 # --from: a folder with the copies (daily/, weekly/, monthly/, library/), for example the one
 # downloaded from Google Drive; without it, the backup folder of this server (BACKUP_DIR).
 # The private key of age arrives on standard input, never in a file of this server or in the
-# arguments. The copy is restored next to the database in use and checked (the key, the keys of
-# secrets/, the posts due since the copy) before anything is touched; then it asks to type
-# RIPRISTINA, stops web, worker, mcp and backup, puts the copy in place of the database and the
-# library's files back, starts everything and checks /api/ready.
+# arguments. It asks to type RIPRISTINA, restores the copy next to the database in use and checks
+# it there (the keys of secrets/, the posts due since the copy) before the database in use is
+# touched; then stops web, worker, mcp and backup, puts the copy in place of the database (the
+# one of before is dropped once Feedway is ready), the library's files back, starts everything
+# and checks /api/ready.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -18,6 +19,7 @@ source scripts/lib/backup.sh
 
 CONFIRM_WORD="RIPRISTINA"
 INCOMING_DB="app_restore_incoming"
+PREVIOUS_DB="app_restore_previous"
 
 from=""
 name=""
@@ -56,8 +58,8 @@ fi
 read_identity
 
 dc up -d --wait postgres >/dev/null
-# the copy is restored next to the database in use, and checked there, before anything of the
-# installation is touched; once confirmed, it takes the place of `app` with a rename
+# the copy is restored next to the database in use and checked there; only then it takes the
+# place of `app`, with two renames (the database of before stays until Feedway is ready again)
 drop_incoming() {
   psql_app -d postgres -c "drop database if exists $INCOMING_DB with (force)" >/dev/null 2>&1 || true
 }
@@ -74,6 +76,34 @@ if [ "$has_library" = 1 ]; then
 fi
 copy_at="$(copy_instant "${dump##*/}")" || die "Non riesco a leggere la data di ${dump##*/}."
 
+# the copies made from now on should open with the same key
+recipient="$(printf '%s\n' "$identity" |
+  dc run --rm --no-deps -T --entrypoint age-keygen backup -y 2>/dev/null)" || recipient=""
+if [ -n "$recipient" ] && [ "$recipient" != "$(env_get BACKUP_AGE_RECIPIENT)" ]; then
+  warn "le copie di questo server usano un'altra chiave. Perché si aprano con questa, metti in .env"
+  warn "  BACKUP_AGE_RECIPIENT=$recipient"
+  warn "e riavvia il backup: ./scripts/compose.sh up -d backup"
+fi
+
+# ask_confirm: the word typed at the terminal (only the tests answer for the person)
+ask_confirm() {
+  local confirm="${FEEDWAY_TEST_RESTORE_CONFIRM:-}"
+  if [ -z "$confirm" ]; then
+    { [ -r /dev/tty ] && printf 'Scrivi %s per continuare: ' "$CONFIRM_WORD" >/dev/tty; } ||
+      die "Serve la conferma scritta: lancia lo script da un terminale."
+    IFS= read -r confirm </dev/tty || confirm=""
+  fi
+  [ "$confirm" = "$CONFIRM_WORD" ] || die "Conferma non data: non ho cambiato nulla."
+}
+
+log ""
+log "Stai per sostituire il database di Feedway con la copia ${dump##*/}"
+[ "$has_library" = 0 ] || log "e rimettere i file della libreria dalla copia in $folder/library."
+log "Ciò che è stato fatto dopo quella copia va perso. Prima apro la copia in un database a"
+log "parte e controllo le chiavi: se qualcosa non va mi fermo senza toccare quello in uso."
+# asked before the copy is opened: a copy is not signed (D-148 F), and opening it runs it
+ask_confirm
+
 log "Apro la copia $dump accanto al database in uso…"
 drop_incoming
 psql_app -d postgres -c "create database $INCOMING_DB owner app_migrator" >/dev/null
@@ -82,11 +112,11 @@ if ! age_in_image "$folder" "/restore/$dump" 2>"$errors" |
   dc exec -T postgres pg_restore --exit-on-error -U postgres -d "$INCOMING_DB" 2>>"$errors"; then
   if grep -q 'no identity matched\|incorrect' "$errors"; then
     rm -f "$errors"
-    die "La chiave non apre $dump. Non ho cambiato nulla."
+    die "La chiave non apre $dump. Non ho cambiato il database in uso."
   fi
   tail -n 5 "$errors" >&2
   rm -f "$errors"
-  die "La copia $dump non si ripristina (file rovinato o spazio finito?). Non ho cambiato nulla."
+  die "La copia $dump non si ripristina (file rovinato o spazio finito?). Non ho cambiato il database in uso."
 fi
 rm -f "$errors"
 grant_schema "$INCOMING_DB"
@@ -98,15 +128,16 @@ keys=0
 check_keys_on "$INCOMING_DB" || keys=$?
 case "$keys" in
   0) ;;
-  1)
+  3)
     log ""
     log "Le chiavi di questo server non aprono i token di Meta e le password della copia."
     log "Succede su una VPS nuova, o con una copia fatta prima di un cambio della chiave."
     log "Rimetti le chiavi che hai salvato (./scripts/keys.sh import --replace), poi rilancia:"
     log "docs/runbooks/backup-e-ripristino.md, «Ripristino su una VPS nuova»."
-    die "Chiavi diverse da quelle della copia. Non ho cambiato nulla."
+    die "Chiavi diverse da quelle della copia. Non ho cambiato il database in uso."
     ;;
-  *) warn "non sono riuscito a controllare le chiavi sulla copia (una copia di una versione precedente?): se Feedway non riparte, guarda «Le chiavi dei dati» nel runbook." ;;
+  70) warn "non sono riuscito a controllare le chiavi sulla copia (una copia di una versione precedente?): se Feedway non riparte, guarda «Le chiavi dei dati» nel runbook." ;;
+  *) die "Il controllo delle chiavi non è partito (codice $keys, vedi sopra): controlla secrets/app_encryption_key e app_encryption_keys. Non ho cambiato il database in uso." ;;
 esac
 
 # what the worker finds at its start: due before now and never published (review 11, point 2)
@@ -116,43 +147,30 @@ where t.status in ('scheduled', 'preparing', 'ready', 'publishing', 'retrying', 
   and p.scheduled_at > :'copy_at'::timestamptz and p.scheduled_at <= now();
 SQL
 )" || late=""
-
-# the copies made from now on should open with the same key
-recipient="$(printf '%s\n' "$identity" |
-  dc run --rm --no-deps -T --entrypoint age-keygen backup -y 2>/dev/null)" || recipient=""
-if [ -n "$recipient" ] && [ "$recipient" != "$(env_get BACKUP_AGE_RECIPIENT)" ]; then
-  warn "le copie di questo server usano un'altra chiave. Perché si aprano con questa, metti in .env"
-  warn "  BACKUP_AGE_RECIPIENT=$recipient"
-  warn "e riavvia il backup: ./scripts/compose.sh up -d backup"
-fi
-
-log ""
-log "Stai per sostituire il database di Feedway con la copia ${dump##*/}"
-[ "$has_library" = 0 ] || log "e rimettere i file della libreria dalla copia in $folder/library."
-log "Ciò che è stato fatto dopo quella copia va perso."
 if [ "${late:-0}" -gt 0 ] 2>/dev/null; then
   log ""
   log "Attenzione: $late pubblicazioni erano programmate tra la copia e adesso. Nella copia non"
   log "risultano uscite: Feedway le segnerà «non pubblicato» (con un avviso alle agenzie), e"
   log "quelle degli ultimi 15 minuti le pubblicherà di nuovo. Controlla i profili e non premere"
   log "«Riprova» su quelle già uscite: runbook, «Dopo il ripristino»."
+  ask_confirm
 fi
-# only the tests answer for the person (bats, compose-smoke.sh)
-confirm="${FEEDWAY_TEST_RESTORE_CONFIRM:-}"
-if [ -z "$confirm" ]; then
-  { [ -r /dev/tty ] && printf 'Scrivi %s per continuare: ' "$CONFIRM_WORD" >/dev/tty; } ||
-    die "Serve la conferma scritta: lancia lo script da un terminale."
-  IFS= read -r confirm </dev/tty || confirm=""
-fi
-[ "$confirm" = "$CONFIRM_WORD" ] || die "Conferma non data: non ho cambiato nulla."
 
 log "Fermo web, worker, mcp e backup…"
 dc stop web worker mcp backup
 
-log "Sostituisco il database con la copia…"
-psql_app -d postgres -c "drop database if exists app with (force)" \
-  -c "alter database $INCOMING_DB rename to app" >/dev/null ||
-  die "Non riesco a mettere la copia al posto del database: i servizi restano fermi. Rilancia lo script."
+log "Metto la copia al posto del database…"
+psql_app -d postgres -c "drop database if exists $PREVIOUS_DB with (force)" >/dev/null
+psql_app -d postgres >/dev/null <<SQL || die "Non riesco a mettere da parte il database in uso: i servizi restano fermi, il database è com'era. Rilancia lo script."
+select pg_terminate_backend(pid) from pg_stat_activity where datname = 'app' and pid <> pg_backend_pid();
+alter database app rename to $PREVIOUS_DB;
+SQL
+if ! psql_app -d postgres -c "alter database $INCOMING_DB rename to app" >/dev/null; then
+  psql_app -d postgres -c "alter database $PREVIOUS_DB rename to app" >/dev/null ||
+    die "Il database di prima è in $PREVIOUS_DB e la copia in $INCOMING_DB: rinomina a mano $PREVIOUS_DB in app (runbook, «Problemi»)."
+  die "Non riesco a mettere la copia al posto del database: ho rimesso quello di prima, i servizi restano fermi. Rilancia lo script."
+fi
+trap - EXIT
 
 if [ "$has_library" = 1 ]; then
   log "Rimetto i file della libreria (può volerci un po')…"
@@ -163,8 +181,10 @@ if [ "$has_library" = 1 ]; then
 fi
 
 log "Riavvio Feedway…"
-dc up -d --wait || die "Feedway non riparte: guarda ./scripts/compose.sh logs --tail 50 migrate web worker"
+dc up -d --wait || die "Feedway non riparte: guarda ./scripts/compose.sh logs --tail 50 migrate web worker (il database di prima è in $PREVIOUS_DB)."
 dc exec -T web node -e \
   "fetch('http://127.0.0.1:3000/api/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))" ||
-  die "Feedway è partito ma /api/ready non risponde: guarda ./scripts/compose.sh logs --tail 50 web"
+  die "Feedway è partito ma /api/ready non risponde: guarda ./scripts/compose.sh logs --tail 50 web (il database di prima è in $PREVIOUS_DB)."
+psql_app -d postgres -c "drop database if exists $PREVIOUS_DB with (force)" >/dev/null ||
+  warn "non sono riuscito a togliere $PREVIOUS_DB, il database di prima: toglilo quando hai controllato."
 log "Ripristino completato dalla copia ${dump##*/}. Entra nel pannello e controlla gli ultimi post."

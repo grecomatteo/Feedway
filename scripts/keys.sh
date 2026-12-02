@@ -32,9 +32,22 @@ fingerprint() {
   cat "$@" | sha256sum | cut -c1-12
 }
 
+# versions_ok NAME STRICT: the file of the versions in $incoming has only comments, or
+# `version:value` entries separated by commas; STRICT=1 wants every value a 32 byte key.
+versions_ok() {
+  local entry entries
+  entries="$({ grep -v '^[[:space:]]*#' "$incoming/$1" || true; } | tr -d ' \t\r\n' | tr ',' '\n' | sed '/^$/d')"
+  while IFS= read -r entry; do
+    [ -n "$entry" ] || continue
+    [[ "$entry" =~ ^[1-9][0-9]*:.+$ ]] || return 1
+    [ "$2" = 0 ] || is_key "${entry#*:}" || return 1
+  done <<<"$entries"
+}
+
 export_keys() {
   local name recipient
   for name in "${KEY_FILES[@]}"; do
+    [ -e "secrets/$name" ] || die "manca secrets/$name: aggiorna prima Feedway alla 0.17.0 o successiva (./scripts/update.sh)."
     [ -r "secrets/$name" ] || die "non riesco a leggere secrets/$name: lancia lo script da root (sudo -i)."
   done
   log "Copia tutto il blocco qui sotto, dalla riga «$HEADER» a «$FOOTER», in una nota sicura del" >&2
@@ -104,6 +117,14 @@ import_keys() {
     die "app_encryption_key del blocco non è una chiave di 32 byte. Non ho cambiato nulla."
   [ -s "$incoming/better_auth_secret" ] ||
     die "better_auth_secret del blocco è vuoto. Non ho cambiato nulla."
+  versions_ok app_encryption_keys 1 ||
+    die "app_encryption_keys del blocco non è nella forma «2:chiave,1:chiave». Non ho cambiato nulla."
+  versions_ok better_auth_secrets 0 ||
+    die "better_auth_secrets del blocco non è nella forma «2:segreto,1:segreto». Non ho cambiato nulla."
+  for name in "${KEY_FILES[@]}"; do
+    # root writes through: never into what a link points to
+    [ ! -L "secrets/$name" ] || die "secrets/$name è un collegamento: toglilo e rilancia. Non ho cambiato nulla."
+  done
 
   for name in "${KEY_FILES[@]}"; do
     [ -e "secrets/$name" ] || continue

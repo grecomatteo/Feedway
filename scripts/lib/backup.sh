@@ -116,17 +116,13 @@ SQL
 }
 
 # check_keys_on DB: the keys of secrets/ (app_encryption_key, app_encryption_keys) against the
-# sealed values of DB, a copy restored next to `app`. 0: they open everything; 1: they do not
-# (another server's keys, or a copy from before a rotation); 2: not checked (a copy of an older
-# version the cli cannot read, a database that does not answer).
+# sealed values of DB, a copy restored next to `app`. 0: they open everything; 3: they do not
+# (another server's keys, or a copy from before a rotation); 70: not checked, the query failed
+# (a copy of an older version); anything else: the check did not run (configuration, image).
 check_keys_on() {
   local code=0
   dc run --rm --no-deps -T worker cli check-encryption-keys --database "$1" </dev/null >/dev/null || code=$?
-  case "$code" in
-    0) return 0 ;;
-    1) return 1 ;;
-    *) return 2 ;;
-  esac
+  return "$code"
 }
 
 # psql_app ARGS...: psql as postgres in the postgres container, stopping at the first error.

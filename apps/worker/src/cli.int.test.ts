@@ -822,9 +822,19 @@ test('cli check-encryption-keys says whether the keys open the sealed values, on
   const wrong = capture()
   expect(
     await runCli(['check-encryption-keys'], { ...env, APP_ENCRYPTION_KEY: other }, wrong.io),
-  ).toBe(1)
+  ).toBe(3)
   expect(wrong.err.join('\n')).toContain(`agenzia ${id}`)
   expect(wrong.err.join('\n')).not.toContain(other)
+
+  // a copy of another version (a table it does not know): a failure of the query, not "other
+  // keys", so restore.sh does not send the person to change keys that are right
+  await admin.query('alter table organization_keys rename to organization_keys_old')
+  try {
+    const older = capture()
+    expect(await runCli(['check-encryption-keys'], env, older.io)).toBe(70)
+  } finally {
+    await admin.query('alter table organization_keys_old rename to organization_keys')
+  }
 
   // --database: the same connection to another database (here one that is not there)
   const absent = capture()
