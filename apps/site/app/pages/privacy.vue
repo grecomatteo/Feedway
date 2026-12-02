@@ -184,6 +184,11 @@ const PERMISSIONS = [
         le email del pannello (inviti, avvisi):
         <LegalValue :value="LEGAL.emailProvider" fallback="un servizio di invio email" />;
       </li>
+      <li>
+        le copie di sicurezza, cifrate prima di uscire dal server, così il fornitore non le può
+        leggere:
+        <LegalValue :value="LEGAL.backupProvider" fallback="uno spazio di archiviazione" />;
+      </li>
       <li>Cloudflare, che ospita questo sito e consegna le richieste del modulo;</li>
       <li>
         la casella che riceve le richieste di demo e le email sulla privacy:
@@ -242,6 +247,12 @@ const PERMISSIONS = [
         dall’accordo con lei.
       </li>
       <li>Richieste di demo: al massimo 12 mesi dall’ultimo contatto.</li>
+      <li>
+        Copie di sicurezza: ogni notte una copia cifrata del database e dei file. Ne teniamo 7
+        giornaliere, 4 settimanali e 3 mensili; un file tolto resta nella copia 30 giorni. Un dato
+        cancellato esce dall’ultima copia al massimo dopo 3 mesi, più i 30 giorni del cestino dello
+        spazio dove stanno le copie.
+      </li>
     </ul>
     <p>
       I post già pubblicati su Facebook e Instagram restano lì anche quando Feedway cancella i suoi

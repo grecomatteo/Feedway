@@ -3,6 +3,8 @@
 # in secrets/s3_access_key_id and secrets/s3_secret_access_key (readable by uid 10001).
 # The pieces of uploads in progress stay on the web's disk, in the media volume: the worker keeps
 # that volume too, because its hourly clean-up removes the pieces (ADR 021, Scelta 4).
+# The backup reads the library from the bucket too (plan 11 Task 2): it needs the keys and the
+# way out to the internet, only for the bucket.
 x-s3-env: &s3-env
   STORAGE_DRIVER: s3
   S3_ENDPOINT: ${S3_ENDPOINT:-}
@@ -19,6 +21,10 @@ services:
   worker:
     environment: *s3-env
     secrets: [s3_access_key_id, s3_secret_access_key]
+  backup:
+    environment: *s3-env
+    secrets: [s3_access_key_id, s3_secret_access_key]
+    networks: [internal, egress]
 
 secrets:
   s3_access_key_id:

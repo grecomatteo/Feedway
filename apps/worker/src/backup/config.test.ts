@@ -19,7 +19,49 @@ test('the backup reads its connection from its own secret and has defaults for t
     ageRecipient: RECIPIENT,
     timeZone: 'Europe/Rome',
     logLevel: 'info',
+    mediaRoot: '/media',
+    storage: { driver: 'disk' },
   })
+})
+
+test('with STORAGE_DRIVER=s3 the library is read from the bucket, its keys from their files', () => {
+  const read = (path: string) =>
+    ({
+      '/run/secrets/database_backup_url': URL_FILE,
+      '/run/secrets/s3_access_key_id': 'GKprova\n',
+      '/run/secrets/s3_secret_access_key': 'segreto-di-prova\n',
+    })[path] ?? ''
+  const config = loadBackupConfig(
+    {
+      BACKUP_AGE_RECIPIENT: RECIPIENT,
+      STORAGE_DRIVER: 's3',
+      S3_ENDPOINT: 'http://garage:3900',
+      S3_BUCKET: 'feedway',
+      S3_ACCESS_KEY_ID_FILE: '/run/secrets/s3_access_key_id',
+      S3_SECRET_ACCESS_KEY_FILE: '/run/secrets/s3_secret_access_key',
+    },
+    read,
+  )
+  expect(config.storage).toEqual({
+    driver: 's3',
+    endpoint: 'http://garage:3900',
+    bucket: 'feedway',
+    region: 'auto',
+    credentials: { accessKeyId: 'GKprova', secretAccessKey: 'segreto-di-prova' },
+    forcePathStyle: true,
+  })
+})
+
+test('s3 without its bucket and keys names what is missing, never a value', () => {
+  expect(() =>
+    loadBackupConfig(
+      { BACKUP_AGE_RECIPIENT: RECIPIENT, STORAGE_DRIVER: 's3', S3_ENDPOINT: 'ftp://u:p@host' },
+      files(URL_FILE),
+    ),
+  ).toThrow(/S3_BUCKET[\s\S]*S3_ACCESS_KEY_ID[\s\S]*S3_SECRET_ACCESS_KEY/)
+  expect(() =>
+    loadBackupConfig({ BACKUP_AGE_RECIPIENT: RECIPIENT, STORAGE_DRIVER: 'ftp' }, files(URL_FILE)),
+  ).toThrow(/STORAGE_DRIVER/)
 })
 
 test('the errors name the variables, never their values', () => {

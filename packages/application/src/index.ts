@@ -77,6 +77,7 @@ export type {
   BackupTools,
   DumpExpectation,
   DumpFile,
+  LibraryVault,
   RestoreCheckResult,
 } from './ports/backups.js'
 export { MAINTENANCE_RUN_STATUSES } from './ports/maintenance-runs.js'
