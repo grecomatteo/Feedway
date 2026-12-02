@@ -288,8 +288,9 @@ export interface RecoverInput {
 /**
  * Someone with no way in left (the only passkey lost, an activation that never got one): after
  * the platform administrator checked the identity on an independent channel, every way in goes
- * (password, passkeys, authenticator app and codes, sessions, pending links) and a 30-minute
- * link to choose a new password goes to the account's address, as after "Non sono stato io".
+ * (password, passkeys, authenticator app and codes, sessions, pending links, agents and personal
+ * tokens) and a 30-minute link to choose a new password goes to the account's address, as after
+ * "Non sono stato io".
  * The recovery stays pending until the new password (the lock mark, see `enableUserEverywhere`);
  * run again, it revokes the previous link and issues a new one.
  */
@@ -335,6 +336,14 @@ export async function recoverUserAccess(
     const passwordCleared = await tx.credentials.removePassword(userId)
     const removed = await tx.credentials.removeSecondFactors(userId)
     await tx.credentials.revokePendingTokens(userId)
+    // whoever took the account keeps no way in through an agent or a personal token either
+    await endAgentConnections(tx, {
+      filter: { userId },
+      reason: 'security_lock',
+      actorId: author.actorId,
+      at: now,
+      origin: { source: author.source, ip: author.ip },
+    })
     await tx.audit.record({
       organizationId: null,
       actorId: author.actorId,
