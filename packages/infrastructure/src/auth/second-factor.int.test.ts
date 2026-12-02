@@ -750,3 +750,34 @@ test('with a passkey and no password, the authenticator app asks no password', a
   const res = await post('/two-factor/enable', {}, q.cookie)
   expect(res.status).toBe(200)
 })
+
+test('adding a passkey to an older session needs a recent reauth', async () => {
+  const p = await person()
+  const cookie = await signIn(p.email)
+  // signed in a moment ago: as good as a confirmation
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+
+  await admin.query(
+    "update sessions set created_at = now() - interval '1 hour', reauthenticated_at = null where user_id = $1",
+    [p.id],
+  )
+  for (const res of [
+    await call('GET', '/passkey/generate-register-options', cookie),
+    await post('/passkey/verify-registration', { response: {} }, cookie),
+  ]) {
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({ code: 'REAUTH_REQUIRED' })
+  }
+
+  await reauth(cookie)
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+})
+
+test('an account with no way to confirm may still add its first passkey', async () => {
+  const { id, cookie } = await withoutPassword('member')
+  await admin.query(
+    "update sessions set created_at = now() - interval '1 hour' where user_id = $1",
+    [id],
+  )
+  expect((await call('GET', '/passkey/generate-register-options', cookie)).status).toBe(200)
+})

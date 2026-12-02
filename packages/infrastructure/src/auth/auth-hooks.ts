@@ -316,6 +316,25 @@ const NEEDS_REAUTH: ReadonlySet<string> = new Set([
   '/passkey/delete-passkey',
 ])
 
+/**
+ * A new way to sign in outlives a password change: only a session signed in or confirmed in
+ * the last minutes may add one. An account with no password and no passkey has nothing to
+ * confirm with; its session comes from an activation or recovery link.
+ */
+const ADDS_SIGN_IN_METHOD: ReadonlySet<string> = new Set([
+  '/passkey/generate-register-options',
+  '/passkey/verify-registration',
+])
+
+function mayAddSignInMethod(
+  session: AuthSessionInfo,
+  user: { hasPassword: boolean; secondFactor: { passkeys: number } },
+  now: Date,
+): boolean {
+  if (!user.hasPassword && user.secondFactor.passkeys === 0) return true
+  return hasRecentReauth(session.reauthenticatedAt, now) || hasRecentReauth(session.createdAt, now)
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const sessionExpired = () =>
@@ -424,6 +443,12 @@ async function enforceAccountRules(
     })
 
   if (NEEDS_REAUTH.has(path) && !hasRecentReauth(found.reauthenticatedAt, deps.clock.now()))
+    throw new APIError('FORBIDDEN', {
+      message: 'Conferma la tua identità per continuare',
+      code: 'REAUTH_REQUIRED',
+    })
+
+  if (ADDS_SIGN_IN_METHOD.has(path) && !mayAddSignInMethod(found, resolved.user, deps.clock.now()))
     throw new APIError('FORBIDDEN', {
       message: 'Conferma la tua identità per continuare',
       code: 'REAUTH_REQUIRED',
