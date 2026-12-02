@@ -16,6 +16,8 @@ mkdir -m 777 "$BACKUP_DIR"
 BACKUP_AGE_RECIPIENT="$(age-keygen 2>/dev/null | sed -n 's/^# public key: //p')"
 export BACKUP_AGE_RECIPIENT
 
+check_policy() { "$repo/scripts/ci/compose-policy.sh"; }
+
 failed=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; failed=1; }
@@ -62,6 +64,7 @@ stack_healthy() {
   timeout 180 docker compose --project-directory "$work" -p "$project" \
     -f "$work/docker/compose.yml" -f "$work/docker/compose.ci.yml" up -d --wait >&2 && ready
 }
+check "compose keeps its hardening" check_policy
 check "stack becomes healthy" stack_healthy
 if [ "$failed" -ne 0 ]; then
   dc logs --no-color --tail 60 >&2
