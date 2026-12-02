@@ -113,23 +113,37 @@ const dayLabel = (date: LocalDate) => DAY.format(new Date(`${date}T00:00:00Z`))
 /** the groups of one day only say their date beside the name */
 const SINGLE: ListGroup[] = ['today', 'tomorrow', 'yesterday']
 
+/**
+ * The rows the server draws, and the browser while it takes the page over: a screen and more,
+ * not the 42 days, whose hundreds of rows would slow the server's answer and the page's first
+ * paint on a phone (plan 11 Task 7). The rest comes as soon as the browser has taken over.
+ */
+const FIRST_ROWS = 40
+const nuxtApp = useNuxtApp()
+const rowsDrawn = ref(import.meta.server || nuxtApp.isHydrating ? FIRST_ROWS : Infinity)
+onNuxtReady(() => (rowsDrawn.value = Infinity))
+
 const groups = computed(() => {
   const out: { key: ListGroup; label: string; count: number; days: typeof props.days }[] = []
+  let room = rowsDrawn.value
   for (const day of props.days) {
     const key = listGroupOf(day.date, props.today)
+    // the count is the day's whole, also when only some of its rows are drawn yet
+    const shown = room > 0 ? [{ ...day, cards: day.cards.slice(0, room) }] : []
+    room -= day.cards.length
     const last = out.at(-1)
     if (last?.key === key) {
-      last.days.push(day)
+      last.days.push(...shown)
       last.count += day.cards.length
     } else
       out.push({
         key,
         label: t(`calendar.list.group.${key}`),
         count: day.cards.length,
-        days: [day],
+        days: shown,
       })
   }
-  return out
+  return out.filter((g) => g.days.length > 0)
 })
 </script>
 

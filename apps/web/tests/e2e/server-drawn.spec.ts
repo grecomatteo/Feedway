@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page } from '@playwright/test'
 import { connectedAgency, newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, signInWithTotp } from './support/people.ts'
 
@@ -130,4 +130,49 @@ test('«Calendario» arrives with its days and the browser keeps them', async ({
   const { complaints, reads } = await open(page, `/${org}/calendario`)
   expect(complaints).toEqual([])
   expect(reads).not.toContain(`/api/v1/orgs/${org}/calendar`)
+})
+
+test('«Calendario» on a phone: the server draws the first rows, the browser the rest', async ({
+  page,
+  browser,
+}) => {
+  const { org, postId } = await agencyWithPost(page, 'Lia Lista')
+  // 44 more posts of the same client in the list's 42 days: more than the server draws
+  await adminQuery(
+    `with src as (select * from posts where id = $1),
+          n as (select g, gen_random_uuid() as id from generate_series(1, 44) g)
+     insert into posts
+     select (jsonb_populate_record(null::posts, to_jsonb(src) || jsonb_build_object(
+       'id', n.id, 'scheduled_at', now() + make_interval(hours => 3 + n.g * 12)))).*
+     from src, n`,
+    [postId],
+  )
+  await adminQuery(
+    `insert into post_targets
+     select (jsonb_populate_record(null::post_targets, to_jsonb(t) || jsonb_build_object(
+       'id', gen_random_uuid(), 'post_id', p.id))).*
+     from post_targets t join posts p on p.organization_id = t.organization_id
+     where t.post_id = $1
+       and not exists (select 1 from post_targets o where o.post_id = p.id)`,
+    [postId],
+  )
+  // a phone says so in its hints: the server draws the list
+  const html = await (
+    await page.request.get(`/${org}/calendario`, { headers: { 'sec-ch-ua-mobile': '?1' } })
+  ).text()
+  expect(html.match(/data-post="/g)?.length).toBe(40)
+
+  const phone = await browser.newContext({
+    ...devices['Pixel 7'],
+    baseURL: process.env.E2E_BASE_URL ?? '',
+    timezoneId: 'Europe/Rome',
+    serviceWorkers: 'block',
+    storageState: await page.context().storageState(),
+  })
+  const tab = await phone.newPage()
+  const { complaints } = await open(tab, `/${org}/calendario`)
+  // the 46 posts of the agency's two clients, in the list
+  await expect(tab.locator('[data-calendar-list] [data-post]')).toHaveCount(46)
+  expect(complaints).toEqual([])
+  await phone.close()
 })
