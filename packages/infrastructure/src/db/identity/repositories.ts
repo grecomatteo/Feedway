@@ -319,6 +319,18 @@ export function drizzleUsers(db: DbExecutor, ctx: TxContext): UsersRepository {
         .set({ lastOrganizationId: organizationId })
         .where(eq(users.id, ownUser(ctx, id)))
     },
+    async signInFactors(id) {
+      const own = ownUser(ctx, id)
+      // one statement: the session reads these on every request (plan 11 Task 7)
+      const { rows } = await db.execute<{ passkeys: number; has_password: boolean }>(
+        sql`select (select count(*)::int from ${passkeys} where ${passkeys.userId} = ${own}) as passkeys,
+                   exists (select 1 from ${accounts}
+                           where ${accounts.userId} = ${own} and ${accounts.providerId} = 'credential'
+                             and ${accounts.password} is not null) as has_password`,
+      )
+      const row = rows[0]
+      return { passkeys: row?.passkeys ?? 0, hasPassword: row?.has_password === true }
+    },
     async countPasskeys(id) {
       const [row] = await db
         .select({ n: count() })

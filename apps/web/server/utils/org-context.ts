@@ -12,7 +12,11 @@ export function requireOrgActor(event: H3Event): Promise<OrgActor> {
     const { user } = await requireActiveSession(event)
     // any text is safe here: it is only compared with the slugs of the person's memberships
     const slug = getRouterParam(event, 'org', { decode: true }) ?? ''
-    return resolveOrgActor({ uow: useDeps().uow }, { userId: user.id, organizationSlug: slug })
+    // the session has just read the person and their memberships: only the agency's read is left
+    return resolveOrgActor(
+      { uow: useDeps().uow },
+      { userId: user.id, organizationSlug: slug, session: user },
+    )
   })()
   return event.context.orgActor
 }

@@ -104,11 +104,12 @@ async function clientsOf(
   if (workspaceId !== undefined) {
     const asked = isUuid(workspaceId) ? visible.find((w) => w.id === workspaceId) : undefined
     if (!asked) throw workspaceNotFound()
-    return { current, ids: [asked.id], archived: asked.archivedAt !== null }
+    return { current, visible, ids: [asked.id], archived: asked.archivedAt !== null }
   }
   const wanted = new Set(narrow)
   return {
     current,
+    visible,
     ids: visible
       .filter((w) => w.archivedAt === null && (wanted.size === 0 || wanted.has(w.id)))
       .map((w) => w.id),
@@ -169,7 +170,12 @@ export async function getCalendar(
   const filters = filtersOf(input.filters)
   const { organizationId } = actor
   return deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
-    const { current, ids } = await clientsOf(tx, actor, input.workspaceId, filters.workspaceIds)
+    const { current, visible, ids } = await clientsOf(
+      tx,
+      actor,
+      input.workspaceId,
+      filters.workspaceIds,
+    )
     const agency = await agencyOf(tx, organizationId, deps.modules)
     const week = weekOf(localDateOf(deps.clock.now(), agency.timeZone))
     const period = periodOf(input.from ?? week[0] ?? '', input.to ?? input.from ?? week[6] ?? '')
@@ -201,6 +207,7 @@ export async function getCalendar(
             timeZone: agency.timeZone,
             filters: postFilters(filters, statuses),
             limit: CALENDAR_MAX_ITEMS,
+            visible,
           })
 
     const sources = calendarEntrySources(agency.modules)

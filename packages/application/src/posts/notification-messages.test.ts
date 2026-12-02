@@ -23,11 +23,14 @@ const t: Translate = (key, values) =>
 function fakeTx(role: 'editor' | 'viewer', files: { id: string; status: string; name: string }[]) {
   const reads = { roles: 0, media: 0 }
   const tx = {
-    orgMembers: { find: () => Promise.resolve({ status: 'active', role: 'member' }) },
-    workspaceMembers: {
-      rolesOf: () => {
+    orgMembers: {
+      findWithRoles: () => {
         reads.roles += 1
-        return Promise.resolve(new Map([[CLIENT, role]]))
+        return Promise.resolve({
+          status: 'active',
+          role: 'member',
+          workspaceRoles: new Map([[CLIENT, role]]),
+        })
       },
     },
     media: {
@@ -69,7 +72,7 @@ test('the Viewer, or who left the agency, reads the type only: no file is read',
   )
   expect(viewer.reads.media).toBe(0)
   const gone = fakeTx('editor', [{ id: 'a', status: 'ready', name: 'IMG_0233.jpg' }])
-  ;(gone.tx.orgMembers as unknown as { find: () => Promise<null> }).find = () =>
+  ;(gone.tx.orgMembers as unknown as { findWithRoles: () => Promise<null> }).findWithRoles = () =>
     Promise.resolve(null)
   expect(await postTitles(gone.tx, t, { organizationId: ORG, userId: 'x' })(story())).toBe(
     'Storia senza testo',

@@ -69,14 +69,10 @@ function toDto(record: WorkspaceRecord, role: WorkspaceDto['myRole']): Workspace
  */
 export async function currentActor(tx: Tx, actor: OrgActor): Promise<OrgActor> {
   const { organizationId, userId } = actor
-  const membership = await tx.orgMembers.find(organizationId, userId)
+  const membership = await tx.orgMembers.findWithRoles(organizationId, userId)
   if (membership?.status !== 'active')
     throw new DomainError('FORBIDDEN', 'Non hai più accesso a questa agenzia')
-  return {
-    ...actor,
-    orgRole: membership.role,
-    memberships: await tx.workspaceMembers.rolesOf(organizationId, userId),
-  }
+  return { ...actor, orgRole: membership.role, memberships: membership.workspaceRoles }
 }
 
 /** A suspended agency changes nothing (its routes answer 403 from the next request). */

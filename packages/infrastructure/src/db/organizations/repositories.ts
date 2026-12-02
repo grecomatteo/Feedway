@@ -1,5 +1,5 @@
 import { and, asc, count, eq, gt, isNull, or, sql, type SQL } from 'drizzle-orm'
-import { DomainError } from '@app/domain'
+import { DomainError, type WorkspaceRole } from '@app/domain'
 import type {
   BrandingRepository,
   InviteRecord,
@@ -291,6 +291,32 @@ export function drizzleOrgMembers(db: DbExecutor): OrgMembersRepository {
           ),
         )
       return row ? toMember(row) : null
+    },
+    async findWithRoles(organizationId, userId) {
+      // the workspace roles in the same statement: every agency request reads both (plan 11
+      // Task 7). The table by name: it belongs to the workspaces' schema
+      const [row] = await db
+        .select({
+          ...memberColumns,
+          roles: sql<{ workspaceId: string; role: string }[]>`coalesce((
+            select json_agg(json_build_object('workspaceId', wm.workspace_id, 'role', wm.role))
+            from workspace_members wm
+            where wm.organization_id = ${organizationId} and wm.user_id = ${userId}), '[]'::json)`,
+        })
+        .from(organizationMembers)
+        .where(
+          and(
+            eq(organizationMembers.organizationId, organizationId),
+            eq(organizationMembers.userId, userId),
+          ),
+        )
+      if (!row) return null
+      const { roles, ...member } = row
+      return {
+        ...toMember(member),
+        // the check constraint keeps role inside WORKSPACE_ROLES
+        workspaceRoles: new Map(roles.map((r) => [r.workspaceId, r.role as WorkspaceRole])),
+      }
     },
     async findForUpdate(organizationId, userId) {
       const [row] = await db
