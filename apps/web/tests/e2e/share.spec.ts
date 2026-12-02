@@ -130,8 +130,8 @@ test('with two clients, «Carica nella libreria» waits for one and says so', as
     await s.workspace(org, { name: 'Osteria Bruna' }),
   ])
   const person = await addPerson(org, 'Elia Due', 'member', [
-    { workspaceId: a ?? '', role: 'editor' },
-    { workspaceId: b ?? '', role: 'editor' },
+    { workspaceId: a, role: 'editor' },
+    { workspaceId: b, role: 'editor' },
   ])
   await signIn(page.request, person)
   await shareFromGallery(page, [fixture('frame.jpg')])

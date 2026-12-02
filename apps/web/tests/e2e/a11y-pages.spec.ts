@@ -242,7 +242,7 @@ async function reflow(page: Page, name: string, isMobile: boolean): Promise<Foun
     [...document.querySelectorAll<HTMLElement>('body *')]
       .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
       .slice(0, 5)
-      .map((el) => `${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 60)}`),
+      .map((el) => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').slice(0, 60)}`),
   )
   return [
     {
@@ -259,7 +259,7 @@ async function freshPage(browser: Browser, page: Page) {
   const ctx = await browser.newContext({
     viewport: page.viewportSize(),
     colorScheme: test.info().project.use.colorScheme ?? 'light',
-    baseURL: process.env.E2E_BASE_URL,
+    ...(process.env.E2E_BASE_URL && { baseURL: process.env.E2E_BASE_URL }),
     serviceWorkers: 'block',
   })
   const p = await ctx.newPage()
