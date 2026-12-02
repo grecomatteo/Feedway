@@ -1,0 +1,56 @@
+import { expect, test } from 'vitest'
+import type { Tx } from '../ports/tx.js'
+import { platformKind } from './notification-messages.js'
+
+// The platform's alarms open Piattaforma → Stato, and the disk's say the share and the space
+// left, the same sentence as the page's row (plan 11 P8).
+
+const t = (key: string, values: Readonly<Record<string, string>> = {}) =>
+  `${key}${Object.keys(values).length ? JSON.stringify(values) : ''}`
+
+const ctx = {
+  tx: {} as Tx,
+  organizationId: null,
+  userId: 'u',
+  t,
+  panelUrl: new URL('https://feedway.example/'),
+  timeZone: 'Europe/Rome',
+}
+const event = (type: 'system.disk_low' | 'system.worker_down', payload = {}) => ({
+  eventId: 'e',
+  type,
+  payload,
+  workspaceId: null,
+  createdAt: new Date(),
+})
+
+test('the disk alarm names the share used and the space left', async () => {
+  const kind = platformKind({
+    type: 'system.disk_low',
+    level: 'critical',
+    recipients: ['platform_admins'],
+    defaultChannels: ['panel'],
+  })
+  const m = await kind.message(ctx, [
+    event('system.disk_low', { usedPercent: 92, freeBytes: 6.4e9, totalBytes: 80e9 }),
+  ])
+  const values = { used: '92', free: '6,4 GB', total: '80 GB' }
+  expect(m?.title).toBe(`notify.kinds.system_disk_low.one${JSON.stringify(values)}`)
+  expect(m?.lines).toEqual([`notify.kinds.system_disk_low.line${JSON.stringify(values)}`])
+  expect(m?.link?.url).toBe('https://feedway.example/piattaforma/stato')
+})
+
+test('every alarm of the platform opens the status page', async () => {
+  const kind = platformKind({
+    type: 'system.worker_down',
+    level: 'critical',
+    recipients: ['platform_admins'],
+    defaultChannels: ['telegram'],
+  })
+  const m = await kind.message(ctx, [event('system.worker_down')])
+  expect(m?.title).toBe('notify.kinds.system_worker_down.one')
+  expect(m?.link).toEqual({
+    label: 'notify.open.platform',
+    url: 'https://feedway.example/piattaforma/stato',
+  })
+})

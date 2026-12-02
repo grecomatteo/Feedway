@@ -29,5 +29,18 @@ export const platformModule: ModuleDefinition = {
       recipients: ['platform_admins'],
       defaultChannels: ['panel', 'telegram', 'email'],
     }),
+    // plan 11 P8: the disk past 90%, and back under 85%
+    platformKind({
+      type: 'system.disk_low',
+      level: 'critical',
+      recipients: ['platform_admins'],
+      defaultChannels: ['panel', 'telegram', 'email'],
+    }),
+    platformKind({
+      type: 'system.disk_ok',
+      level: 'success',
+      recipients: ['platform_admins'],
+      defaultChannels: ['panel', 'telegram', 'email'],
+    }),
   ],
 }

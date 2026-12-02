@@ -2,7 +2,8 @@
 /**
  * Piattaforma → Integrazioni (plan 08 Task 7): what is set once for every agency, for the platform
  * administrator only. Outside any agency's panel, in the pages-before-the-panel look (D-99), as
- * «Email di sistema». The Telegram bot, then the worker's beats and the external watch (Task 9).
+ * «Email di sistema». The Telegram bot and the external watch (Task 9); the worker's beats are
+ * in Piattaforma → Stato (plan 11 Task 5).
  */
 definePageMeta({ layout: 'auth', authWide: true })
 
@@ -40,6 +41,11 @@ const passkeys = computed(() =>
     />
 
     <PlatformMonitoringSettings :with-reauth="withReauth" />
+    <p class="text-center text-detail text-(--app-text-muted)" data-testid="worker-moved">
+      <NuxtLink to="/piattaforma/stato" class="underline">{{
+        $t('platformIntegrations.workerMoved')
+      }}</NuxtLink>
+    </p>
 
     <ReauthDialog v-model:open="reauthOpen" :passkeys="passkeys" @done="reauthDone" />
     <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">

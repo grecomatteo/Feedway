@@ -64,16 +64,20 @@ const MONITORING = route('GET /api/v1/platform/monitoring')
 const SET_WATCH = route('PUT /api/v1/platform/external-watch')
 const REMOVE_WATCH = route('DELETE /api/v1/platform/external-watch')
 const TEST_WATCH = route('POST /api/v1/platform/external-watch/test')
+const STATUS = route('GET /api/v1/platform/status')
+const BACKUP_NOW = route('POST /api/v1/platform/status/backup')
 
-test('the platform routes are the system email, the Telegram bot and the monitoring', () => {
+test('the platform routes are the system email, the Telegram bot, the monitoring and the status', () => {
   expect(platformRoutes.map(routeKey).sort()).toEqual([
     'DELETE /api/v1/platform/external-watch',
     'DELETE /api/v1/platform/telegram-bot',
     'GET /api/v1/platform/mail-settings',
     'GET /api/v1/platform/monitoring',
+    'GET /api/v1/platform/status',
     'GET /api/v1/platform/telegram-bot',
     'POST /api/v1/platform/external-watch/test',
     'POST /api/v1/platform/mail-settings/test',
+    'POST /api/v1/platform/status/backup',
     'PUT /api/v1/platform/external-watch',
     'PUT /api/v1/platform/mail-settings',
     'PUT /api/v1/platform/telegram-bot',
@@ -95,13 +99,17 @@ test.each(
 )('$who $method $path → 404, nothing changed', async ({ who, method, path }) => {
   const r = platformRoutes.find((x) => x.method === method && x.path === path)
   if (!r) throw new Error('route')
-  const before = await fx.env.admin.pool.query('select count(*)::int as n from integrations')
+  const count = () =>
+    fx.env.admin.pool.query(
+      'select (select count(*) from integrations)::int as i, (select count(*) from backup_requests)::int as b',
+    )
+  const before = await count()
   const answer = await call(r, fx.cookies[who])
   const text = await answer.text()
   expect(answer.status, text).toBe(404)
   expect((JSON.parse(text) as ErrorJson).error.code).toBe('NOT_FOUND')
-  expect(text).not.toMatch(/smtp|mail|telegram|bot|worker|watch/i)
-  const after = await fx.env.admin.pool.query('select count(*)::int as n from integrations')
+  expect(text).not.toMatch(/smtp|mail|telegram|bot|worker|watch|backup|disk/i)
+  const after = await count()
   expect(after.rows).toEqual(before.rows)
 })
 
@@ -361,4 +369,55 @@ test('the external watch taken away: nothing to call, and taking it away again i
     "select 1 from audit_log where action = 'platform.external_watch_removed'",
   )
   expect(rows).toHaveLength(1)
+})
+
+test('the status: workers, backup, disk and clean-up, never the text of an error', async () => {
+  await fx.env.admin.pool.query('delete from system_heartbeats')
+  await fx.env.admin.pool.query('delete from backup_runs')
+  await fx.env.admin.pool.query(
+    `insert into system_heartbeats (process, instance, last_beat_at, details) values
+       ('worker', 'vivo', now() - interval '10 seconds', '{"version":"0.17.0","queues":30}'),
+       ('backup', 'backup-1', now() - interval '20 seconds', '{"version":"0.17.0","queues":0}')`,
+  )
+  await fx.env.admin.pool.query(
+    `insert into backup_runs (id, kind, started_at, finished_at, status, error_code, error_text)
+     values (gen_random_uuid(), 'scheduled', now() - interval '1 hour',
+             now() - interval '59 minutes', 'failed', 'dump_failed', 'pg_dump: segreto-del-log')`,
+  )
+  const answer = await call(STATUS, platformCookie)
+  const text = await answer.text()
+  expect(answer.status, text).toBe(200)
+  expect(text).not.toContain('segreto-del-log')
+  const body = JSON.parse(text) as {
+    workers: { instance: string; health: string }[]
+    backup: { state: string; service: { health: string } | null; lastFailed: unknown }
+    disks: { kind: string; usedPercent: number }[]
+  }
+  expect(body.workers.map((w) => [w.instance, w.health])).toEqual([['vivo', 'ok']])
+  expect(body.backup.state).toBe('failed')
+  expect(body.backup.service?.health).toBe('ok')
+  expect(body.backup.lastFailed).toMatchObject({ errorCode: 'dump_failed' })
+  // the media volume of the test is a folder on this machine's disk
+  expect(body.disks.map((d) => d.kind)).toEqual(['shared'])
+})
+
+test('«Fai un backup adesso»: one open request, the second is 409, with an entry in the log', async () => {
+  await fx.env.admin.pool.query('delete from backup_requests')
+  const first = await call(BACKUP_NOW, platformCookie)
+  expect(first.status, await first.clone().text()).toBe(200)
+  const second = await call(BACKUP_NOW, platformCookie)
+  expect(second.status).toBe(409)
+  expect(((await second.json()) as ErrorJson).error.code).toBe('CONFLICT')
+  const { rows } = await fx.env.admin.pool.query<{ by: string }>(
+    'select requested_by as by from backup_requests where taken_at is null',
+  )
+  expect(rows).toEqual([{ by: platformUserId }])
+  const log = await fx.env.admin.pool.query<{ actor: string }>(
+    "select actor_id as actor from audit_log where action = 'platform.backup_requested'",
+  )
+  expect(log.rows.map((r) => r.actor)).toEqual([platformUserId])
+  const status = (await (await call(STATUS, platformCookie)).json()) as {
+    backup: { request: { requestedAt: string } | null }
+  }
+  expect(status.backup.request).not.toBeNull()
 })

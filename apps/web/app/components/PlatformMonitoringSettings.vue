@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { ExternalWatchOutcome, PlatformMonitoring, WorkerBeat } from '@app/contracts'
+import type { ExternalWatchOutcome, PlatformMonitoring } from '@app/contracts'
 import type { ApiFailure } from '~/composables/useApi'
 
 /**
- * Piattaforma → Integrazioni, plan 08 Task 9: the worker's beats and the external watch.
- * Each instance of the worker with its colour (green beating, amber late, red silent) and the
- * address of healthchecks.io, which goes in and never comes back: the group says when it was
- * saved and how the last call went. «Prova» calls it now.
+ * Piattaforma → Integrazioni, plan 08 Task 9: the external watch. The address of
+ * healthchecks.io goes in and never comes back: the group says when it was saved and how the
+ * last call went. «Prova» calls it now. The worker's beats moved to Piattaforma → Stato (plan 11
+ * Task 5): a line under the group points there.
  */
 const props = defineProps<{
   withReauth: <T>(fn: () => Promise<T>) => Promise<T>
@@ -14,8 +14,6 @@ const props = defineProps<{
 
 const API = '/api/v1/platform/monitoring'
 const WATCH_API = '/api/v1/platform/external-watch'
-/** The page follows the beats without a reload: as often as the worker beats. */
-const REFRESH_MS = 30_000
 
 const { t } = useI18n()
 const { call, failure } = useApi()
@@ -26,35 +24,7 @@ const { data, status, error, refresh } = useFetch<PlatformMonitoring>(API, {
   lazy: true,
 })
 
-let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  timer = setInterval(() => {
-    if (document.visibilityState === 'visible') void refresh()
-  }, REFRESH_MS)
-})
-onBeforeUnmount(() => clearInterval(timer))
-
 const loading = computed(() => !data.value && !error.value && status.value !== 'error')
-
-const HEALTH_TONE = { ok: 'success', late: 'warning', silent: 'danger' } as const
-const workers = computed(() => data.value?.workers ?? [])
-/** The whole worker: green when one instance beats, since one is enough to run the jobs. */
-const workerState = computed(() => {
-  const list = workers.value
-  if (list.length === 0) return { tone: 'neutral' as const, label: t('workerStatus.none') }
-  const best = list.some((w) => w.health === 'ok')
-    ? 'ok'
-    : list.some((w) => w.health === 'late')
-      ? 'late'
-      : 'silent'
-  return { tone: HEALTH_TONE[best], label: t(`workerStatus.health.${best}`) }
-})
-const beatDetail = (w: WorkerBeat) => {
-  const beat = t('workerStatus.lastBeat', {
-    when: formatRelative(w.lastBeatAt, { sentence: true }),
-  })
-  return w.version ? `${beat} · ${t('workerStatus.version', { version: w.version })}` : beat
-}
 
 const external = computed(() => data.value?.external ?? null)
 const watchState = computed(() => {
@@ -144,51 +114,6 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
 
 <template>
   <div class="grid gap-8">
-    <SettingsGroup :title="$t('workerStatus.title')">
-      <template #aside>
-        <StatusDot
-          v-if="data"
-          :tone="workerState.tone"
-          :label="workerState.label"
-          class="text-detail"
-          data-testid="worker-state"
-        />
-      </template>
-      <ListSkeleton v-if="loading" :label="$t('account.loading')" :rows="1" :action="false" />
-      <LoadFailed
-        v-else-if="error && !data"
-        :text="$t('workerStatus.loadError')"
-        @retry="() => refresh()"
-      />
-      <div v-else-if="workers.length === 0" class="p-4" data-testid="worker-none">
-        <p class="font-medium">{{ $t('workerStatus.noneTitle') }}</p>
-        <p class="text-detail text-(--app-text-muted)">{{ $t('workerStatus.noneExplain') }}</p>
-      </div>
-      <template v-else>
-        <SettingsRow
-          v-for="w in workers"
-          :key="w.instance"
-          :label="w.instance"
-          data-testid="worker-instance"
-        >
-          <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <StatusDot
-              :tone="HEALTH_TONE[w.health]"
-              :label="$t(`workerStatus.health.${w.health}`)"
-            />
-            <span class="text-(--app-text-muted)">{{ beatDetail(w) }}</span>
-          </span>
-        </SettingsRow>
-        <p
-          v-if="workerState.tone === 'danger'"
-          role="alert"
-          class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
-        >
-          {{ $t('workerStatus.silentExplain') }}
-        </p>
-      </template>
-    </SettingsGroup>
-
     <SettingsGroup :title="$t('externalWatch.title')">
       <template #aside>
         <p v-if="saved" role="status" class="text-detail text-(--app-success)">

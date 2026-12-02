@@ -1615,6 +1615,21 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   8. Con `STORAGE_DRIVER=s3` il backup usa le chiavi S3 dell'app (lettura e scrittura) e la rete verso fuori: una chiave di sola lettura per il backup è possibile, ma chiederebbe a Matteo un'altra chiave del bucket; per ora no.
 - **Stato:** scelte provvisorie.
 
+### D-148 C · Piattaforma → Stato e avvisi del disco (Task 5): scelte provvisorie
+
+- **Origine:** tappa 11, Task 5 (thread C), 2/12/2026. Migrazione 0045.
+- **Scelte provvisorie** (tecniche o di disegno, Matteo può cambiarle):
+  1. **Guscio della pagina:** la tavola 20 la mostra dentro il pannello con un menu «Piattaforma» a sinistra; le altre due pagine della piattaforma (Email, Integrazioni) usano il guscio `auth` fuori dal pannello (D-99, `DESIGN.md`). Stato fa come loro, con gli stessi gruppi e righe della tavola; voce «Stato del server» nel menu della persona e nella barra della piattaforma. Portare tutte e tre dentro il pannello con il menu della tavola è un lavoro a parte (proposta: dopo la 1.0).
+  2. **Le rotte rispondono 404 a chi non è amministratore della piattaforma**, non 403 come dice il piano: è la regola di tutte le rotte della piattaforma (non devono sembrare esistere).
+  3. **«Fai un backup adesso» senza riconferma dell'identità:** non cambia niente e al più una richiesta è aperta (indice unico `backup_requests_one_open_idx`, una seconda è 409). Scrive `requested_by` e `platform.backup_requested` nel registro.
+  4. **«⋯ → Prova il ripristino»** chiede lo stesso backup (ogni giro si ripristina come prova prima di essere tenuto) e dice di seguire la guida per la prova con la chiave; «Come si ripristina» apre il runbook su GitHub.
+  5. **Avviso del disco solo per il volume dei media**, misurato dal web ogni minuto. La cartella dei backup, se è su un altro disco, si vede con i numeri dell'ultimo giro (una riga in più) e non ha un avviso suo: un backup che non riesce a scrivere dà già `system.backup_failed`. Due misure sono lo stesso disco quando hanno la stessa dimensione totale.
+  6. **Ore nel fuso del server**, qualunque sia il fuso di chi legge: il backup gira alle 03:10 del fuso `TZ_DEFAULT`, la pulizia alle 04:15 di Roma come gli altri lavori notturni del worker (`CLEANUP_TIME_ZONE`). La pagina scrive entrambe le ore nel fuso `TZ_DEFAULT`. Una pulizia ancora «in corso» dopo 6 ore conta come interrotta (il worker si è fermato a metà) e la pagina la dà come non riuscita.
+  7. **Il link di ogni avviso della piattaforma** (worker fermo e ripartito, backup, disco) apre `/piattaforma/stato`; il testo del link diventa «Apri lo stato del server».
+  8. Nessun «copia su rclone» nella riga «Prossimo» della tavola: Feedway non sa se il rclone di Matteo ha copiato. La riga dice ora, dimensione e file della libreria dell'ultimo backup.
+  9. La prova mensile con la chiave mai fatta non si segnala nei primi 35 giorni dall'installazione del backup, poi è «Da fare» in ambra.
+- **Stato:** scelte provvisorie.
+
 ### D-148 D · Prova di carico e scansione ZAP: scelte provvisorie (Task 6)
 
 - **Origine:** tappa 11, Task 6 (thread D), 1/12/2026.
