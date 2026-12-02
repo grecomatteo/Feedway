@@ -273,7 +273,8 @@
         "Accesso con passkey o con password e secondo fattore",
         "Ogni azione registrata: chi ha fatto cosa e quando",
         "Agenzie separate: nessuna vede i clienti delle altre",
-        "Nessuna password dei clienti, e i codici di Meta sono cifrati"
+        "Nessuna password dei clienti, e i codici di Meta sono cifrati",
+        "Una copia cifrata ogni notte, provata e tenuta anche fuori dal server"
       ]
     },
     "faq": {
@@ -310,6 +311,10 @@
         {
           "q": "Funziona con TikTok e LinkedIn?",
           "a": "Non ancora. Oggi Instagram e Facebook; gli altri arrivano uno alla volta."
+        },
+        {
+          "q": "E se il server si guasta?",
+          "a": "Ogni notte Feedway fa una copia cifrata del database e dei file, la prova ripristinandola e la tiene anche fuori dal server: le copie degli ultimi 7 giorni, 4 settimane e 3 mesi. Se una copia non riesce lo sappiamo subito, e il ripristino segue una procedura scritta e provata."
         },
         {
           "q": "Dove stanno i dati?",

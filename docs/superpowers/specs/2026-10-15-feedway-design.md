@@ -209,7 +209,7 @@ Ogni requisito ha un codice usato nel piano di sviluppo e nei test.
 | RNF-03 | Sicurezza | Autorizzazione sul server, segreti cifrati, container isolati, superficie pubblica minima (§15). |
 | RNF-04 | Privacy | Solo i dati necessari, EXIF rimossi, media cancellati dopo la pubblicazione (§15.7). |
 | RNF-05 | Prestazioni | Pannello caricato in meno di 2,5 s su un telefono di fascia media. |
-| RNF-06 | Risorse | Al massimo 1 core e circa 4 GB di RAM per tutto Feedway (§16.6). |
+| RNF-06 | Risorse | Limiti di CPU e memoria per ogni container: circa 6 GB di memoria al massimo in tutto, molto meno a riposo; le conversioni dei video a bassa priorità, così pannello e database restano liberi (§16.6). |
 | RNF-07 | Accessibilità | WCAG 2.2 AA su tutte le schermate. |
 | RNF-08 | Manutenibilità | Architettura a livelli verificata in CI, TypeScript strict, test automatici, ADR. |
 | RNF-09 | Operatività | Configurazione solo dal pannello, aggiornamenti con un comando, backup e ripristino provati. |
@@ -1421,7 +1421,7 @@ Deciso da Matteo il 14/11 (proposta P, `design/reviews/2026-11-13-clienti-e-prof
 - Solo cookie tecnici (sessione, cookie temporanei di Better Auth per 2FA e passkey, tema, identificativo casuale del dispositivo `__Host-device` per riconoscere un accesso da un dispositivo nuovo, senza dati personali; la protezione CSRF usa un'intestazione, non un cookie): nessun banner; informativa compilabile per agenzia nella pagina Privacy e nella pagina di accesso.
 - **Accesso e portabilità**: "Scarica i miei dati" nel profilo, ZIP con JSON leggibile e foto, link valido 24 ore.
 - **Cancellazione**: "Elimina il mio account" con riconferma, oppure su richiesta all'amministratore della piattaforma (l'identità è unica tra le agenzie). Foto, passkey, 2FA, sessioni, dispositivi e collegamenti Telegram si cancellano subito; nome, email e soprannome diventano "Utente rimosso". Un Owner deve prima passare la proprietà a un Admin (§10.4).
-- **Conservazione automatica**: sessioni scadute 30 giorni; dispositivi noti 12 mesi dall'ultimo uso; IP nel registro abbreviati dopo 90 giorni; contatori dei limiti di frequenza cancellati dopo 2 giorni senza uso (i tentativi di accesso sbagliati si dimenticano dopo 24 ore senza nuovi errori); account disattivati da più di 24 mesi anonimizzati, con avviso all'Owner 30 giorni prima.
+- **Conservazione automatica**: sessioni scadute 30 giorni; dispositivi noti 12 mesi dall'ultimo uso; contatori dei limiti di frequenza cancellati dopo 2 giorni senza uso (i tentativi di accesso sbagliati si dimenticano dopo 24 ore senza nuovi errori); account disattivati da più di 24 mesi anonimizzati, con avviso all'Owner 30 giorni prima.
 - Registro dei trattamenti (`docs/privacy/registro-trattamenti.md`) e procedura per le violazioni entro 72 ore (`docs/runbooks/violazione-dati.md`).
 - Esportazione e cancellazione di un'intera organizzazione nella 2.0 (resa semplice da `organization_id` ovunque e dai file con prefisso per organizzazione).
 - **Registro attività conservato un mese** (Matteo, 1/12, D-148): ogni notte `maintenance.cleanup` cancella le voci più vecchie, senza riassunto; restano solo gli avvisi di anonimizzazione e i loro salti, che la pulizia giornaliera rilegge dopo 30 giorni. Notifiche: lette da 90 giorni o vecchie di 180, cancellate (§9.4).
@@ -1546,8 +1546,11 @@ Il vincolo vero sono i 2 core condivisi: Feedway non deve mai occuparli entrambi
 | postgres (`shared_buffers` 256 MB) | 1 GB | 0,5 |
 | web | 1,5 GB (foto profilo e logo HEIC decodificati qui, ADR 021) | 0,5 |
 | worker (con ffmpeg) | 2 GB | 1,5 (D-39) |
+| mcp (server per gli agenti) | 384 MB | 0,5 |
 | backup | 256 MB | 0,25 |
-| **Totale** | **circa 5 GB** (a riposo 600–800 MB) | |
+| tailscale e tailscale-public | 256 MB ciascuno | – |
+| migrate (solo durante un aggiornamento) | 256 MB | – |
+| **Totale** | **circa 6 GB** di limiti (5,6 GB senza `migrate`); a riposo molto meno, da misurare alla prova della 0.17.0 | |
 
 Conversioni video: una alla volta, `nice`, ffmpeg su due thread per l'anteprima (un core e mezzo al worker: con uno solo un 4K a 60 fps richiedeva circa 26 s per secondo di video; decisione di Matteo dopo la prova della 0.10.0, D-39; la priorità bassa lascia la precedenza a pannello e database); prima la strada senza ricodifica (`faststart`, cambio contenitore), ricodifica solo se serve, con preset veloce; sempre subito dopo l'upload, mai all'orario di pubblicazione. Stima da verificare: qualche minuto per un reel di 60 s in 1080p.
 
