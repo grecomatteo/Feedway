@@ -27,8 +27,9 @@ release_is_attested() {
 
 # image_digest REF: the digest the registry gives for REF (the list of amd64 and arm64), or nothing
 image_digest() {
-  docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' 2>/dev/null |
-    grep -oE '"digest":"sha256:[0-9a-f]{64}"' | head -n 1 | cut -d'"' -f4
+  # the registry's error (login, name) stays on stderr; the JSON may come indented
+  docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' |
+    grep -oE '"digest": *"sha256:[0-9a-f]{64}"' | head -n 1 | grep -oE 'sha256:[0-9a-f]{64}'
 }
 
 # verify_image_provenance IMAGE DIGEST COMMIT [IDENTITY]: the attestation of IMAGE@DIGEST was
