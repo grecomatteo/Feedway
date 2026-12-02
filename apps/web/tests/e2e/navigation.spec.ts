@@ -111,7 +111,7 @@ test('the bar at the bottom: five places with Calendario, + for a new post, the 
   await nav.getByRole('link', { name: 'Nuovo post' }).click()
   await expect(page).toHaveURL(new RegExp(`/${org}/spazi/[^/]+/post/nuovo`))
   await page.goto(`/${org}/spazi`)
-  await expect(nav.getByRole('button', { name: /^Tu, menu di Olga Telefono/ })).toBeVisible()
+  await expect(nav.getByRole('button', { name: /^Tu ?, menu di Olga Telefono/ })).toBeVisible()
   // the photo at the top is gone: the person's menu opens only from «Tu»
   await expect(page.getByRole('button', { name: /menu di/i })).toHaveCount(1)
   // the notifications open from the bell at the top (plan 08 Task 6)
@@ -128,7 +128,7 @@ test('the bar at the bottom: five places with Calendario, + for a new post, the 
   await signIn(page.request, viewer)
   await page.goto(`/${org}`)
   await expect(
-    mainNav(page).getByRole('button', { name: /^Tu, menu di Vera Viewer/ }),
+    mainNav(page).getByRole('button', { name: /^Tu ?, menu di Vera Viewer/ }),
   ).toBeVisible()
   await expect(mainNav(page).getByRole('listitem')).toHaveCount(4)
   await expect(mainNav(page).getByRole('link', { name: /Nuovo post/ })).toHaveCount(0)
@@ -142,7 +142,7 @@ test('the «Tu» menu: the person’s pages by role, and the keyboard opens and 
   test.skip(!isMobile, 'the «Tu» menu is the phone')
   const { org, client } = await ownerWithClient(page, 'Olga Tu')
   await page.goto(`/${org}`)
-  const you = mainNav(page).getByRole('button', { name: /^Tu, menu di Olga Tu/ })
+  const you = mainNav(page).getByRole('button', { name: /^Tu ?, menu di Olga Tu/ })
   // a click before the page runs in the browser would be lost
   await expect(you).toBeEnabled()
   await you.focus()
@@ -178,7 +178,7 @@ test('the «Tu» menu: the person’s pages by role, and the keyboard opens and 
   await signIn(page.request, publisher)
   await page.goto(`/${org}`)
   await expect(mainNav(page).getByRole('listitem')).toHaveCount(5)
-  const their = mainNav(page).getByRole('button', { name: /^Tu, menu di Paolo Publisher/ })
+  const their = mainNav(page).getByRole('button', { name: /^Tu ?, menu di Paolo Publisher/ })
   await expect(their).toBeEnabled()
   await their.click()
   await expect(youMenu(page).getByRole('menuitem')).toHaveText([

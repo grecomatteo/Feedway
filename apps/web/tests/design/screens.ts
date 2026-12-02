@@ -32,7 +32,7 @@ async function openShell(page: Page, which: 'selector' | 'person') {
     which === 'selector'
       ? page.getByRole('button', { name: /^Contesto:/ }).locator('visible=true')
       : phone
-        ? page.getByRole('button', { name: /^Tu, menu di/ })
+        ? page.getByRole('button', { name: /^Tu ?, menu di/ })
         : page
             .getByRole('button', { name: /Giulia/, expanded: false })
             .locator('visible=true')

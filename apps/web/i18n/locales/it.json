@@ -741,7 +741,7 @@
       "today": "oggi",
       "free": "libero",
       "posts": "{n} post | {n} post",
-      "dayLabel": "{day}, nessun post | {day}, 1 post | {day}, {n} post"
+      "count": ", nessun post | , 1 post | , {n} post"
     },
     "list": {
       "today": "Oggi",
@@ -1603,7 +1603,7 @@
   },
   "userMenu": {
     "label": "Il tuo account",
-    "tab": "Tu, menu di {name}",
+    "tab": ", menu di {name}",
     "you": "Tu",
     "otherAgency": "Cambia agenzia",
     "toDark": "Passa al tema scuro",
@@ -3971,7 +3971,7 @@
     "title": "In blocco",
     "pageTitle": "In blocco · {name}",
     "back": "Torna al calendario di {name}",
-    "count": "nessun post | 1 post | {n} post",
+    "count": ", nessun post | , 1 post | , {n} post",
     "max": "fino a {n} per volta",
     "entry": "Tanti file? Programmali in blocco",
     "drop": {

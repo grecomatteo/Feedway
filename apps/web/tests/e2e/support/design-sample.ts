@@ -259,19 +259,21 @@ async function send(request: APIRequestContext, method: string, path: string, da
 }
 
 /**
- * Studio Riva as in the references, signed in as Giulia Ferri on `page`. Unique e-mails: the
- * function runs once per database (the design shots use a single worker).
+ * Studio Riva as in the references, signed in as Giulia Ferri on `page`. The e-mails are unique
+ * in the database: the design shots make the sample once, with the references' addresses; a test
+ * that makes it many times passes `tag`, which goes into each address (`giulia+tag@…`).
  */
-export async function designSample(page: Page): Promise<DesignSample> {
+export async function designSample(page: Page, tag?: string): Promise<DesignSample> {
+  const mail = (address: string) => (tag ? address.replace('@', `+${tag}@`) : address)
   const owner = await newPerson('Giulia Ferri', 'owner')
   const org = owner.organizationSlug
   await adminQuery("update organizations set name = 'Studio Riva' where id = $1", [org])
   // the profile and the security of screens 23 and 24
   await adminQuery(
     "update users set email = $2, nickname = 'Giulia', theme = 'light', timezone = 'Europe/Rome' where id = $1",
-    [owner.userId, 'giulia@studioriva.example'],
+    [owner.userId, mail('giulia@studioriva.example')],
   )
-  owner.email = 'giulia@studioriva.example'
+  owner.email = mail('giulia@studioriva.example')
   // a second agency, as screen 06 shows «Cambia agenzia»
   const other = randomUUID()
   await adminQuery(
@@ -469,7 +471,7 @@ export async function designSample(page: Page): Promise<DesignSample> {
     )
     await adminQuery('update users set email = $2, last_login_at = $3 where id = $1', [
       person.userId,
-      m.email,
+      mail(m.email),
       m.lastLogin,
     ])
     if (m.secondFactor) await addPasskeyRow(person.userId)
@@ -478,7 +480,7 @@ export async function designSample(page: Page): Promise<DesignSample> {
   await adminQuery(
     `insert into invites (id, organization_id, purpose, email, token_hash, invited_by, org_role,
        memberships, expires_at)
-     values ($1, $2, 'invite', 'luca@studioriva.example', $3, $4, 'member', $5, $6)`,
+     values ($1, $2, 'invite', $7, $3, $4, 'member', $5, $6)`,
     [
       randomUUID(),
       org,
@@ -486,6 +488,7 @@ export async function designSample(page: Page): Promise<DesignSample> {
       owner.userId,
       JSON.stringify([{ workspaceId: clients['Forno Luce']?.id, role: 'editor' }]),
       new Date(DESIGN_NOW.getTime() + 72 * 3_600_000).toISOString(),
+      mail('luca@studioriva.example'),
     ],
   )
 
