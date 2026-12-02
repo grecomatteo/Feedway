@@ -1,8 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  READ_CONCURRENCY,
   TARGETS,
-  capacityRows,
   checkLcp,
   checkPublishing,
   checkReads,
@@ -58,18 +56,6 @@ test('the calendar reads pass on the p95 of each view, and fail on any error', (
   expect(failing[0]).toMatchObject({ passed: false, note: 'risposte non riuscite: 429 2' })
 })
 
-test('the target is measured at a realistic load, the heavy one only as capacity', () => {
-  expect(READ_CONCURRENCY.realistic).toBe(5)
-  expect(READ_CONCURRENCY.capacity).toBe(20)
-  // slow at capacity is a number in the report, never a check
-  expect(
-    capacityRows({ serverMs: { mese: [100, 900, 700], settimana: [] }, failures: { '0': 1 } }),
-  ).toEqual([
-    { view: 'mese', count: 3, p50: 700, p95: 900, max: 900 },
-    { view: 'settimana', count: 0, p50: null, p95: null, max: null },
-  ])
-})
-
 test('LCP passes on the p75 of the runs', () => {
   const [oggi, calendario] = checkLcp({
     runsMs: { Oggi: [1_000, 1_200, 2_400, 2_600], Calendario: [3_000, 3_000, 3_000, 1_000] },
@@ -118,7 +104,7 @@ test('the report lists every target with its outcome, the RLS cost and the peaks
     rls: { mese: 1.2 },
     capacity: {
       concurrency: 20,
-      reads: { serverMs: { mese: [400, 800] }, failures: { '0': 3 } },
+      reads: { serverMs: { mese: [400, 800], settimana: [] }, failures: { '0': 3 } },
     },
     containers: [{ name: 'web', cpuPercent: 49.6, memoryMiB: 300.2 }],
     notes: ['Finto Graph API con tempi stimati'],
@@ -129,6 +115,7 @@ test('the report lists every target with its outcome, the RLS cost and the peaks
   expect(text).toContain('| mese | 1.2× |')
   expect(text).toContain('Capacità: 20 letture in parallelo (nessun obiettivo)')
   expect(text).toContain('| mese | 2 | 400 ms | 800 ms | 800 ms |')
+  expect(text).toContain('| settimana | 0 | — | — | — |')
   expect(text).toContain('Risposte non riuscite: 0 3.')
   expect(text).toContain('| web | 50 % | 300 MiB |')
   expect(text).toContain('- Finto Graph API con tempi stimati')

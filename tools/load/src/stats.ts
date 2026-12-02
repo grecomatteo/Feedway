@@ -174,12 +174,12 @@ export function markdownReport(report: {
   agencies: number
   checks: Check[]
   rls: Record<string, number | null>
-  capacity?: { concurrency: number; reads: ReadsResult }
+  capacity: { concurrency: number; reads: ReadsResult }
   containers: ContainerPeak[]
   notes: string[]
 }): string {
   const capacity = report.capacity
-  const capacityFailed = capacity === undefined ? 0 : sumCounts(capacity.reads.failures)
+  const capacityFailed = sumCounts(capacity.reads.failures)
   const lines = [
     '## Prova di carico',
     '',
@@ -197,22 +197,17 @@ export function markdownReport(report: {
     ...Object.entries(report.rls).map(
       ([view, ratio]) => `| ${view} | ${ratio === null ? '—' : `${String(ratio)}×`} |`,
     ),
-    ...(capacity === undefined
-      ? []
-      : [
-          '',
-          `### Capacità: ${String(capacity.concurrency)} letture in parallelo (nessun obiettivo)`,
-          '',
-          '| Vista | Letture | p50 | p95 | Massimo |',
-          '|---|---|---|---|---|',
-          ...capacityRows(capacity.reads).map(
-            (r) =>
-              `| ${r.view} | ${String(r.count)} | ${ms(r.p50)} | ${ms(r.p95)} | ${ms(r.max)} |`,
-          ),
-          ...(capacityFailed > 0
-            ? ['', `Risposte non riuscite: ${describeCounts(capacity.reads.failures)}.`]
-            : []),
-        ]),
+    '',
+    `### Capacità: ${String(capacity.concurrency)} letture in parallelo (nessun obiettivo)`,
+    '',
+    '| Vista | Letture | p50 | p95 | Massimo |',
+    '|---|---|---|---|---|',
+    ...capacityRows(capacity.reads).map(
+      (r) => `| ${r.view} | ${String(r.count)} | ${ms(r.p50)} | ${ms(r.p95)} | ${ms(r.max)} |`,
+    ),
+    ...(capacityFailed > 0
+      ? ['', `Risposte non riuscite: ${describeCounts(capacity.reads.failures)}.`]
+      : []),
     '',
     '### Picchi dei container',
     '',
