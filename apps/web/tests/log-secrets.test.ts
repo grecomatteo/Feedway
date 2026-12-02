@@ -39,6 +39,8 @@ test('what the server writes after redaction passes', () => {
     '{"msg":"body","body":{"password":"[REDACTED]","token":"[REDACTED]"}}',
     '{"msg":"request","path":"/api/v1/orgs/…/posts","status":201}',
     '{"msg":"cookie cleared","name":"__Host-session=;"}',
+    '{"msg":"request aborted by the client","failure":{"code":"ECONNRESET"}}',
+    '{"msg":"refused","error":{"code":"REAUTH_REQUIRED"}}',
     'Listening on http://127.0.0.1:3000',
   ].join('\n')
   expect(findSecretsInLog(clean, [KEY])).toEqual([])

@@ -19,7 +19,7 @@ const RULES: { name: string; pattern: RegExp }[] = [
   {
     name: 'secret field',
     pattern:
-      /"(?:password|newPassword|currentPassword|secret|clientSecret|accessToken|refreshToken|token|code|backupCodes?)"\s*:\s*"(?!\[REDACTED\]")[^"]+"/,
+      /"(?:password|newPassword|currentPassword|secret|clientSecret|accessToken|refreshToken|token|backupCodes?|totpCode)"\s*:\s*"(?!\[REDACTED\]")[^"]+"/,
   },
 ]
 
