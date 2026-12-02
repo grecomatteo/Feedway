@@ -151,7 +151,7 @@ async function skipPasskey() {
       }}<span class="h-px flex-1 bg-(--app-border)" />
     </div>
 
-    <form novalidate @submit.prevent="withPassword">
+    <form method="post" novalidate @submit.prevent="withPassword">
       <fieldset :disabled="!ready" class="grid min-w-0 gap-4">
         <div class="grid gap-2">
           <label for="sign-in-email" class="font-medium">{{ $t('signIn.email') }}</label>

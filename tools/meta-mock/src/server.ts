@@ -12,6 +12,7 @@ import {
   type TokenFixture,
 } from './fixtures.ts'
 import { createFacebookPublishing } from './facebook-publishing.ts'
+import { addLoadWorld, type Latency, type LoadWorld } from './load.ts'
 import { createPublishing, type PublishedMedia, type PublishingAnswer } from './publishing.ts'
 import {
   matches,
@@ -88,8 +89,23 @@ const cursor = (offset: number) => Buffer.from(String(offset)).toString('base64u
 const offsetOf = (value: string | undefined) =>
   value === undefined ? 0 : Number(Buffer.from(value, 'base64url').toString()) || 0
 
-export async function startMetaMock(opts: { port?: number } = {}): Promise<MetaMock> {
-  let data: Fixtures = loadFixtures()
+export interface MetaMockOptions {
+  port?: number
+  /** The address to listen on; only the load test opens it to its containers (plan 11 Task 6). */
+  host?: string
+  /** The load test's agencies, next to the fixtures (`load.ts`). */
+  load?: LoadWorld
+  /** How long each Graph API call waits before it is answered; none by default. */
+  latency?: Latency
+}
+
+export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMock> {
+  const fresh = (): Fixtures => {
+    const fixtures = loadFixtures()
+    if (opts.load !== undefined) addLoadWorld(fixtures, opts.load)
+    return fixtures
+  }
+  let data: Fixtures = fresh()
   let active: ActiveScenario[] = []
   let calls: MetaMockCall[] = []
   const codes = new Map<string, { redirectUri: string; token: string; used: boolean }>()
@@ -772,11 +788,25 @@ export async function startMetaMock(opts: { port?: number } = {}): Promise<MetaM
     req.on('end', () => {
       const body = Buffer.concat(chunks)
       const type = req.headers['content-type']
-      if (type?.startsWith('multipart/form-data') === true) {
-        handle(req, res, multipartParams(body, type))
+      const params =
+        type?.startsWith('multipart/form-data') === true
+          ? multipartParams(body, type)
+          : bodyParams(body.toString('utf8'), type)
+      const pathname = new URL(req.url ?? '/', 'http://meta-mock.invalid').pathname
+      const versioned = VERSIONED.exec(pathname)
+      const delayMs =
+        opts.latency === undefined || versioned === null
+          ? 0
+          : opts.latency(req.method ?? 'GET', versioned[2] ?? '')
+      if (delayMs <= 0) {
+        handle(req, res, params)
         return
       }
-      handle(req, res, bodyParams(body.toString('utf8'), type))
+      const timer = setTimeout(() => {
+        timers.delete(timer)
+        handle(req, res, params)
+      }, delayMs)
+      timers.add(timer)
     })
   }
 
@@ -876,14 +906,16 @@ export async function startMetaMock(opts: { port?: number } = {}): Promise<MetaM
   }
 
   const server = createServer(receive)
-  await new Promise<void>((resolve) => server.listen(opts.port ?? 0, '127.0.0.1', resolve))
+  await new Promise<void>((resolve) =>
+    server.listen(opts.port ?? 0, opts.host ?? '127.0.0.1', resolve),
+  )
   const { port } = server.address() as AddressInfo
 
   return {
     url: `http://127.0.0.1:${String(port)}`,
     scenario<N extends ScenarioName>(name: N, ...args: ScenarioArgs<N>) {
       if (name === 'default') {
-        data = loadFixtures()
+        data = fresh()
         active = []
         removed.clear()
         codes.clear()

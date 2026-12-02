@@ -84,6 +84,8 @@ export type RuntimeConfig = Pick<
     storage?: StorageConfig
     /** The panel's address (EHLO name of the mailer); `feedway.invalid` without it. */
     panelUrl?: URL
+    /** WORKER_PUBLISH_CONCURRENCY: the worker's pool grows with it; the default without it. */
+    workerPublishConcurrency?: number
   }
 
 export const DEFAULT_MEDIA_ROOT = '/media'
@@ -144,6 +146,17 @@ export interface Runtime {
 export const PLATFORM_RULES = platformRulesMap(META_RULES)
 
 const POOL_SIZE: Record<RuntimeRole, number> = { web: 10, worker: 5, mcp: 5 }
+
+/**
+ * The connections of the role's pool. The worker's grows with the publishing calls at once: each
+ * call opens a short transaction before and one after Meta, and the one after must not wait 3 s
+ * for a connection when 20 calls end together (plan 11 Task 7).
+ */
+export function poolSizeOf(role: RuntimeRole, publishConcurrency = 20): number {
+  return role === 'worker'
+    ? Math.max(POOL_SIZE.worker, Math.ceil(publishConcurrency / 2))
+    : POOL_SIZE[role]
+}
 
 /** Without its settings the process has no way to Meta: a call is a bug, never a silent no. */
 const META_NOT_CONFIGURED: Runtime['meta'] = {
@@ -219,7 +232,10 @@ export async function createRuntime(config: RuntimeConfig, role: RuntimeRole): P
   const logger = createLogger({ service: role, level: config.logLevel })
   const clock = systemClock
   const ids = uuidV7Generator
-  const handle = createDb(config.databaseUrl, { max: POOL_SIZE[role], applicationName: role })
+  const handle = createDb(config.databaseUrl, {
+    max: poolSizeOf(role, config.workerPublishConcurrency),
+    applicationName: role,
+  })
   try {
     // Synchronous services first: the queue is started last so a failure above never leaves it running.
     // the queue starts last: until then a commit that wrote an event wakes nobody, and the

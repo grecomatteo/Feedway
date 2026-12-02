@@ -102,6 +102,9 @@ export default defineNuxtConfig({
   },
   telemetry: false,
   nitro: {
+    // the panel's files are sent compressed (gzip and brotli made at build time): nothing in front
+    // of the server compresses them, and on a slow phone the bytes are the LCP (plan 11 Task 7)
+    compressPublicAssets: true,
     errorHandler: fileURLToPath(new URL('./server/error.ts', import.meta.url)),
     // workspace packages are TypeScript sources: bundle them instead of importing them at runtime
     externals: {
@@ -116,8 +119,14 @@ export default defineNuxtConfig({
   },
   routeRules: {
     // the panel is never indexed (spec §16.1), static files and error pages included; the
-    // public host sets its own (server/public-host)
-    '/**': { headers: { 'x-robots-tag': 'noindex, nofollow' } },
+    // public host sets its own (server/public-host). Static files are served before
+    // nuxt-security's headers, so they get the same resource policy here (the ZAP scan, plan 11)
+    '/**': {
+      headers: {
+        'x-robots-tag': 'noindex, nofollow',
+        'cross-origin-resource-policy': 'same-origin',
+      },
+    },
     // a Web Worker started by a page with COEP needs the same policy on its script, or Chrome
     // refuses to run it (the sha-256 of the upload, plan 04 Task 13)
     '/_nuxt/**': { headers: { 'cross-origin-embedder-policy': 'credentialless' } },

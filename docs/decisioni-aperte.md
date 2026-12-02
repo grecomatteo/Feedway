@@ -1629,3 +1629,23 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   7. Una cartella `--from` è creduta tutta: le copie sono cifrate ma non firmate, e chi può scrivere nella cartella di Drive e conosce la chiave pubblica può preparare una copia falsa. Il runbook lo dice; una firma delle copie (proposta) si valuta dopo la tappa.
   8. Con `STORAGE_DRIVER=s3` il backup usa le chiavi S3 dell'app (lettura e scrittura) e la rete verso fuori: una chiave di sola lettura per il backup è possibile, ma chiederebbe a Matteo un'altra chiave del bucket; per ora no.
 - **Stato:** scelte provvisorie.
+
+### D-148 D · Prova di carico e scansione ZAP: scelte provvisorie (Task 6)
+
+- **Origine:** tappa 11, Task 6 (thread D), 1/12/2026.
+- **Scelte provvisorie:**
+  1. **Tempi del finto Graph API stimati, non registrati:** il piano chiede «i ritardi registrati», ma le registrazioni di Meta vera hanno le risposte e non i tempi. Il mock usa lettura 250 ms, creazione 1,5 s, pubblicazione 2 s, ±20 % (`tools/meta-mock/src/load.ts`). Alla prossima prova su Meta vera si possono misurare e sostituire.
+  2. **Picco:** 200 post con due destinazioni ciascuno (una Pagina e il suo Instagram), cioè 400 destinazioni nello stesso minuto, su 100 clienti; foto vere lavorate dal worker, post programmati con i casi d'uso del pannello.
+  3. **Dati del mese:** collegamenti, account e chiavi con il codice del prodotto; i 20.000 post copiati in SQL dalle opzioni di una bozza vera; programmati solo da domani, così nessuno scade durante la prova.
+  4. **Letture:** una persona con ruolo Member e Manager in tutti i 10 clienti (un Owner o un Admin dovrebbe attivare il secondo fattore); LCP come p75 di 5 prove per pagina.
+  5. **ZAP:** scansione passiva «baseline» senza accesso; ogni avviso non elencato in `scripts/ci/zap-rules.tsv` fa il job rosso.
+  6. Il workflow parte anche sulle PR che cambiano la prova, oltre al lunedì e a mano: un workflow nuovo non si lancia a mano da un ramo. Sulle PR gli obiettivi non sono vincolanti (il job resta verde e mostra i numeri), il lunedì e a mano sì.
+- **Correzioni del Task 7** (prima prova con 50 agenzie: calendario p95 ~1 s, LCP ~9,5 s, picco p100 174 s):
+  - file del pannello compressi in build e risposte (pagina, traduzioni, JSON) compresse dal server: in locale LCP di «Oggi» da 9,4 a 4,5 s, «Calendario» da 10,7 a 5,3 s. Il proxy di Tailscale non comprime, quindi niente doppia compressione;
+  - il calendario legge i file dei post in 2 query invece che 2 per cliente;
+  - `target.publish` 20 alla volta invece di 5, configurabile con `WORKER_PUBLISH_CONCURRENCY` (1–50). Le chiamate aspettano fuori dalle transazioni; il rallentamento per account e per app (§8.6) vale per ogni chiamata. Con 20 insieme partono fino a 20 chiamate prima di leggere l'uso di Meta: ogni agenzia ha la sua app, e 20 chiamate stanno molto sotto i limiti per ora di Meta;
+  - la prova programma il picco dopo i 15 minuti di preparazione, come per un post programmato il giorno prima: prima cadeva a 5 minuti e le preparazioni finivano nel minuto della pubblicazione;
+  - il pool di connessioni del worker cresce con la concorrenza (una ogni due chiamate, almeno 5: 10 con 20), così la transazione dopo la chiamata a Meta non aspetta una connessione.
+- **Dopo le correzioni** (prova in CI sulla PR, 50 agenzie): picco p100 45 s ✅; calendario p95 ~0,7 s (limite 0,5 s); LCP «Oggi» 4,3 s e «Calendario» 4,9 s (limite 2,5 s). Il container `web` resta al 100 % della sua mezza CPU con 20 letture in parallelo: il resto è costo fisso per richiesta (lettura della sessione, più transazioni per richiesta), da ridurre nel seguito del Task 7.
+- **In programma:** «Oggi» e «Calendario» chiedono i dati solo dal browser (`useAgenda` con `server: false`), quindi l'LCP aspetta JavaScript, traduzioni e una chiamata in più. Per scendere sotto 2,5 s vanno resi sul server. Lo fa questo filone in una PR separata, dopo che tutte le PR del design sono in main (coordinatore, 1/12).
+- **Stato:** scelte provvisorie; correzioni del Task 7 nella PR dei colli di bottiglia.

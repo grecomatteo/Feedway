@@ -373,5 +373,7 @@ describe('the panel entry', () => {
     expect(robots.status).toBe(200)
     expect(await robots.text()).toBe('User-agent: *\nDisallow: /\n')
     expect(robots.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+    // static files too: no other site may load the panel's files (the ZAP scan, plan 11 Task 6)
+    expect(robots.headers.get('cross-origin-resource-policy')).toBe('same-origin')
   })
 })

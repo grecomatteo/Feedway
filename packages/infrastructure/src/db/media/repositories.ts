@@ -873,6 +873,17 @@ export function drizzleMedia(db: DbExecutor): MediaRepository {
       )
       return rows.map(mediaOf)
     },
+    async findManyInWorkspaces(organizationId, workspaceIds, mediaIds) {
+      if (workspaceIds.length === 0 || mediaIds.length === 0) return []
+      const rows = await withLibrary(db).where(
+        and(
+          eq(media.organizationId, organizationId),
+          inArray(media.workspaceId, [...workspaceIds]),
+          inArray(media.id, [...mediaIds]),
+        ),
+      )
+      return rows.map(mediaOf)
+    },
     async findById(organizationId, mediaId) {
       const [row] = await withLibrary(db).where(
         and(eq(media.organizationId, organizationId), eq(media.id, mediaId)),

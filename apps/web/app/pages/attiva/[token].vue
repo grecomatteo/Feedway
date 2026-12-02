@@ -261,7 +261,13 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
       <h1 id="activate-method" class="text-center">{{ $t('activate.methodTitle') }}</h1>
       <p v-if="formError" role="alert" class="text-(--app-danger)">{{ formError }}</p>
       <p>{{ $t('activate.methodExplain') }}</p>
-      <form v-if="choosingPassword" class="space-y-4" novalidate @submit.prevent="savePassword">
+      <form
+        v-if="choosingPassword"
+        method="post"
+        class="space-y-4"
+        novalidate
+        @submit.prevent="savePassword"
+      >
         <UFormField
           :label="$t('signIn.password')"
           :help="$t('reset.help')"
@@ -348,7 +354,7 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
         </UButton>
       </template>
 
-      <form v-else-if="link" class="space-y-4" novalidate @submit.prevent="submitNew">
+      <form v-else-if="link" method="post" class="space-y-4" novalidate @submit.prevent="submitNew">
         <p>
           {{
             link.organizationName

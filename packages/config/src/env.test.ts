@@ -116,6 +116,20 @@ test('media root defaults to the volume and must be an absolute path', () => {
   )
 })
 
+test('the publishing calls at once: 20 by default, a whole number from 1 to 50 (plan 11 Task 7)', () => {
+  expect(loadConfig('worker', validWebEnv).workerPublishConcurrency).toBe(20)
+  const set = loadConfig('worker', { ...validWebEnv, WORKER_PUBLISH_CONCURRENCY: '8' })
+  expect(set.workerPublishConcurrency).toBe(8)
+  for (const bad of ['0', '51', 'tanti']) {
+    const err = catchConfigError(() =>
+      loadConfig('worker', { ...validWebEnv, WORKER_PUBLISH_CONCURRENCY: bad }),
+    )
+    expect(err.issues, bad).toContainEqual(
+      expect.objectContaining({ variable: 'WORKER_PUBLISH_CONCURRENCY' }),
+    )
+  }
+})
+
 test('worker accepts a list of known queues and rejects unknown ones', () => {
   const ok = loadConfig('worker', { ...validWebEnv, WORKER_QUEUES: 'system.selftest' })
   expect(ok.workerQueues).toEqual(['system.selftest'])

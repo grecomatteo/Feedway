@@ -1,0 +1,22 @@
+{
+  "name": "@app/load",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./src/register.ts src/run.ts",
+    "test": "vitest run --root ../.. --project unit tools/load",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@app/application": "workspace:*",
+    "@app/domain": "workspace:*",
+    "@app/infrastructure": "workspace:*",
+    "@app/meta-mock": "workspace:*",
+    "@playwright/test": "1.65.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1"
+  }
+}
