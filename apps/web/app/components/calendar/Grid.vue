@@ -283,14 +283,14 @@ const name = computed(() => {
         <div
           v-if="unread"
           role="status"
-          class="grid justify-items-start gap-2.5 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 max-md:px-3.5"
+          class="grid grid-cols-1 justify-items-start gap-2.5 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 max-md:px-3.5"
           data-grid-unread
           :data-reason="unread"
         >
           <StatusDot
             :tone="unread === 'unavailable' ? 'neutral' : 'warning'"
             :label="$t(`calendar.grid.unread.${unread}`)"
-            class="font-medium"
+            class="font-medium whitespace-normal [&>span:last-child]:whitespace-normal"
           />
           <div class="flex flex-wrap items-center gap-2">
             <UButton

@@ -1691,3 +1691,13 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Da decidere con Matteo:**
   1. **Firma delle copie di sicurezza (12.1, bassa):** age cifra ma non dice chi ha scritto il file; chi può scrivere sul Drive potrebbe far ripristinare un dump scelto da lui (serve anche che l'operatore lo ripristini). Opzioni: (a) un manifesto firmato (minisign o HMAC) con una chiave che resta sulla VPS e nella cassetta di Matteo, controllato da `restore.sh` prima di decifrare (proposta, dopo la 1.0); (b) lasciare così e scrivere nel runbook di ripristinare solo copie scaricate dalla cartella giusta.
 - **Stato:** scelte provvisorie; il punto 1 da decidere è aperto.
+
+### D-148 G · Revisione di accessibilità (Task 10): scelte provvisorie
+
+- **Origine:** tappa 11, Task 10, [`docs/accessibilita.md`](accessibilita.md) (2/12/2026). axe su ogni pagina, tastiera, zoom e trascinamento; nessuna prova con i lettori di schermo (scelta 11).
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **Regola axe `label-content-name-mismatch` accesa** (tag `wcag21a`, che le prove di prima non chiedevano): è sperimentale in axe e conta anche il testo nascosto ai lettori, ma ha trovato tre nomi che non partivano dal testo visibile (giorno della settimana nel Calendario, striscia della settimana in Oggi, «Tu» nella barra del telefono). Ora quei nomi vengono dal testo e da una parte nascosta che lo completa («gio 19 novembre, 3 post»); il nome di «Tu» per un lettore resta «Tu, menu di …».
+  2. **Livello AA per il focus coperto (2.4.11):** la prova fallisce solo se il focus è coperto del tutto, come chiede AA; AAA (2.4.12, mai coperto in parte) non è richiesto.
+  3. **«Vai ai post» solo sul computer:** sul telefono il calendario apre sull'elenco e il mese mostra i pallini, non i post; il pulsante non avrebbe dove portare.
+  4. **Le pagine che rimandano soltanto a un'altra** (`[org]/registro`, `[org]/privacy`, `[org]/account`, `[org]/account/aggiungi`, `spazi/[slug]/account`, `spazi/[slug]/post`), la cornice `spazi/[slug].vue` e le pagine di prova `__test/` sono nell'elenco con il motivo e non si aprono: la pagina dove arrivano è già provata.
+- **Stato:** scelte provvisorie.

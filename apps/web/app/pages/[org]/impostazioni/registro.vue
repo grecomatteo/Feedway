@@ -156,9 +156,9 @@ const head = computed(() => [
           :aria-label="dayTitle(group.day)"
           data-audit-day
         >
-          <h3 class="mb-2 text-detail font-semibold text-(--app-text-muted)">
+          <h2 class="mb-2 text-detail font-semibold text-(--app-text-muted)">
             {{ dayTitle(group.day) }}
-          </h3>
+          </h2>
           <ListSurface
             columns="120px 150px minmax(0,1fr) 150px"
             :head="head"

@@ -212,12 +212,46 @@ interface Found {
 
 async function audit(page: Page, name: string): Promise<Found[]> {
   const result = await new AxeBuilder({ page }).withTags(TAGS).analyze()
-  return result.violations.map((v) => ({
+  // the order of the headings and one h1 per page: axe files them as good practice, not WCAG,
+  // but they are how a reader moves through a page (pre-1.0 review, accessibility 4)
+  const headings = await new AxeBuilder({ page })
+    .withRules(['heading-order', 'page-has-heading-one', 'empty-heading'])
+    .analyze()
+  return [...result.violations, ...headings.violations].map((v) => ({
     page: name,
     rule: v.id,
     impact: v.impact,
     targets: v.nodes.slice(0, 5).map((n) => `${n.target.join(' ')} · ${n.html.slice(0, 160)}`),
   }))
+}
+
+/**
+ * Nothing goes sideways (WCAG 1.4.10): a phone 320 wide, a computer at 200% (1280×800 becomes
+ * 640×400). Only the page itself: a table or a strip that scrolls inside its own box is allowed.
+ */
+async function reflow(page: Page, name: string, isMobile: boolean): Promise<Found[]> {
+  const narrow = isMobile ? { width: 320, height: 640 } : { width: 640, height: 400 }
+  await page.setViewportSize(narrow)
+  await page.waitForTimeout(200)
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  // one pixel is the rounding of a fractional width, not a page that scrolls
+  if (overflow <= 1) return []
+  const wide = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('body *')]
+      .filter((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 60)}`),
+  )
+  return [
+    {
+      page: name,
+      rule: `reflow ${String(narrow.width)}: ${String(overflow)} px sideways`,
+      impact: 'serious',
+      targets: wide,
+    },
+  ]
 }
 
 /** A browser context of its own, signed out, at the project's size and theme. */
@@ -333,7 +367,9 @@ for (let g = 0; g < GROUPS; g++) {
       })
       if (!shown) continue
       found.push(...(await audit(shown, item.name)))
+      found.push(...(await reflow(shown, item.name, isMobile)))
       if (shown !== page) await shown.context().close()
+      else await size(page, isMobile)
     }
     expect(found).toEqual([])
   })

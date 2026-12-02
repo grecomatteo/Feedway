@@ -4225,6 +4225,7 @@
       "dropped": "Nessun file lasciato fuori | 1 file non è una foto o un video, o è oltre i 20: resta fuori. | {n} file non sono foto o video, o sono oltre i 20: restano fuori.",
       "client": "Cliente",
       "clientPlaceholder": "Scegli il cliente",
+      "clientMissing": "Scegli prima il cliente in cui caricare i file.",
       "upload": "Carica nella libreria",
       "uploadTo": "I file vanno nella cartella principale della libreria del cliente.",
       "progress": "Caricamento nella libreria di {client}",

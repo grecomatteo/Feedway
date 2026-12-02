@@ -122,6 +122,30 @@ test('two photos shared from the gallery land in the client library, then in a n
   )
 })
 
+test('with two clients, «Carica nella libreria» waits for one and says so', async ({ page }) => {
+  const owner = await newPerson('Olga Due Clienti', 'owner')
+  const org = owner.organizationSlug
+  const [a, b] = await seed(process.env.E2E_DATABASE_URL ?? '', async (s) => [
+    await s.workspace(org, { name: 'Forno Luce' }),
+    await s.workspace(org, { name: 'Osteria Bruna' }),
+  ])
+  const person = await addPerson(org, 'Elia Due', 'member', [
+    { workspaceId: a ?? '', role: 'editor' },
+    { workspaceId: b ?? '', role: 'editor' },
+  ])
+  await signIn(page.request, person)
+  await shareFromGallery(page, [fixture('frame.jpg')])
+  await expect(page.getByRole('heading', { name: '1 file da caricare' })).toBeVisible()
+  // aria-disabled, not disabled: the keyboard still reaches it, and it says what is missing
+  const upload = page.getByRole('button', { name: 'Carica nella libreria' })
+  await expect(upload).toHaveAttribute('aria-disabled', 'true')
+  await upload.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Scegli prima il cliente in cui caricare i file.')).toBeVisible()
+  await expect(page.locator('[data-share-row]')).toHaveCount(0)
+  expect((await axe(page)).violations).toEqual([])
+})
+
 test('a Viewer sees no client to upload to', async ({ page }) => {
   const { person } = await clientOf('viewer')
   await signIn(page.request, person)
