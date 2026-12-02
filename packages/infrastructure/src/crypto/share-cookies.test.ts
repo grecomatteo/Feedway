@@ -33,3 +33,16 @@ describe('the cookie of a link with a password', () => {
       expect(cookies.verify(bad, link, now)).toBe(false)
   })
 })
+
+test('after a rotation the new key signs and a cookie signed before still opens (D-35)', () => {
+  const newer = randomBytes(32)
+  const rotated = createShareCookies([
+    { version: 1, key },
+    { version: 2, key: newer },
+  ])
+  const before = cookies.sign({ ...link, expiresAt: later })
+  expect(rotated.verify(before, link, now)).toBe(true)
+  const after = rotated.sign({ ...link, expiresAt: later })
+  expect(createShareCookies(newer).verify(after, link, now)).toBe(true)
+  expect(cookies.verify(after, link, now)).toBe(false)
+})

@@ -77,6 +77,7 @@ const RESOLVABLE = [
   'DATABASE_URL',
   'DATABASE_MIGRATOR_URL',
   'APP_ENCRYPTION_KEY',
+  'APP_ENCRYPTION_KEYS',
   'BETTER_AUTH_SECRET',
   'BETTER_AUTH_SECRETS',
   'PANEL_URL',
@@ -167,6 +168,29 @@ export interface BetterAuthSecrets {
 
 const BETTER_AUTH_SECRETS_FORM =
   'deve avere la forma 2:nuovo,1:vecchio, chiavi di 32 byte in base64'
+const ENCRYPTION_KEYS_FORM = BETTER_AUTH_SECRETS_FORM
+
+/** A version of APP_ENCRYPTION_KEY (D-35): sealed values name the version that opens them. */
+export interface EncryptionKey {
+  version: number
+  key: Buffer
+}
+
+/**
+ * Optional lists of versions whose secret file always exists (install.sh and update.sh write a
+ * placeholder): lines starting with `#` are comments, and a file with nothing else is not set.
+ */
+const COMMENTED_FILES: ReadonlySet<string> = new Set(['APP_ENCRYPTION_KEYS', 'BETTER_AUTH_SECRETS'])
+
+function withoutComments(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '' && !line.startsWith('#'))
+    .join(',')
+    .replace(/,+/g, ',')
+    .replace(/^,|,$/g, '')
+}
 
 /** Parses `2:new,1:old`; null when the value does not have that form. */
 function parseSecretVersions(value: string): { version: number; value: string }[] | null {
@@ -189,6 +213,7 @@ const appSchema = z
     NODE_ENV: withDefault(z.enum(['development', 'test', 'production']), 'development'),
     DATABASE_URL: z.string({ error: 'obbligatoria' }).min(1, 'obbligatoria'),
     APP_ENCRYPTION_KEY: encryptionKey,
+    APP_ENCRYPTION_KEYS: optional(z.string()),
     BETTER_AUTH_SECRET: optional(
       z.string().refine(isKey32, { error: 'deve essere di 32 byte in base64' }),
     ),
@@ -329,7 +354,10 @@ const migrateSchema = z.object({
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production'
   databaseUrl: string
+  /** The newest version of the encryption key: what seals and signs from now on. */
   encryptionKey: Buffer
+  /** Every version still accepted, newest first (D-35); one unless APP_ENCRYPTION_KEYS is set. */
+  encryptionKeys: EncryptionKey[]
   panelUrl: URL
   publicUrl: URL | null
   /**
@@ -450,7 +478,8 @@ function resolveVariables(env: Env, readFile: (path: string) => string): [Raw, C
       issues.push({ variable: name, problem: 'impostata sia direttamente sia come file' })
     } else if (file !== undefined && file !== '') {
       try {
-        raw[name] = readFile(file).replace(/\r?\n$/, '')
+        const text = readFile(file)
+        raw[name] = COMMENTED_FILES.has(name) ? withoutComments(text) : text.replace(/\r?\n$/, '')
       } catch {
         issues.push({ variable: `${name}_FILE`, problem: 'file non leggibile' })
       }
@@ -519,6 +548,28 @@ export function loadConfig(
       issues.push({ variable: 'BETTER_AUTH_SECRETS', problem: BETTER_AUTH_SECRETS_FORM })
     else if (secret !== undefined) betterAuth = { secret, secrets }
   }
+  let encryptionKeys: EncryptionKey[] = []
+  if (parsed.success) {
+    const { APP_ENCRYPTION_KEY: single, APP_ENCRYPTION_KEYS: versions } = parsed.data
+    const listed =
+      versions === undefined ? [{ version: 1, value: '' }] : parseSecretVersions(versions)
+    if (listed === null)
+      issues.push({ variable: 'APP_ENCRYPTION_KEYS', problem: ENCRYPTION_KEYS_FORM })
+    else if (versions === undefined) encryptionKeys = [{ version: 1, key: single }]
+    else {
+      encryptionKeys = listed.map((e) => ({
+        version: e.version,
+        key: Buffer.from(e.value, 'base64'),
+      }))
+      // the single key is the file that predates the list: a stale one would be a secret left
+      // lying around, and a typo would be noticed only at the next restart without the list
+      if (!encryptionKeys.some((e) => e.key.equals(single)))
+        issues.push({
+          variable: 'APP_ENCRYPTION_KEY',
+          problem: 'non è tra le chiavi di APP_ENCRYPTION_KEYS',
+        })
+    }
+  }
   let metaGraphVersionSunset = ''
   if (parsed.success) {
     const { META_GRAPH_VERSION: version, META_GRAPH_VERSION_SUNSET: sunset } = parsed.data
@@ -536,7 +587,8 @@ export function loadConfig(
   return {
     nodeEnv: v.NODE_ENV,
     databaseUrl: v.DATABASE_URL,
-    encryptionKey: v.APP_ENCRYPTION_KEY,
+    encryptionKey: encryptionKeys[0]?.key ?? v.APP_ENCRYPTION_KEY,
+    encryptionKeys,
     panelUrl: new URL(v.PANEL_URL),
     publicUrl: v.PUBLIC_URL ? new URL(v.PUBLIC_URL) : null,
     publicHost: v.PUBLIC_URL ? new URL(v.PUBLIC_URL).hostname : null,

@@ -61,6 +61,9 @@ const services: WorkerDeps['services'] = {
     deviceHash: () => {
       throw new Error('not used in this test')
     },
+    olderDeviceHashes: () => {
+      throw new Error('not used in this test')
+    },
     addressHash: () => {
       throw new Error('not used in this test')
     },

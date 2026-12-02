@@ -13,7 +13,7 @@ teardown() {
 
 @test "install generates all secrets with strict permissions" {
   run_install_noninteractive
-  for f in postgres_password db_migrator_password db_runtime_password database_url database_migrator_url database_backup_url app_encryption_key better_auth_secret ts_authkey; do
+  for f in postgres_password db_migrator_password db_runtime_password database_url database_migrator_url database_backup_url app_encryption_key app_encryption_keys better_auth_secret better_auth_secrets ts_authkey; do
     [ -s "secrets/$f" ]
     [ "$(stat -c %a "secrets/$f")" = "600" ]
   done

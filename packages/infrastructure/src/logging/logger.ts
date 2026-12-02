@@ -19,6 +19,7 @@ const SECRET_KEYS = [
   'set-cookie',
   'totpSecret',
   'encryptionKey',
+  'encryptionKeys',
 ]
 
 // fast-redact wildcards match one level each, so cover top level and two nested levels

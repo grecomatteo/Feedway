@@ -20,6 +20,11 @@ export interface SignedTokens {
   ): { userId: string; issuedAt: Date | null } | null
   /** Keyed hash of the random `__Host-device` cookie id, never of the user agent. */
   deviceHash(userId: string, deviceId: string): Buffer
+  /**
+   * The same hash with the older versions of APP_ENCRYPTION_KEYS (D-35), newest first: a device
+   * known before a rotation is still recognised, and its row moves to `deviceHash`.
+   */
+  olderDeviceHashes(userId: string, deviceId: string): Buffer[]
   /** Keyed hash of an email address, for counters that must not hold the address itself. */
   addressHash(email: string): Buffer
 }

@@ -49,6 +49,20 @@ export function drizzleOrganizationKeys(db: DbExecutor): OrganizationKeysReposit
           ),
         )
     },
+    async replaceSealed(organizationId, version, from, to) {
+      const rows = await db
+        .update(organizationKeys)
+        .set({ keyEnc: to })
+        .where(
+          and(
+            eq(organizationKeys.organizationId, organizationId),
+            eq(organizationKeys.version, version),
+            eq(organizationKeys.keyEnc, from),
+          ),
+        )
+        .returning({ version: organizationKeys.version })
+      return rows.length > 0
+    },
   }
 }
 

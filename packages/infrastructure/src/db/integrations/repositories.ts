@@ -83,6 +83,22 @@ export function drizzleIntegrations(db: DbExecutor, ids: IdGenerator): Integrati
         .returning({ id: integrations.id })
       return rows.length > 0
     },
+    async replacePlatformSecret(kind, from, to, keyVersion) {
+      const rows = await db
+        .update(integrations)
+        // not a change of the settings: `updated_at` is the version the panel compares
+        .set({ secretEnc: to, keyVersion, updatedAt: sql`${integrations.updatedAt}` })
+        .where(
+          and(
+            isNull(integrations.organizationId),
+            eq(integrations.kind, kind),
+            eq(integrations.secretEnc, from),
+          ),
+        )
+        .returning({ id: integrations.id })
+      return rows.length > 0
+    },
+
     async deletePlatform(kind) {
       const rows = await db
         .delete(integrations)

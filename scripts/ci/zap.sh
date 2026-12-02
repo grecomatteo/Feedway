@@ -45,6 +45,8 @@ openssl rand -base64 32 | tr -d '\n' >"$work/secrets/app_encryption_key"
 openssl rand -base64 32 | tr -d '\n' >"$work/secrets/better_auth_secret"
 printf 'tskey-not-used-in-ci' >"$work/secrets/ts_authkey"
 printf 'non-usata' >"$work/secrets/ts_public_authkey"
+printf '# vuoto\n' >"$work/secrets/app_encryption_keys"
+printf '# vuoto\n' >"$work/secrets/better_auth_secrets"
 chmod 644 "$work"/secrets/*
 
 if ! timeout 300 docker compose --project-directory "$work" -p "$project" \

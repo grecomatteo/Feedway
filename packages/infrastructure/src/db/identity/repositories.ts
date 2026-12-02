@@ -431,11 +431,33 @@ export function drizzleKnownDevices(db: DbExecutor, ctx: TxContext): KnownDevice
         .where(eq(knownDevices.userId, ownUser(ctx, userId)))
       return row?.n ?? 0
     },
-    async touch(userId, deviceHash, at) {
+    async touch(userId, deviceHash, at, olderHashes = []) {
+      const owner = ownUser(ctx, userId)
+      if (olderHashes.length > 0) {
+        // the device seen under an older key version takes the new hash, unless that row exists
+        const [old] = await db
+          .select({ hash: knownDevices.deviceHash })
+          .from(knownDevices)
+          .where(
+            and(eq(knownDevices.userId, owner), inArray(knownDevices.deviceHash, [...olderHashes])),
+          )
+          .limit(1)
+        if (old)
+          await db
+            .update(knownDevices)
+            .set({ deviceHash, lastSeenAt: at })
+            .where(
+              and(
+                eq(knownDevices.userId, owner),
+                eq(knownDevices.deviceHash, old.hash),
+                sql`not exists (select 1 from ${knownDevices} k where k.user_id = ${owner} and k.device_hash = ${deviceHash})`,
+              ),
+            )
+      }
       // xmax = 0 only on a freshly inserted row: tells an insert from an update in one statement
       const [row] = await db
         .insert(knownDevices)
-        .values({ userId: ownUser(ctx, userId), deviceHash, firstSeenAt: at, lastSeenAt: at })
+        .values({ userId: owner, deviceHash, firstSeenAt: at, lastSeenAt: at })
         .onConflictDoUpdate({
           target: [knownDevices.userId, knownDevices.deviceHash],
           set: { lastSeenAt: at },

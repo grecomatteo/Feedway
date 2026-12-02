@@ -1149,6 +1149,12 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   // that it changed: never the address of the watch
   'platform.external_watch_changed': [],
   'platform.external_watch_removed': [],
+  'platform.encryption_key_rotated': [
+    'version',
+    'organizationKeys',
+    'platformSecrets',
+    'unreadable',
+  ],
   // names of the fields only: never the App Secret, not even the App ID
   'integration.meta_changed': ['fields[]'],
   'integration.meta_tested': ['ok', 'result'],
@@ -1226,6 +1232,8 @@ const NOT_EXERCISED: readonly AuditAction[] = [
   'post.target_failed',
   // at the consent, after the OAuth round: checked in infrastructure agents.int.test.ts
   'agent.connected',
+  // from the CLI only (rotate-encryption-key): checked in apps/worker cli.int.test.ts
+  'platform.encryption_key_rotated',
 ]
 
 /** `a`, `a.b`, `a[].b`; an empty list stands as `a[]`. */

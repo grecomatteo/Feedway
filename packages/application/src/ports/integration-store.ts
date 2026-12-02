@@ -126,6 +126,17 @@ export interface IntegrationsRepository {
    * `updatedAt` does not move. false: nothing marked.
    */
   markPlatformVerified(kind: PlatformIntegrationKind, at: Date, version: Date): Promise<boolean>
+  /**
+   * The platform's secret sealed again with another version of the key (D-35), only if the row
+   * still holds `from`; the settings and their verification stay as they are. false: nothing
+   * written.
+   */
+  replacePlatformSecret(
+    kind: PlatformIntegrationKind,
+    from: string,
+    to: string,
+    keyVersion: number,
+  ): Promise<boolean>
   /** Removes the platform's row (a bot taken away). false: there was none. */
   deletePlatform(kind: PlatformIntegrationKind): Promise<boolean>
   findForOrganization(
@@ -217,6 +228,13 @@ export interface IntegrationStore {
     kind: K,
     replacement: IntegrationReplacement<K>,
   ): Promise<IntegrationView<K>>
+  /**
+   * Seals the platform's secrets again with `KeyRing.platformVersion()` where an older version
+   * sealed them (D-35). `unreadable`: rows no listed version opens, left as they are.
+   */
+  resealPlatform(
+    tx: IntegrationTx,
+  ): Promise<{ resealed: number; unreadable: PlatformIntegrationKind[] }>
   /** Internal, for the senders only: the secret in clear. */
   platformCredentials<K extends PlatformIntegrationKind>(
     tx: IntegrationTx,

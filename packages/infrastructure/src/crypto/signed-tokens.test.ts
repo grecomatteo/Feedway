@@ -80,3 +80,28 @@ test('address hash is keyed: equal for one address, different under another key'
     signed.addressHash('anna@example.test'),
   )
 })
+
+// D-35: a rotation of APP_ENCRYPTION_KEY
+test('after a rotation the new key signs and hashes, the old one still verifies', () => {
+  const newer = randomBytes(32)
+  const rotated = createSignedTokens([
+    { version: 2, key: newer },
+    { version: 1, key },
+  ])
+  const payload = { userId: 'u1', issuedAt: now, expiresAt: inDays(1) }
+  const before = signed.sign('security_lock', payload)
+  expect(rotated.verify('security_lock', before, now)?.userId).toBe('u1')
+  const after = rotated.sign('security_lock', payload)
+  expect(after).toBe(createSignedTokens(newer).sign('security_lock', payload))
+  expect(signed.verify('security_lock', after, now)).toBeNull()
+  // the device seen before the rotation is found under its old hash
+  expect(rotated.deviceHash('u1', deviceIdA)).toEqual(
+    createSignedTokens(newer).deviceHash('u1', deviceIdA),
+  )
+  expect(rotated.olderDeviceHashes('u1', deviceIdA)).toEqual([signed.deviceHash('u1', deviceIdA)])
+  expect(signed.olderDeviceHashes('u1', deviceIdA)).toEqual([])
+  // once the old version is gone, its tokens are refused
+  expect(
+    createSignedTokens([{ version: 2, key: newer }]).verify('security_lock', before, now),
+  ).toBeNull()
+})
