@@ -1,10 +1,13 @@
+import { randomBytes } from 'node:crypto'
 import { expect, test } from 'vitest'
 import { findSecretsInLog } from './e2e/log-secrets.ts'
 
 // The scanner of the E2E run's log (plan 11 Task 9): a log seeded with every kind of secret
 // must fail it, and the log lines the server really writes must not.
 
-const KEY = 'q8Vb1yT0m2Zl5sXc3Rn7Jd4Wf6Hg9Ka0Pe2Lu5Oi8Yt1='
+// made up at each run: no value that looks like a key is written in the repository
+const KEY = randomBytes(32).toString('base64')
+const META_TOKEN = `EAAB${'1'.repeat(12)}`
 
 const seeded = [
   '{"msg":"request","headers":{"cookie":"__Host-session=abcdefgh.ijklmnop"}}',
@@ -12,7 +15,7 @@ const seeded = [
   `{"msg":"created","value":"fwp_${'a'.repeat(43)}"}`,
   '{"msg":"call","authorization":"Bearer eyJhbGciOiJIUzI1NiJ9.e30.x"}',
   'AGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ',
-  '{"msg":"fetch","url":"https://graph.example/me?access_token=EAAB1234567890"}',
+  `{"msg":"fetch","url":"https://graph.example/me?access_token=${META_TOKEN}"}`,
   '{"msg":"mail","link":"http://localhost/attiva/Zx9cV8bN7mQ6wE5rT4yU3iO2"}',
   '{"msg":"mail","link":"http://localhost/reset-password/Zx9cV8bN7mQ6wE5r"}',
   '{"msg":"request","path":"/m/abcdefghijklmnopqrstuvwxyz012345.jpg"}',

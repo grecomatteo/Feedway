@@ -27,3 +27,6 @@ b9e65b9d992db46cd780e7781fdde5db2af00c77:docs/superpowers/plans/2026-10-15-02-id
 619711229254b30b475f7f7dea971c94d75c2f16:apps/web/tests/api/share-page.int.test.ts:generic-api-key:392
 # The made-up age key (all Q) of the restore tests in an earlier commit of the library's copy (plan 11 Task 2)
 44dd4cd9358d9485f2965f80402325593972fc48:scripts/tests/restore.bats:age-secret-key:7
+# Made-up values of the log scanner's test in an earlier commit (plan 11 Task 9), now built at run time
+11356e3b7f294fd182bf99994da5d9ec9b745b44:apps/web/tests/log-secrets.test.ts:generic-api-key:7
+11356e3b7f294fd182bf99994da5d9ec9b745b44:apps/web/tests/log-secrets.test.ts:generic-api-key:15
