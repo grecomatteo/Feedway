@@ -1,4 +1,4 @@
-import { chromium, type Browser, type BrowserContext } from '@playwright/test'
+import { chromium, devices, type Browser, type BrowserContext } from '@playwright/test'
 import type { LcpResult } from './stats.ts'
 
 // LCP of the panel's pages on a slow phone (plan 11 Task 6, RNF-05): the CPU four times slower
@@ -12,7 +12,11 @@ const SLOW_4G = {
   uploadThroughput: (750 * 1024 * 0.9) / 8,
 }
 
+// a phone's own user agent too: the panel's server draws the calendar's list for a phone, which it
+// knows from the browser's hints (Sec-CH-UA-Mobile, else the user agent); with a computer's, it
+// would draw the month and the page would read its list again (plan 11 Task 7)
 const PHONE = {
+  userAgent: devices['Pixel 7'].userAgent,
   viewport: { width: 412, height: 915 },
   deviceScaleFactor: 2.625,
   isMobile: true,
