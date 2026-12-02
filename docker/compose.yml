@@ -243,11 +243,14 @@ services:
       - tailscale-state:/var/lib/tailscale
       - ./docker/tailscale:/config:ro
     networks: [edge]
-    # userspace networking: no capability is needed; state on its volume, socket in /tmp
+    # userspace networking: no capability to run; state on its volume, socket in /tmp. Only
+    # reading its auth key back, a file of whoever ran install.sh (mode 600) that root may not
+    # open without it
     read_only: true
     tmpfs:
       - /tmp
     cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
@@ -274,11 +277,14 @@ services:
       - tailscale-public-state:/var/lib/tailscale
       - ./docker/tailscale-public:/config:ro
     networks: [public, agents]
-    # userspace networking: no capability is needed; state on its volume, socket in /tmp
+    # userspace networking: no capability to run; state on its volume, socket in /tmp. Only
+    # reading its auth key back, a file of whoever ran install.sh (mode 600) that root may not
+    # open without it
     read_only: true
     tmpfs:
       - /tmp
     cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped

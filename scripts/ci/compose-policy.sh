@@ -18,6 +18,8 @@ fail() { echo "FAIL $1"; failed=1; }
 # services that need a capability back, and which: anything else is a failure
 declare -A allowed_caps=(
   [postgres]='CHOWN,DAC_OVERRIDE,FOWNER,SETGID,SETUID' # its entrypoint fixes the data folder
+  [tailscale]='DAC_READ_SEARCH'        # reads its auth key, a file of the installing user
+  [tailscale-public]='DAC_READ_SEARCH' # the same
 )
 # services whose root stays writable, and why
 declare -A writable_root=(
