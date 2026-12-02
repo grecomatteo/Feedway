@@ -93,3 +93,5 @@ export {
 export type { BackupDeps, BackupTick } from './backup-run.js'
 export { BACKUP_WATCH_LOCK, watchBackup } from './watch-backup.js'
 export type { BackupWatchDeps, BackupWatchReport } from './watch-backup.js'
+export { copyLibrary } from './backup-library.js'
+export type { LibraryCopyDeps, LibraryCopyReport } from './backup-library.js'

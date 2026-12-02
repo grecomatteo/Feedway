@@ -1,9 +1,11 @@
+import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import pg from 'pg'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { createLibraryVault, createLocalDiskStorage } from '@app/infrastructure'
 import { seed, startTestDatabase } from '@app/infrastructure/testing'
 import type { TestDatabase } from '@app/infrastructure/testing'
 import { runCli } from './cli.js'
@@ -712,4 +714,64 @@ test('cli anonymize-user follows the rules of "Elimina il mio account"', async (
     organizationId: null,
     actorId: null,
   })
+})
+
+test('cli restore-library puts the copy back in the library, with the key from stdin', async () => {
+  const backupDir = await mkdtemp(join(tmpdir(), 'cli-test-backup-'))
+  try {
+    const keyFile = join(backupDir, 'key.txt')
+    execFileSync('age-keygen', ['-o', keyFile], { stdio: 'ignore' })
+    const keyText = await readFile(keyFile, 'utf8')
+    const recipient = /# public key: (age1\w+)/.exec(keyText)?.[1] ?? ''
+    const key = 'org/0193a1b2-0000-7000-8000-0000000000aa/media/m/original.jpg'
+    const vault = createLibraryVault({ backupDir, ageRecipient: recipient })
+    await vault.write(
+      key,
+      (async function* () {
+        yield await Promise.resolve(Buffer.from('foto da rimettere'))
+      })(),
+    )
+    await vault.writeIndex([
+      {
+        key,
+        size: 17,
+        modifiedAt: new Date().toISOString(),
+        goneAt: null,
+        contentType: 'image/jpeg',
+      },
+    ])
+
+    const wrong = capture()
+    const notAKey = { ...wrong.io, readSecret: () => Promise.resolve('non una chiave') }
+    expect(await runCli(['restore-library', join(backupDir, 'library')], env, notAKey)).toBe(1)
+    expect(wrong.err.join('\n')).toContain('Non è una chiave privata di age')
+    expect(await runCli(['restore-library', 'relativa'], env, notAKey)).toBe(64)
+    expect(
+      await runCli(
+        ['restore-library', join(backupDir, 'library'), '--copy-at', 'ieri'],
+        env,
+        notAKey,
+      ),
+    ).toBe(64)
+
+    const c = capture()
+    const io = { ...c.io, readSecret: () => Promise.resolve(keyText) }
+    expect(await runCli(['restore-library', join(backupDir, 'library')], env, io)).toBe(0)
+    expect(c.out.join('\n')).toContain('File rimessi: 1')
+    const object = await createLocalDiskStorage({ root: mediaRoot }).get(key)
+    expect(object?.contentType).toBe('image/jpeg')
+    const chunks: Uint8Array[] = []
+    for await (const chunk of object?.body ?? []) chunks.push(chunk)
+    expect(Buffer.concat(chunks).toString()).toBe('foto da rimettere')
+    // the key never reaches the output
+    expect([...c.out, ...c.err].join('\n')).not.toContain('AGE-SECRET-KEY')
+
+    // a second time: the file is there already
+    const again = capture()
+    const io2 = { ...again.io, readSecret: () => Promise.resolve(keyText) }
+    expect(await runCli(['restore-library', join(backupDir, 'library')], env, io2)).toBe(0)
+    expect(again.out.join('\n')).toContain('già presenti: 1')
+  } finally {
+    await rm(backupDir, { recursive: true, force: true })
+  }
 })

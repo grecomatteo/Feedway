@@ -22,6 +22,7 @@ import {
   type EnableDeps,
   type Logger,
   type Mailer,
+  type Storage,
   type IdentityVerificationMethod,
   type PlatformDeps,
   type PlatformMailSettings,
@@ -40,6 +41,7 @@ import {
   createMailer,
   createPgBossQueue,
   createStorage,
+  restoreLibrary,
   createTokenService,
   createTranslate,
   createUnitOfWork,
@@ -74,6 +76,8 @@ const USAGE = [
   '  mail-settings set --host <host> --port 465|587|2525 --username <utente> --from <email> [--security tls|starttls]',
   '      (la password solo da stdin; vuota: resta quella salvata)',
   '  mail-settings test <email>',
+  '  restore-library <cartella> [--copy-at <istante ISO>]',
+  '      (rimette i file della copia nella libreria; la chiave privata di age solo da stdin)',
 ].join('\n')
 
 export interface CliIo {
@@ -123,6 +127,7 @@ type Command =
       from: string
     }
   | { name: 'mail-settings-test'; to: string }
+  | { name: 'restore-library'; folder: string; copyAt: Date | null }
 
 /** `--verified-by`: how the identity was checked, from a fixed list (never free text). */
 const VERIFIED_BY: ReadonlyMap<string, IdentityVerificationMethod> = new Map([
@@ -172,6 +177,17 @@ function parseCommand(args: readonly string[]): Command {
   // slugs are lowercase: a copied ' Agenzia-Rossi ' still finds the agency
   const slugOf = (raw: string) => raw.trim().toLowerCase()
   switch (name) {
+    case 'restore-library': {
+      const { values, positionals } = parse({ 'copy-at': { type: 'string' } }, 1)
+      const folder = positionals[0] ?? ''
+      if (!folder.startsWith('/'))
+        throw new UsageError('restore-library vuole un percorso assoluto')
+      const raw = values['copy-at']
+      const copyAt = typeof raw === 'string' ? new Date(raw) : null
+      if (copyAt !== null && Number.isNaN(copyAt.getTime()))
+        throw new UsageError('--copy-at vuole un istante ISO (2026-12-01T02:10:00Z)')
+      return { name, folder, copyAt }
+    }
     case 'bootstrap-link':
     case 'list-organizations':
       parse({}, 0)
@@ -604,6 +620,8 @@ async function execute(
     case 'recover-user':
       await recoverUser(command, config, deps, mailer, io, logger)
       return
+    case 'restore-library':
+      return restoreLibraryCommand(command, createStorage(config), io)
     case 'anonymize-user': {
       const userId = await platformUserIdByEmail(deps, system, command.email)
       const result = await anonymizeUserByPlatform(
@@ -622,6 +640,50 @@ async function execute(
       return
     }
   }
+}
+
+const AGE_IDENTITY = /^AGE-SECRET-KEY-1[0-9A-Z]{58}$/
+
+/** The library's copy back in the storage (plan 11 Task 2): `scripts/restore.sh` runs it. */
+async function restoreLibraryCommand(
+  command: { folder: string; copyAt: Date | null },
+  storage: Storage,
+  io: CliIo,
+): Promise<number> {
+  if (io.readSecret === undefined) throw new Error('no stdin reader for the key')
+  // the key file of age-keygen has comments: only its key line counts
+  const typed = await io.readSecret('Chiave privata di age (AGE-SECRET-KEY-1…): ')
+  const identity = typed
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l.startsWith('AGE-SECRET-KEY-1'))
+  if (identity === undefined || !AGE_IDENTITY.test(identity)) {
+    io.err('Non è una chiave privata di age (AGE-SECRET-KEY-1…).')
+    return EXIT_FAILED
+  }
+  let report
+  try {
+    report = await restoreLibrary({
+      storage,
+      libraryDir: command.folder,
+      identity,
+      copyAt: command.copyAt,
+      onFile: (done, total) => {
+        if (done % 500 === 0) io.err(`${String(done)} file su ${String(total)}…`)
+      },
+    })
+  } catch (error) {
+    // the copy's folder, not the database: say what is wrong with it
+    io.err(
+      `Copia della libreria non leggibile: ${error instanceof Error ? error.message : 'errore'}`,
+    )
+    return EXIT_FAILED
+  }
+  io.out(
+    `File rimessi: ${String(report.files)} (${String(report.bytes)} byte); già presenti: ${String(report.skipped)}; non riusciti: ${String(report.failed.length)}`,
+  )
+  for (const f of report.failed.slice(0, 20)) io.err(`  ${f.key}: ${f.reason}`)
+  return report.failed.length === 0 ? 0 : EXIT_FAILED
 }
 
 const ANONYMIZE_MESSAGE: ReadonlyMap<string, string> = new Map([

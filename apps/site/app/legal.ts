@@ -15,6 +15,8 @@ export const LEGAL = {
   mailboxProvider: 'Gmail (Google Ireland Ltd.)',
   /** Who sends the panel's emails (SMTP), e.g. «Brevo (Sendinblue SAS, Francia)». */
   emailProvider: 'Sweego (Sweego SAS, Francia)',
+  /** Where the encrypted nightly copies end up (plan 11, the owner's rclone), e.g. «Google Drive (Google Ireland Ltd.)». */
+  backupProvider: 'Google Drive (Google Ireland Ltd.)',
   /** Courts for disputes in the terms, with the preposition, e.g. «di Bologna». */
   court: 'di Salerno',
   /** Date of the last change of the notice, ISO. */

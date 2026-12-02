@@ -14,6 +14,38 @@ case "$1" in
       pull) [ -z "${STUB_PULL_FAILS:-}" ] || exit 1 ;;
       run)
         case "$*" in
+          # the backup's age (restore-check.sh, restore.sh): STUB_AGE=fails, wrong-key or a body
+          *"--entrypoint age backup"*)
+            key="$(cat)"
+            [ "$key" = "${STUB_AGE_KEY:-$key}" ] || {
+              echo "age: error: no identity matched any of the recipients" >&2
+              exit 1
+            }
+            case "$*" in
+              *"/restore/library/"*)
+                [ -z "${STUB_AGE_LIBRARY_FAILS:-}" ] || {
+                  echo "age: error: no identity matched any of the recipients" >&2
+                  exit 1
+                }
+                ;;
+            esac
+            case "${STUB_AGE:-ok}" in
+              ok) printf '%s' "${STUB_AGE_BODY:-PGDMP-dump-di-prova}" ;;
+              *)
+                echo "age: error: failed to decrypt" >&2
+                exit 1
+                ;;
+            esac
+            ;;
+          *"--entrypoint age-keygen backup -y"*)
+            cat >/dev/null
+            echo "${STUB_AGE_RECIPIENT:-age1stub}"
+            ;;
+          *"cli restore-library"*)
+            cat >/dev/null
+            [ -z "${STUB_RESTORE_LIBRARY_FAILS:-}" ] || exit 1
+            echo "File rimessi: 2 (20 byte); già presenti: 0; non riusciti: 0"
+            ;;
           *"--no-deps migrate"*) [ -z "${STUB_MIGRATE_FAILS:-}" ] || exit 1 ;;
           *"cli bootstrap-link"*)
             # STUB_BOOTSTRAP: link (default), exists (an administrator exists), missing (old release)
@@ -37,6 +69,17 @@ case "$1" in
         ;;
       exec)
         case "$*" in
+          *"postgres pg_restore"*)
+            cat >/dev/null
+            [ -z "${STUB_PG_RESTORE_FAILS:-}" ] || {
+              echo "pg_restore: error: could not execute query" >&2
+              exit 1
+            }
+            ;;
+          # restore-check.sh's counts: organizations users posts post_targets media policies forced
+          *"postgres psql"*"-d app_restore_check_key -c select"*) echo "${STUB_RESTORED_FACTS:-2 3 10 12 5 40 30}" ;;
+          *"postgres psql"*"-d app -c select"*) echo "${STUB_LIVE_FACTS:-2 3 11 13 6 40 30}" ;;
+          *"postgres psql"*) [ -t 0 ] || cat >>"$STUB_LOG" ;;
           *"tailscale-public tailscale status"*) echo '{ "Self": { "DNSName": "feedway-media.tail1234.ts.net." } }' ;;
           *"tailscale status"*) echo '{ "Self": { "DNSName": "pannello.tail1234.ts.net." } }' ;;
         esac

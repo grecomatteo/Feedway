@@ -144,12 +144,6 @@ Quindi un file fermo da meno di mezz'ora di solito si sblocca da sé. Se resta f
 
 Non cambiare `status` a mano nel database: copie, originale e spazio contato non tornerebbero più d'accordo.
 
-## Copie di sicurezza dei file: non ci sono ancora
+## Copie di sicurezza dei file
 
-Il backup cifrato di oggi copia **solo il database**. Foto e video della libreria (la cartella `MEDIA_ROOT`, o il bucket S3) non hanno copie di sicurezza fino alla tappa 11 (specifica §16.4).
-
-Fino ad allora:
-
-- non usare Feedway come unico posto dove sta il materiale di un cliente: l'originale deve restare anche altrove (il telefono, il disco dell'agenzia, il cloud del cliente);
-- se il disco della VPS si guasta, i file della libreria vanno ricaricati: il database ripristinato li elenca ancora, ma i loro byte non ci sono più;
-- con S3 vale ciò che garantisce il fornitore del bucket, non Feedway.
+Ogni notte, dopo il dump del database, il servizio `backup` copia tutti i file della libreria (originali, copie, loghi, foto delle persone e degli account; non i file in caricamento né gli archivi dei dati delle persone) in `BACKUP_DIR/library`, uno alla volta, cifrati con `age`. Copia solo ciò che è nuovo o cambiato; un file tolto dalla libreria resta nella copia 30 giorni. Vale per il disco e per S3. Come si prova e come si ripristina: [backup-e-ripristino.md](backup-e-ripristino.md).
