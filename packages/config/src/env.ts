@@ -212,7 +212,7 @@ const appSchema = z
   .object({
     NODE_ENV: withDefault(z.enum(['development', 'test', 'production']), 'development'),
     DATABASE_URL: z.string({ error: 'obbligatoria' }).min(1, 'obbligatoria'),
-    APP_ENCRYPTION_KEY: encryptionKey,
+    APP_ENCRYPTION_KEY: optional(encryptionKey),
     APP_ENCRYPTION_KEYS: optional(z.string()),
     BETTER_AUTH_SECRET: optional(
       z.string().refine(isKey32, { error: 'deve essere di 32 byte in base64' }),
@@ -354,8 +354,11 @@ const migrateSchema = z.object({
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production'
   databaseUrl: string
-  /** The newest version of the encryption key: what seals and signs from now on. */
-  encryptionKey: Buffer
+  /**
+   * The newest version of the encryption key: what seals and signs from now on. Null only for
+   * the MCP server, which never receives it (security review 1.0, 11.1).
+   */
+  encryptionKey: Buffer | null
   /** Every version still accepted, newest first (D-35); one unless APP_ENCRYPTION_KEYS is set. */
   encryptionKeys: EncryptionKey[]
   panelUrl: URL
@@ -433,8 +436,9 @@ export type StorageConfig =
       forcePathStyle: boolean
     }
 
-export type WebConfig = AppConfig & { betterAuth: BetterAuthSecrets }
-export type WorkerConfig = AppConfig
+type WithKey = { encryptionKey: Buffer }
+export type WebConfig = AppConfig & WithKey & { betterAuth: BetterAuthSecrets }
+export type WorkerConfig = AppConfig & WithKey
 export type McpConfig = AppConfig
 
 export interface MigrateConfig {
@@ -549,8 +553,12 @@ export function loadConfig(
     else if (secret !== undefined) betterAuth = { secret, secrets }
   }
   let encryptionKeys: EncryptionKey[] = []
-  if (parsed.success) {
-    const { APP_ENCRYPTION_KEY: single, APP_ENCRYPTION_KEYS: versions } = parsed.data
+  // only the MCP server goes without: it is on the internet and never opens a sealed value
+  if ((raw.APP_ENCRYPTION_KEY ?? '') === '' && role !== 'mcp')
+    issues.push({ variable: 'APP_ENCRYPTION_KEY', problem: 'obbligatoria' })
+  const single = parsed.success ? parsed.data.APP_ENCRYPTION_KEY : undefined
+  if (parsed.success && single !== undefined) {
+    const versions = parsed.data.APP_ENCRYPTION_KEYS
     const listed =
       versions === undefined ? [{ version: 1, value: '' }] : parseSecretVersions(versions)
     if (listed === null)
@@ -587,7 +595,7 @@ export function loadConfig(
   return {
     nodeEnv: v.NODE_ENV,
     databaseUrl: v.DATABASE_URL,
-    encryptionKey: encryptionKeys[0]?.key ?? v.APP_ENCRYPTION_KEY,
+    encryptionKey: encryptionKeys[0]?.key ?? v.APP_ENCRYPTION_KEY ?? null,
     encryptionKeys,
     panelUrl: new URL(v.PANEL_URL),
     publicUrl: v.PUBLIC_URL ? new URL(v.PUBLIC_URL) : null,

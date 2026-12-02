@@ -159,8 +159,8 @@ services:
 
   # The agents' MCP server (plan 10 Task M3, spec agenti e MCP §5.1, ADR 027): reached only by
   # tailscale-public, at /mcp and its metadata, over the `agents` network. It reads the agents'
-  # tokens from the database, so it never sees the panel's secret; both its networks are internal,
-  # so it cannot reach internet either.
+  # tokens from the database, so it never sees the panel's secret nor the encryption key; both
+  # its networks are internal, so it cannot reach internet either.
   # The media volume is read-only: the server shows a file's thumbnail to the model (plan 10 Task
   # M5); files arrive through the web's public entry or the worker, never here.
   mcp:
@@ -170,7 +170,11 @@ services:
     environment:
       <<: *app-env
       MCP_PORT: 3100
-    secrets: [database_url, app_encryption_key, app_encryption_keys]
+      # it never opens a sealed value: on the internet, it holds no encryption key (security
+      # review 1.0, 11.1)
+      APP_ENCRYPTION_KEY_FILE: ''
+      APP_ENCRYPTION_KEYS_FILE: ''
+    secrets: [database_url]
     volumes:
       - media:/media:ro
     depends_on:
