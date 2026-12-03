@@ -20,13 +20,19 @@ read_identity() {
     while IFS= read -r line || [ -n "$line" ]; do
       line="$(trim "$line")"
       case "$line" in
-        AGE-SECRET-KEY-1*)
+        AGE-SECRET-KEY-1* | AGE-SECRET-KEY-PQ-1*)
           identity="$line"
           break
           ;;
       esac
     done
   fi
+  case "$identity" in
+    # age 1.4 makes post-quantum keys by default: the age of the VPS does not know them
+    AGE-SECRET-KEY-PQ-1*)
+      die "È una chiave post-quantum di age 1.4 (AGE-SECRET-KEY-PQ-1…), che l'age della VPS non conosce. Le copie si aprono con la chiave classica: creala con «age-keygen -pq=false» (runbook backup, «Chiave persa»)."
+      ;;
+  esac
   [[ "$identity" =~ ^AGE-SECRET-KEY-1[0-9A-Z]{58}$ ]] ||
     die "Non è una chiave privata di age (AGE-SECRET-KEY-1…). Passala sullo standard input."
   # nothing after this reads what is left of the key's file (docker forwards stdin)

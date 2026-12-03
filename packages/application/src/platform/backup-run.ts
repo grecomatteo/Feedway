@@ -23,9 +23,10 @@ import { copyLibrary, type LibraryCopyReport } from './backup-library.js'
 // The backup service's loop (plan 11 Task 1, ADR 028). Every minute it looks at the clock (03:10
 // in the installation's zone) and at the requests of «Fai un backup adesso»; one run at a time
 // in the whole installation (the lock). A run: dump from one snapshot, restore it as a test,
-// encrypt it into `daily/`, keep the week's and the month's copy, rotate, write the row. A dump
-// that cannot be restored, or a file that cannot be written whole, makes a failed run and
-// leaves no file in the rotation.
+// encrypt it into `daily/`, keep the week's and the month's copy, copy the library, mark the
+// success, rotate, write the row. A dump that cannot be restored, or a file that cannot be
+// written whole, makes a failed run and leaves no file in the rotation; a failed run never lets
+// an old copy go.
 
 /** The process name of the backup's rows in `system_heartbeats`. */
 export const BACKUP_PROCESS = 'backup'
@@ -114,6 +115,12 @@ export async function backupTick(deps: BackupDeps): Promise<BackupTick> {
 
 const short = (text: string) => text.slice(0, BACKUP_ERROR_TEXT_MAX)
 
+async function rotate(tools: BackupTools): Promise<void> {
+  const gone = rotation(await tools.copies())
+  for (const folder of ['daily', 'weekly', 'monthly'] as const)
+    for (const old of gone[folder]) await tools.remove(folder, old)
+}
+
 async function runBackup(
   deps: BackupDeps,
   runId: string,
@@ -140,9 +147,6 @@ async function runBackup(
     const extra = extraCopies(name, before)
     if (extra.weekly) await tools.link(name, 'weekly')
     if (extra.monthly) await tools.link(name, 'monthly')
-    const gone = rotation(await tools.copies())
-    for (const folder of ['daily', 'weekly', 'monthly'] as const)
-      for (const old of gone[folder]) await tools.remove(folder, old)
     // the database's copy is safe now: the library comes after, and a file that fails does
     // not take it away
     try {
@@ -164,6 +168,11 @@ async function runBackup(
         `${String(library.failed)} file della libreria non copiati: riprova al prossimo giro`,
       )
     await tools.markSuccess(deps.clock.now())
+    // only a run that ended well lets old copies go: a failed one (even after its file was
+    // written) leaves the good copies as they were, and the next good run rotates
+    await rotate(tools).catch((error: unknown) => {
+      logger.warn({ err: error, runId }, 'old backup copies not removed: the next run tries again')
+    })
   } catch (error) {
     failure =
       error instanceof BackupStepError

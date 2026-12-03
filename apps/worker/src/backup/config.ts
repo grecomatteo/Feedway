@@ -57,7 +57,12 @@ export function loadBackupConfig(
     )
   }
   const ageRecipient = value('BACKUP_AGE_RECIPIENT')
-  if (ageRecipient && !AGE_RECIPIENT.test(ageRecipient))
+  if (ageRecipient.startsWith('age1pq1'))
+    // age 1.4 makes post-quantum keys by default; the image's age (Debian) does not know them
+    problems.push(
+      "BACKUP_AGE_RECIPIENT: è una chiave post-quantum (age1pq1…), che l'age della VPS non conosce: creane una classica con `age-keygen -pq=false`",
+    )
+  else if (ageRecipient && !AGE_RECIPIENT.test(ageRecipient))
     problems.push('BACKUP_AGE_RECIPIENT: non è una chiave pubblica di age (age1…)')
   const timeZone = value('TZ_DEFAULT', 'Europe/Rome')
   try {

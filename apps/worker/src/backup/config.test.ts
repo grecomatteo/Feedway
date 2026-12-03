@@ -128,3 +128,10 @@ test('the connection string escapes the password', () => {
     }),
   ).toBe('postgres://postgres:a%2Fb%40c@postgres:5432/app')
 })
+
+test('a post-quantum key of age 1.4 is refused with the way to make a classic one', () => {
+  const pq = `age1pq1${'q'.repeat(1900)}`
+  expect(() => loadBackupConfig({ BACKUP_AGE_RECIPIENT: pq }, files(URL_FILE))).toThrow(
+    /BACKUP_AGE_RECIPIENT: .*post-quantum.*age-keygen -pq=false/,
+  )
+})

@@ -95,6 +95,9 @@ import_keys() {
     name="${line%% *}"
     value="${line#* }"
     if [ "$name" = backup_age_recipient ]; then
+      case "$value" in
+        age1pq1*) die "la chiave pubblica dei backup del blocco è post-quantum (age1pq1…), che l'age della VPS non conosce: creane una classica con «age-keygen -pq=false». Non ho cambiato nulla." ;;
+      esac
       [[ "$value" =~ $RECIPIENT_PATTERN ]] ||
         die "la chiave pubblica dei backup del blocco non è valida (age1…). Non ho cambiato nulla."
       recipient="$value"

@@ -62,6 +62,13 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   [ "$status" -ne 0 ]
 }
 
+@test "restore-check names a post-quantum key of age 1.4 instead of taking it" {
+  run ./scripts/restore-check.sh <<<"AGE-SECRET-KEY-PQ-1$(printf 'Q%.0s' $(seq 80))"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"post-quantum"* ]]
+  [[ "$output" == *"-pq=false"* ]]
+}
+
 @test "restore-check with the wrong key records the failure" {
   STUB_AGE_KEY="AGE-SECRET-KEY-1ALTRA" run ./scripts/restore-check.sh <"$keyfile"
   [ "$status" -ne 0 ]

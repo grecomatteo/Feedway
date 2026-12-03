@@ -172,8 +172,10 @@ Le copie sono cifrate ma non firmate: `--from` si fida della cartella, e aprire 
 Senza la chiave privata **le copie non si aprono**: nessuno può decifrarle, nemmeno Feedway. Fai subito una coppia nuova, così almeno da oggi le copie sono buone:
 
 ```bash
-age-keygen            # sulla tua macchina, non sulla VPS: mostra la privata e la pubblica
+age-keygen -pq=false  # sulla tua macchina, non sulla VPS: mostra la privata e la pubblica
 ```
+
+Con age 1.4 o più nuovo (per esempio installato con `winget install FiloSottile.age`) serve `-pq=false`: senza, `age-keygen` crea una chiave post-quantum (`age1pq1…`, circa 1.950 caratteri) che l'age della VPS non conosce, e Feedway la rifiuta dicendolo. Con le versioni più vecchie `-pq=false` non esiste: basta `age-keygen`. La pubblica giusta è `age1…` di 62 caratteri e la privata `AGE-SECRET-KEY-1…`.
 
 1. Salva la privata nel gestore di password.
 2. Sulla VPS scrivi la pubblica in `.env` come `BACKUP_AGE_RECIPIENT=age1…` e lancia `./scripts/compose.sh up -d backup`.

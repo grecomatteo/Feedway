@@ -90,6 +90,9 @@ teardown() {
   run ./scripts/keys.sh import --replace < <(sed "s/^app_encryption_keys .*/app_encryption_keys $(printf '2:abc' | base64 -w0)/" "$block")
   [ "$status" -ne 0 ]
   [[ "$output" == *"app_encryption_keys del blocco"* ]]
+  run ./scripts/keys.sh import --replace < <(sed "s/^backup_age_recipient .*/backup_age_recipient age1pq1$(printf 'q%.0s' $(seq 80))/" "$block")
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"-pq=false"* ]]
   run ./scripts/keys.sh import --replace < <(sed 's/^fine$/postgres_password YWJj\nfine/' "$block")
   [ "$status" -ne 0 ]
   [[ "$output" == *"riga sconosciuta"* ]]
