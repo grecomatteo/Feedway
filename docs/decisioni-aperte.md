@@ -39,7 +39,7 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   - le scelte 1–5 qui sopra sono rami della guida («Se hai scelto…»); senza una risposta vale la proposta, e i clienti veri della prova sono segnaposti che Matteo compila (tabella 0.1);
   - le prove che provocano errori, riavvii o «Riprova» (CS3, CS4) si fanno solo sui profili di prova; sui profili dei clienti veri esce solo il reel di CS1, concordato con loro;
   - CS4 si prova con `worker`, `web` e `postgres` riavviati durante una pubblicazione vera; `mcp`, `backup` e i due Tailscale non pubblicano e restano provati dai test (il passo dell'errore ferma comunque `tailscale-public`);
-  - la seconda VPS (scelta 4) gira con `META_MODE=dry-run`, nomi Tailscale nuovi e il worker fermato subito dopo il ripristino, perché la VPS in uso resta accesa (stessi bot Telegram, stessi post programmati);
+  - la seconda VPS (scelta 4) gira con `META_MODE=dry-run`, nomi Tailscale nuovi, le uscite verso Telegram e le porte SMTP bloccate (`DOCKER-USER`) prima del ripristino e il worker fermato subito dopo, perché la VPS in uso resta accesa (stessi bot Telegram, stessi post programmati) e `restore.sh` riavvia anche il worker;
   - l'agenzia di prova di CS11 si sospende alla fine (`fw suspend-organization`): un comando per cancellarla non c'è (specifica §15.7);
   - il file SQL della cancellazione si prova sulla VPS solo senza conferma (`ROLLBACK`), su un account scollegato.
 - **Stato:** aperta; le scelte 1–7 aspettano Matteo, le 8–12 sono provvisorie.
