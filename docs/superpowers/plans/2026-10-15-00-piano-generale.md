@@ -29,7 +29,7 @@
 | `10-condivisione.md` | Tappa 10, formato leggero, undici task in otto thread più la revisione | Approvato da Matteo il 2026-11-30 (scelte di D-136) |
 | `11-operazioni.md` | Tappa 11, formato leggero, undici task in sei thread più la revisione | Approvato da Matteo il 2026-12-01 (scelte di D-148) |
 | `12-produzione.md` | Tappa 12, formato leggero, otto task in sei thread (il Task 8, dominio, aggiunto il 2026-12-03) più la prova reale, la revisione e la 1.0 | Scritto il 2026-12-03, da approvare da Matteo (scelte di D-149) |
-| `2026-12-04-statistiche.md` | Statistiche e report per account e cliente, prima della 1.0 (richiesta di Matteo, 3/12), cinque task in quattro thread | Scritto il 2026-12-04, da approvare da Matteo (D-150) |
+| `12b-statistiche.md` | Statistiche e report per account e cliente, prima della prova reale e della 1.0 (richiesta di Matteo, 3/12), sei task in quattro thread | Scritto il 2026-12-03, da approvare da Matteo (D-150) |
 
 **Perché le tappe 3–12 non sono già dettagliate.** Un piano eseguibile fissa nomi di file, firme e test. Dalla tappa 3 queste scelte dipendono da cose che ancora non esistono: il codice reale delle tappe 1–2, le risposte vere di Meta (registrate nel primo contatto, tappa 3) e il prototipo grafico approvato. Scriverle oggi vorrebbe dire riscriverle. Questo documento fissa invece **ciò che non cambierà**: contenuto, confini, interfacce e criteri di fine di ogni tappa.
 
