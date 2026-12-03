@@ -2,7 +2,7 @@
 
 Cosa fare quando arriva all'indirizzo della privacy una richiesta di cancellazione dei dati di una Pagina Facebook o di un account Instagram. L'informativa (`/privacy`) e la pagina `/cancellazione-dati` promettono: **conferma entro 7 giorni, cancellazione entro 30, email quando è fatta**, e una nota che dimostra di averla eseguita.
 
-Il pannello non ha ancora un comando per cancellare un account collegato (D-122 punto 9): finché non c'è, si fa a mano con i passi qui sotto. **Le istruzioni SQL non sono ancora state provate sulla VPS:** la prima volta provale con `ROLLBACK` al posto di `COMMIT` (passo 4) e guarda i numeri.
+Il pannello non ha un comando per cancellare un account collegato (D-122 punto 9, rimandato a dopo la 1.0): si fa a mano con i passi qui sotto. La cancellazione è il file [`scripts/sql/erase-social-account.sql`](../../scripts/sql/erase-social-account.sql), provato da un test d'integrazione con `psql` vero (`erase-social-account.int.test.ts`): senza conferma mostra solo i numeri e non cambia niente.
 
 ## 1. Rispondi entro 7 giorni
 
@@ -39,45 +39,41 @@ Poi guarda le destinazioni dei post su quell'account:
   from post_targets t where t.account_id = '<account>' order by t.status;"
 ```
 
-- **Fermati** se una destinazione è `preparing`, `publishing`, `retrying`, `verifying` o `unknown`, o se `claimed_until` è nel futuro: la pubblicazione è in corso, e cancellandola il post potrebbe uscire su Meta senza che Feedway lo sappia. Riprova dopo un'ora.
-- Se un post ha **altre destinazioni** (`altre` maggiore di 0) ancora `scheduled`, `paused` o `draft`, chiedi prima all'agenzia di togliere da quel post la Pagina o l'account dal pannello: così lo stato del post resta giusto. Quelle già pubblicate o fallite si possono cancellare come sono.
+- Se una destinazione è `preparing`, `ready`, `publishing`, `retrying`, `verifying` o `unknown`, o se `claimed_until` è nel futuro, la pubblicazione è in corso: cancellandola il post potrebbe uscire su Meta senza che Feedway lo sappia. Il file del passo 4 si ferma da solo; riprova dopo un'ora.
+- Se un post ha **altre destinazioni** (`altre` maggiore di 0) ancora da pubblicare (`draft`, `scheduled`, `paused` o in pubblicazione), chiedi prima all'agenzia di togliere da quel post la Pagina o l'account dal pannello: così lo stato del post resta giusto (anche qui il file si ferma da solo). Quelle già pubblicate o fallite si possono cancellare come sono.
 
 ## 4. Cancella
 
-Sostituisci `<account>` e `<collegamento>` con i valori del passo 3. La prima volta finisci con `ROLLBACK`, guarda i numeri, poi ripeti con `COMMIT`.
+Con `<agenzia>` e `<account>` uguali a `organization_id` e `id` del passo 3, dalla cartella di Feedway. Prima **senza conferma**: il file fa tutto, mostra i numeri e finisce con `ROLLBACK`.
 
 ```sh
-./scripts/compose.sh exec -T postgres psql -U postgres -d app -v ON_ERROR_STOP=1 <<'SQL'
-begin;
--- the post targets on this account, with their attempts (cascade): ids and links of the posts
-create temp table touched on commit drop as
-  with gone as (delete from post_targets where account_id = '<account>' returning post_id)
-  select distinct post_id from gone;
--- a post's status comes from its targets: one left with none goes back to draft
-update posts p set status = 'draft', version = p.version + 1, updated_at = now()
-  where p.id in (select post_id from touched)
-    and not exists (select 1 from post_targets t where t.post_id = p.id);
--- saved groups of accounts have no foreign key
-update account_groups set account_ids = array_remove(account_ids, '<account>')
-  where '<account>' = any(account_ids);
--- the account, and its place in the clients (workspace_accounts, cascade)
-delete from social_accounts where id = '<account>';
--- the access token, only if no other account uses this connection
-delete from account_connections c
-  where c.id = '<collegamento>'
-    and not exists (select 1 from social_accounts s where s.connection_id = c.id);
-select count(*) as rimasti from social_accounts where id = '<account>';
-rollback; -- poi: commit;
-SQL
+./scripts/compose.sh exec -T postgres psql -U postgres -d app -X \
+  -v org=<agenzia> -v account=<account> -f - <scripts/sql/erase-social-account.sql
 ```
+
+Guarda i numeri: `account cancellati` 1, le destinazioni e i post come ti aspetti dal passo 3. Se sono giusti, ripeti lo stesso comando con `-v confirm=yes` prima di `-f -`: finisce con `COMMIT: cancellazione fatta.`
+
+Il file fa questo, tutto in una transazione:
+
+- cancella le destinazioni dei post su quell'account, con i loro tentativi;
+- i post rimasti **senza destinazioni** tornano **bozze** (con una versione nuova): l'agenzia li può eliminare o rifare su un altro account. Un post con altre destinazioni già pubblicate o fallite resta com'è e perde solo questa;
+- toglie l'account dai gruppi di account salvati e dai clienti;
+- cancella l'account e, se nessun altro account dell'agenzia lo usa, il collegamento con il suo codice di accesso.
+
+Si **ferma senza cambiare niente** (messaggio `Fermo, niente cambiato: …`, uscita diversa da 0) se:
+
+- una destinazione dell'account è `preparing`, `ready`, `publishing`, `retrying`, `verifying` o `unknown`, o il worker la sta lavorando (`claimed_until` nel futuro): riprova dopo un'ora;
+- un post dell'account ha **altre destinazioni** ancora `draft`, `scheduled`, `paused` o in pubblicazione: chiedi all'agenzia di togliere l'account da quei post (passo 3) e rilancia;
+- l'account è di un'altra agenzia: controlla `-v org`.
+
+Rilanciato dopo il `COMMIT` dice `Nessun account … niente da cancellare` e non fa nulla.
 
 Note:
 
-- I post che avevano solo quella destinazione tornano **bozze** senza destinazioni: l'agenzia li può eliminare o rifare su un altro account.
 - Dopo la cancellazione **non importare di nuovo** la Pagina o l'account dallo stesso collegamento (Sincronizza non lo ricrea, un nuovo import sì). Dillo anche all'Owner dell'agenzia.
 - Se il collegamento serve ancora ad altri account dell'agenzia, il codice di accesso resta. Se la persona ha tolto Feedway dalle app di Facebook, quel codice non funziona già più e l'agenzia vedrà il collegamento da rifare.
 - Le copie dei file preparate per Meta si cancellano da sole dopo `MEDIA_RETENTION_DAYS` (7 giorni).
-- La foto del profilo salvata va tolta a mano, **dopo** il `COMMIT`: con i file sul disco (`STORAGE_DRIVER=disk`, il default) è `./scripts/compose.sh exec worker rm -rf /media/org/<agenzia>/accounts/<account>`, con `<agenzia>` uguale a `organization_id` del passo 3. Con S3 si cancellano gli oggetti con lo stesso prefisso dal bucket ([media.md](media.md)).
+- La foto del profilo salvata va tolta a mano, **dopo** il `COMMIT`: il file scrive la cartella (`org/<agenzia>/accounts/<account>/`). Con i file sul disco (`STORAGE_DRIVER=disk`, il default) è `./scripts/compose.sh exec worker rm -rf /media/org/<agenzia>/accounts/<account>`. Con S3 si cancellano gli oggetti con lo stesso prefisso dal bucket ([media.md](media.md)).
 
 ## 5. Conferma e annota
 
