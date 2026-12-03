@@ -245,10 +245,12 @@ services:
     networks: [edge]
     # userspace networking: no capability to run; state on its volume, socket in /tmp. Only
     # reading its auth key back, a file of whoever ran install.sh (mode 600) that root may not
-    # open without it
+    # open without it. /run/tailscale takes the socket's link, so `docker compose exec … tailscale
+    # status` (serve, funnel) finds the daemon without --socket (prova della 0.17.0)
     read_only: true
     tmpfs:
       - /tmp
+      - /run/tailscale
     cap_drop: [ALL]
     cap_add: [DAC_READ_SEARCH]
     security_opt:
@@ -279,10 +281,12 @@ services:
     networks: [public, agents]
     # userspace networking: no capability to run; state on its volume, socket in /tmp. Only
     # reading its auth key back, a file of whoever ran install.sh (mode 600) that root may not
-    # open without it
+    # open without it. /run/tailscale takes the socket's link, so `docker compose exec … tailscale
+    # status` (serve, funnel) finds the daemon without --socket (prova della 0.17.0)
     read_only: true
     tmpfs:
       - /tmp
+      - /run/tailscale
     cap_drop: [ALL]
     cap_add: [DAC_READ_SEARCH]
     security_opt:
