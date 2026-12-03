@@ -1764,7 +1764,7 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
   8. **Due rilasci:** 0.18.0 con la guida della prova reale completa, poi 1.0.0 dopo le correzioni e la revisione di fine tappa; la PR #444 (0.17.1) diventa la 0.18.0.
   9. **Renovate:** better-auth (#71) nel Task 2; Node 26 (#383) e Postgres 19 (#384) dopo la 1.0 (Node 24 è supportato fino ad aprile 2028; Postgres a una versione maggiore si porta con backup e ripristino e una guida sua).
   10. **Icone sul telefono:** prima la causa con il telefono di Matteo, poi la correzione con un test.
-  11. **Decisioni aperte riordinate** nel Task 3: ogni voce tolta, passata alla guida della prova, spostata in `docs/dopo-la-1.0.md` o lasciata se aspetta Matteo.
+  11. **Decisioni aperte riordinate** nel Task 3: ogni voce tolta, passata alla guida della prova, spostata in `docs/dopo-la-1.0.md` o lasciata se aspetta Matteo. Le scelte provvisorie mai contestate da Matteo nelle prove dalla 0.10 alla 0.17 si considerano confermate: approvando il piano Matteo lo conferma, e può tirarne fuori una qualsiasi.
   12. **Cancellazione dei dati di un account:** resta a mano, ma l'SQL del runbook va in un file provato da un test d'integrazione (P3 del piano).
 - **Lato Matteo, entro l'8/12:** pubblicare l'app OAuth Google «backup-vps» e rifare il collegamento di rclone (`rclone config reconnect gdrive:`), altrimenti Backrest e la copia delle copie di Feedway su Drive si fermano (piano, «Prima di partire»).
 - **Stato:** aperta; le scelte 1–7 aspettano Matteo, le 8–12 sono provvisorie.
