@@ -2,15 +2,15 @@
 
 Da fare una volta prima di programmare i post veri dei clienti, e di nuovo dopo ogni aggiornamento di versione maggiore o un ripristino. Ogni controllo ha il comando o la schermata e l'esito atteso; se uno non torna, il runbook indicato dice cosa fare. Piano della tappa 12, Task 4; la guida della prova reale (Task 5) parte da qui.
 
-I comandi si lanciano sulla VPS, nella cartella di Feedway (di solito `/opt/feedway`). Segna ogni riga con la data: la lista compilata va negli esiti della prova.
+I comandi si lanciano sulla VPS, nella cartella di Feedway (di solito `/opt/feedway`). Le pagine della piattaforma (**Stato del server**, **Email di sistema**, **Integrazioni della piattaforma**) sono nel tuo menu. Segna ogni riga con la data: la lista compilata va negli esiti della prova.
 
 ## 1. Versione e servizi
 
 | Controllo | Come | Esito atteso |
 |---|---|---|
-| Versione | Piattaforma → **Stato**, sotto il worker; oppure `grep IMAGE_TAG .env` | la versione appena installata |
+| Versione | **Stato del server**, sotto il worker; oppure `grep IMAGE_TAG .env` | la versione appena installata |
 | Servizi | `./scripts/compose.sh ps` | `web`, `worker`, `mcp`, `backup`, `postgres`, `tailscale`, `tailscale-public` in funzione (`running` o `healthy`), `migrate` uscito con 0 |
-| Worker | Piattaforma → **Stato** | un worker «In funzione», nessuna istanza rossa |
+| Worker | **Stato del server** | un worker «In funzione», nessuna istanza rossa |
 | Log puliti | `./scripts/compose.sh logs --since 1h web worker mcp \| grep -E '"level":(40\|50)'` | nessuna riga, salvo quelle che sai spiegare |
 | Nessun segreto nei log | `./scripts/compose.sh logs web worker mcp \| grep -E 'EAA[A-Za-z0-9]{20}\|AGE-SECRET\|hc-ping.com/'` | nessuna riga (CS8) |
 
@@ -38,9 +38,9 @@ I comandi si lanciano sulla VPS, nella cartella di Feedway (di solito `/opt/feed
 
 | Controllo | Come | Esito atteso |
 |---|---|---|
-| Email della piattaforma | Piattaforma → **Email** → **Prova** | «Riuscita», l'email arriva ([email di sistema](email-di-sistema.md)) |
-| Bot della piattaforma | Piattaforma → **Integrazioni** → bot Telegram, collegato dal tuo Telegram; poi ferma il worker per 3 minuti (`./scripts/compose.sh stop worker`, poi `start worker`) | «Il worker è fermo» e «Il worker è ripartito» su Telegram e per email ([Telegram](telegram.md)) |
-| Sorveglianza esterna | Piattaforma → **Integrazioni** → Sorveglianza esterna | «Attiva», «Ultima chiamata» riuscita oggi; su healthchecks.io il controllo è **up** ([sorveglianza esterna](sorveglianza-esterna.md)) |
+| Email della piattaforma | **Email di sistema** → **Prova** | «Riuscita», l'email arriva ([email di sistema](email-di-sistema.md)) |
+| Bot della piattaforma | **Integrazioni della piattaforma** → bot Telegram, collegato dal tuo Telegram; poi ferma il worker per 3 minuti (`./scripts/compose.sh stop worker`, poi `start worker`) | «Il worker è fermo» e «Il worker è ripartito» su Telegram e per email ([Telegram](telegram.md)) |
+| Sorveglianza esterna | **Integrazioni della piattaforma** → Sorveglianza esterna | «Attiva», «Ultima chiamata» riuscita oggi; su healthchecks.io il controllo è **up** ([sorveglianza esterna](sorveglianza-esterna.md)) |
 | Allarme esterno provato | `./scripts/compose.sh stop web` per 5 minuti, poi `./scripts/compose.sh start web` | «Feedway VPS is DOWN» e poi «UP» sul telefono. Fallo fuori dagli orari dei post |
 | Notifiche delle persone | Ognuno, dal suo menu: Impostazioni → **Notifiche** | canali scelti (pannello, email, Telegram) e Telegram collegato per chi lo vuole |
 
@@ -48,10 +48,10 @@ I comandi si lanciano sulla VPS, nella cartella di Feedway (di solito `/opt/feed
 
 | Controllo | Come | Esito atteso |
 |---|---|---|
-| Backup della notte | Piattaforma → **Stato**; oppure `cat /srv/backups/feedway/last_success` | un giro riuscito nelle ultime 24 ore, «Servizio di backup · In funzione» ([backup e ripristino](backup-e-ripristino.md)) |
+| Backup della notte | **Stato del server**; oppure `cat /srv/backups/feedway/last_success` | un giro riuscito nelle ultime 24 ore, alla riga «Servizio di backup» «In funzione» ([backup e ripristino](backup-e-ripristino.md)) |
 | Chiave privata dei backup | `./scripts/restore-check.sh --library`, incollando la chiave del gestore di password | «Prova riuscita…», «Le chiavi di secrets/ aprono i token…», «5 file a caso decifrati» |
-| Blocco delle chiavi dei dati | Nel gestore di password, la nota con `feedway-keys-v1`: la sua impronta (prima riga) è quella di `sudo ./scripts/keys.sh export \| head -n 1` | stessa impronta. Se è diversa, salva il blocco nuovo e tieni il vecchio per 3 mesi |
-| Spazio sul disco | Piattaforma → **Stato**, oppure `df -h /` | sotto il 70%, con la stima di «Spazio sul disco» del runbook del backup |
+| Blocco delle chiavi dei dati | `sudo ./scripts/keys.sh export 2>/dev/null` e la nota del gestore di password: confronta le righe da `feedway-keys-v1` a `fine` (la prima riga dell'export, «# Chiavi di Feedway… (impronta …)», è il riassunto: copiala anche nella nota, così la prossima volta basta l'impronta) | stesse righe. Se sono diverse, salva il blocco nuovo e tieni il vecchio per 3 mesi |
+| Spazio sul disco | **Stato del server**, oppure `df -h /` | sotto il 70%, con la stima di «Spazio sul disco» del runbook del backup |
 
 ## 6. Copia su Google Drive
 

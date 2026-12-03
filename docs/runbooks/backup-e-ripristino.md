@@ -37,7 +37,7 @@ Nel database i token di Meta, gli App Secret, i bot Telegram, la password SMTP e
 sudo ./scripts/keys.sh export
 ```
 
-Stampa un blocco di testo da `feedway-keys-v1` a `fine`, con l'impronta delle chiavi nella prima riga e la chiave pubblica dei backup. Copia tutto il blocco in una nota sicura; non incollarlo in chat, in email o nella cartella dei backup.
+Stampa una riga con l'impronta delle chiavi («# Chiavi di Feedway… (impronta …)») e poi un blocco di testo da `feedway-keys-v1` a `fine`, con la chiave pubblica dei backup. Copia nella nota sicura la riga dell'impronta e tutto il blocco: l'impronta serve a capire al volo se la nota è ancora quella giusta; non incollarlo in chat, in email o nella cartella dei backup.
 
 Quando rifarlo:
 

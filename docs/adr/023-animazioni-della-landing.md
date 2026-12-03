@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Stato** | Proposta |
+| **Stato** | Accettata |
 | **Data** | 2026-11-23 |
 | **Specifica** | §14.5 |
 
