@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import {
   callExternalWatch,
   dispatchNotifications,
+  recordBackupBeat,
   recordWorkerBeat,
   watchWorker,
   MailSendError,
@@ -179,11 +180,46 @@ test('an instance silent for 8 days is removed, one of 6 days stays', async () =
   await beat('dismesso', new Date(now.getTime() - 8 * DAY))
   await beat('fermo', new Date(now.getTime() - 6 * DAY))
   await beat('vivo', new Date(now.getTime() - 10_000))
+  // two workers side by side for a week: the one that stopped was not replaced, it stays red
+  await admin.query(
+    "update system_heartbeats set created_at = now() - interval '7 days' where instance = 'vivo'",
+  )
   expect(await watchWorker(watch(now).deps)).toMatchObject({ outcome: 'same', retired: 1 })
   const { rows } = await admin.query<{ instance: string }>(
     'select instance from system_heartbeats order by instance',
   )
   expect(rows.map((r) => r.instance)).toEqual(['fermo', 'vivo'])
+})
+
+test('an instance replaced by a newer one (a restart) goes as soon as it is silent', async () => {
+  const now = new Date()
+  // the update: the old container beat until a minute before the new one started
+  await beat('worker-vecchio', new Date(now.getTime() - 3 * MINUTE))
+  await admin.query(
+    "update system_heartbeats set created_at = now() - interval '1 day' where instance = 'worker-vecchio'",
+  )
+  await beat('worker-nuovo', new Date(now.getTime() - 10_000))
+  await admin.query(
+    "update system_heartbeats set created_at = now() - interval '2 minutes' where instance = 'worker-nuovo'",
+  )
+  // the backup service is restarted too
+  await recordBackupBeat(
+    { uow: runtime.uow, clock: { now: () => new Date(now.getTime() - 5 * MINUTE) } },
+    { instance: 'backup-vecchio', version: '0.16.0' },
+  )
+  await recordBackupBeat(
+    { uow: runtime.uow, clock: { now: () => now } },
+    { instance: 'backup-nuovo', version: '0.17.0' },
+  )
+  await admin.query(
+    "update system_heartbeats set created_at = now() - interval '1 day' where instance = 'backup-vecchio'",
+  )
+  expect(await watchWorker(watch(now).deps)).toMatchObject({ outcome: 'same', retired: 2 })
+  const { rows } = await admin.query<{ instance: string }>(
+    'select instance from system_heartbeats order by instance',
+  )
+  expect(rows.map((r) => r.instance)).toEqual(['backup-nuovo', 'worker-nuovo'])
+  expect(await events()).toEqual([])
 })
 
 test('a fresh install whose worker never beat raises no alarm', async () => {

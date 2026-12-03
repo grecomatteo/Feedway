@@ -1,6 +1,7 @@
 import {
   DELIVERY_ATTEMPTS,
   HEARTBEAT_RETIRED_MS,
+  WORKER_SILENT_MS,
   beatHealth,
   workerSilent,
   type BeatHealth,
@@ -58,7 +59,7 @@ export type WorkerWatchOutcome =
 
 export interface WorkerWatchReport {
   outcome: WorkerWatchOutcome
-  /** instances removed after 7 days of silence */
+  /** instances removed: replaced by a newer one, or after 7 days of silence */
   retired: number
   /** groups sent by this run, the new event's and those of earlier ones still due */
   sent: number
@@ -81,9 +82,11 @@ export async function watchWorker(deps: WorkerWatchDeps): Promise<WorkerWatchRep
     const decided = await deps.uow.runAsSystem(
       'platform: the watch over the worker',
       async (tx): Promise<Decided> => {
-        const retired = await tx.heartbeats.removeSilentSince(
-          new Date(now.getTime() - HEARTBEAT_RETIRED_MS),
-        )
+        const retired =
+          (await tx.heartbeats.removeSilentSince(new Date(now.getTime() - HEARTBEAT_RETIRED_MS))) +
+          // a worker (or backup service) restarted has a new instance: the old one is not a
+          // stopped worker, and Stato does not show it red for a week (prova della 0.17.0)
+          (await tx.heartbeats.removeReplaced(new Date(now.getTime() - WORKER_SILENT_MS)))
         const beats = (await tx.heartbeats.list()).filter((b) => b.process === WORKER_PROCESS)
         const last = await tx.outbox.latestPlatform(ALARMS)
         const silent = workerSilent(

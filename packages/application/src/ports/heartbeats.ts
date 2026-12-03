@@ -29,4 +29,10 @@ export interface SystemHeartbeatsRepository {
   list(): Promise<HeartbeatRecord[]>
   /** Removes the rows that did not beat since `before`; returns how many. */
   removeSilentSince(before: Date): Promise<number>
+  /**
+   * Removes the rows silent since `before` that a newer instance of the same process replaced:
+   * one beating since `before` whose row was created after their last beat (a restart, an
+   * update). Two instances that ran side by side stay. Returns how many.
+   */
+  removeReplaced(before: Date): Promise<number>
 }
