@@ -72,7 +72,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 ## Stato del progetto
 
 > [!NOTE]
-> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.17.0** (tappa 11, operazioni: backup, stato del server, revisione di sicurezza e di accessibilità).
+> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.18.0** (tappa 12: le correzioni della prova della 0.17.0, per la prova reale con i clienti prima della 1.0).
 
 | Tappa | Contenuto | Stato |
 |---|---|---|
@@ -87,7 +87,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 | 9 · Pianificazione | Calendario mese, settimana ed elenco con trascinamento; piano editoriale con l'avviso «da preparare»; fasce orarie; programmazione in blocco da file, CSV ed Excel; «Duplica»; griglia di Instagram riordinabile; «Eliminati» e pulizia delle bozze dimenticate; collaboratori su Instagram | ✅ v0.15 |
 | 10 · Condivisione e brand | Link del calendario per il cliente, stampa e PDF del calendario e del piano, logo e colore dell'agenzia nelle email, app sul telefono; Feedway dalle chat (server MCP per Claude e ChatGPT, token personali e API REST, plugin per Claude Code) | ✅ v0.16 |
 | 11 · Operazioni | Backup notturno cifrato del database e della libreria con prova del ripristino, rclone verso Google Drive, prova mensile e ripristino anche su una VPS nuova; pulizia notturna; Piattaforma → Stato e avvisi del disco; prova di carico settimanale e scansione ZAP; pagine disegnate dal server; chiavi a versioni e immagini attestate; revisione di sicurezza e di accessibilità su tutto | ✅ v0.17 |
-| 12 · Messa in produzione | Prova finale con le agenzie vere e rilascio 1.0 | ⏳ Da fare |
+| 12 · Messa in produzione | Prova finale con le agenzie vere e rilascio 1.0 | ⏳ In corso (v0.18 per la prova reale) |
 
 Dettaglio di ogni tappa nel [piano generale](docs/superpowers/plans/2026-10-15-00-piano-generale.md); cosa è uscito in ogni versione nel [CHANGELOG](CHANGELOG.md).
 
@@ -189,7 +189,7 @@ git checkout vX.Y.Z            # l'ultima versione con tag, mai main
 Lo script genera chiavi e password, avvia i container e stampa l'indirizzo del pannello e il link di primo accesso dell'Owner. Gli aggiornamenti eseguono prima la migrazione e tornano indietro con un comando:
 
 ```bash
-./scripts/update.sh v0.17.0    # o senza argomenti per l'ultima release
+./scripts/update.sh v0.18.0    # o senza argomenti per l'ultima release
 ./scripts/update.sh --rollback
 ```
 
