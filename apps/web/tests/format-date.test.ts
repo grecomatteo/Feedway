@@ -8,6 +8,7 @@ import {
   formatWeekday,
   formatWallSentence,
   formatWallShort,
+  isComingNight,
 } from '../app/utils/format-date.ts'
 
 // The day of the design references: Thursday 19 November 2026, 10:00 in Rome.
@@ -167,4 +168,26 @@ test('the short weekday of an instant, in the zone', () => {
   const at = '2026-11-19T22:30:00Z'
   expect(formatWeekday(at, 'Europe/Rome')).toBe('gio')
   expect(formatWeekday(at, 'Asia/Tokyo')).toBe('ven')
+})
+
+test('the coming night is «stanotte» from noon on, and the same from every device', () => {
+  const zone = 'Europe/Rome'
+  const night = '2026-12-03T02:10:00Z' // 03:10 in Rome, Thursday
+  // the afternoon and the evening before: the coming night, whatever the seconds
+  expect(isComingNight(night, { now: new Date('2026-12-02T14:10:00Z'), timeZone: zone })).toBe(true)
+  expect(isComingNight(night, { now: new Date('2026-12-02T14:09:59Z'), timeZone: zone })).toBe(true)
+  expect(isComingNight(night, { now: new Date('2026-12-02T22:30:00Z'), timeZone: zone })).toBe(true)
+  // after midnight, before the run
+  expect(isComingNight(night, { now: new Date('2026-12-03T01:00:00Z'), timeZone: zone })).toBe(true)
+  // the morning before: still «domani alle 03:10»
+  expect(isComingNight(night, { now: new Date('2026-12-02T08:00:00Z'), timeZone: zone })).toBe(
+    false,
+  )
+  // a time in the day is never the night
+  expect(
+    isComingNight('2026-12-03T09:00:00Z', {
+      now: new Date('2026-12-02T20:00:00Z'),
+      timeZone: zone,
+    }),
+  ).toBe(false)
 })

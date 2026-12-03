@@ -19,7 +19,7 @@ import {
   type DumpFile,
   type RestoreCheckResult,
 } from '@app/application'
-import { BACKUP_FOLDERS, type BackupFolder } from '@app/domain'
+import { BACKUP_FOLDERS, diskUsageOfStatfs, type BackupFolder } from '@app/domain'
 import pg from 'pg'
 
 // The files of the nightly backup (plan 11 Task 1, ADR 028): `pg_dump` as `postgres` (row level
@@ -196,7 +196,7 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
   return {
     async disk() {
       const s = await statfs(backupDir)
-      return { freeBytes: s.bavail * s.bsize, totalBytes: s.blocks * s.bsize }
+      return diskUsageOfStatfs(s)
     },
 
     async discardLeftovers() {

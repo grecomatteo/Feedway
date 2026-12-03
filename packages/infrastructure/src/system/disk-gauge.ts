@@ -1,5 +1,6 @@
 import { statfs } from 'node:fs/promises'
 import type { DiskGauge } from '@app/application'
+import { diskUsageOfStatfs } from '@app/domain'
 
 /** `statfs` of a folder on the disk to watch: the space a process of the app can still use. */
 export function createDiskGauge(path: string): DiskGauge {
@@ -7,7 +8,7 @@ export function createDiskGauge(path: string): DiskGauge {
     async measure() {
       try {
         const s = await statfs(path)
-        return { freeBytes: s.bavail * s.bsize, totalBytes: s.blocks * s.bsize }
+        return diskUsageOfStatfs(s)
       } catch {
         return null
       }

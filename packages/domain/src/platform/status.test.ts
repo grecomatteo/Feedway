@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import {
   diskAlarm,
   diskLevel,
+  diskUsageOfStatfs,
   diskUsedRatio,
   nextLocalTime,
   restoreCheckState,
@@ -22,6 +23,18 @@ test('the disk bar is grey under 80%, amber from 80%, red from 90%', () => {
   expect(diskLevel(disk(89.9))).toBe('warning')
   expect(diskLevel(disk(90))).toBe('danger')
   expect(diskLevel(disk(100))).toBe('danger')
+})
+
+test('the disk is measured as df does: the blocks kept for root are not space of ours', () => {
+  // 103 GB of blocks, 5% kept for root, 69 GB free for the app (the prova of 0.17.0: df 29%)
+  const block = 4096
+  const blocks = Math.round((103 * GB) / block)
+  const bavail = Math.round((69 * GB) / block)
+  const bfree = bavail + Math.round(blocks * 0.05)
+  const usage = diskUsageOfStatfs({ bsize: block, blocks, bfree, bavail })
+  expect(usage.freeBytes).toBe(bavail * block)
+  const df = Math.ceil(((blocks - bfree) / (blocks - bfree + bavail)) * 100)
+  expect(Math.ceil(diskUsedRatio(usage) * 100)).toBe(df)
 })
 
 test('a disk that reports no size counts as empty', () => {

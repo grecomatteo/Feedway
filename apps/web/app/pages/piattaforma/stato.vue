@@ -73,12 +73,12 @@ function ago(at: string): string {
   return formatRelative(at, { sentence: true, now: now.value, timeZone: timeZone.value })
 }
 
-/** The night's jobs: «stanotte alle 03:10» when it is the coming night, else «domani alle …». */
+/** The night's jobs: «stanotte alle 03:10» for the coming night, else «domani alle …». */
 function upcoming(at: string): string {
-  const time = formatTime(at, { timeZone: timeZone.value })
-  const soon = Date.parse(at) - now.value.getTime() < 12 * 3600_000
-  if (soon && Number(time.slice(0, 2)) < 6) return t('platformStatus.tonight', { time })
-  return formatRelative(at, { sentence: true, now: now.value, timeZone: timeZone.value })
+  const options = { now: now.value, timeZone: timeZone.value }
+  if (isComingNight(at, options))
+    return t('platformStatus.tonight', { time: formatTime(at, options) })
+  return formatRelative(at, { sentence: true, ...options })
 }
 const past = (at: string) =>
   formatRelative(at, { sentence: true, now: now.value, timeZone: timeZone.value })
@@ -114,28 +114,45 @@ const lateExplain = computed(() => {
     ? t('platformStatus.backup.lateExplainOne')
     : t('platformStatus.backup.lateExplain', { days })
 })
-const nextDetail = computed(() => {
-  const b = backup.value
-  if (!b) return ''
-  const parts = [upcoming(b.nextAt)]
-  if (b.lastOk?.dumpBytes)
-    parts.push(formatBytes(b.lastOk.dumpBytes + (b.lastOk.libraryBytes ?? 0)))
-  if (b.lastOk?.libraryFiles)
-    parts.push(t('platformStatus.backup.files', { n: b.lastOk.libraryFiles }))
+/** What the last good backup holds: «2,3 GB · 377 file della libreria». */
+const lastOkSize = computed(() => {
+  const last = backup.value?.lastOk
+  if (!last) return ''
+  const parts: string[] = []
+  if (last.dumpBytes) parts.push(formatBytes(last.dumpBytes + (last.libraryBytes ?? 0)))
+  if (last.libraryFiles) parts.push(t('platformStatus.backup.files', { n: last.libraryFiles }))
   return parts.join(' · ')
 })
-/** The service's row only when it says something: silent, or never started. */
+/** The service's row, always: in order it says its beat, as the worker's does. */
 const service = computed(() => {
   const b = backup.value
   if (!b) return null
   if (b.service === null)
-    return { tone: 'warning' as const, label: t('platformStatus.backup.serviceNever') }
-  if (b.service.health === 'ok') return null
+    return {
+      tone: 'warning' as const,
+      label: t('platformStatus.backup.serviceNever'),
+      stopped: true,
+    }
+  if (b.service.health === 'ok')
+    return {
+      tone: null,
+      label: t('platformStatus.backup.serviceOk', { when: ago(b.service.lastBeatAt) }),
+      stopped: false,
+    }
   return {
     tone: HEALTH_TONE[b.service.health],
     label: t('platformStatus.backup.serviceSilent', { when: ago(b.service.lastBeatAt) }),
+    stopped: b.service.health === 'silent',
   }
 })
+/** «Versione 0.17.0» of a process, when its beat says it. */
+const versionOf = (beat: { version: string | null }) =>
+  beat.version ? t('platformStatus.version', { version: beat.version }) : null
+/** The worker's hint: what a stopped one means, and the version it runs. */
+const workerHint = (w: PlatformStatus['workers'][number]) =>
+  [w.health === 'silent' ? t('platformStatus.worker.silentExplain') : null, versionOf(w)]
+    .filter(Boolean)
+    .join(' ') || null
 const restore = computed(() => backup.value?.restoreCheck ?? null)
 const RESTORE_TONE = { due: 'warning', failed: 'danger', never: 'neutral' } as const
 
@@ -248,7 +265,7 @@ const home = computed(() => {
           :key="w.instance"
           :label="w.instance"
           inline
-          :hint="w.health === 'silent' ? $t('platformStatus.worker.silentExplain') : null"
+          :hint="workerHint(w)"
           data-testid="worker-instance"
         >
           <StatusDot
@@ -278,6 +295,9 @@ const home = computed(() => {
           data-testid="backup-last-ok"
         >
           <template #hint>
+            <span v-if="lastOkSize" class="block text-detail text-(--app-text-muted)">{{
+              lastOkSize
+            }}</span>
             <span
               v-if="backup.state === 'late'"
               class="block text-detail text-(--app-text-muted)"
@@ -334,11 +354,12 @@ const home = computed(() => {
         <SettingsRow
           v-if="service"
           :label="$t('platformStatus.backup.service')"
-          :hint="$t('platformStatus.backup.serviceExplain')"
+          :hint="service.tone ? $t('platformStatus.backup.serviceExplain') : null"
           inline
           data-testid="backup-service"
         >
-          <StatusDot :tone="service.tone" :label="service.label" />
+          <StatusDot v-if="service.tone" :tone="service.tone" :label="service.label" />
+          <span v-else class="text-(--app-text-muted)">{{ service.label }}</span>
         </SettingsRow>
 
         <SettingsRow
@@ -353,7 +374,11 @@ const home = computed(() => {
           v-if="backup.request"
           :label="$t('platformStatus.backup.requested')"
           :hint="
-            $t('platformStatus.backup.requestedAt', { when: past(backup.request.requestedAt) })
+            service?.stopped
+              ? $t('platformStatus.backup.requestedWaiting', {
+                  when: past(backup.request.requestedAt),
+                })
+              : $t('platformStatus.backup.requestedAt', { when: past(backup.request.requestedAt) })
           "
           inline
           data-testid="backup-requested"
@@ -361,7 +386,7 @@ const home = computed(() => {
 
         <SettingsRow
           :label="$t('platformStatus.backup.next')"
-          :hint="nextDetail"
+          :hint="upcoming(backup.nextAt)"
           inline
           data-testid="backup-next"
         />

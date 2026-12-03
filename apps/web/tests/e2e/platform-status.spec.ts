@@ -98,10 +98,17 @@ test('the status of the server, in order and when something is wrong', async ({ 
     const groups = page.locator('[data-settings-group] h2')
     await expect(groups).toHaveText(['Worker', 'Backup', 'Spazio su disco', 'Pulizia dei media'])
     await expect(page.getByTestId('worker-instance')).toContainText('ultimo battito')
+    // the version the server runs (prova della 0.17.0)
+    await expect(page.getByTestId('worker-instance')).toContainText('Versione 0.17.0')
     await expect(page.getByTestId('backup-state')).toHaveCount(0)
-    await expect(page.getByTestId('backup-service')).toHaveCount(0)
+    // the backup service in order says its beat too
+    await expect(page.getByTestId('backup-service')).toContainText('In funzione')
     await expect(page.getByTestId('backup-last-failed')).toHaveCount(0)
-    await expect(page.getByTestId('backup-next')).toContainText('1,4 GB · 482 file della libreria')
+    // the size and the files are the last backup's, not the next one's
+    await expect(page.getByTestId('backup-last-ok')).toContainText(
+      '1,4 GB · 482 file della libreria',
+    )
+    await expect(page.getByTestId('backup-next')).not.toContainText('GB')
     await expect(page.getByTestId('backup-restore-check')).not.toContainText('Da fare')
     await expect(page.getByTestId('cleanup-last')).toContainText('412 MB liberati')
     await expect(page.getByTestId('cleanup-next')).toContainText('04:15')
@@ -147,7 +154,10 @@ test('the status of the server, in order and when something is wrong', async ({ 
     await expect(page.getByTestId('backup-service')).toContainText('Mai partito')
     await page.getByTestId('backup-now').click()
     await expect(page.getByRole('status').filter({ hasText: 'Backup richiesto' })).toBeVisible()
-    await expect(page.getByTestId('backup-requested')).toContainText('parte entro un minuto')
+    // the service never started: the request waits for it, and the row says so
+    await expect(page.getByTestId('backup-requested')).toContainText(
+      'il servizio di backup è fermo: la richiesta parte quando riparte',
+    )
     await expect(page.getByTestId('backup-now')).toBeDisabled()
     // «⋯»: the test restore asks for the same run, the guide opens the runbook
     await page.getByRole('button', { name: 'Azioni del backup' }).click()

@@ -3199,7 +3199,8 @@
       "system_backup_failed": {
         "one": "Il backup non è riuscito",
         "many": "{n} backup non sono riusciti",
-        "line": "Controlla i log del backup sulla VPS."
+        "line": "{reason} Controlla i log del backup sulla VPS.",
+        "missing": "Nessun backup riuscito nelle ultime 26 ore."
       },
       "system_disk_low": {
         "one": "Il disco è pieno al {used}%",
@@ -3507,6 +3508,7 @@
       "minutes": "{n} minuti fa"
     },
     "tonight": "stanotte alle {time}",
+    "version": "Versione {version}",
     "worker": {
       "title": "Worker",
       "lastBeat": "ultimo battito {when}",
@@ -3544,11 +3546,13 @@
       "size": "{size}",
       "files": "{n} file della libreria",
       "service": "Servizio di backup",
+      "serviceOk": "In funzione, ultimo battito {when}",
       "serviceSilent": "Fermo, ultimo battito {when}",
       "serviceNever": "Mai partito",
       "serviceExplain": "Senza il servizio non parte nessun backup, nemmeno quello che chiedi qui. Controlla con docker compose ps sul server.",
       "requested": "Richiesto",
       "requestedAt": "{when}: parte entro un minuto",
+      "requestedWaiting": "{when} · il servizio di backup è fermo: la richiesta parte quando riparte",
       "restoreCheck": "Prova con la chiave",
       "restoreState": {
         "due": "Da fare",

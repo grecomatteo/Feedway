@@ -158,6 +158,20 @@ export function formatRelative(at: string | Date, options: RelativeOptions = {})
 }
 
 /**
+ * Whether an instant before 06:00 is «stanotte»: the night under way (after midnight) or, from
+ * noon on, the one coming. In the morning the next night is still «domani». Counted on the
+ * zone's calendar, so two devices a few seconds apart say the same (prova della 0.17.0).
+ */
+export function isComingNight(at: string | Date, options: DateOptions = {}): boolean {
+  const { timeZone } = options
+  const now = options.now ?? new Date()
+  const p = parts(at, timeZone)
+  if (p.hour >= 6) return false
+  const offset = dayOffset(p, now, timeZone)
+  return offset === 0 || (offset === 1 && parts(now, timeZone).hour >= 12)
+}
+
+/**
  * «20 novembre», «3 novembre 2025», «20 novembre alle 18:00»: the date inside a sentence that
  * already says «il», «al» or «dal» («Aggiunta il 3 novembre», «scade il 20 novembre alle 18:00»).
  */

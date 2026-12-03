@@ -17,6 +17,22 @@ export interface DiskUsage {
   totalBytes: number
 }
 
+/**
+ * A disk's usage from `statfs`, as `df` counts it: the free space is what a process of the app
+ * can still use (`bavail`), and the size leaves out the blocks the file system keeps for root
+ * (`bfree - bavail`, often 5%). Counted as used they put the percentage 3 points above `df`
+ * (prova della 0.17.0).
+ */
+export function diskUsageOfStatfs(s: {
+  bsize: number
+  blocks: number
+  bfree: number
+  bavail: number
+}): DiskUsage {
+  const reserved = Math.max(0, s.bfree - s.bavail)
+  return { freeBytes: s.bavail * s.bsize, totalBytes: (s.blocks - reserved) * s.bsize }
+}
+
 /** The share of the disk in use, from 0 to 1; 0 for a disk that reports no size. */
 export function diskUsedRatio(disk: DiskUsage): number {
   if (disk.totalBytes <= 0) return 0
