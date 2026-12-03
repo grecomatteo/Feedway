@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { postStatusFromTargets, type TargetStatus } from '@app/domain'
 import {
   backupCommands,
   seed,
@@ -248,6 +249,28 @@ describe('erase-social-account.sql', () => {
     expect(run.status, run.out).toBe(0)
     const [after] = await query<{ status: string }>('select status from posts where id = $1', [id])
     expect(after?.status).toBe(to)
+    // the SQL's rule and the domain's give the same state
+    expect(after?.status).toBe(postStatusFromTargets([other as TargetStatus]))
+  })
+
+  test('a draft with only that destination stays a draft, with a new version, and is counted', async () => {
+    const w = await world()
+    const id = await post(w.orgA, w.wsA, w.user, [{ account: w.igA, status: 'draft' }], 'draft')
+    const [before] = await query<{ version: number }>('select version from posts where id = $1', [
+      id,
+    ])
+
+    const run = erase({ org: w.orgA, account: w.igA, confirm: 'yes' })
+
+    expect(run.status, run.out).toBe(0)
+    // the world's post keeps the Page; the draft has none left
+    expect(run.out).toMatch(/post in bozza, senza destinazioni \| 1\b/)
+    expect(run.out).toMatch(/post con altre destinazioni +\| 1\b/)
+    const [after] = await query<{ status: string; version: number }>(
+      'select status, version from posts where id = $1',
+      [id],
+    )
+    expect(after).toEqual({ status: 'draft', version: (before?.version ?? 0) + 1 })
   })
 
   test('a connection that another account still uses stays', async () => {
@@ -278,6 +301,8 @@ describe('erase-social-account.sql', () => {
     ['a destination being prepared', { status: 'preparing' }],
     ['a prepared destination', { status: 'ready' }],
     ['an uncertain call', { status: 'unknown' }],
+    ['a destination retrying', { status: 'retrying' }],
+    ['a destination being checked', { status: 'verifying' }],
     [
       'a destination claimed by the worker',
       { status: 'scheduled', claimedUntil: new Date(Date.now() + 600_000).toISOString() },
@@ -294,7 +319,7 @@ describe('erase-social-account.sql', () => {
     expect(await snapshot(w.orgA)).toEqual(before)
   })
 
-  test.each(['scheduled', 'paused', 'draft'])(
+  test.each(['scheduled', 'paused', 'draft', 'verifying'])(
     'stops without changing anything when a post has another destination %s',
     async (other) => {
       const w = await world()
@@ -307,7 +332,7 @@ describe('erase-social-account.sql', () => {
       const run = erase({ org: w.orgA, account: w.igA, confirm: 'yes' })
 
       expect(run.status).not.toBe(0)
-      expect(run.out).toContain('altre destinazioni ancora da pubblicare')
+      expect(run.out).toContain('altre destinazioni non ancora finite')
       expect(await snapshot(w.orgA)).toEqual(before)
     },
   )

@@ -40,7 +40,7 @@ Poi guarda le destinazioni dei post su quell'account:
 ```
 
 - Se una destinazione è `preparing`, `ready`, `publishing`, `retrying`, `verifying` o `unknown`, o se `claimed_until` è nel futuro, la pubblicazione è in corso: cancellandola il post potrebbe uscire su Meta senza che Feedway lo sappia. Il file del passo 4 si ferma da solo; riprova dopo un'ora.
-- Se un post ha **altre destinazioni** (`altre` maggiore di 0) ancora da pubblicare (`draft`, `scheduled`, `paused` o in pubblicazione), chiedi prima all'agenzia di togliere da quel post la Pagina o l'account dal pannello: così lo stato del post resta giusto (anche qui il file si ferma da solo). Quelle già pubblicate o fallite si possono cancellare come sono.
+- Se un post ha **altre destinazioni** (`altre` maggiore di 0) non ancora finite (`draft`, `scheduled`, `paused`, in pubblicazione o in verifica), chiedi prima all'agenzia di togliere da quel post la Pagina o l'account dal pannello: così lo stato del post resta giusto (anche qui il file si ferma da solo). Quelle già pubblicate o fallite si possono cancellare come sono.
 
 ## 4. Cancella
 
@@ -63,7 +63,7 @@ Il file fa questo, tutto in una transazione:
 Si **ferma senza cambiare niente** (messaggio `Fermo, niente cambiato: …`, uscita diversa da 0) se:
 
 - una destinazione dell'account è `preparing`, `ready`, `publishing`, `retrying`, `verifying` o `unknown`, o il worker la sta lavorando (`claimed_until` nel futuro): riprova dopo un'ora;
-- un post dell'account ha **altre destinazioni** ancora `draft`, `scheduled`, `paused` o in pubblicazione: chiedi all'agenzia di togliere l'account da quei post (passo 3) e rilancia;
+- un post dell'account ha **altre destinazioni** ancora `draft`, `scheduled`, `paused`, in pubblicazione o in verifica (`verifying`): chiedi all'agenzia di togliere l'account da quei post (passo 3) e rilancia;
 - l'account è di un'altra agenzia: controlla `-v org`.
 
 Rilanciato dopo il `COMMIT` dice `Nessun account … niente da cancellare` e non fa nulla.

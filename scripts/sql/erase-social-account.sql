@@ -8,7 +8,8 @@
 --
 -- Without `-v confirm=yes` everything ends with ROLLBACK and only the numbers are shown; with it,
 -- COMMIT. It stops, changing nothing, when a publishing of the account is under way or when a post
--- of the account has another destination still to go out (the agency decides first, step 3).
+-- of the account has another destination not ended yet, to go out or being checked (the agency
+-- decides first, step 3).
 -- Run again after a COMMIT, it finds no account and does nothing.
 
 \set ON_ERROR_STOP on
@@ -66,6 +67,7 @@ begin
     where t.organization_id = v_org
       and t.post_id in (select m.post_id from post_targets m
                         where m.organization_id = v_org and m.account_id = v_account)
+    order by t.id
     for update;
 
   -- a publishing under way: deleted now, the post could go out on Meta without Feedway knowing
@@ -78,7 +80,7 @@ begin
       v_busy;
   end if;
 
-  -- another destination of the same post still to go out: the agency takes this account off the
+  -- another destination of the same post not ended yet (to go out, going out or being checked): the agency takes this account off the
   -- post from the panel first, so that the post's state stays right (runbook, step 3)
   select count(distinct o.post_id) into v_others from post_targets o
     where o.organization_id = v_org and o.account_id <> v_account
@@ -86,7 +88,7 @@ begin
                         where m.organization_id = v_org and m.account_id = v_account)
       and o.status not in ('published', 'confirmed', 'problem', 'failed', 'cancelled');
   if v_others > 0 then
-    raise exception 'Fermo, niente cambiato: % post hanno altre destinazioni ancora da pubblicare. Chiedi all''agenzia di togliere questo account da quei post (passo 3).',
+    raise exception 'Fermo, niente cambiato: % post hanno altre destinazioni non ancora finite (da pubblicare, in pubblicazione o in verifica). Chiedi all''agenzia di togliere questo account da quei post (passo 3).',
       v_others;
   end if;
 end $$;
@@ -123,14 +125,10 @@ create temp table erase_states on commit drop as
     from posts p join erase_args a on p.organization_id = a.org
     where p.id in (select post_id from erase_touched);
 
-create temp table erase_moved on commit drop as
-  with moved as (
-    update posts p set status = s.status, version = p.version + 1, updated_at = now()
-      from erase_states s
-      where p.id = s.id and p.status <> s.status
-      returning p.id, p.status
-  )
-  select id, status from moved;
+-- every touched post gets a new version (its destinations changed) and its state again
+update posts p set status = s.status, version = p.version + 1, updated_at = now()
+  from erase_states s
+  where p.id = s.id;
 
 -- the saved groups of accounts have no foreign key
 create temp table erase_groups on commit drop as
@@ -167,10 +165,8 @@ create temp table erase_connections on commit drop as
 \x on
 select (select count(*) from erase_gone) as "account cancellati",
        (select coalesce(sum(targets), 0) from erase_touched) as "destinazioni cancellate",
-       (select count(*) from erase_moved where status = 'draft') as "post tornati in bozza",
-       (select count(*) from erase_moved where status <> 'draft') as "post con lo stato rifatto",
-       (select count(*) from erase_touched) - (select count(*) from erase_moved where status = 'draft')
-         as "post con altre destinazioni",
+       (select count(*) from erase_states where status = 'draft') as "post in bozza, senza destinazioni",
+       (select count(*) from erase_states where status <> 'draft') as "post con altre destinazioni",
        (select count(*) from erase_groups) as "gruppi di account cambiati",
        (select count(*) from erase_connections) as "collegamenti cancellati";
 \x off
