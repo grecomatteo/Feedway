@@ -18,9 +18,9 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   1. **Dominio per la 1.0:** **deciso da Matteo (3/12): prima della 1.0**, «in maniera perfetta e sicura», con le prove di sicurezza (Task 8 del piano, thread F). Lo compra il 4/12; i suoi passi sono in `handoff/tappa-12/PASSI-dominio.md`. La prova reale si fa dopo, sulla 0.19.0 con il dominio.
   2. **Account veri nella prova:** **deciso da Matteo (3/12):** dopo il dominio collega tutti gli account che gestisce e inizia a usare Feedway in produzione; la prova reale usa quelli.
   3. **Accesso avanzato e App Review di Meta:** **deciso da Matteo (3/12): (a)**, uso privato, senza App Review; l'app resta in Live con accesso standard (in Sviluppo i post di Facebook non si vedono da fuori, D-119). Vendita e App Review sono un lavoro a parte dopo la 1.0.
-  4. **Ripristino su una seconda VPS** (CS9, RNF-09): (a) sì, su una VPS temporanea, circa un'ora (proposta); (b) no, il requisito resta «provato sulla stessa VPS».
-  5. **Android** (CS10, «Condividi verso Feedway»): (a) sì, se c'è un telefono Android (proposta); (b) no, resta non verificato.
-  6. **Mittente e oggetto delle email d'invito** (D-146 punto 11): «Feedway» come oggi (proposta) o il nome dell'agenzia.
+  4. **Ripristino su una seconda VPS** (CS9, RNF-09): **deciso da Matteo (4/12): no**, il requisito resta «provato sulla stessa VPS».
+  5. **Android** (CS10, «Condividi verso Feedway»): **deciso da Matteo (4/12): niente telefono Android**, resta non verificato.
+  6. **Mittente e oggetto delle email d'invito** (D-146 punto 11): **deciso da Matteo (4/12): entrambi**. Mittente «<Agenzia> tramite Feedway» con l'indirizzo `noreply@dominio`, oggetto «<Agenzia> ti invita su Feedway»; nel Task 8 con il mittente sul dominio.
   7. **ADR 022** (D-130 punto 2): accettarla com'è (proposta).
   13. **Dove sta il pannello con il dominio:** **deciso da Matteo (3/12): `app.dominio` da internet**, per far entrare i soci dell'agenzia senza Tailscale: Cloudflare Tunnel con Cloudflare Access davanti, il web che controlla il gettone di Access, secondo fattore per tutti. Le passkey si rifanno una volta. (Proposta era `app.dominio` solo da Tailscale.)
 - **Scelte provvisorie** (tecniche):
