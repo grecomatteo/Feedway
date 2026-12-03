@@ -32,17 +32,17 @@ Dalla documentazione di Meta letta il 3/12/2026, scritta per la Graph API v27.0:
 
 | # | Specifica | Piano | Motivo |
 |---|---|---|---|
-| S-P1 | §18.2 e §18.5: statistiche e report nella 1.3 | Nella 1.0: statistiche per account e cliente, post migliori, report PDF mensile con i loghi; nella 1.3 restano modelli personalizzabili, invio automatico, concorrenti, orario migliore | Richiesta di Matteo (3/12) |
+| S-P1 | §18.2 e §18.5: statistiche e report nella 1.3 | Nella 1.0: statistiche per account e cliente su qualunque periodo, post migliori, report PDF personalizzabile con i loghi, CSV, statistiche nel link del cliente (interruttore); nella 1.3 restano i modelli di report salvati con nome, l'invio automatico, i concorrenti, l'orario migliore | Richiesta di Matteo (3/12) |
 | S-P2 | §8.1: permessi richiesti | Più `instagram_manage_insights` e `read_insights` come permessi **facoltativi**, sul modello di `META_COVER_PERMISSIONS`: senza, la pubblicazione funziona e la pagina delle statistiche lo dice | Senza statistiche Feedway pubblica lo stesso |
-| S-P3 | §13 modello dati | Tabelle nuove per account (`account_stats_daily`, `account_stats_period`), per post (`post_stats`) e per il commento del report (`insights_report_notes`) | Lo storico lo tiene Feedway |
-| S-P4 | §11.10 stampa | Il report è una rotta del server come «Stampa o salva PDF» della tappa 10 (`/stampa/[org]/[slug]/report?mese=AAAA-MM`): HTML senza framework, CSP a hash, foglio A4, PDF dal browser. I grafici sono SVG generati come testo da un modulo condiviso con la pagina del pannello | Nessuna dipendenza nuova, grafici nitidi nel PDF, stessi grafici nel pannello e nel report |
+| S-P3 | §13 modello dati | Tabelle nuove per account (`account_stats_daily`, `account_stats_period`), per post (`post_stats`) e per le scelte del report di ogni cliente (`insights_report_settings`) | Lo storico lo tiene Feedway |
+| S-P4 | §11.10 stampa | Il report è una rotta del server come «Stampa o salva PDF» della tappa 10 (`/stampa/[org]/[slug]/report?da=…&a=…`): HTML senza framework, CSP a hash, foglio A4, PDF dal browser. I grafici sono SVG generati come testo da un modulo condiviso con la pagina del pannello | Nessuna dipendenza nuova, grafici nitidi nel PDF, stessi grafici nel pannello e nel report |
 | S-P5 | §7.3 moduli spegnibili | `insights` si aggiunge a `TOGGLEABLE_MODULES` (oggi solo `plan`): spento, niente raccolta e le rotte rispondono 404 | Un'agenzia che non le usa non consuma l'uso di Meta |
 
 ## Regole
 
 - **Modulo nuovo `insights`** (`docs/moduli.md`): dominio (metriche, periodi, confronti, post migliori), application (`packages/application/src/insights/`: casi d'uso di lettura e raccolta, `module.ts` con permessi e code), infrastruttura (tabelle, lettore Meta dentro `platforms/meta`), rotte, pagine. Il modulo parla con Meta solo tramite una porta (`InsightsReader`), come la pubblicazione (§18.6).
 - **Dati per account, viste per cliente:** le tabelle dei numeri hanno `organization_id` e `social_account_id`, non `workspace_id`, perché un account può stare in più spazi. Le letture partono dallo spazio: account collegati allo spazio (`workspace_accounts`) e spazi visibili alla persona. Un account tolto da uno spazio sparisce dalle sue statistiche.
-- **Permessi** (`packages/domain/src/authz/permissions.ts`, `roles.ts`, `matrix.fixture.ts`, `permissions:` del `module.ts`; matrice §10.2 aggiornata): `insights.read` a manager, publisher, editor e viewer, più Owner e Admin come tutti i permessi (scelta 4); `insights.report_note.edit` a manager e publisher (scelta 5).
+- **Permessi** (`packages/domain/src/authz/permissions.ts`, `roles.ts`, `matrix.fixture.ts`, `permissions:` del `module.ts`; matrice §10.2 aggiornata): `insights.read` a manager, publisher, editor e viewer, più Owner e Admin come tutti i permessi (scelta 4); `insights.report.manage` (scelte del report, commento, interruttore del link) a manager e publisher (scelte 2 e 5).
 - **Isolamento:** ogni tabella ha `organization_id` e RLS; i lavori di sistema aprono per ogni agenzia `uow.run({ organizationId, userId: null })`, come `accounts/daily.ts`, e i loro file vanno in `RUN_AS_SYSTEM_ALLOWED` di `eslint.config.mjs`; le rotte nuove entrano nella batteria d'isolamento.
 - **Code** (S2): registrate in `packages/infrastructure/src/queue/queues.ts`, `packages/application/src/ports/job-queue.ts`, `KNOWN_QUEUES` di `packages/config/src/env.ts` e `queues` del `module.ts` (`known-queues.test.ts` controlla che coincidano).
 - **Interfaccia:** ogni pagina segue `DESIGN.md` («Regole del ridisegno per ogni pagina», «Revisione prima della 1.0») e le tavole approvate nel Task S0; grafici accessibili (titolo, tabella dei dati per i lettori di schermo, contrasto, non solo colore); stati vuoto, caricamento, errore e «dati in arrivo» (le 48 ore di Meta); telefono 390 px; chiaro e scuro. Matteo vede prima e dopo.
@@ -53,13 +53,13 @@ Dalla documentazione di Meta letta il 3/12/2026, scritta per la Graph API v27.0:
 
 ## Scelte (D-150)
 
-**Servono da Matteo** (le ho chieste il 3/12; vale la proposta finché non risponde):
-1. **Per chi è il report PDF:** (a) per il cliente, con il logo dell'agenzia e del cliente, un mese per volta, testi semplici (proposta); (b) per uso interno.
-2. **Il cliente vede le statistiche dal suo link:** (a) no nella 1.0, il report gli arriva in PDF (proposta); (b) sì, una sezione nel link di sola visione.
-3. **Numeri del report e della pagina** (proposta): follower e variazione, visualizzazioni, copertura, interazioni (mi piace, commenti, condivisioni, salvataggi), visite al profilo e clic sul link, post pubblicati, i 5 post migliori per interazioni, andamento giorno per giorno, confronto con il mese prima. Instagram e Facebook separati; «insieme» somma solo follower, interazioni e post, perché visualizzazioni e copertura hanno definizioni diverse sulle due piattaforme e la stessa persona conterebbe due volte.
-4. **Chi vede le statistiche:** chi vede il cliente, tutti i ruoli (proposta), oppure solo Owner, Admin e Manager.
-5. **Commento dell'agenzia nel report** («Questo mese…»): sì, un testo libero facoltativo per cliente e mese, scritto da manager e publisher (proposta).
-6. **Dati demografici** (età, città, paese dei follower): fuori dalla 1.0 (proposta): Meta li dà solo sopra i 100 follower e chiedono più attenzione alla privacy.
+**Decise da Matteo (4/12):**
+1. **Statistiche sempre consultabili, con il periodo a scelta:** 7, 28, 90 giorni, mese, anno o un intervallo «da… a…» qualsiasi (dal primo giorno raccolto). Il **report** si esporta per qualunque periodo, **personalizzabile**: si scelgono gli account e le sezioni (numeri, grafici, post migliori, commento), e Feedway ricorda l'ultima scelta per cliente. Porta tre loghi: dell'agenzia, del cliente e, piccolo nel piè di pagina, di Feedway. Oltre al PDF, i numeri giorno per giorno si scaricano in **CSV**.
+2. **Statistiche nel link del cliente:** un interruttore per cliente, **spento di serie**; acceso, il link di sola visione mostra le sezioni scelte per il report.
+3. **Numeri:** follower e variazione, visualizzazioni, copertura, interazioni (mi piace, commenti, condivisioni, salvataggi), visite al profilo e clic sul link, post pubblicati, i post migliori, andamento giorno per giorno, confronto con il periodo prima. Instagram e Facebook separati; «insieme» somma solo follower, interazioni e post, perché visualizzazioni e copertura hanno definizioni diverse e la stessa persona conterebbe due volte.
+4. **Chi vede le statistiche:** chi vede il cliente, tutti i ruoli.
+5. **Commento dell'agenzia nel report:** facoltativo, scritto da manager e publisher.
+6. **Dati demografici:** no.
 
 **Scelte tecniche (provvisorie):**
 7. **Giro notturno alle 05:00 di Roma** (`insights.collect`, dopo backup 03:10, retention 03:30, pulizia bozze 03:45, `accounts.daily` 04:00, `maintenance.cleanup` 04:15, pulizia copie 04:30): per ogni account follower del giorno, numeri giornalieri degli ultimi 3 giorni (il ritardo di Meta), totali dei periodi (ultimi 7 e 28 giorni; il mese chiuso, riletto per 3 notti dopo la fine), elenco dei post nuovi, anche usciti fuori da Feedway.
@@ -67,13 +67,14 @@ Dalla documentazione di Meta letta il 3/12/2026, scritta per la Graph API v27.0:
 9. **Storico al primo giro:** post fino a 2 anni e numeri giornalieri fino a dove Meta li dà, con un **tetto di 150 chiamate per account per notte**, su più notti; ogni lettura (storico, scansione, notte) si ferma se l'uso dell'account supera il 50%, così la pubblicazione (che aspetta all'80%) ha sempre la precedenza.
 10. **Anteprime dei post:** il lavoro che legge il post scarica l'anteprima (gli URL di Meta scadono), la riduce e la salva in `insights/<org>/<account>/<media>.jpg`; la pulizia notturna la conta tra i file in uso (`mediaKeysInUse`, `orphanCandidate`) e la toglie con la riga.
 11. **Report:** rotta di stampa (S-P4); «Scarica PDF» apre la stampa del browser con il nome del file già pronto.
+12. **Copertura su un periodo libero:** non si somma (vedi «Meta»). Per un periodo che non è tra quelli salvati, Feedway chiede a Meta il totale di quel periodo quando la pagina o il report lo chiedono, se rientra nella lunghezza massima di Meta (misurata in S1) e se c'è uso libero sotto il 50%, e lo salva in `account_stats_period` (`period = custom`). Altrimenti la copertura dice «non disponibile per questo periodo» e il resto si mostra.
 
 ## Tabelle
 
 - `account_stats_daily` (`organization_id`, `social_account_id`, `day` come lo dà Meta, `followers`, `metrics jsonb` con i nomi di Meta, `fetched_at`), chiave unica (`social_account_id`, `day`).
-- `account_stats_period` (`organization_id`, `social_account_id`, `period` tra `last_7`, `last_28`, `month`, `from_day`, `to_day`, `metrics jsonb` con i totali di Meta, `fetched_at`), chiave unica (`social_account_id`, `period`, `from_day`). Il periodo di 90 giorni mostra solo i numeri sommabili; copertura e persone raggiunte dicono «non disponibile per 90 giorni».
+- `account_stats_period` (`organization_id`, `social_account_id`, `period` tra `last_7`, `last_28`, `month`, `custom`, `from_day`, `to_day`, `metrics jsonb` con i totali di Meta, `fetched_at`), chiave unica (`social_account_id`, `period`, `from_day`, `to_day`). Un periodo più lungo di quanto Meta concede mostra solo i numeri sommabili (scelta 12).
 - `post_stats` (`organization_id`, `social_account_id`, `external_media_id`, `post_target_id` facoltativo se il post è di Feedway con **`ON DELETE SET NULL`**, `media_type`, `published_at`, `permalink`, `thumbnail_key`, `metrics jsonb`, `fetched_at`, `next_fetch_at`), chiave unica (`social_account_id`, `external_media_id`), indice su `next_fetch_at`.
-- `insights_report_notes` (`organization_id`, `workspace_id`, `month`, `text` fino a 1000 caratteri, `updated_by`, `updated_at`), chiave unica (`workspace_id`, `month`).
+- `insights_report_settings` (`organization_id`, `workspace_id`, `accounts` e `sections` scelti per il report, `share_in_link` spento di serie, `note` fino a 1000 caratteri, `updated_by`, `updated_at`), una riga per cliente: l'ultima scelta del report, il commento e l'interruttore del link.
 - Le metriche in `jsonb` con i nomi di Meta, perché Meta li cambia (impressions → views): il dominio le traduce in numeri del pannello in un posto solo, con un test per ogni nome. Una metrica sparita diventa «non disponibile», non un errore.
 - **Conservazione e cancellazione:** finché c'è l'account. Lo script `erase-social-account.sql` toglie le righe dell'account e il runbook `cancellazione-dati.md` aggiunge le anteprime `insights/<org>/<account>/` all'elenco dei file da togliere (con il test dello script).
 - **Privacy:** `docs/privacy/registro-trattamenti.md` (nuovo trattamento: statistiche aggregate e anteprime prese da Meta), l'informativa dell'agenzia e `cancellazione-dati.md` aggiornati nel Task S2.
@@ -93,7 +94,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico e `apps/
 
 **Obiettivo:** Matteo approva come appaiono le statistiche prima del codice.
 
-**Cosa fa** (Pencil con le istruzioni di `read_skill()`, `03-BRIEF-APP.md`, `DESIGN.md`): scheda **«Statistiche»** del cliente (computer e telefono, chiaro e scuro): periodo (7, 28, 90 giorni, mese), filtro per account, numeri principali con la variazione, grafico dei follower, grafico di visualizzazioni e copertura, interazioni per tipo, post migliori con anteprima; le statistiche di un post nella pagina dell'esito; gli stati (dati in arrivo, meno di 100 follower, permesso mancante, modulo spento, nessun post); il **report A4** (copertina con i loghi, numeri del mese, grafici, post migliori, commento dell'agenzia, piè di pagina con la nota sui giorni di Meta se serve). Immagini in `handoff/statistiche/tavole/`.
+**Cosa fa** (Pencil con le istruzioni di `read_skill()`, `03-BRIEF-APP.md`, `DESIGN.md`): scheda **«Statistiche»** del cliente (computer e telefono, chiaro e scuro): periodo (7, 28, 90 giorni, mese, anno, da… a…), filtro per account, numeri principali con la variazione, grafico dei follower, grafico di visualizzazioni e copertura, interazioni per tipo, post migliori con anteprima; le statistiche di un post nella pagina dell'esito; gli stati (dati in arrivo, meno di 100 follower, permesso mancante, modulo spento, nessun post); la finestra «Esporta» (periodo, account, sezioni, commento, PDF o CSV); il **report A4** (copertina con il logo dell'agenzia e del cliente, numeri del periodo, grafici, post migliori, commento dell'agenzia, piè di pagina con il logo di Feedway e la nota sui giorni di Meta se serve); la sezione delle statistiche nel link del cliente e il suo interruttore. Dove stanno oggi i loghi dell'agenzia e del cliente lo dice il codice: se uno manca, la tavola mostra dove si carica. Immagini in `handoff/statistiche/tavole/`.
 
 **Fine:** «ok» di Matteo sulle tavole; scelte di disegno in D-150.
 
@@ -131,7 +132,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico e `apps/
 **Obiettivo:** le tavole approvate, con i dati veri.
 
 **Cosa fa:**
-- Casi d'uso `getClientInsights(tx, actor, { workspaceId, accountIds?, period })` (numeri, serie giornaliere, totali del periodo, confronto col periodo prima, post migliori) e `getPostInsights(tx, actor, { workspaceId, postId })`.
+- Casi d'uso `getClientInsights(tx, actor, { workspaceId, accountIds?, from, to })` (numeri, serie giornaliere, totali del periodo, confronto col periodo prima, post migliori) e `getPostInsights(tx, actor, { workspaceId, postId })`.
 - Rotte (OpenAPI): `apps/web/server/api/v1/orgs/[org]/workspaces/[id]/insights/index.get.ts` e `…/posts/[postId]/insights.get.ts`; 404 con il modulo spento.
 - Pagina `apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue` (voce nel menu del cliente), statistiche nella pagina dell'esito del post, modulo dei grafici `apps/web/shared/charts/`; testi in `it.json`.
 
@@ -141,14 +142,16 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico e `apps/
 
 ## Task S4 · Report PDF
 
-**Obiettivo:** dal cliente, «Report del mese» → anteprima → «Scarica PDF», con un risultato che si manda al cliente così com'è.
+**Obiettivo:** dal cliente, «Esporta» → periodo, account e sezioni → anteprima → «Scarica PDF» (o CSV), con un risultato che si manda al cliente così com'è; e, se l'interruttore è acceso, le statistiche nel suo link.
 
 **Cosa fa:**
-- Rotta `apps/web/server/routes/stampa/[org]/[slug]/report.get.ts` (`?mese=AAAA-MM`), resa come la stampa della tappa 10 (HTML senza framework, CSP a hash, stesse intestazioni), con i grafici di `apps/web/shared/charts/`: copertina (logo dell'agenzia e del cliente, mese), numeri del mese col confronto, grafici, post migliori con le anteprime, commento dell'agenzia, piè di pagina; titolo del documento `Report-<cliente>-<mese>` per il nome del file; dal telefono la condivisione del PDF.
-- Rotta per il commento: `…/workspaces/[id]/insights/notes/[month].put.ts` con `insights.report_note.edit`.
+- Rotta `apps/web/server/routes/stampa/[org]/[slug]/report.get.ts` (`?da=AAAA-MM-GG&a=AAAA-MM-GG&account=…&sezioni=…`), resa come la stampa della tappa 10 (HTML senza framework, CSP a hash, stesse intestazioni), con i grafici di `apps/web/shared/charts/`: copertina (logo dell'agenzia e del cliente, periodo), numeri col confronto, grafici, post migliori con le anteprime, commento dell'agenzia, piè di pagina con il logo di Feedway; titolo del documento `Report-<cliente>-<periodo>` per il nome del file; dal telefono la condivisione del PDF.
+- CSV: `…/workspaces/[id]/insights/export.csv.get.ts`, un giorno per riga e una colonna per numero, con i nomi in italiano; celle che iniziano con `=`, `+`, `-` o `@` neutralizzate.
+- Scelte del report, commento e interruttore: `…/workspaces/[id]/insights/settings.put.ts` con `insights.report.manage`.
+- **Link del cliente:** con l'interruttore acceso, la pagina pubblica del link (`public-host/share/render.ts`) aggiunge le sezioni scelte, con gli stessi grafici, per i periodi 28 giorni e mese precedente; spento, nessun numero esce. Solo account dello spazio, niente CSV né scelte dal link.
 - Anteprime dei post servite dalla rotta stessa, solo per gli account dello spazio.
 
-**Test:** PDF generato da Playwright (pagine, testi, immagini presenti, niente pezzi tagliati tra le pagine), axe sull'anteprima, isolamento delle rotte, permesso del commento, testo del commento con HTML che resta testo.
+**Test:** PDF generato da Playwright con sezioni diverse (pagine, testi, immagini presenti, niente pezzi tagliati tra le pagine), axe sull'anteprima, isolamento delle rotte, permesso delle scelte, testo del commento con HTML che resta testo, CSV con le celle neutralizzate, link del cliente con l'interruttore spento (nessun numero) e acceso, link scaduto o revocato.
 
 **Fine:** Matteo apre un report vero di un suo cliente e lo trova da mandare; revisione di sicurezza dedicata fatta.
 
@@ -174,4 +177,4 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico e `apps/
 
 ## Fuori da questa parte (restano nella 1.3, §18.5)
 
-Modelli di report personalizzabili e il loro invio automatico, analisi dei concorrenti, orario migliore per pubblicare, dati demografici dei follower (salvo scelta diversa di Matteo), copertura di 90 giorni.
+Modelli di report salvati con nome e il loro invio automatico, analisi dei concorrenti, orario migliore per pubblicare, dati demografici dei follower (salvo scelta diversa di Matteo), copertura di 90 giorni.
