@@ -22,7 +22,7 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   5. **Android** (CS10, «Condividi verso Feedway»): (a) sì, se c'è un telefono Android (proposta); (b) no, resta non verificato.
   6. **Mittente e oggetto delle email d'invito** (D-146 punto 11): «Feedway» come oggi (proposta) o il nome dell'agenzia.
   7. **ADR 022** (D-130 punto 2): accettarla com'è (proposta).
-  13. **Dove sta il pannello con il dominio** (3/12): (a) `app.dominio` solo da Tailscale, certificato preso con il DNS di Cloudflare (proposta); (b) `app.dominio` da internet con Cloudflare Tunnel e Access; (c) resta su `*.ts.net`. Con (a) o (b) le passkey si rifanno una volta.
+  13. **Dove sta il pannello con il dominio:** **deciso da Matteo (3/12): `app.dominio` da internet**, per far entrare i soci dell'agenzia senza Tailscale: Cloudflare Tunnel con Cloudflare Access davanti, il web che controlla il gettone di Access, secondo fattore per tutti. Le passkey si rifanno una volta. (Proposta era `app.dominio` solo da Tailscale.)
 - **Scelte provvisorie** (tecniche):
   8. **Due rilasci:** 0.18.0 con la guida della prova reale completa, poi 1.0.0 dopo le correzioni e la revisione di fine tappa; la PR #444 (0.17.1) diventa la 0.18.0.
   9. **Renovate:** better-auth (#71) nel Task 2; Node 26 (#383) e Postgres 19 (#384) dopo la 1.0 (Node 24 è supportato fino ad aprile 2028; Postgres a una versione maggiore si porta con backup e ripristino e una guida sua).
@@ -44,7 +44,7 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   - la seconda VPS (scelta 4) gira con `META_MODE=dry-run`, nomi Tailscale nuovi, le uscite verso Telegram e le porte SMTP bloccate (`DOCKER-USER`) prima del ripristino e il worker fermato subito dopo, perché la VPS in uso resta accesa (stessi bot Telegram, stessi post programmati) e `restore.sh` riavvia anche il worker;
   - l'agenzia di prova di CS11 si sospende alla fine (`fw suspend-organization`): un comando per cancellarla non c'è (specifica §15.7);
   - il file SQL della cancellazione si prova sulla VPS solo senza conferma (`ROLLBACK`), su un account scollegato.
-- **Stato:** aperta; 1–3 decise da Matteo, 4–7 e 13 aspettano Matteo, 8–12 e 14 provvisorie.
+- **Stato:** aperta; 1–3 e 13 decise da Matteo, 4–7 aspettano Matteo, 8–12 e 14 provvisorie.
 
 ## Correzioni dopo la prova della 0.17.0
 
