@@ -51,12 +51,12 @@ Con `<agenzia>` e `<account>` uguali a `organization_id` e `id` del passo 3, dal
   -v org=<agenzia> -v account=<account> -f - <scripts/sql/erase-social-account.sql
 ```
 
-Guarda i numeri: `account cancellati` 1, le destinazioni e i post come ti aspetti dal passo 3. Se sono giusti, ripeti lo stesso comando con `-v confirm=yes` prima di `-f -`: finisce con `COMMIT: cancellazione fatta.`
+Guarda i numeri: `account cancellati` 1, le destinazioni e i post come ti aspetti dal passo 3. Se sono giusti, ripeti lo stesso comando con `-v confirm=yes` (proprio `yes`: con un'altra parola fa `ROLLBACK`) prima di `-f -`: finisce con `COMMIT: cancellazione fatta.`
 
 Il file fa questo, tutto in una transazione:
 
 - cancella le destinazioni dei post su quell'account, con i loro tentativi;
-- i post rimasti **senza destinazioni** tornano **bozze** (con una versione nuova): l'agenzia li può eliminare o rifare su un altro account. Un post con altre destinazioni già pubblicate o fallite resta com'è e perde solo questa;
+- i post rimasti **senza destinazioni** tornano **bozze** (con una versione nuova): l'agenzia li può eliminare o rifare su un altro account. Un post con altre destinazioni già pubblicate o fallite perde solo questa e prende lo stato che le destinazioni rimaste gli danno (per esempio «Pubblicato» se l'altra è uscita);
 - toglie l'account dai gruppi di account salvati e dai clienti;
 - cancella l'account e, se nessun altro account dell'agenzia lo usa, il collegamento con il suo codice di accesso.
 
@@ -79,4 +79,5 @@ Note:
 
 1. Scrivi a chi ha chiesto che la cancellazione è fatta, con la data. Ricorda che i post già pubblicati restano su Facebook e Instagram e si gestiscono da lì.
 2. Aggiungi la data della cancellazione alla nota del passo 1.
-3. I dati cancellati restano nelle copie di sicurezza cifrate finché la rotazione non le toglie: al massimo 3 mesi (un file della libreria 30 giorni), più i 30 giorni del cestino di Google Drive. L'informativa lo dice. Se ripristini una copia più vecchia della cancellazione ([backup-e-ripristino.md](backup-e-ripristino.md)), **ripeti il passo 4** per le richieste annotate dopo quella copia.
+3. L'id o il nome dell'account può restare in copie interne: le anteprime di un agente (30 minuti) e le risposte salvate contro i doppioni (un giorno) si puliscono da sole; le righe delle programmazioni in blocco già confermate (`bulk_imports.rows`) per ora restano (D-149 punto 12).
+4. I dati cancellati restano nelle copie di sicurezza cifrate finché la rotazione non le toglie: al massimo 3 mesi (un file della libreria 30 giorni), più i 30 giorni del cestino di Google Drive. L'informativa lo dice. Se ripristini una copia più vecchia della cancellazione ([backup-e-ripristino.md](backup-e-ripristino.md)), **ripeti il passo 4** per le richieste annotate dopo quella copia.

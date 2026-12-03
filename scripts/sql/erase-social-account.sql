@@ -53,8 +53,15 @@ begin
       v_account, v_owner, v_org;
   end if;
 
-  -- the account's destinations and the other destinations of the same posts, locked until the
-  -- end: the worker cannot claim one between these checks and the delete
+  -- the posts, then the account's destinations and the other destinations of the same posts,
+  -- locked until the end in the panel's and the worker's order (post, then destination): the
+  -- worker cannot claim one between these checks and the delete
+  perform 1 from posts p
+    where p.organization_id = v_org
+      and p.id in (select m.post_id from post_targets m
+                   where m.organization_id = v_org and m.account_id = v_account)
+    order by p.id
+    for update;
   perform 1 from post_targets t
     where t.organization_id = v_org
       and t.post_id in (select m.post_id from post_targets m
@@ -93,18 +100,37 @@ create temp table erase_touched on commit drop as
   )
   select post_id, count(*) as targets from gone group by post_id;
 
--- a post's state comes from its destinations: one left with none goes back to draft
-create temp table erase_drafts on commit drop as
-  with back as (
-    update posts p set status = 'draft', version = p.version + 1, updated_at = now()
-      from erase_args a
-      where p.organization_id = a.org
-        and p.id in (select post_id from erase_touched)
-        and not exists (select 1 from post_targets t
-                        where t.organization_id = p.organization_id and t.post_id = p.id)
-      returning p.id
+-- a post's state comes from its destinations (postStatusFromTargets, packages/domain): the checks
+-- above leave only ended ones (published, confirmed, problem, failed, cancelled), so the rule is
+-- short. A post left with none goes back to draft
+create temp table erase_states on commit drop as
+  select p.id,
+         case
+           when not exists (select 1 from post_targets t where t.organization_id = p.organization_id
+                              and t.post_id = p.id) then 'draft'
+           when not exists (select 1 from post_targets t where t.organization_id = p.organization_id
+                              and t.post_id = p.id and t.status <> 'cancelled') then 'cancelled'
+           when exists (select 1 from post_targets t where t.organization_id = p.organization_id
+                          and t.post_id = p.id and t.status = 'failed')
+             then case when exists (select 1 from post_targets t
+                                    where t.organization_id = p.organization_id and t.post_id = p.id
+                                      and t.status not in ('failed', 'cancelled'))
+                       then 'partial' else 'failed' end
+           when exists (select 1 from post_targets t where t.organization_id = p.organization_id
+                          and t.post_id = p.id and t.status = 'problem') then 'problem'
+           else 'published'
+         end as status
+    from posts p join erase_args a on p.organization_id = a.org
+    where p.id in (select post_id from erase_touched);
+
+create temp table erase_moved on commit drop as
+  with moved as (
+    update posts p set status = s.status, version = p.version + 1, updated_at = now()
+      from erase_states s
+      where p.id = s.id and p.status <> s.status
+      returning p.id, p.status
   )
-  select id from back;
+  select id, status from moved;
 
 -- the saved groups of accounts have no foreign key
 create temp table erase_groups on commit drop as
@@ -141,8 +167,9 @@ create temp table erase_connections on commit drop as
 \x on
 select (select count(*) from erase_gone) as "account cancellati",
        (select coalesce(sum(targets), 0) from erase_touched) as "destinazioni cancellate",
-       (select count(*) from erase_drafts) as "post tornati in bozza",
-       (select count(*) from erase_touched) - (select count(*) from erase_drafts)
+       (select count(*) from erase_moved where status = 'draft') as "post tornati in bozza",
+       (select count(*) from erase_moved where status <> 'draft') as "post con lo stato rifatto",
+       (select count(*) from erase_touched) - (select count(*) from erase_moved where status = 'draft')
          as "post con altre destinazioni",
        (select count(*) from erase_groups) as "gruppi di account cambiati",
        (select count(*) from erase_connections) as "collegamenti cancellati";
@@ -153,14 +180,15 @@ select (select count(*) from erase_gone) as "account cancellati",
 select format('org/%s/accounts/%s/', org, account) as "cartella da togliere dopo il COMMIT"
   from erase_args where exists (select 1 from erase_gone);
 
+-- only the exact word: psql would take t, 1, on or y as true too
 \if :{?confirm}
-  \if :confirm
-    commit;
-    \echo 'COMMIT: cancellazione fatta.'
-  \else
-    rollback;
-    \echo 'ROLLBACK: niente è cambiato. Se i numeri sono giusti, ripeti con -v confirm=yes.'
-  \endif
+  select :'confirm' = 'yes' as erase_confirmed \gset
+\else
+  \set erase_confirmed false
+\endif
+\if :erase_confirmed
+  commit;
+  \echo 'COMMIT: cancellazione fatta.'
 \else
   rollback;
   \echo 'ROLLBACK: niente è cambiato. Se i numeri sono giusti, ripeti con -v confirm=yes.'

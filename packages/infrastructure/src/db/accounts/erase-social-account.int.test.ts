@@ -183,13 +183,13 @@ describe('erase-social-account.sql', () => {
       [onlyIg],
     )
     expect(draft).toEqual({ status: 'draft', version: (before?.version ?? 0) + 1 })
-    // a post with another destination already out stays as it was and keeps that one
+    // a post with another destination already out keeps that one, with the state it now gives
     const kept = await query<{ status: string; account_id: string }>(
       `select p.status, t.account_id from posts p join post_targets t on t.post_id = p.id
        where p.id = $1`,
       [bothOut],
     )
-    expect(kept).toEqual([{ status: 'partial', account_id: w.fbA }])
+    expect(kept).toEqual([{ status: 'published', account_id: w.fbA }])
     // the saved group keeps the Page only
     const groups = await query<{ account_ids: string[] }>(
       'select account_ids from account_groups where organization_id = $1',
@@ -211,6 +211,43 @@ describe('erase-social-account.sql', () => {
     expect(run.out).toContain('ROLLBACK')
     expect(run.out).toMatch(/account cancellati[\s\S]*\b1\b/)
     expect(await snapshot(w.orgA)).toEqual(before)
+  })
+
+  test('confirm with another word than yes changes nothing', async () => {
+    const w = await world()
+    const before = await snapshot(w.orgA)
+
+    const run = erase({ org: w.orgA, account: w.igA, confirm: '1' })
+
+    expect(run.status, run.out).toBe(0)
+    expect(run.out).toContain('ROLLBACK')
+    expect(await snapshot(w.orgA)).toEqual(before)
+  })
+
+  test.each([
+    ['scheduled', 'published', 'publishing', 'published'],
+    ['paused', 'confirmed', 'paused', 'published'],
+    ['failed', 'problem', 'partial', 'problem'],
+    ['problem', 'failed', 'partial', 'failed'],
+    ['scheduled', 'cancelled', 'scheduled', 'cancelled'],
+  ])('an erased %s next to a %s: the post goes from %s to %s', async (erased, other, from, to) => {
+    const w = await world()
+    const id = await post(
+      w.orgA,
+      w.wsA,
+      w.user,
+      [
+        { account: w.igA, status: erased },
+        { account: w.fbA, status: other },
+      ],
+      from,
+    )
+
+    const run = erase({ org: w.orgA, account: w.igA, confirm: 'yes' })
+
+    expect(run.status, run.out).toBe(0)
+    const [after] = await query<{ status: string }>('select status from posts where id = $1', [id])
+    expect(after?.status).toBe(to)
   })
 
   test('a connection that another account still uses stays', async () => {
