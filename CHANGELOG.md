@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.18.0](https://github.com/grecomatteo/Feedway/compare/v0.17.0...v0.18.0) (2026-12-03)
+
+
+### Correzioni
+
+* **agenti:** nomi degli account cercati tra quelli attivi, «@» solo tra i nomi utente ([ac16ff2](https://github.com/grecomatteo/Feedway/commit/ac16ff22c1f2e98f240785d6b9ecd8847630d824))
+* **identity:** better-auth 1.7.29 ([9e62f13](https://github.com/grecomatteo/Feedway/commit/9e62f13c4dacf8fe16bc0d9890ed91f31aa5e19b))
+* **infra:** socket di Tailscale raggiungibile con il disco in sola lettura ([ac16ff2](https://github.com/grecomatteo/Feedway/commit/ac16ff22c1f2e98f240785d6b9ecd8847630d824))
+* **ops:** cancellazione dei dati di un account in un file SQL provato ([9e62f13](https://github.com/grecomatteo/Feedway/commit/9e62f13c4dacf8fe16bc0d9890ed91f31aa5e19b))
+* **ops:** dopo notti di backup falliti la rotazione riparte oltre 14 copie; la copia della libreria si ferma dopo tre file fermi di seguito ([ac16ff2](https://github.com/grecomatteo/Feedway/commit/ac16ff22c1f2e98f240785d6b9ecd8847630d824))
+* **ops:** prova con la chiave dopo un aggiornamento che aggiunge regole RLS ([ac16ff2](https://github.com/grecomatteo/Feedway/commit/ac16ff22c1f2e98f240785d6b9ecd8847630d824))
+* **ops:** un backup fallito non toglie più la copia buona e risulta write_failed; chiavi post-quantum di age riconosciute; tempo massimo per file nella copia della libreria ([ac16ff2](https://github.com/grecomatteo/Feedway/commit/ac16ff22c1f2e98f240785d6b9ecd8847630d824))
+* **platform:** le istanze sostituite da un riavvio escono subito da Stato ([ac16ff2](https://github.com/grecomatteo/Feedway/commit/ac16ff22c1f2e98f240785d6b9ecd8847630d824))
+* **platform:** Stato con versione, servizio di backup, dimensioni sull'ultimo backup e disco come df; motivo nell'avviso del backup ([ac16ff2](https://github.com/grecomatteo/Feedway/commit/ac16ff22c1f2e98f240785d6b9ecd8847630d824))
+
+
+### Documentazione
+
+* **ops:** decisioni aperte riordinate, dopo la 1.0 e runbook degli incidenti ([#447](https://github.com/grecomatteo/Feedway/issues/447)) ([5f8b3e4](https://github.com/grecomatteo/Feedway/commit/5f8b3e4078162f7a19636316d455fb19ddb4e244))
+* **ops:** guida della prova reale della 0.18.0 e requisiti alla 0.18.0 ([#449](https://github.com/grecomatteo/Feedway/issues/449)) ([a975e9f](https://github.com/grecomatteo/Feedway/commit/a975e9f468f900f71e27b9cec961efd5e65c1c1f))
+* **ops:** piano della tappa 12, messa in produzione ([#446](https://github.com/grecomatteo/Feedway/issues/446)) ([97d2a85](https://github.com/grecomatteo/Feedway/commit/97d2a85bc1f155e6ee585b9135340fed2b66feb5))
+* scelte di Matteo su backup, immagine e pagina Stato (D-148) ([#443](https://github.com/grecomatteo/Feedway/issues/443)) ([3c304c5](https://github.com/grecomatteo/Feedway/commit/3c304c53c2ea5c9fa90bc608fc0c6c9a866e3284))
+
 ## [0.17.0](https://github.com/grecomatteo/Feedway/compare/v0.16.0...v0.17.0) (2026-12-02)
 
 
