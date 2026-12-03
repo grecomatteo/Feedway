@@ -35,6 +35,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   - **Dalle tappe 9 e 10:** un foglio CSV o Excel salvato davvero da Matteo (D-123 punto 31); la griglia di Instagram con post usciti veri, carosello e reel compresi (D-123 punto 32); «Copia» del link del cliente dal telefono (D-136); nessuna agenzia chiamata `stampa` sulla VPS (D-136, Task 7).
   - **Dalla 0.16.0:** con una chat, «eliminalo» su una bozza e «annulla» dopo una programmazione in blocco (D-146 punti 2 e 3); logo delle email su Gmail senza righine (D-146 punto 5); icona sulla Home con le icone scure dell'iPhone (D-146 punto 6).
   - **Scelte 4 e 5 qui sopra:** il ripristino su una VPS nuova (D-148 R) e Android con «Condividi verso Feedway» (D-136), se Matteo le sceglie.
+- **Guida della prova reale** (Task 5, 3/12/2026): `handoff/tappa-12/GUIDA-prova-0.18.0.md`, nella cartella condivisa del progetto. Ogni CS1–CS11 e ogni riga di «Da provare nella prova reale» ha un passo con l'esito atteso; parte dai controlli di `docs/runbooks/messa-in-produzione.md`. Scelte provvisorie della guida:
+  - le scelte 1–5 qui sopra sono rami della guida («Se hai scelto…»); senza una risposta vale la proposta, e i clienti veri della prova sono segnaposti che Matteo compila (tabella 0.1);
+  - le prove che provocano errori, riavvii o «Riprova» (CS3, CS4) si fanno solo sui profili di prova; sui profili dei clienti veri esce solo il reel di CS1, concordato con loro;
+  - CS4 si prova con `worker`, `web` e `postgres` riavviati durante una pubblicazione vera; `mcp`, `backup` e i due Tailscale non pubblicano e restano provati dai test (il passo dell'errore ferma comunque `tailscale-public`);
+  - la seconda VPS (scelta 4) gira con `META_MODE=dry-run`, nomi Tailscale nuovi, le uscite verso Telegram e le porte SMTP bloccate (`DOCKER-USER`) prima del ripristino e il worker fermato subito dopo, perché la VPS in uso resta accesa (stessi bot Telegram, stessi post programmati) e `restore.sh` riavvia anche il worker;
+  - l'agenzia di prova di CS11 si sospende alla fine (`fw suspend-organization`): un comando per cancellarla non c'è (specifica §15.7);
+  - il file SQL della cancellazione si prova sulla VPS solo senza conferma (`ROLLBACK`), su un account scollegato.
 - **Stato:** aperta; le scelte 1–7 aspettano Matteo, le 8–12 sono provvisorie.
 
 ## Correzioni dopo la prova della 0.17.0
