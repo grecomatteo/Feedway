@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Stato** | Proposta |
+| **Stato** | Accettata |
 | **Data** | 2026-12-01 |
 | **Specifica** | §16.3, §16.4, §16.6; piano 11 P1–P3, Task 1 e 2 |
 

@@ -12,6 +12,7 @@
 | [Stack](stack.md) | Ogni componente con le alternative valutate e lo stato delle versioni | A ogni cambio di componente e a ogni revisione periodica |
 | [ADR](adr/README.md) | Decisioni architetturali con le alternative scartate | Una nuova scheda per ogni decisione importante |
 | [Decisioni aperte](decisioni-aperte.md) | Le scelte che aspettano Matteo, con origine, opzioni e stato | A ogni PR che apre, cambia o chiude una scelta |
+| [Dopo la 1.0](dopo-la-1.0.md) | Il lavoro rimandato e le proposte nate durante le tappe, con l'origine e perché sono dopo | Quando una scelta rimanda un lavoro, o un piano ne prende uno |
 | [Revisione di sicurezza 1.0](sicurezza/revisione-1.0.md) | Ogni superficie provata prima della 1.0: come, esito, gravità, correzione | Alla prossima revisione di sicurezza completa |
 | [Accessibilità](accessibilita.md) | Cosa è verificato di WCAG 2.2 AA, come, e cosa non lo è | Quando cambia una prova di accessibilità o si aggiunge un controllo |
 | [Requisiti verificati](requisiti-verificati.md) | Ogni RNF e CS con la prova che lo dimostra e cosa resta alla prova reale | A ogni rilascio di tappa |
@@ -40,5 +41,6 @@ Si scrivono insieme al codice che descrivono, così non restano mai indietro:
 | [`runbooks/sito-pubblico.md`](runbooks/sito-pubblico.md): pubblicare il sito su Cloudflare e dare a Meta gli indirizzi dell'informativa | 10 (anticipato) |
 | [`runbooks/backup-e-ripristino.md`](runbooks/backup-e-ripristino.md): backup, chiavi dei dati, rclone, prova mensile, ripristino anche su una VPS nuova, spazio sul disco | 11 |
 | [`runbooks/rotazione-segreti.md`](runbooks/rotazione-segreti.md) · [`runbooks/prova-di-carico.md`](runbooks/prova-di-carico.md) | 11 |
-| `runbooks/incidenti.md` | 12 (rimandato dalla 11: le procedure per backup, worker fermo, disco e segreti stanno nei runbook sopra) |
+| [`runbooks/incidenti.md`](runbooks/incidenti.md): avviso o sintomo, cosa vuol dire, primo controllo, runbook · [`runbooks/messa-in-produzione.md`](runbooks/messa-in-produzione.md): i controlli prima di usare Feedway con i clienti | 12 |
+| [`runbooks/cancellazione-dati.md`](runbooks/cancellazione-dati.md): richiesta di cancellazione dei dati di un account collegato | 11 |
 | `CHANGELOG.md` (alla radice) | Generato da release-please a ogni rilascio |

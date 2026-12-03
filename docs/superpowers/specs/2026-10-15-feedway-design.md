@@ -1636,6 +1636,8 @@ Il dettaglio di ogni tappa va nel piano di sviluppo.
 
 ### 18.2 Versioni successive
 
+Il lavoro rimandato e le proposte nate durante le tappe 1–12 (correzioni, indurimenti, verifiche) sono in [dopo la 1.0](../../dopo-la-1.0.md); questa tabella elenca le funzioni nuove.
+
 | Versione | Contenuto | Note |
 |---|---|---|
 | 1.1 | Approvazione del cliente attivabile per cliente (§18.7), post ricorrenti, webhook in uscita, pagina link in bio, "Accedi con Google" (un'impostazione di Better Auth, con procedura guidata), commenti del team sui post, editor immagini di base, preset di pubblicazione (§18.5) | Nessun permesso Meta in più |
