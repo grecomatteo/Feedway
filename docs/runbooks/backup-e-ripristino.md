@@ -60,7 +60,9 @@ rclone sync /srv/backups/feedway gdrive:feedway-backup --exclude ".tmp/**"
 
 ## Ogni giorno: è andato?
 
-- Piattaforma → Stato mostra l'ultimo giro e lo spazio del disco.
+- Piattaforma → Stato mostra l'ultimo giro e lo spazio del disco. L'avviso del backup non riuscito (pannello, Telegram, email) dice il motivo, come la riga di Stato.
+- Un giro non riuscito non toglie mai copie: la rotazione (7 giornaliere, 4 settimanali, 3 mensili) la fa solo un giro riuscito. Se il giro si ferma dopo aver scritto la sua copia (per esempio `last_success` non si scrive), le copie buone di prima restano accanto a quella nuova. Solo se le notti non riuscite si accumulano oltre 14 copie giornaliere la rotazione riparte, per non riempire il disco.
+- Un file della libreria fermo per più di 10 minuti (un bucket che non risponde) conta come non copiato: il giro finisce, risulta non riuscito, e il prossimo riprova. Dopo 3 file fermi di seguito il resto non si prova.
 - Dal terminale: `cat /srv/backups/feedway/last_success` e `ls -l /srv/backups/feedway/daily`.
 - Se c'è un errore: `./scripts/compose.sh logs --tail 100 backup`.
 
@@ -86,7 +88,7 @@ Esito registrato: lo vedi in Piattaforma → Stato.
 
 «la chiave non apre questa copia» vuol dire che la chiave che hai non è quella di `BACKUP_AGE_RECIPIENT`: vedi «Chiave persa» qui sotto. «le chiavi di secrets/ non aprono i token e le password della copia» vuol dire che i file di `secrets/` sono stati cambiati a mano dopo la copia: rimetti quelli del blocco salvato (`sudo ./scripts/keys.sh import --replace`) o, se il blocco è vecchio, rifai la prova dopo il backup della notte.
 
-Fai la prova **dopo il backup della notte**: subito dopo un aggiornamento che aggiunge regole RLS, la copia di prima ne ha meno del database in uso e la prova risulta non riuscita senza motivo.
+Subito dopo un aggiornamento che aggiunge regole RLS, la copia di prima ne ha meno del database in uso: la prova riesce lo stesso e lo scrive in un avviso («è una copia di prima di un aggiornamento»). Una copia con nessuna regola, o con più regole del database, fa fallire la prova.
 
 ## Ripristino sulla stessa VPS
 
@@ -172,8 +174,10 @@ Le copie sono cifrate ma non firmate: `--from` si fida della cartella, e aprire 
 Senza la chiave privata **le copie non si aprono**: nessuno può decifrarle, nemmeno Feedway. Fai subito una coppia nuova, così almeno da oggi le copie sono buone:
 
 ```bash
-age-keygen            # sulla tua macchina, non sulla VPS: mostra la privata e la pubblica
+age-keygen -pq=false  # sulla tua macchina, non sulla VPS: mostra la privata e la pubblica
 ```
+
+Con age 1.4 o più nuovo (per esempio installato con `winget install FiloSottile.age`) serve `-pq=false`: senza, `age-keygen` crea una chiave post-quantum (`age1pq1…`, circa 1.950 caratteri) che l'age della VPS non conosce, e Feedway la rifiuta dicendolo. Con le versioni più vecchie `-pq=false` non esiste: basta `age-keygen`. La pubblica giusta è `age1…` di 62 caratteri e la privata `AGE-SECRET-KEY-1…`.
 
 1. Salva la privata nel gestore di password.
 2. Sulla VPS scrivi la pubblica in `.env` come `BACKUP_AGE_RECIPIENT=age1…` e lancia `./scripts/compose.sh up -d backup`.
@@ -192,7 +196,7 @@ sudo du -sh /srv/backups/feedway/library /srv/backups/feedway/daily
 sudo du -sh /var/lib/docker/volumes/*_media
 ```
 
-La pagina Stato mostra lo spazio del disco e la dimensione dell'ultima copia, e l'avviso del disco arriva al 90%.
+La pagina Stato mostra lo spazio del disco e la dimensione dell'ultima copia, e l'avviso del disco arriva al 90%. Lo spazio si conta come `df`: i blocchi che il disco tiene da parte per root (di solito il 5%) non entrano nel totale, quindi la percentuale è quella di `df` e il totale è un po' più basso della colonna «Size».
 
 **Quando la libreria supera un quarto del disco**, sposta `BACKUP_DIR` su un secondo disco (un volume a blocchi del fornitore della VPS, a pagamento):
 

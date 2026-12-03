@@ -62,6 +62,13 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   [ "$status" -ne 0 ]
 }
 
+@test "restore-check names a post-quantum key of age 1.4 instead of taking it" {
+  run ./scripts/restore-check.sh <<<"AGE-SECRET-KEY-PQ-1$(printf 'Q%.0s' $(seq 80))"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"post-quantum"* ]]
+  [[ "$output" == *"-pq=false"* ]]
+}
+
 @test "restore-check with the wrong key records the failure" {
   STUB_AGE_KEY="AGE-SECRET-KEY-1ALTRA" run ./scripts/restore-check.sh <"$keyfile"
   [ "$status" -ne 0 ]
@@ -74,6 +81,20 @@ line_of() { grep -n -- "$1" "$STUB_LOG" | head -1 | cut -d: -f1; }
   [ "$status" -ne 0 ]
   [[ "$output" == *"politiche RLS: 0 invece di 40"* ]]
   grep -q -- '-v status=failed' "$STUB_LOG"
+}
+
+@test "restore-check of a copy made before an update that added RLS rules passes with a note" {
+  # the copy has 2 policies and 1 forced table fewer than the database updated since
+  STUB_RESTORED_FACTS="2 3 10 12 5 38 29" run ./scripts/restore-check.sh <"$keyfile"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"copia di prima di un aggiornamento"* ]]
+  grep -q -- '-v status=ok' "$STUB_LOG"
+}
+
+@test "restore-check fails when the copy has more RLS rules than the database" {
+  STUB_RESTORED_FACTS="2 3 10 12 5 41 30" run ./scripts/restore-check.sh <"$keyfile"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"politiche RLS: 41 invece di 40"* ]]
 }
 
 @test "restore-check checks the keys of secrets/ on the copy" {

@@ -86,9 +86,10 @@ export function createLibraryVault(opts: LibraryVaultOptions): LibraryVault {
       await rename(path, join(root, INDEX))
     },
 
-    async write(key, body) {
+    async write(key, body, signal) {
       const target = pathOf(key)
       const partial = await temporary('file.partial')
+      const source = Readable.from(body)
       try {
         const child = spawn(
           age,
@@ -107,9 +108,19 @@ export function createLibraryVault(opts: LibraryVaultOptions): LibraryVault {
           })
           child.on('close', resolve)
         })
+        // given up (a file that hangs): age stops and the body is closed (an S3 stream with it)
+        const stop = () => {
+          child.kill('SIGKILL')
+          source.destroy()
+        }
+        if (signal?.aborted) stop()
+        signal?.addEventListener('abort', stop, { once: true })
         // one file at a time, streamed: never whole in memory (256 MB for the container)
-        const fed = pipeline(Readable.from(body), child.stdin).catch((error: unknown) => error)
-        const [code, piped] = await Promise.all([exited, fed])
+        const fed = pipeline(source, child.stdin).catch((error: unknown) => error)
+        const [code, piped] = await Promise.all([exited, fed]).finally(() => {
+          signal?.removeEventListener('abort', stop)
+        })
+        if (signal?.aborted) throw new Error('copia del file fermata: tempo scaduto')
         if (code !== 0) throw new Error(`age: ${stderr.trim().slice(0, 300) || 'non riuscito'}`)
         if (piped instanceof Error) throw piped
         await chmod(partial, 0o644)

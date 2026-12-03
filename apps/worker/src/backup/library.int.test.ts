@@ -237,6 +237,67 @@ function suite(
       for (const e of held) expect(existsSync(copied(e.key))).toBe(true)
     })
 
+    test('a file that hangs is counted as not copied after its time, and the others go on', async () => {
+      const stuck = `org/${ORG}/media/h/original.jpg`
+      const silentKey = `org/${ORG}/media/s/original.jpg`
+      const fine = `org/${ORG}/media/f/original.jpg`
+      for (const key of [stuck, silentKey, fine])
+        await storage.put(key, Buffer.from(key), { contentType: 'image/jpeg' })
+      let closed = false
+      const hanging: Storage = {
+        ...storage,
+        get: async (key) => {
+          // a bucket that never answers, and one that stops half way through a file
+          if (key === silentKey) return new Promise(() => undefined)
+          const object = await storage.get(key)
+          if (key !== stuck || object === null) return object
+          // a trickle that never ends
+          async function* never() {
+            try {
+              for (;;) {
+                yield Buffer.from('.')
+                await new Promise((r) => setTimeout(r, 50))
+              }
+            } finally {
+              closed = true
+            }
+          }
+          return { ...object, body: never() }
+        },
+      }
+      const report = await copyLibrary({
+        storage: hanging,
+        vault,
+        clock: { now: () => new Date('2027-06-01T02:10:00Z') },
+        logger: silent,
+        fileTimeoutMs: 300,
+      })
+      expect(report.failed).toBe(2)
+      expect(decrypt(copied(fine)).toString()).toBe(fine)
+      expect(existsSync(copied(stuck))).toBe(false)
+      // the stream of the file that hung is closed, not left open
+      expect(closed).toBe(true)
+    })
+
+    test('a bucket that stops answering ends the copy after three files in a row', async () => {
+      const keys = [1, 2, 3, 4, 5, 6].map((n) => `org/${ORG}/media/z${String(n)}/original.jpg`)
+      for (const key of keys)
+        await storage.put(key, Buffer.from(key), { contentType: 'image/jpeg' })
+      const down: Storage = { ...storage, get: () => new Promise(() => undefined) }
+      const started = Date.now()
+      const report = await copyLibrary({
+        storage: down,
+        vault,
+        clock: { now: () => new Date('2027-07-01T02:10:00Z') },
+        logger: silent,
+        fileTimeoutMs: 300,
+      })
+      // three waits, not six: the rest is counted as not copied without trying
+      expect(Date.now() - started).toBeLessThan(1500)
+      expect(report.failed).toBeGreaterThanOrEqual(6)
+      expect(report.copied).toBe(0)
+    })
+
     test('a run cut half way leaves the index of the one before', async () => {
       const key = `org/${ORG}/media/d/original.jpg`
       await storage.put(key, Buffer.from('prima'), { contentType: 'image/jpeg' })

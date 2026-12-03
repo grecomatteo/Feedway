@@ -16,7 +16,10 @@ const ctx = {
   panelUrl: new URL('https://feedway.example/'),
   timeZone: 'Europe/Rome',
 }
-const event = (type: 'system.disk_low' | 'system.worker_down', payload = {}) => ({
+const event = (
+  type: 'system.disk_low' | 'system.worker_down' | 'system.backup_failed',
+  payload = {},
+) => ({
   eventId: 'e',
   type,
   payload,
@@ -53,4 +56,25 @@ test('every alarm of the platform opens the status page', async () => {
     label: 'notify.open.platform',
     url: 'https://feedway.example/piattaforma/stato',
   })
+})
+
+test('the backup alarm says why, as the row of the status page does', async () => {
+  const kind = platformKind({
+    type: 'system.backup_failed',
+    level: 'critical',
+    recipients: ['platform_admins'],
+    defaultChannels: ['telegram'],
+  })
+  const m = await kind.message(ctx, [
+    event('system.backup_failed', { reason: 'failed', runId: 'r', errorCode: 'write_failed' }),
+    event('system.backup_failed', { reason: 'failed', runId: 'r', errorCode: null }),
+    event('system.backup_failed', { reason: 'missing', lastOkAt: null, day: '2026-12-03' }),
+  ])
+  const line = (reason: string) =>
+    `notify.kinds.system_backup_failed.line${JSON.stringify({ reason })}`
+  expect(m?.lines).toEqual([
+    line('platformStatus.backup.reason.write_failed'),
+    line('platformStatus.backup.reason.unexpected'),
+    line('notify.kinds.system_backup_failed.missing'),
+  ])
 })

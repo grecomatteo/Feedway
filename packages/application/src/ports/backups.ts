@@ -144,7 +144,10 @@ export interface LibraryVault {
   /** The index of the last run that finished; empty when there is none. */
   readIndex(): Promise<LibraryIndexEntry[]>
   writeIndex(entries: readonly LibraryIndexEntry[]): Promise<void>
-  /** Encrypts the body into the copy of `key`, replacing the one before. */
-  write(key: string, body: AsyncIterable<Uint8Array>): Promise<void>
+  /**
+   * Encrypts the body into the copy of `key`, replacing the one before. When `signal` aborts, the
+   * write stops, closes the body and rejects, leaving the copy before as it was.
+   */
+  write(key: string, body: AsyncIterable<Uint8Array>, signal?: AbortSignal): Promise<void>
   remove(key: string): Promise<void>
 }

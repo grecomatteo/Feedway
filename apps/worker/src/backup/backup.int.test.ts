@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -306,6 +307,31 @@ test('a library file that fails fails the run, and the database copy stays', asy
   expect(existsSync(join(backupDir, 'last_success'))).toBe(false)
 }, 120_000)
 
+test('failed runs that keep writing their copy do not fill the disk: past 14 copies they rotate', async () => {
+  // two weeks of nights whose library always failed: each left its (verified) copy in daily/
+  mkdirSync(join(backupDir, 'daily'), { recursive: true })
+  for (let day = 15; day <= 28; day++)
+    writeFileSync(join(backupDir, 'daily', `feedway-2026-11-${String(day)}-0310.dump.age`), 'x')
+  const d = deps(night)
+  const failing = {
+    ...d.library.vault,
+    write: () => Promise.reject(new Error('bucket rotto')),
+  }
+  expect(await backupTick({ ...d, library: { ...d.library, vault: failing } })).toMatchObject({
+    outcome: 'failed',
+  })
+  // the seven newest days stay, tonight's copy among them
+  expect(files('daily')).toEqual([
+    'feedway-2026-11-23-0310.dump.age',
+    'feedway-2026-11-24-0310.dump.age',
+    'feedway-2026-11-25-0310.dump.age',
+    'feedway-2026-11-26-0310.dump.age',
+    'feedway-2026-11-27-0310.dump.age',
+    'feedway-2026-11-28-0310.dump.age',
+    'feedway-2026-12-01-0310.dump.age',
+  ])
+}, 120_000)
+
 test('a disk that fills up while writing leaves no file in the rotation', async () => {
   // an age that writes half a file and stops, as on a full disk
   const fakeAge = join(root, 'age-full')
@@ -325,6 +351,26 @@ test('a disk that fills up while writing leaves no file in the rotation', async 
   expect(files('.tmp')).toEqual([])
   expect(existsSync(join(backupDir, 'last_success'))).toBe(false)
   expect(readdirSync(workDir)).toEqual([])
+}, 120_000)
+
+test('a run that cannot mark its success fails as write_failed and keeps the good copy', async () => {
+  expect(await backupTick(deps(night))).toMatchObject({ outcome: 'ok' })
+  // BACKUP_DIR no longer takes last_success (the prova of 0.17.0: chmod 555 on the folder)
+  rmSync(join(backupDir, 'last_success'))
+  mkdirSync(join(backupDir, 'last_success'))
+  const asked = new Date(night.getTime() + 6 * 3600_000)
+  await admin.query(
+    `insert into backup_requests (id, requested_at) values (gen_random_uuid(), now())`,
+  )
+  expect(await backupTick(deps(asked))).toMatchObject({ outcome: 'failed', kind: 'requested' })
+  const [, failed] = await runs()
+  expect(failed).toMatchObject({ status: 'failed', error_code: 'write_failed' })
+  expect(failed?.error_text).toContain('last_success')
+  // the good copy of the night is still there: a failed run lets nothing go
+  expect(files('daily')).toEqual([
+    'feedway-2026-12-01-0310.dump.age',
+    'feedway-2026-12-01-0910.dump.age',
+  ])
 }, 120_000)
 
 test('with no room for the test restore the run is good and says the test was skipped', async () => {

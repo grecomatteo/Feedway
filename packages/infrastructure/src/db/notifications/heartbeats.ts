@@ -50,5 +50,21 @@ export function drizzleHeartbeats(db: DbExecutor, ctx: TxContext): SystemHeartbe
         .returning({ process: systemHeartbeats.process })
       return rows.length
     },
+
+    async removeReplaced(before) {
+      assertSystem(ctx)
+      const rows = await db.execute(sql`
+        delete from system_heartbeats old
+        where old.last_beat_at < ${before}
+          and exists (
+            select 1 from system_heartbeats new
+            where new.process = old.process
+              and new.instance <> old.instance
+              and new.last_beat_at >= ${before}
+              and new.created_at > old.last_beat_at
+          )
+        returning old.process`)
+      return rows.rows.length
+    },
   }
 }

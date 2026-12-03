@@ -80,7 +80,8 @@ fi
 rm -f "$errors"
 
 # the same checks as the nightly test: the tables are there and readable, row level security is
-# forced as in the database running now; the rows are counted (the live ones have moved on)
+# forced, never more than in the database running now; the rows are counted (the live ones
+# have moved on)
 facts() {
   local counts="" t
   for t in $CHECKED_TABLES; do counts="$counts(select count(*) from $t)::text || ' ' || "; done
@@ -96,11 +97,16 @@ read -r _ _ _ _ _ live_policies live_forced <<<"$live"
 problems=()
 [ "$organizations" -gt 0 ] || problems+=("nessuna agenzia")
 [ "$users" -gt 0 ] || problems+=("nessuna persona")
-if [ "$policies" -eq 0 ] || [ "$policies" -ne "$live_policies" ]; then
+# fewer rules than now is a copy made before an update that added some (the nightly test already
+# compared the copy with its own snapshot): a note, not a failed test (revisione finale, punto 7)
+if [ "$policies" -eq 0 ] || [ "$policies" -gt "$live_policies" ]; then
   problems+=("politiche RLS: $policies invece di $live_policies")
 fi
-if [ "$forced" -eq 0 ] || [ "$forced" -ne "$live_forced" ]; then
+if [ "$forced" -eq 0 ] || [ "$forced" -gt "$live_forced" ]; then
   problems+=("tabelle con RLS forzata: $forced invece di $live_forced")
+fi
+if [ "$policies" -lt "$live_policies" ] || [ "$forced" -lt "$live_forced" ]; then
+  warn "la copia ha meno regole RLS del database in uso ($policies politiche invece di $live_policies, $forced tabelle forzate invece di $live_forced): è una copia di prima di un aggiornamento. Dopo il backup della notte la prova torna pari."
 fi
 
 # the keys of secrets/ open the tokens and passwords of the copy: the copy alone is not enough

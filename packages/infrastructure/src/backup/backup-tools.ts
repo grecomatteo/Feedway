@@ -19,7 +19,7 @@ import {
   type DumpFile,
   type RestoreCheckResult,
 } from '@app/application'
-import { BACKUP_FOLDERS, type BackupFolder } from '@app/domain'
+import { BACKUP_FOLDERS, diskUsageOfStatfs, type BackupFolder } from '@app/domain'
 import pg from 'pg'
 
 // The files of the nightly backup (plan 11 Task 1, ADR 028): `pg_dump` as `postgres` (row level
@@ -196,7 +196,7 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
   return {
     async disk() {
       const s = await statfs(backupDir)
-      return { freeBytes: s.bavail * s.bsize, totalBytes: s.blocks * s.bsize }
+      return diskUsageOfStatfs(s)
     },
 
     async discardLeftovers() {
@@ -374,10 +374,18 @@ export function createBackupTools(opts: BackupToolsOptions): BackupTools {
     },
 
     async markSuccess(at) {
-      const tmp = join(await folder(TMP), 'last_success')
-      await writeFile(tmp, `${at.toISOString()}\n`, { mode: 0o644 })
-      await chmod(tmp, 0o644)
-      await rename(tmp, join(backupDir, 'last_success'))
+      try {
+        const tmp = join(await folder(TMP), 'last_success')
+        await writeFile(tmp, `${at.toISOString()}\n`, { mode: 0o644 })
+        await chmod(tmp, 0o644)
+        await rename(tmp, join(backupDir, 'last_success'))
+      } catch (error) {
+        // a BACKUP_DIR that takes no file is a write that failed, not an unexpected error
+        throw new BackupStepError(
+          'write_failed',
+          clean(`last_success non scritto in BACKUP_DIR: ${String(error)}`),
+        )
+      }
     },
 
     async discard(dump) {

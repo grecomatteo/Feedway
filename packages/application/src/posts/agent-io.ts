@@ -274,8 +274,9 @@ const accountNotFound = (name: string) =>
 const normalized = (name: string) => name.trim().replace(/^@/, '').toLowerCase()
 
 /**
- * The accounts named by the agent, as ids: an id of the client, an Instagram username or a
- * Page's name exactly as Feedway gives them, or all the client's active accounts. A name that
+ * The accounts named by the agent, as ids: an id of the client, an Instagram username («@» in
+ * front matches usernames only) or a Page's name exactly as Feedway gives them, among the
+ * client's active accounts (those list_accounts shows), or all of them. A name that
  * fits none, or more than one, is refused with what to do: the server never guesses (§9.2).
  * The use case checks every id again: an id of another client is «not found».
  */
@@ -309,12 +310,17 @@ export async function resolveAccounts(
       })
     return active
   }
+  // the accounts list_accounts shows: an old one, disconnected, never makes a name ambiguous
+  const shown = accounts.filter((a) => a.active)
   const ids = names.map((name) => {
     if (isUuid(name)) return name
     const wanted = normalized(name)
-    const found = accounts.filter(
+    // «@forno.luce» is an Instagram username, never a Page's name
+    const usernameOnly = name.trim().startsWith('@')
+    const found = shown.filter(
       (a) =>
-        (a.username !== null && normalized(a.username) === wanted) || normalized(a.name) === wanted,
+        (a.username !== null && normalized(a.username) === wanted) ||
+        (!usernameOnly && normalized(a.name) === wanted),
     )
     if (found.length === 1 && found[0]) return found[0].id
     if (found.length > 1)
