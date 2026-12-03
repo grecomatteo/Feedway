@@ -209,7 +209,7 @@ Prerequisiti, accessi all'immagine, segreti e backup: [runbook di installazione]
 | [Convenzioni](docs/convenzioni.md) · [Moduli](docs/moduli.md) | Regole di codice e ricetta per un modulo nuovo |
 | [Flusso Git](docs/flusso-git.md) | Rami, commit, PR, protezione di `main`, rilasci |
 | [Collega Feedway a Claude e ChatGPT](docs/guide/collega-feedway-a-claude-e-chatgpt.md) | Come collegare le chat, Claude Code e gli script, e cosa chiedere |
-| [Runbook](docs/runbooks/) | Installazione, backup e ripristino, cambio dei segreti, prova di carico, email di sistema, Meta, Telegram, sorveglianza esterna, agenti e MCP, impostazioni GitHub, sito pubblico |
+| [Runbook](docs/runbooks/) | [Incidenti](docs/runbooks/incidenti.md) (cosa fare quando arriva un avviso), [messa in produzione](docs/runbooks/messa-in-produzione.md) (i controlli prima dei clienti), installazione, backup e ripristino, cambio dei segreti, prova di carico, email di sistema, Meta, Telegram, sorveglianza esterna, agenti e MCP, impostazioni GitHub, sito pubblico |
 | [Requisiti verificati](docs/requisiti-verificati.md) · [Sicurezza](docs/sicurezza/revisione-1.0.md) · [Accessibilità](docs/accessibilita.md) | Come è provato ogni requisito, la revisione di sicurezza e quella di accessibilità prima della 1.0 |
 | [Design](DESIGN.md) · [Prodotto](PRODUCT.md) · [Marchio](design/brief-feedway/brand/Feedway-Brand-Kit-v1.0/GUIDA-DEL-MARCHIO.md) | Scelte grafiche, contesto di prodotto, guida del marchio |
 | [Indice completo](docs/README.md) | Tutti gli altri documenti |
