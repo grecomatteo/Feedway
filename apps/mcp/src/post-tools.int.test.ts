@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { seed } from '@app/infrastructure/testing'
 import {
   WHEN,
   agencyWithClient,
@@ -148,6 +149,35 @@ describe('a post from the chat', () => {
     })
     expect(unknown.body).toMatchObject({ code: 'VALIDATION' })
     expect(String(unknown.body['message'])).toContain('list_accounts')
+  })
+
+  test('a name is matched among the accounts list_accounts shows, «@» among usernames', async () => {
+    const { agency, agent, video } = await world()
+    // the prova of 0.17.0: an old account of the client, disconnected, with the same username,
+    // and a Page whose name is the username
+    const old = await seed(env.tdb.runtimeUrl, (s) =>
+      s.account(agency.organizationId, {
+        platform: 'instagram',
+        workspaceIds: [agency.workspaceId],
+      }),
+    )
+    await env.admin.query(
+      "update social_accounts set username = 'forno.luce', active = false where id = $1",
+      [old],
+    )
+    await env.admin.query("update social_accounts set name = 'forno.luce' where id = $1", [
+      agency.facebook,
+    ])
+    const draft = await call(agent.client, 'create_post_draft', reel(agency, video))
+    expect((draft.body['destinations'] as Body[]).map((d) => d['accountId'])).toEqual([
+      agency.instagram,
+    ])
+    // without «@» the username and the Page's name are both the client's: the id is asked
+    const both = await call(agent.client, 'create_post_draft', {
+      ...reel(agency, video),
+      accounts: ['forno.luce'],
+    })
+    expect(String(both.body['message'])).toContain('corrisponde a più account')
   })
 
   test('check_post says what the panel would, without saving anything', async () => {
