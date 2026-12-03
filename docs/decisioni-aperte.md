@@ -1746,3 +1746,25 @@ Report completo nella cartella condivisa del progetto, `handoff/ridisegno/ESITI-
 - **Non riprodotto:** le icone come quadrati neri sul telefono, con «An unknown error occurred when fetching the script». In locale, con il build di produzione e il telefono emulato, `sw.js` risponde 200, il service worker si registra (test `pwa.spec.ts`) e le icone di Stato si vedono. Alla prossima prova: modello e browser del telefono, `chrome://serviceworker-internals` (o «Cancella dati del sito» e ricarica) e uno screenshot della console.
 - **Non un difetto:** il nuovo accesso dopo il riavvio della VPS e l'aggiornamento è con ogni probabilità un limite del browser integrato usato nella prova: le sessioni stanno nel database, durano 12 ore senza uso e il ripristino le ha tenute.
 - **Stato:** scelte provvisorie; da guardare alla prova della 0.18.0.
+
+## Tappa 12 · Messa in produzione
+
+### D-149 · Scelte del piano della tappa 12
+
+- **Origine:** piano della tappa 12 (`docs/superpowers/plans/2026-10-15-12-produzione.md`, «Scelte di questa tappa», 3/12/2026), scritto dopo la prova della 0.17.0.
+- **Servono da Matteo** (scelte di prodotto, con la proposta):
+  1. **Dominio per la 1.0:** (a) la 1.0 con gli indirizzi di oggi (pannello dentro Tailscale, sito su `feedway.pages.dev`), dominio dopo la 1.0 con una guida (proposta); (b) dominio ora, con sito, mittente delle email e host pubblico spostati prima della 1.0 (un task in più). Con il cambio di dominio le passkey si rifanno; il modulo «Richiedi una demo» manda email solo con un dominio (D-122 punto 2).
+  2. **Account veri nella prova:** quali clienti e profili (almeno 3 Instagram e 2 Pagine per CS1). Proposta: i profili di prova più due clienti veri, con post concordati.
+  3. **Accesso avanzato e App Review di Meta** (D-119 punto 3): (a) non nella 1.0, finché i profili sono nel Business di Matteo o di un partner già collegato (proposta); (b) prima della 1.0, se c'è un cliente con profili fuori dal Business.
+  4. **Ripristino su una seconda VPS** (CS9, RNF-09): (a) sì, su una VPS temporanea, circa un'ora (proposta); (b) no, il requisito resta «provato sulla stessa VPS».
+  5. **Android** (CS10, «Condividi verso Feedway»): (a) sì, se c'è un telefono Android (proposta); (b) no, resta non verificato.
+  6. **Mittente e oggetto delle email d'invito** (D-146 punto 11): «Feedway» come oggi (proposta) o il nome dell'agenzia.
+  7. **ADR 022** (D-130 punto 2): accettarla com'è (proposta).
+- **Scelte provvisorie** (tecniche):
+  8. **Due rilasci:** 0.18.0 con la guida della prova reale completa, poi 1.0.0 dopo le correzioni e la revisione di fine tappa; la PR #444 (0.17.1) diventa la 0.18.0.
+  9. **Renovate:** better-auth (#71) nel Task 2; Node 26 (#383) e Postgres 19 (#384) dopo la 1.0 (Node 24 è supportato fino ad aprile 2028; Postgres a una versione maggiore si porta con backup e ripristino e una guida sua).
+  10. **Icone sul telefono:** prima la causa con il telefono di Matteo, poi la correzione con un test.
+  11. **Decisioni aperte riordinate** nel Task 3: ogni voce tolta, passata alla guida della prova, spostata in `docs/dopo-la-1.0.md` o lasciata se aspetta Matteo. Le scelte provvisorie mai contestate da Matteo nelle prove dalla 0.10 alla 0.17 si considerano confermate: approvando il piano Matteo lo conferma, e può tirarne fuori una qualsiasi.
+  12. **Cancellazione dei dati di un account:** resta a mano, ma l'SQL del runbook va in un file provato da un test d'integrazione (P3 del piano).
+- **Lato Matteo, entro l'8/12:** pubblicare l'app OAuth Google «backup-vps» e rifare il collegamento di rclone (`rclone config reconnect gdrive:`), altrimenti Backrest e la copia delle copie di Feedway su Drive si fermano (piano, «Prima di partire»).
+- **Stato:** aperta; le scelte 1–7 aspettano Matteo, le 8–12 sono provvisorie.
