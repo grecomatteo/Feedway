@@ -3546,7 +3546,7 @@
       "size": "{size}",
       "files": "{n} file della libreria",
       "service": "Servizio di backup",
-      "serviceOk": "In funzione, ultimo battito {when}",
+      "serviceOk": "In funzione, {when}",
       "serviceSilent": "Fermo, ultimo battito {when}",
       "serviceNever": "Mai partito",
       "serviceExplain": "Senza il servizio non parte nessun backup, nemmeno quello che chiedi qui. Controlla con docker compose ps sul server.",
