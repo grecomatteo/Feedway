@@ -270,7 +270,8 @@ function suite(
         vault,
         clock: { now: () => new Date('2027-06-01T02:10:00Z') },
         logger: silent,
-        fileTimeoutMs: 300,
+        // room for the file that does answer on a busy CI runner (it took over 300 ms there)
+        fileTimeoutMs: 2_000,
       })
       expect(report.failed).toBe(2)
       expect(decrypt(copied(fine)).toString()).toBe(fine)
