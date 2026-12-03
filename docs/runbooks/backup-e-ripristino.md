@@ -61,8 +61,8 @@ rclone sync /srv/backups/feedway gdrive:feedway-backup --exclude ".tmp/**"
 ## Ogni giorno: è andato?
 
 - Piattaforma → Stato mostra l'ultimo giro e lo spazio del disco. L'avviso del backup non riuscito (pannello, Telegram, email) dice il motivo, come la riga di Stato.
-- Un giro non riuscito non toglie mai copie: la rotazione (7 giornaliere, 4 settimanali, 3 mensili) la fa solo un giro riuscito. Se il giro si ferma dopo aver scritto la sua copia (per esempio `last_success` non si scrive), le copie buone di prima restano accanto a quella nuova.
-- Un file della libreria fermo per più di 10 minuti (un bucket che non risponde) conta come non copiato: il giro finisce, risulta non riuscito, e il prossimo riprova.
+- Un giro non riuscito non toglie mai copie: la rotazione (7 giornaliere, 4 settimanali, 3 mensili) la fa solo un giro riuscito. Se il giro si ferma dopo aver scritto la sua copia (per esempio `last_success` non si scrive), le copie buone di prima restano accanto a quella nuova. Solo se le notti non riuscite si accumulano oltre 14 copie giornaliere la rotazione riparte, per non riempire il disco.
+- Un file della libreria fermo per più di 10 minuti (un bucket che non risponde) conta come non copiato: il giro finisce, risulta non riuscito, e il prossimo riprova. Dopo 3 file fermi di seguito il resto non si prova.
 - Dal terminale: `cat /srv/backups/feedway/last_success` e `ls -l /srv/backups/feedway/daily`.
 - Se c'è un errore: `./scripts/compose.sh logs --tail 100 backup`.
 

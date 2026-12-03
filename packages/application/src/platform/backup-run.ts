@@ -1,5 +1,7 @@
 import {
   BACKUP_ERROR_TEXT_MAX,
+  BACKUP_KEEP,
+  backupFileDate,
   backupDue,
   backupFileName,
   extraCopies,
@@ -115,8 +117,21 @@ export async function backupTick(deps: BackupDeps): Promise<BackupTick> {
 
 const short = (text: string) => text.slice(0, BACKUP_ERROR_TEXT_MAX)
 
-async function rotate(tools: BackupTools): Promise<void> {
-  const gone = rotation(await tools.copies())
+/**
+ * A failed run that wrote its copy (the library or `last_success` failed after it) rotates only
+ * past twice the daily copies: the good copies of the last days stay, and nights that keep
+ * failing do not fill the disk with one copy each (review of PR 445).
+ */
+const CROWDED_DAILY = 2 * BACKUP_KEEP.daily
+
+async function rotate(tools: BackupTools, onlyWhenCrowded = false): Promise<void> {
+  const copies = await tools.copies()
+  if (
+    onlyWhenCrowded &&
+    copies.daily.filter((n) => backupFileDate(n) !== null).length <= CROWDED_DAILY
+  )
+    return
+  const gone = rotation(copies)
   for (const folder of ['daily', 'weekly', 'monthly'] as const)
     for (const old of gone[folder]) await tools.remove(folder, old)
 }
@@ -132,6 +147,7 @@ async function runBackup(
   let verified: boolean | null = null
   let note: BackupErrorCode | null = null
   let failure: { code: BackupErrorCode; text: string } | null = null
+  let stored = false
   try {
     dump = await tools.dump()
     const check = await tools.restoreCheck(dump)
@@ -143,6 +159,7 @@ async function runBackup(
     else note = 'restore_check_skipped'
     const name = backupFileName(startedAt, deps.timeZone)
     await tools.store(dump, name)
+    stored = true
     const before = await tools.copies()
     const extra = extraCopies(name, before)
     if (extra.weekly) await tools.link(name, 'weekly')
@@ -182,6 +199,10 @@ async function runBackup(
       { err: error instanceof BackupStepError ? undefined : error, code: failure.code, runId },
       'backup run failed',
     )
+    if (stored)
+      await rotate(tools, true).catch((err: unknown) => {
+        logger.warn({ err, runId }, 'old backup copies not removed: the next run tries again')
+      })
   } finally {
     if (dump !== null) await tools.discard(dump)
   }

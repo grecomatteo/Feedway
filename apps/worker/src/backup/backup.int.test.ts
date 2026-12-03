@@ -307,6 +307,31 @@ test('a library file that fails fails the run, and the database copy stays', asy
   expect(existsSync(join(backupDir, 'last_success'))).toBe(false)
 }, 120_000)
 
+test('failed runs that keep writing their copy do not fill the disk: past 14 copies they rotate', async () => {
+  // two weeks of nights whose library always failed: each left its (verified) copy in daily/
+  mkdirSync(join(backupDir, 'daily'), { recursive: true })
+  for (let day = 15; day <= 28; day++)
+    writeFileSync(join(backupDir, 'daily', `feedway-2026-11-${String(day)}-0310.dump.age`), 'x')
+  const d = deps(night)
+  const failing = {
+    ...d.library.vault,
+    write: () => Promise.reject(new Error('bucket rotto')),
+  }
+  expect(await backupTick({ ...d, library: { ...d.library, vault: failing } })).toMatchObject({
+    outcome: 'failed',
+  })
+  // the seven newest days stay, tonight's copy among them
+  expect(files('daily')).toEqual([
+    'feedway-2026-11-23-0310.dump.age',
+    'feedway-2026-11-24-0310.dump.age',
+    'feedway-2026-11-25-0310.dump.age',
+    'feedway-2026-11-26-0310.dump.age',
+    'feedway-2026-11-27-0310.dump.age',
+    'feedway-2026-11-28-0310.dump.age',
+    'feedway-2026-12-01-0310.dump.age',
+  ])
+}, 120_000)
+
 test('a disk that fills up while writing leaves no file in the rotation', async () => {
   // an age that writes half a file and stops, as on a full disk
   const fakeAge = join(root, 'age-full')

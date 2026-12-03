@@ -279,6 +279,25 @@ function suite(
       expect(closed).toBe(true)
     })
 
+    test('a bucket that stops answering ends the copy after three files in a row', async () => {
+      const keys = [1, 2, 3, 4, 5, 6].map((n) => `org/${ORG}/media/z${String(n)}/original.jpg`)
+      for (const key of keys)
+        await storage.put(key, Buffer.from(key), { contentType: 'image/jpeg' })
+      const down: Storage = { ...storage, get: () => new Promise(() => undefined) }
+      const started = Date.now()
+      const report = await copyLibrary({
+        storage: down,
+        vault,
+        clock: { now: () => new Date('2027-07-01T02:10:00Z') },
+        logger: silent,
+        fileTimeoutMs: 300,
+      })
+      // three waits, not six: the rest is counted as not copied without trying
+      expect(Date.now() - started).toBeLessThan(1500)
+      expect(report.failed).toBeGreaterThanOrEqual(6)
+      expect(report.copied).toBe(0)
+    })
+
     test('a run cut half way leaves the index of the one before', async () => {
       const key = `org/${ORG}/media/d/original.jpg`
       await storage.put(key, Buffer.from('prima'), { contentType: 'image/jpeg' })

@@ -28,6 +28,9 @@ export interface LibraryCopyDeps {
  */
 export const LIBRARY_FILE_TIMEOUT_MS = 10 * 60_000
 
+/** Files in a row that time out before the store counts as down and the rest is not tried. */
+const TIMEOUTS_IN_A_ROW = 3
+
 class FileTimedOut extends Error {}
 
 /** Reads and writes one file, given up after `ms`: the abort stops the write and the body. */
@@ -96,7 +99,14 @@ export async function copyLibrary(deps: LibraryCopyDeps): Promise<LibraryCopyRep
   const types = new Map<string, string>()
   let failed = 0
   let copied = 0
+  let timeouts = 0
   for (const file of plan.copy) {
+    // a store that stopped answering: the run ends now, not after ten minutes per file
+    if (timeouts >= TIMEOUTS_IN_A_ROW) {
+      keepOld.add(file.key)
+      failed += 1
+      continue
+    }
     try {
       const contentType = await copyOne(
         storage,
@@ -111,7 +121,9 @@ export async function copyLibrary(deps: LibraryCopyDeps): Promise<LibraryCopyRep
       }
       types.set(file.key, contentType)
       copied += 1
+      timeouts = 0
     } catch (error) {
+      timeouts = error instanceof FileTimedOut ? timeouts + 1 : 0
       keepOld.add(file.key)
       failed += 1
       logger.warn({ err: error, key: file.key }, 'library file not copied')
