@@ -81,3 +81,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Scelta provvisoria che resta** (era il punto 9):
   - **Tempi nell'informativa:** risposta alle richieste entro un mese, cancellazione dei dati di Meta entro 30 giorni, richieste di demo tenute al massimo 12 mesi nella casella. **La cancellazione oggi è a mano**, con la procedura `docs/runbooks/cancellazione-dati.md`; dalla tappa 12 (Task 2) l'SQL è il file `scripts/sql/erase-social-account.sql`, provato da un test d'integrazione con `psql` vero (resta da lanciare la prima volta sulla VPS, senza conferma). Un comando nel pannello per scollegare un account e cancellarne i dati, foto del profilo compresa (oggi si toglie a mano dalla cartella dei media), resta da fare. Le richieste sui diritti hanno risposta «entro un mese», prorogabile di due (art. 12 GDPR, revisione del 23/11). Il pannello non ha un comando per scollegare un account: la sincronizzazione segna come inattivi gli account che spariscono e un codice revocato resta cifrato nel collegamento, quindi l'informativa dice che restano inattivi finché qualcuno non ne chiede la cancellazione. La procedura riporta in bozza i post rimasti senza destinazioni e si ferma se una pubblicazione è in corso. **Cancellazione di un'agenzia intera:** non c'è (specifica §15.7, nella 2.0); l'informativa e i termini dicono «come previsto dall'accordo», quindi oggi va fatta a mano.
 - **Stato:** aperta per i punti 1–7.
+
+## Statistiche e report
+
+### D-150 · Statistiche e report prima della 1.0
+
+- **Origine:** richiesta di Matteo del 3/12/2026; piano `docs/superpowers/plans/2026-12-04-statistiche.md` («Scelte»).
+- **Servono da Matteo** (con la proposta, che vale finché non risponde): 1. report PDF per il cliente, con i loghi, un mese per volta; 2. statistiche non visibili dal link del cliente nella 1.0; 3. numeri del report (follower, visualizzazioni, copertura, interazioni, visite e clic, post pubblicati, 5 post migliori, andamento, confronto col mese prima); 4. chi vede il cliente vede le statistiche; 5. un commento facoltativo dell'agenzia nel report; 6. niente dati demografici nella 1.0.
+- **Scelte provvisorie** (tecniche): raccolta ogni notte alle 05:00 e storico recuperato al primo giro; riletture dei post a 1 ora, 1, 7 e 28 giorni, storie a 20 ore; anche i post usciti fuori da Feedway; report con il foglio di stampa A4 come la tappa 10; grafici SVG senza librerie nuove; permessi nuovi `instagram_manage_insights` e `read_insights` (non verificati con l'accesso standard).
+- **Lato Matteo:** rigenerare il token dell'utente di sistema con i due permessi nuovi e incollarlo nel pannello (Task S1).
+- **Stato:** aperta.
