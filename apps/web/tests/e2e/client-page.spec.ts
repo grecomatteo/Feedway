@@ -204,6 +204,7 @@ test('«Togli dal cliente» sends the profile to «Sistemali»; «Sostituisci pr
 
 test('who is not Owner or Admin sees the profiles and the people, without the actions', async ({
   page,
+  isMobile,
 }) => {
   const { org, client } = await agencyWithClient(page)
   const viewer = await addPerson(org, 'Vera Vede', 'member', [
@@ -219,10 +220,12 @@ test('who is not Owner or Admin sees the profiles and the people, without the ac
   await expect(people.getByText('Vera Vede')).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
 
-  await page
-    .getByRole('navigation', { name: 'Sezioni del cliente' })
-    .getByRole('link', { name: 'Persone' })
-    .click()
+  // on a phone Persone is in «Altro», after the first three tabs (Statistiche among them)
+  const tabs = page.getByRole('navigation', { name: 'Sezioni del cliente' })
+  if (isMobile) {
+    await tabs.locator('[data-client-tabs-more]').click()
+    await page.getByRole('menuitem', { name: 'Persone' }).click()
+  } else await tabs.getByRole('link', { name: 'Persone' }).click()
   await expect(page.getByRole('list', { name: 'Persone del cliente' })).toContainText('Vera Vede')
   await expect(page.getByRole('combobox', { name: /Ruolo di/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Togli/ })).toHaveCount(0)
