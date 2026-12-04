@@ -122,6 +122,15 @@ export interface PublishedTarget {
 
 export interface PublishingRepository {
   /**
+   * The destinations of the account that went out as these posts of the platform, by the
+   * platform's id (the statistics link their posts to Feedway's, plan 12b Task S2).
+   */
+  targetsByExternalPost(
+    organizationId: string,
+    accountId: string,
+    externalPostIds: readonly string[],
+  ): Promise<Map<string, string>>
+  /**
    * Locks the destination until the transaction ends (`FOR UPDATE`), its post first, as the
    * panel's saves do, so the two never wait on each other in a circle. null: no such
    * destination in the agency.

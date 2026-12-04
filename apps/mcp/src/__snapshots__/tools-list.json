@@ -9587,10 +9587,14 @@
           "properties": {
             "plan": {
               "type": "boolean"
+            },
+            "insights": {
+              "type": "boolean"
             }
           },
           "required": [
-            "plan"
+            "plan",
+            "insights"
           ],
           "additionalProperties": false
         },

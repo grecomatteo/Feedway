@@ -35,6 +35,8 @@ const RUN_AS_SYSTEM_ALLOWED = [
   'packages/application/src/notifications/digest-start.ts',
   // plan 09 P3: the agencies with the plan on, then each one's contents read in its own scope
   'packages/application/src/plan/due-scan.ts',
+  // plan 12b Task S2: the agencies listed for the statistics' rounds and scan, each in its scope
+  'packages/application/src/insights/collect.ts',
   // plan 10 Task 4: a client's link by its token, then everything in the agency's own scope
   'packages/application/src/sharing/resolve.ts',
   // plan 10 Task M9: a personal token by its hash, then everything in the agency's own scope

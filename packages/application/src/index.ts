@@ -311,6 +311,7 @@ export * from './media/index.js'
 export * from './rules/index.js'
 export * from './posts/index.js'
 export * from './plan/index.js'
+export * from './insights/index.js'
 export * from './sharing/index.js'
 export * from './agents/index.js'
 export * from './calendar/index.js'
@@ -459,6 +460,13 @@ export type {
   MediaPage,
   MetricValues,
 } from './ports/insights-reader.js'
+export type {
+  InsightsAccountState,
+  InsightsAccountStatePatch,
+  InsightsRepository,
+  NewPostStats,
+  PostStatsRecord,
+} from './ports/insights.js'
 export { PublishError, sentCollaboratorsOf } from './ports/platform-publisher.js'
 export type {
   CollaboratorsRead,

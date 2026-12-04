@@ -81,6 +81,7 @@ export function handlerDeps(
     },
     connectors: { meta_system_user: connector, meta_business_login: connector },
     connectionTokens: runtime.connectionTokens,
+    insightsReaders: runtime.insightsReaders,
     // a Graph version far from its retirement: only the reminders a test sets up are written
     telegram: {
       api: runtime.telegram,

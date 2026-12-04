@@ -323,6 +323,13 @@
       "when": 1796177284355,
       "tag": "0045_disk_alarms",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796344013169,
+      "tag": "0046_insights",
+      "breakpoints": true
     }
   ]
 }

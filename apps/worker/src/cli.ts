@@ -33,7 +33,13 @@ import {
   userAnonymizedHandlers,
 } from '@app/application'
 import { ConfigError, loadConfig, type WorkerConfig } from '@app/config'
-import { DomainError, type LimitKey, type OrganizationLimits } from '@app/domain'
+import {
+  DomainError,
+  TOGGLEABLE_MODULES,
+  type LimitKey,
+  type OrganizationLimits,
+  type ToggleableModule,
+} from '@app/domain'
 import {
   createCredentialEraser,
   createDb,
@@ -54,6 +60,12 @@ import {
 import { loadItalianMessages } from './i18n.js'
 import { readSecret, SecretInputError } from './read-secret.js'
 
+/** What `set-modules` prints for each module: off, on. */
+const MODULE_STATES: Record<ToggleableModule, readonly [string, string]> = {
+  plan: ['piano editoriale spento', 'piano editoriale acceso'],
+  insights: ['statistiche spente', 'statistiche accese'],
+}
+
 const EXIT_FAILED = 1
 /** `check-encryption-keys`: the keys do not open the values (restore.sh tells it apart). */
 const EXIT_KEYS_DIFFER = 3
@@ -69,7 +81,7 @@ const USAGE = [
   '  reactivate-organization <slug>',
   '  set-limits <slug> [--workspaces N] [--social-accounts N] [--users N] [--storage-gb N] [--posts-per-day N]',
   '  set-limits <slug> --unlimited',
-  '  set-modules <slug> --plan on|off      (il piano editoriale; acceso se non lo spegni)',
+  '  set-modules <slug> [--plan on|off] [--insights on|off]   (piano editoriale, statistiche; accesi se non li spegni)',
   '  list-organizations',
   '  disable-user <email>',
   '  enable-user <email> [--verified-by telefono|di-persona|videochiamata]',
@@ -122,7 +134,7 @@ type Command =
   | { name: 'create-organization'; organizationName: string; ownerEmail: string }
   | { name: 'suspend-organization' | 'reactivate-organization'; slug: string }
   | { name: 'set-limits'; slug: string; limits: OrganizationLimits }
-  | { name: 'set-modules'; slug: string; modules: { plan: boolean } }
+  | { name: 'set-modules'; slug: string; modules: Partial<Record<ToggleableModule, boolean>> }
   | { name: 'list-organizations' }
   | { name: 'disable-user' | 'anonymize-user'; email: string }
   | { name: 'enable-user'; email: string; verifiedBy: IdentityVerificationMethod | null }
@@ -250,10 +262,21 @@ function parseCommand(args: readonly string[]): Command {
       return { name, slug: slugOf(positionals[0] ?? ''), limits }
     }
     case 'set-modules': {
-      const { values, positionals } = parse({ plan: { type: 'string' } }, 1)
-      if (values.plan !== 'on' && values.plan !== 'off')
-        throw new UsageError('Indica --plan on oppure --plan off')
-      return { name, slug: slugOf(positionals[0] ?? ''), modules: { plan: values.plan === 'on' } }
+      const { values, positionals } = parse(
+        { plan: { type: 'string' }, insights: { type: 'string' } },
+        1,
+      )
+      const modules: Partial<Record<ToggleableModule, boolean>> = {}
+      for (const module of TOGGLEABLE_MODULES) {
+        const value = values[module]
+        if (value === undefined) continue
+        if (value !== 'on' && value !== 'off')
+          throw new UsageError(`Indica --${module} on oppure --${module} off`)
+        modules[module] = value === 'on'
+      }
+      if (Object.keys(modules).length === 0)
+        throw new UsageError('Indica --plan on|off oppure --insights on|off')
+      return { name, slug: slugOf(positionals[0] ?? ''), modules }
     }
     case 'disable-user':
     case 'anonymize-user':
@@ -623,7 +646,8 @@ async function execute(
     case 'set-modules': {
       const { id, slug } = await findOrganizationBySlug(deps, system, command.slug)
       await setOrganizationModules(deps, system, id, command.modules)
-      io.out(`Agenzia ${slug}: piano editoriale ${command.modules.plan ? 'acceso' : 'spento'}`)
+      for (const [module, on] of Object.entries(command.modules))
+        io.out(`Agenzia ${slug}: ${MODULE_STATES[module as ToggleableModule][on ? 1 : 0]}`)
       return
     }
     case 'list-organizations':

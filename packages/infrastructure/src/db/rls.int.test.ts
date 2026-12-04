@@ -476,7 +476,7 @@ test('every table with an organization_id forces row level security and has the 
                    where a.attrelid = c.oid and a.attname = 'organization_id' and not a.attisdropped)
      order by 1`,
   )
-  // the tables of stages 6 to 9 (plan 06 Task 3, plan 07 Task 3, plan 08 Task 4, plan 09 Task 5, plan 10 Tasks 4, M2, M3 and M5) are listed
+  // the tables of stages 6 to 9 (plan 06 Task 3, plan 07 Task 3, plan 08 Task 4, plan 09 Task 5, plan 10 Tasks 4, M2, M3 and M5, plan 12b Task S2) are listed
   expect(rows.map((r) => r.table)).toEqual(
     expect.arrayContaining([
       'target_attempts',
@@ -500,6 +500,12 @@ test('every table with an organization_id forces row level security and has the 
       'idempotency_keys',
       'agent_previews',
       'upload_links',
+      'account_stats_daily',
+      'account_followers',
+      'account_stats_period',
+      'post_stats',
+      'insights_account_state',
+      'insights_report_settings',
     ]),
   )
   for (const r of rows) {

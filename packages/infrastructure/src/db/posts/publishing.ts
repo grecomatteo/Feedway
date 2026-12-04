@@ -74,6 +74,22 @@ const targetKey = (organizationId: string, targetId: string) =>
 
 export function drizzlePublishing(db: DbExecutor, ids: IdGenerator): PublishingRepository {
   return {
+    async targetsByExternalPost(organizationId, accountId, externalPostIds) {
+      if (externalPostIds.length === 0) return new Map()
+      const rows = await db
+        .select({ id: postTargets.id, externalPostId: postTargets.externalPostId })
+        .from(postTargets)
+        .where(
+          and(
+            eq(postTargets.organizationId, organizationId),
+            eq(postTargets.accountId, accountId),
+            inArray(postTargets.externalPostId, [...externalPostIds]),
+          ),
+        )
+      return new Map(
+        rows.flatMap((r) => (r.externalPostId === null ? [] : [[r.externalPostId, r.id] as const])),
+      )
+    },
     async lockTarget(organizationId, targetId) {
       // the post first, then the destination: the panel's saves lock in this order too
       const [owner] = await db

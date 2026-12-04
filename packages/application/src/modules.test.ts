@@ -57,6 +57,10 @@ const ALL_QUEUES: Record<QueueName, true> = {
   'bulk.import': true,
   'posts.collaborators_refresh': true,
   'maintenance.cleanup': true,
+  'insights.collect': true,
+  'insights.scan': true,
+  'insights.account': true,
+  'insights.post': true,
 }
 
 test('each module has its own name', () => {

@@ -1,0 +1,415 @@
+import { createHmac, randomUUID } from 'node:crypto'
+import pg from 'pg'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { removeOrphanFiles, requestAccountInsightsRefresh } from '@app/application'
+import { INSIGHTS_HISTORY_CALLS_PER_DAY, nextPostFetchAt } from '@app/domain'
+import type { Runtime } from '@app/infrastructure'
+import { seed, startTestDatabase, type TestDatabase } from '@app/infrastructure/testing'
+import { META_MOCK, startMetaMock, type MetaMock } from '@app/meta-mock'
+import type { JobHandlerDeps } from '../job-handler.js'
+import { insightsAccount, insightsCollect, insightsPost, insightsScan } from './insights.js'
+import {
+  FORNO_LUCE,
+  accountsRuntime,
+  agency,
+  connection,
+  handlerDeps,
+  recordingQueue,
+  type Agency,
+} from '../../tests/accounts-jobs.js'
+
+// The statistics' collection (plan 12b, Task S2) against the fake Graph API. Other agencies are
+// the isolation battery's (isolation.int.test.ts).
+
+let tdb: TestDatabase
+let mock: MetaMock
+let runtime: Runtime
+let admin: pg.Client
+
+const { instagram, pages } = META_MOCK
+/** The Instagram account with posts in the fake Graph API (`fixtures/media.json`). */
+const CAFFE = { platform: 'instagram' as const, externalId: instagram.shared, pageId: null }
+/** Two days after the fixtures' newest post. */
+const NOW = new Date('2026-11-20T10:00:00Z')
+const HOUR = 3_600_000
+
+beforeAll(async () => {
+  tdb = await startTestDatabase()
+  mock = await startMetaMock()
+  runtime = await accountsRuntime(tdb, mock)
+  admin = new pg.Client({ connectionString: tdb.adminUrl })
+  await admin.connect()
+}, 120_000)
+
+afterEach(() => {
+  mock.scenario('default')
+})
+
+afterAll(async () => {
+  await runtime.queue.stop({ graceful: false, timeoutMs: 1000 }).catch(() => undefined)
+  await runtime.close()
+  await admin.end()
+  await mock.stop()
+  await tdb.stop()
+})
+
+const depsAt = (at: Date, queue = recordingQueue()): JobHandlerDeps => ({
+  ...handlerDeps(runtime, queue),
+  clock: { now: () => at },
+})
+
+const round = (
+  of: Agency,
+  accountId: string,
+  at = NOW,
+  mode: 'round' | 'stories' | 'refresh' = 'round',
+) =>
+  insightsAccount(
+    { id: 'lavoro', data: { organizationId: of.organizationId, accountId, mode } },
+    depsAt(at),
+  )
+
+const readPost = (of: Agency, postStatsId: string, at = NOW, force = false) =>
+  insightsPost(
+    { id: 'lavoro', data: { organizationId: of.organizationId, postStatsId, force } },
+    depsAt(at),
+  )
+
+const rows = async <R extends object>(sql: string, params: unknown[]) =>
+  (await admin.query<R>(sql, params)).rows
+
+const state = async (accountId: string) =>
+  (
+    await rows<{
+      last_status: string | null
+      history_calls: number
+      history_before: string | null
+      history_day: string | null
+      media_done: boolean
+    }>(
+      `select last_status, history_calls, to_char(history_before, 'YYYY-MM-DD') as history_before,
+              to_char(history_day, 'YYYY-MM-DD') as history_day, media_done
+       from insights_account_state where social_account_id = $1`,
+      [accountId],
+    )
+  )[0]
+
+async function caffe(): Promise<{ of: Agency; accountId: string; connectionId: string }> {
+  const of = await agency(tdb, runtime)
+  const made = await connection(runtime, of, { accounts: [CAFFE] })
+  return { of, accountId: made.accounts[CAFFE.externalId] ?? '', connectionId: made.id }
+}
+
+const graphCalls = () => mock.calls().filter((c) => c.path !== '/debug_token').length
+
+describe('the account round', () => {
+  test('followers, the last days, the periods and the new posts, without duplicates', async () => {
+    const { of, accountId } = await caffe()
+    await round(of, accountId)
+    expect(await state(accountId)).toMatchObject({ last_status: 'ok' })
+    const followers = await rows<{ followers: number }>(
+      'select followers from account_followers where social_account_id = $1',
+      [accountId],
+    )
+    expect(followers).toEqual([{ followers: 5120 }])
+    const days = await rows<{ day: string; followers: number | null }>(
+      `select to_char(day, 'YYYY-MM-DD') as day, followers from account_stats_daily
+       where social_account_id = $1 and day >= '2026-11-17' order by day`,
+      [accountId],
+    )
+    // the last 3 days and today (agency's zone), today with the followers read now
+    expect(days.map((d) => d.day)).toEqual(['2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'])
+    expect(days.at(-1)?.followers).toBe(5120)
+    const periods = await rows<{ period: string; from_day: string; to_day: string }>(
+      `select period, to_char(from_day, 'YYYY-MM-DD') as from_day, to_char(to_day, 'YYYY-MM-DD') as to_day
+       from account_stats_period where social_account_id = $1 order by period`,
+      [accountId],
+    )
+    expect(periods).toEqual(
+      [
+        { period: 'last_28', from_day: '2026-10-23', to_day: '2026-11-19' },
+        { period: 'last_7', from_day: '2026-11-13', to_day: '2026-11-19' },
+      ].sort((a, b) => a.period.localeCompare(b.period)),
+    )
+    const posts = await rows<{
+      external_media_id: string
+      next_fetch_at: Date
+      thumbnail_key: string | null
+    }>(
+      'select external_media_id, next_fetch_at, thumbnail_key from post_stats where social_account_id = $1',
+      [accountId],
+    )
+    // the posts of the last 30 days (and 2 of margin) are read by the scan at once
+    expect(posts.length).toBeGreaterThan(0)
+    for (const p of posts) {
+      expect(p.next_fetch_at.getTime()).toBe(NOW.getTime())
+      expect(p.thumbnail_key).toMatch(
+        new RegExp(`^org/${of.organizationId}/insights/${accountId}/[0-9a-f-]{36}\\.webp$`),
+      )
+      expect(await runtime.storage.get(p.thumbnail_key ?? '')).not.toBeNull()
+    }
+
+    // six hours later: the same posts, the last days read again
+    const fetched = await rows<{ fetched_at: Date }>(
+      `select fetched_at from account_stats_daily where social_account_id = $1 and day = '2026-11-18'`,
+      [accountId],
+    )
+    await round(of, accountId, new Date(NOW.getTime() + 6 * HOUR))
+    expect(
+      Number(
+        (
+          await rows<{ n: string }>(
+            'select count(*) as n from post_stats where social_account_id = $1',
+            [accountId],
+          )
+        )[0]?.n,
+      ),
+    ).toBe(posts.length)
+    const again = await rows<{ fetched_at: Date }>(
+      `select fetched_at from account_stats_daily where social_account_id = $1 and day = '2026-11-18'`,
+      [accountId],
+    )
+    expect(again[0]?.fetched_at.getTime()).toBeGreaterThan(fetched[0]?.fetched_at.getTime() ?? 0)
+    expect(
+      await rows('select followers from account_followers where social_account_id = $1', [
+        accountId,
+      ]),
+    ).toHaveLength(2)
+  })
+
+  test('a Page: followers, days and posts with the Page token', async () => {
+    const of = await agency(tdb, runtime)
+    const made = await connection(runtime, of, { accounts: FORNO_LUCE })
+    const pageId = made.accounts[pages.withInstagram] ?? ''
+    await round(of, pageId)
+    expect(await state(pageId)).toMatchObject({ last_status: 'ok' })
+    expect(
+      await rows('select 1 from account_stats_daily where social_account_id = $1', [pageId]),
+    ).not.toHaveLength(0)
+  })
+
+  test('the history goes on over several days, at most its calls a day', async () => {
+    const { of, accountId } = await caffe()
+    await round(of, accountId)
+    const first = await state(accountId)
+    expect(first?.media_done).toBe(true)
+    expect(first?.history_calls).toBeGreaterThan(0)
+    expect(first?.history_calls).toBeLessThanOrEqual(INSIGHTS_HISTORY_CALLS_PER_DAY)
+    expect(first?.history_day).toBe('2026-11-20')
+
+    // the same day: the cap is spent, the history waits
+    const before = graphCalls()
+    await round(of, accountId, new Date(NOW.getTime() + 6 * HOUR))
+    const second = await state(accountId)
+    expect(second?.history_before).toBe(first?.history_before)
+    // only the round's own calls: followers, 4 days, 2 periods, a page of posts
+    expect(graphCalls() - before).toBeLessThan(20)
+
+    // the next day it goes back further
+    await round(of, accountId, new Date(NOW.getTime() + 24 * HOUR))
+    const third = await state(accountId)
+    expect(third?.history_day).toBe('2026-11-21')
+    expect((third?.history_before ?? '') < (first?.history_before ?? '')).toBe(true)
+  })
+
+  test('with the usage at 50% the round stops, and the next one reads nothing', async () => {
+    const { of, accountId } = await caffe()
+    mock.scenario('usage_high', { business: 60 })
+    await round(of, accountId)
+    expect(await state(accountId)).toMatchObject({ last_status: 'waiting' })
+    mock.scenario('default')
+    const before = graphCalls()
+    await round(of, accountId, new Date(NOW.getTime() + 10 * 60_000))
+    expect(graphCalls()).toBe(before)
+    expect(await state(accountId)).toMatchObject({ last_status: 'waiting' })
+  })
+
+  test('without the statistics permission nothing is asked to Meta, and nobody is told', async () => {
+    const { of, accountId, connectionId } = await caffe()
+    await admin.query(`update account_connections set scopes = '{pages_show_list}' where id = $1`, [
+      connectionId,
+    ])
+    const before = graphCalls()
+    await round(of, accountId)
+    expect(graphCalls()).toBe(before)
+    expect(await state(accountId)).toMatchObject({ last_status: 'permission_missing' })
+    expect(
+      await rows('select 1 from outbox_events where organization_id = $1', [of.organizationId]),
+    ).toEqual([])
+  })
+
+  test('with the module off nothing is read, and the rounds are not queued', async () => {
+    const { of, accountId } = await caffe()
+    await admin.query(
+      `update organizations set settings = '{"modules":{"insights":false}}' where id = $1`,
+      [of.organizationId],
+    )
+    const before = graphCalls()
+    await round(of, accountId)
+    expect(graphCalls()).toBe(before)
+    expect(await state(accountId)).toBeUndefined()
+    const queue = recordingQueue()
+    await insightsCollect({ id: 'lavoro', data: {} }, depsAt(NOW, queue))
+    expect(
+      queue.sent.filter(
+        (j) => (j.data as { organizationId: string }).organizationId === of.organizationId,
+      ),
+    ).toEqual([])
+  })
+
+  test('«Aggiorna ora» at most once every 5 minutes', async () => {
+    const { of, accountId } = await caffe()
+    const queue = recordingQueue()
+    const deps = { ...depsAt(NOW, queue) }
+    const ask = (at: Date) =>
+      requestAccountInsightsRefresh({ ...deps, clock: { now: () => at } }, of, accountId)
+    expect(await ask(NOW)).toEqual({ queued: true })
+    expect(await ask(new Date(NOW.getTime() + 60_000))).toEqual({
+      queued: false,
+      retryAt: new Date(NOW.getTime() + 5 * 60_000),
+    })
+    expect(await ask(new Date(NOW.getTime() + 5 * 60_000))).toEqual({ queued: true })
+    expect(queue.sent.map((j) => j.data)).toEqual([
+      { organizationId: of.organizationId, accountId, mode: 'refresh' },
+      { organizationId: of.organizationId, accountId, mode: 'refresh' },
+    ])
+  })
+})
+
+describe('the posts', () => {
+  test('the scan queues the posts due; a post read is read again by the rule', async () => {
+    const { of, accountId } = await caffe()
+    await round(of, accountId)
+    const queue = recordingQueue()
+    await insightsScan({ id: 'lavoro', data: {} }, depsAt(NOW, queue))
+    const due = queue.sent
+      .filter((j) => j.name === 'insights.post')
+      .map((j) => j.data as { organizationId: string; postStatsId: string })
+      .filter((d) => d.organizationId === of.organizationId)
+    expect(due.length).toBeGreaterThan(0)
+    const [first] = due
+    if (!first) throw new Error('no post due')
+    await readPost(of, first.postStatsId)
+    const [row] = await rows<{
+      metrics: Record<string, number>
+      next_fetch_at: Date
+      published_at: Date
+    }>('select metrics, next_fetch_at, published_at from post_stats where id = $1', [
+      first.postStatsId,
+    ])
+    expect(Object.keys(row?.metrics ?? {})).toContain('views')
+    // the next reading the rule gives
+    expect(row?.next_fetch_at).toEqual(nextPostFetchAt('image', row?.published_at ?? NOW, NOW))
+
+    // not due any more: nothing is read
+    const before = graphCalls()
+    await readPost(of, first.postStatsId)
+    expect(graphCalls()).toBe(before)
+    // «Aggiorna ora» less than 5 minutes after: nothing either; after, it is read
+    await readPost(of, first.postStatsId, new Date(NOW.getTime() + 60_000), true)
+    expect(graphCalls()).toBe(before)
+    await readPost(of, first.postStatsId, new Date(NOW.getTime() + 6 * 60_000), true)
+    expect(graphCalls()).toBeGreaterThan(before)
+  })
+
+  test('a post of Feedway is linked to its destination; deleted, its numbers stay', async () => {
+    const { of, accountId } = await caffe()
+    const workspaceId = await seed(tdb.runtimeUrl, (sd) => sd.workspace(of.organizationId))
+    const [postId, targetId] = [randomUUID(), randomUUID()]
+    await admin.query(
+      `insert into posts (id, organization_id, workspace_id, type, caption, status, options,
+                          created_by, updated_by)
+       values ($1, $2, $3, 'photo', 'Caffè', 'published', '{"shareToFeed":true,"choices":[]}', $4, $4)`,
+      [postId, of.organizationId, workspaceId, of.ownerId],
+    )
+    // it went out as the newest post of the fake account
+    await admin.query(
+      `insert into post_targets (id, organization_id, workspace_id, post_id, account_id, status,
+                                 external_post_id, published_at)
+       values ($1, $2, $3, $4, $5, 'published', '1790000000000001', now())`,
+      [targetId, of.organizationId, workspaceId, postId, accountId],
+    )
+    await round(of, accountId)
+    const linked = () =>
+      rows<{ post_target_id: string | null }>(
+        `select post_target_id from post_stats
+         where social_account_id = $1 and external_media_id = '1790000000000001'`,
+        [accountId],
+      )
+    expect(await linked()).toEqual([{ post_target_id: targetId }])
+    await admin.query('delete from posts where id = $1', [postId])
+    expect(await linked()).toEqual([{ post_target_id: null }])
+  })
+
+  test('a thumbnail without its row goes with the night’s clean-up', async () => {
+    const { of, accountId } = await caffe()
+    await round(of, accountId)
+    const [post] = await rows<{ id: string; thumbnail_key: string }>(
+      'select id, thumbnail_key from post_stats where social_account_id = $1 and thumbnail_key is not null limit 1',
+      [accountId],
+    )
+    if (!post) throw new Error('no thumbnail')
+    await removeOrphanFiles(
+      { uow: runtime.uow, storage: runtime.storage, logger: runtime.logger },
+      new Date(Date.now() + HOUR),
+    )
+    expect(await runtime.storage.get(post.thumbnail_key)).not.toBeNull()
+    await admin.query('delete from post_stats where id = $1', [post.id])
+    await removeOrphanFiles(
+      { uow: runtime.uow, storage: runtime.storage, logger: runtime.logger },
+      new Date(Date.now() + HOUR),
+    )
+    expect(await runtime.storage.get(post.thumbnail_key)).toBeNull()
+  })
+
+  test('a story published elsewhere is seen from the stories and read before it goes', async () => {
+    const of = await agency(tdb, runtime)
+    const made = await connection(runtime, of, { accounts: FORNO_LUCE })
+    const igId = made.accounts[instagram.ofPage] ?? ''
+    // a story out now on the account, not from Feedway
+    const graph = `${mock.url}/v25.0`
+    const token = META_MOCK.tokens.systemUser
+    const proof = createHmac('sha256', META_MOCK.app.secret).update(token).digest('hex')
+    const container = (await (
+      await fetch(
+        `${graph}/${instagram.ofPage}/media?access_token=${token}&appsecret_proof=${proof}`,
+        {
+          method: 'POST',
+          body: new URLSearchParams({
+            media_type: 'STORIES',
+            image_url: `${mock.url}/pictures/post-1.jpg`,
+          }),
+        },
+      )
+    ).json()) as { id: string }
+    const story = (await (
+      await fetch(
+        `${graph}/${instagram.ofPage}/media_publish?access_token=${token}&appsecret_proof=${proof}`,
+        {
+          method: 'POST',
+          body: new URLSearchParams({ creation_id: container.id }),
+        },
+      )
+    ).json()) as { id: string }
+    const now = new Date()
+    await round(of, igId, now, 'stories')
+    const [row] = await rows<{
+      id: string
+      media_type: string
+      next_fetch_at: Date
+      published_at: Date
+    }>(
+      'select id, media_type, next_fetch_at, published_at from post_stats where external_media_id = $1',
+      [story.id],
+    )
+    expect(row?.media_type).toBe('story')
+    expect(row?.next_fetch_at.getTime()).toBe((row?.published_at.getTime() ?? 0) + 20 * HOUR)
+    // read at once («Aggiorna ora»), still up
+    await readPost(of, row?.id ?? '', now, true)
+    const [read] = await rows<{ metrics: Record<string, number> }>(
+      'select metrics from post_stats where id = $1',
+      [row?.id],
+    )
+    expect(Object.keys(read?.metrics ?? {})).toContain('navigation')
+  })
+})

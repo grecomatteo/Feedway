@@ -58,6 +58,7 @@ Il file fa questo, tutto in una transazione:
 - cancella le destinazioni dei post su quell'account, con i loro tentativi;
 - i post rimasti **senza destinazioni** tornano **bozze** (con una versione nuova): l'agenzia li può eliminare o rifare su un altro account. Un post con altre destinazioni già pubblicate o fallite perde solo questa e prende lo stato che le destinazioni rimaste gli danno (per esempio «Pubblicato» se l'altra è uscita);
 - toglie l'account dai gruppi di account salvati e dai clienti;
+- cancella le **statistiche** dell'account (giorni, letture dei follower, totali dei periodi, post letti e stato della raccolta: piano 12b), e i numeri dice quanti giorni e post se ne vanno;
 - cancella l'account e, se nessun altro account dell'agenzia lo usa, il collegamento con il suo codice di accesso.
 
 Si **ferma senza cambiare niente** (messaggio `Fermo, niente cambiato: …`, uscita diversa da 0) se:
@@ -73,7 +74,7 @@ Note:
 - Dopo la cancellazione **non importare di nuovo** la Pagina o l'account dallo stesso collegamento (Sincronizza non lo ricrea, un nuovo import sì). Dillo anche all'Owner dell'agenzia.
 - Se il collegamento serve ancora ad altri account dell'agenzia, il codice di accesso resta. Se la persona ha tolto Feedway dalle app di Facebook, quel codice non funziona già più e l'agenzia vedrà il collegamento da rifare.
 - Le copie dei file preparate per Meta si cancellano da sole dopo `MEDIA_RETENTION_DAYS` (7 giorni).
-- La foto del profilo salvata va tolta a mano, **dopo** il `COMMIT`: il file scrive la cartella (`org/<agenzia>/accounts/<account>/`). Con i file sul disco (`STORAGE_DRIVER=disk`, il default) è `./scripts/compose.sh exec worker rm -rf /media/org/<agenzia>/accounts/<account>`. Con S3 si cancellano gli oggetti con lo stesso prefisso dal bucket ([media.md](media.md)).
+- La foto del profilo e le **anteprime dei post delle statistiche** vanno tolte a mano, **dopo** il `COMMIT`: il file scrive le due cartelle (`org/<agenzia>/accounts/<account>/` e `org/<agenzia>/insights/<account>/`). Con i file sul disco (`STORAGE_DRIVER=disk`, il default) è `./scripts/compose.sh exec worker rm -rf /media/org/<agenzia>/accounts/<account> /media/org/<agenzia>/insights/<account>`. Con S3 si cancellano gli oggetti con gli stessi prefissi dal bucket ([media.md](media.md)). Se te ne dimentichi, la pulizia notturna li toglie il giorno dopo (non hanno più una riga).
 
 ## 5. Conferma e annota
 

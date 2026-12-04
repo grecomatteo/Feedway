@@ -91,6 +91,7 @@ async function main(): Promise<void> {
         defaultTimezone: config.defaultTimezone,
       },
       connectors: runtime.connectors,
+      insightsReaders: runtime.insightsReaders,
       connectionTokens: runtime.connectionTokens,
       metaReminders: {
         integrations: runtime.integrations,

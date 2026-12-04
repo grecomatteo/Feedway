@@ -79,6 +79,7 @@ const services: WorkerDeps['services'] = {
   // the account jobs are not these tests'
   connectors: {},
   publishing: NO_PUBLISHING,
+  insightsReaders: {},
   connectionTokens: {
     seal: () => Promise.reject(new Error('not used')),
     open: () => Promise.reject(new Error('not used')),

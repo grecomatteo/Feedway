@@ -63,6 +63,10 @@ export const KNOWN_QUEUES = [
   'bulk.import',
   'posts.collaborators_refresh',
   'maintenance.cleanup',
+  'insights.collect',
+  'insights.scan',
+  'insights.account',
+  'insights.post',
 ] as const
 
 const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const

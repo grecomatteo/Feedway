@@ -7,6 +7,7 @@ import type {
   MediaProcessDeps,
   NewSha256,
   IdGenerator,
+  InsightsReaders,
   IntegrationStore,
   JobQueue,
   JobPayloads,
@@ -55,6 +56,8 @@ export interface JobHandlerDeps {
   /** The platforms (ADR 019) and the sealed tokens of the connections, for the account jobs. */
   connectors: PlatformConnectors
   connectionTokens: ConnectionTokens
+  /** What reads the statistics of the accounts and their posts (plan 12b, Task S2). */
+  insightsReaders: InsightsReaders
   /**
    * What `accounts.daily` computes the Meta reminders from (plan 08 Task 4): the agency's `meta`
    * integration and the Graph API version of the config; the days on the panel's calendar.

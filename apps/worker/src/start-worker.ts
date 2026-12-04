@@ -1,6 +1,6 @@
 import { recordWorkerBeat, wakeMediaProcessing } from '@app/application'
 import type { JobQueue, JobScheduler, Logger, QueueName } from '@app/application'
-import { CLEANUP_TIME_ZONE } from '@app/domain'
+import { CLEANUP_TIME_ZONE, INSIGHTS_COLLECT_HOURS } from '@app/domain'
 import { accountsAvatar } from './handlers/accounts-avatar.js'
 import { bulkImport } from './handlers/bulk-import.js'
 import { accountsDaily } from './handlers/accounts-daily.js'
@@ -30,6 +30,12 @@ import {
 } from './handlers/notify.js'
 import { postsCollaboratorsRefresh } from './handlers/posts-collaborators.js'
 import { postsDraftsCleanup } from './handlers/posts-drafts-cleanup.js'
+import {
+  insightsAccount,
+  insightsCollect,
+  insightsPost,
+  insightsScan,
+} from './handlers/insights.js'
 import { maintenanceCleanup } from './handlers/maintenance-cleanup.js'
 import { planDueScan } from './handlers/plan.js'
 import { reportDaily, reportDigest } from './handlers/report.js'
@@ -95,6 +101,14 @@ export const PLAN_DUE_SCAN_CRON = '*/5 * * * *'
 export const DRAFTS_CLEANUP_CRON = '45 3 * * *'
 /** Every day at 04:15, Italian time: the general clean-up (plan 11 Task 3, P5). */
 export const MAINTENANCE_CLEANUP_CRON = '15 4 * * *'
+/**
+ * Every 6 hours, Italian time (plan 12b scelta 7; Matteo 4/12): the statistics' rounds, the first
+ * after the night's jobs (04:00–04:30). The same hours as `INSIGHTS_COLLECT_HOURS`.
+ */
+export const INSIGHTS_COLLECT_CRON = `0 ${INSIGHTS_COLLECT_HOURS.join(',')} * * *`
+/** Every 15 minutes: the posts whose numbers are due, and once an hour the stories. */
+export const INSIGHTS_SCAN_CRON = '*/15 * * * *'
+export const INSIGHTS_TZ = 'Europe/Rome'
 
 /**
  * Jobs of one queue at once in this worker. The preparations are limited per agency in the
@@ -172,6 +186,10 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
     'maintenance.cleanup': maintenanceCleanup,
     'bulk.import': bulkImport,
     'posts.collaborators_refresh': postsCollaboratorsRefresh,
+    'insights.collect': insightsCollect,
+    'insights.scan': insightsScan,
+    'insights.account': insightsAccount,
+    'insights.post': insightsPost,
     ...deps.handlers,
     'telegram.poll': telegramPollOnStop,
     'media.process': mediaProcessOnStop,
@@ -240,6 +258,10 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
         tz: CLEANUP_TIME_ZONE,
       },
     )
+  if (queues.includes('insights.collect'))
+    await queue.schedule('insights.collect', INSIGHTS_COLLECT_CRON, {}, { tz: INSIGHTS_TZ })
+  if (queues.includes('insights.scan'))
+    await queue.schedule('insights.scan', INSIGHTS_SCAN_CRON, {}, { tz: INSIGHTS_TZ })
   if (queues.includes('media.process') || queues.includes('media.publish_copies'))
     await wakeMediaProcessing({ uow: deps.services.uow, queue, logger })
   const stopHeartbeat = startHeartbeat(deps.heartbeatPath, deps.heartbeatEveryMs)
