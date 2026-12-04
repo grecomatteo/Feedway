@@ -1,6 +1,7 @@
 import {
   DomainError,
   dayBounds,
+  INSIGHTS_TOTALS_MAX_DAYS,
   insightsReadAllowed,
   spanDays,
   type DaySpan,
@@ -106,16 +107,18 @@ export async function getInsightsThumbnail(
 /**
  * The totals of periods Feedway lacks (scelta 12: reach is never a sum of days), asked to Meta
  * when the page or the report needs them: only for a period Meta takes whole, with the usage
- * under 50%, and kept as `custom`. A reading that fails leaves reach «not available».
+ * under 50%, and kept as `custom`. A reading that fails leaves reach «not available». Answers
+ * how many totals were saved: none, and the page needs no second read.
  */
 export async function fillPeriodTotals(
   deps: InsightsReadDeps &
     Pick<InsightsJobDeps, 'readers' | 'connectors' | 'tokens'> & { logger: Logger },
   actor: OrgActor,
   input: { workspaceId: string; spans: readonly DaySpan[]; accountIds?: readonly string[] },
-): Promise<void> {
+): Promise<number> {
   const now = deps.clock.now()
   const { organizationId } = actor
+  let saved = 0
   const missing = await deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
     const scope = await openInsights(tx, actor, input.workspaceId, now)
     const accounts = scope.accounts.filter(
@@ -136,6 +139,8 @@ export async function fillPeriodTotals(
         .filter(
           (s) =>
             s.to < scope.today &&
+            // a period Meta does not total at once is never asked: reach stays «not available»
+            spanDays(s) <= INSIGHTS_TOTALS_MAX_DAYS[a.platform] &&
             !kept.some((k) => k.accountId === a.id && k.fromDay === s.from && k.toDay === s.to),
         )
         .map((span) => ({ accountId: a.id, span, timeZone: scope.timeZone }))
@@ -152,16 +157,18 @@ export async function fillPeriodTotals(
       const { start, end } = dayBounds(m.span.from, m.span.to, m.timeZone)
       const read = await session.totals({ since: start, until: end })
       const at = deps.clock.now()
-      await deps.uow.run({ organizationId, userId: null }, async (tx) => {
+      const kept = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
         await recordInsightsLoad(tx, organizationId, m.accountId, read.load, at)
-        if (read.ok)
-          await tx.insights.savePeriod(
-            organizationId,
-            m.accountId,
-            { period: 'custom', fromDay: m.span.from, toDay: m.span.to, metrics: read.value },
-            at,
-          )
+        if (!read.ok) return false
+        await tx.insights.savePeriod(
+          organizationId,
+          m.accountId,
+          { period: 'custom', fromDay: m.span.from, toDay: m.span.to, metrics: read.value },
+          at,
+        )
+        return true
       })
+      if (kept) saved++
     } catch (error) {
       // reach stays «not available» for this period: the rest of the page is shown
       deps.logger.warn(
@@ -170,4 +177,5 @@ export async function fillPeriodTotals(
       )
     }
   }
+  return saved
 }

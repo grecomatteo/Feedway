@@ -5,7 +5,8 @@ import { readClientInsights, type InsightsAccountView, type TopPostView } from '
 import { effectiveSettings, type InsightsSection } from './settings.js'
 
 // The statistics in the client's link (plan 12b, scelta 2; tavola 08): with the client's switch
-// on, the accounts and sections chosen for the link, the last 28 days against the 28 before,
+// on, the accounts and sections chosen for the link, the last 28 days or the month before (each
+// against the period before it),
 // read from what Feedway keeps: no call to Meta starts from a link. Closed types built field by
 // field: the report's note, the captions and the posts of the panel never reach the client.
 
@@ -34,7 +35,13 @@ export interface LinkInsightsPost {
   views: number | null
 }
 
+/** The two periods of the link (plan 12b S4): the last 28 days, or the month before. */
+export const LINK_INSIGHTS_PERIODS = ['last_28', 'last_month'] as const
+export type LinkInsightsPeriod = (typeof LINK_INSIGHTS_PERIODS)[number]
+
 export interface LinkInsights {
+  /** which of the two the page shows */
+  kind: LinkInsightsPeriod
   timeZone: string
   period: DaySpan
   previous: DaySpan
@@ -77,10 +84,11 @@ export async function readLinkInsights(
   tx: Tx,
   scope: LinkScope,
   now: Date,
+  kind: LinkInsightsPeriod = 'last_28',
 ): Promise<LinkInsights | null> {
   const choice = await linkChoice(tx, scope)
   if (!choice) return null
-  const span = resolvePeriod('last_28', scope.today)
+  const span = resolvePeriod(kind, scope.today)
   const read = await readClientInsights(
     tx,
     {
@@ -95,6 +103,7 @@ export async function readLinkInsights(
     now,
   )
   return {
+    kind,
     timeZone: read.timeZone,
     period: read.period,
     previous: read.previous,

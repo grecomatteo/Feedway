@@ -51,12 +51,12 @@ export default defineEventHandler(async (event) => {
     report.data.accounts.some((a) => a.status === 'ok' && a.summary.numbers.reach.value === null)
   ) {
     const span = periodSpan(period, report.data.today)
-    await fillPeriodTotals(deps, actor, {
+    const saved = await fillPeriodTotals(deps, actor, {
       workspaceId: report.workspaceId,
       spans: [span, previousPeriod(span)],
       accountIds: report.data.accounts.map((a) => a.id),
     })
-    report = await readPrint(() => getInsightsReport(deps, actor, input))
+    if (saved > 0) report = await readPrint(() => getInsightsReport(deps, actor, input))
   }
   const base = `/api/v1/orgs/${encodeURIComponent(org)}`
   const workspace = `${base}/workspaces/${encodeURIComponent(report.workspaceId)}`

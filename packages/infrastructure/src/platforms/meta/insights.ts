@@ -13,7 +13,7 @@ import type {
   PlatformLoad,
 } from '@app/application'
 import { MAX_DAILY_DAYS } from '@app/application'
-import { addDays, dayBounds, daysBetween } from '@app/domain'
+import { INSIGHTS_TOTALS_MAX_DAYS, addDays, dayBounds, daysBetween } from '@app/domain'
 import {
   FB_PAGE_METRICS,
   FB_POST_METRICS,
@@ -41,8 +41,8 @@ const PAGE_SIZE = 50
 /** The pages of stories one `activeStories` reads at most: far more than 24 hours hold. */
 const MAX_STORY_PAGES = 4
 /** The longest range Meta takes for totals (not verified): a profile's, a Page's. */
-const IG_MAX_RANGE_DAYS = 30
-const PAGE_MAX_RANGE_DAYS = 93
+const IG_MAX_RANGE_DAYS = INSIGHTS_TOTALS_MAX_DAYS.instagram
+const PAGE_MAX_RANGE_DAYS = INSIGHTS_TOTALS_MAX_DAYS.facebook
 const DAY_MS = 86_400_000
 
 type Client = Pick<

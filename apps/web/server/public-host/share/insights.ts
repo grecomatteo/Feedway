@@ -3,7 +3,7 @@ import type { NumberWithChange } from '@app/domain'
 import { esc, full, lineChart, signed } from '../../../shared/charts/index.js'
 
 // The statistics in the client's link (plan 12b, scelta 2; tavola 08): under the client's name,
-// the last 28 days against the 28 before, with the accounts and sections the agency chose.
+// the last 28 days (or the month before, `?statistiche=mese`) against the period before, with the accounts and sections the agency chose.
 // Numbers as in the panel (four in a row on a computer, two on a phone), then the charts and the
 // best posts side by side on a computer, one under the other on a phone. Every chart is drawn
 // at the width of its box (two sizes, one shown by the CSS), never stretched. Written by the
@@ -52,6 +52,12 @@ const dayShort = (day: string) =>
   new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
     utc(day),
   )
+
+const monthName = (day: string) =>
+  new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    utc(day),
+  )
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 const TYPE: Record<string, string> = {
   reel: 'Reel',
@@ -196,6 +202,8 @@ function bestPost(
 export function renderLinkInsights(
   insights: LinkInsights,
   thumb: (statsId: string) => string,
+  /** the link's page, `/share/<token>` */
+  base: string,
 ): string {
   if (insights.accounts.length === 0) return ''
   const sections = new Set(insights.sections)
@@ -210,7 +218,15 @@ export function renderLinkInsights(
     insights.platformDays && insights.accounts.some((a) => a.platform === 'facebook')
       ? ' I giorni delle Pagine Facebook sono quelli di Meta (ora del Pacifico).'
       : ''
-  return `<section class="stats" aria-labelledby="stats-h"><h2 id="stats-h">Statistiche</h2><p class="muted small">Ultimi 28 giorni · ${esc(
-    `${dayShort(insights.period.from)} – ${dayShort(insights.period.to)}`,
-  )} · confronto con i 28 giorni prima</p>${accounts}${best}<p class="muted small">Numeri di Meta, letti da Feedway più volte al giorno.${pacific}</p></section>`
+  const span = `${dayShort(insights.period.from)} – ${dayShort(insights.period.to)}`
+  const month = insights.kind === 'last_month'
+  const label = month ? capital(monthName(insights.period.from)) : 'Ultimi 28 giorni'
+  const compare = month ? 'confronto con il mese prima' : 'confronto con i 28 giorni prima'
+  // the other period, on the same page of the link
+  const other = month
+    ? `<a href="${esc(base)}">Ultimi 28 giorni</a>`
+    : `<a href="${esc(`${base}?statistiche=mese`)}">Il mese scorso</a>`
+  return `<section class="stats" aria-labelledby="stats-h"><h2 id="stats-h">Statistiche</h2><p class="muted small">${esc(
+    `${label} · ${span} · ${compare}`,
+  )} · ${other}</p>${accounts}${best}<p class="muted small">Numeri di Meta, letti da Feedway più volte al giorno.${pacific}</p></section>`
 }

@@ -1,5 +1,5 @@
 import type { ClientInsightsDto, InsightsRefreshOutcome } from '@app/application'
-import { accountAvatarUrl } from '@app/domain'
+import { INSIGHTS_REFRESH_EVERY_MINUTES, accountAvatarUrl } from '@app/domain'
 
 // The statistics' routes (plan 12b, Task S3): what the use cases need from the process, and the
 // answers as the contracts write them.
@@ -38,6 +38,8 @@ export function refreshAnswer(outcome: InsightsRefreshOutcome, now: Date) {
   return {
     status: outcome.status,
     refreshAfter:
-      outcome.status === 'queued' ? new Date(now.getTime() + 5 * 60_000).toISOString() : null,
+      outcome.status === 'queued'
+        ? new Date(now.getTime() + INSIGHTS_REFRESH_EVERY_MINUTES * 60_000).toISOString()
+        : null,
   }
 }

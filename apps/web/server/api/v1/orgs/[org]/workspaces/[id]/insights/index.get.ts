@@ -31,11 +31,12 @@ export default defineApiRoute(
     )
     if (!missingReach) return clientInsightsDto(params.org, first)
     const span = periodSpan(period, first.today)
-    await fillPeriodTotals(deps, actor, {
+    const saved = await fillPeriodTotals(deps, actor, {
       workspaceId: params.id,
       spans: [span, previousPeriod(span)],
       ...(query.accounts ? { accountIds: query.accounts } : {}),
     })
+    if (saved === 0) return clientInsightsDto(params.org, first)
     return clientInsightsDto(params.org, await getClientInsights(deps, actor, input))
   },
   { rateLimit: INSIGHTS_READS_RATE_LIMIT },

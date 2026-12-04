@@ -369,6 +369,7 @@ describe('the statistics in the link', () => {
     previousPosts: [],
   })
   const insights = (over: Partial<LinkInsights> = {}): LinkInsights => ({
+    kind: 'last_28',
     timeZone: 'Europe/Rome',
     period: span,
     previous: previousSpan,
@@ -439,5 +440,24 @@ describe('the statistics in the link', () => {
     expect(page).toContain('non sono ancora disponibili')
     expect(page).not.toContain('class="fw-chart"')
     expect(page).not.toContain('I post migliori')
+  })
+
+  test('the month before: its name, and the way back to the 28 days', () => {
+    const page = render.renderClientCalendar(
+      {
+        ...view(),
+        insights: insights({
+          kind: 'last_month',
+          period: { from: '2026-11-01', to: '2026-11-30' },
+          previous: { from: '2026-10-02', to: '2026-10-31' },
+        }),
+      },
+      paths,
+    ).html
+    expect(page).toContain('Novembre 2026')
+    expect(page).toContain('confronto con il mese prima')
+    expect(page).toContain(`<a href="${paths.base}">Ultimi 28 giorni</a>`)
+    const days = render.renderClientCalendar({ ...view(), insights: insights() }, paths).html
+    expect(days).toContain(`<a href="${paths.base}?statistiche=mese">Il mese scorso</a>`)
   })
 })

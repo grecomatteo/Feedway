@@ -407,7 +407,7 @@ export function renderClientCalendar(view: ClientView, paths: SharePaths): Share
         )
         .join('')
   const stats = view.insights
-    ? renderLinkInsights(view.insights, (id) => `${paths.base}/insights/${id}.webp`)
+    ? renderLinkInsights(view.insights, (id) => `${paths.base}/insights/${id}.webp`, paths.base)
     : ''
   const body = `${header(view, paths, true)}
 <main class="wrap screen"><section class="intro">${clientLogo}<div><h1>${esc(view.clientName)}</h1><p class="muted">Calendario dei contenuti condiviso da ${esc(

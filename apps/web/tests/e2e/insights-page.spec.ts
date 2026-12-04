@@ -220,3 +220,33 @@ test('the statistics in the client’s link, when the agency turns them on', asy
   await checked(page, isMobile)
   await shot(page, 'statistiche-link', isMobile)
 })
+
+test('the report: A4 pages with the chosen sections, readable, and a PDF from Chromium', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'the report is printed from a computer')
+  const { url } = await client(page, { data: true })
+  const [, org, , slug] = url.split('/')
+  const report = (sections: string) =>
+    `/stampa/${org ?? ''}/${slug ?? ''}/report?periodo=last_28&sezioni=${sections}`
+  await page.goto(report('numbers,followers,views,interactions,types,best'))
+  await expect(page.locator('.sheet').first()).toBeVisible()
+  const full = await page.locator('.sheet').count()
+  expect(full).toBeGreaterThanOrEqual(2)
+  expect((await axe(page)).violations).toEqual([])
+  // every picture the sheets ask for is there (logos, marks, thumbnails)
+  const broken = await page.evaluate(() =>
+    [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
+  )
+  expect(broken).toEqual([])
+  await shot(page, 'statistiche-report', false)
+  const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })
+  const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  expect(pages).toBe(full)
+
+  // fewer sections, fewer pages
+  await page.goto(report('numbers'))
+  await expect(page.locator('.sheet').first()).toBeVisible()
+  expect(await page.locator('.sheet').count()).toBeLessThan(full)
+})

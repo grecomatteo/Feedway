@@ -13,7 +13,7 @@ import {
   type ShareLinkOptions,
 } from '@app/domain'
 import { getClientLogoKey } from '../accounts/index.js'
-import { readLinkInsights, type LinkInsights } from '../insights/index.js'
+import { readLinkInsights, type LinkInsights, type LinkInsightsPeriod } from '../insights/index.js'
 import { getBranding } from '../organizations/index.js'
 import { clientPlanEntries, type ClientPlanEntry } from '../plan/index.js'
 import type { Clock } from '../ports/clock.js'
@@ -143,6 +143,8 @@ export function toClientViewPlanItem(entry: ClientPlanEntry): ClientViewPlanItem
 export async function getClientView(
   deps: { uow: UnitOfWork; clock: Clock },
   link: ResolvedShareLink,
+  /** the period of the statistics, when the agency shows them */
+  insightsPeriod: LinkInsightsPeriod = 'last_28',
 ): Promise<ClientView | null> {
   if (link.state !== 'active') return null
   const { organizationId, workspaceId } = link
@@ -186,6 +188,7 @@ export async function getClientView(
           today,
         },
         now,
+        insightsPeriod,
       ),
     }
   })

@@ -476,8 +476,12 @@ describe('the statistics in the link', () => {
     const page = await r.text()
     expect(page).toContain('<h2 id="stats-h">Statistiche</h2>')
     expect(page).toContain('Profilo del link')
+    // the report's choices (both profiles, the note) do not change the link
     expect(page).not.toContain('Profilo escluso')
     expect(page).not.toContain(NOTE)
+    const month = await (await own(`${link.path}?statistiche=mese`)).text()
+    expect(month).toContain('confronto con il mese prima')
+    expect(month).not.toContain('Profilo escluso')
     expect(page).toContain(`${link.path}/insights/${shown}.webp`)
     const thumb = await own(`${link.path}/insights/${shown}.webp`)
     expect(thumb.status).toBe(200)

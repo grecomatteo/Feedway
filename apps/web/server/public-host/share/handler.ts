@@ -180,7 +180,10 @@ export async function serveShare(
         html(res, 200, renderPasswordForm(paths, null), head)
         return
       }
-      const view = await getClientView(deps, link)
+      // `?statistiche=mese`: the statistics of the month before (plan 12b S4)
+      const month =
+        new URLSearchParams((req.url ?? '').split('?')[1] ?? '').get('statistiche') === 'mese'
+      const view = await getClientView(deps, link, month ? 'last_month' : 'last_28')
       if (!view) {
         gone(res, head)
         return

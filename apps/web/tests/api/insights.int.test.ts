@@ -249,12 +249,30 @@ describe('the choices of the report and of the link', () => {
 })
 
 describe('the report', () => {
-  test('who sees the client prints it; its names are escaped', async () => {
+  test('who sees the client prints it; its names and the note are escaped', async () => {
+    const saved = await call('manager', 'PUT', `${ws()}/insights/settings`, {
+      accounts: [],
+      sections: ['numbers', 'best'],
+      note: '<script>alert(1)</script> & co.',
+    })
+    expect(saved.status, saved.text).toBe(200)
     const r = await call('viewer', 'GET', `/stampa/${org.slug}/${forno}/report?periodo=last_28`)
     expect(r.status, r.text.slice(0, 300)).toBe(200)
     expect(r.headers.get('content-security-policy')).toContain("default-src 'none'")
     expect(r.text).toContain('Forno Luce')
     expect(r.text).not.toContain('<script>alert')
+    expect(r.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; co.')
+  })
+
+  test('a profile of another client named in the address is left out', async () => {
+    const r = await call(
+      'viewer',
+      'GET',
+      `/stampa/${org.slug}/${forno}/report?periodo=last_28&account=${inGino}`,
+    )
+    expect(r.status).toBe(200)
+    expect(r.text).not.toContain(inGino)
+    expect(r.text).not.toContain('Pizzeria Da Gino')
   })
 
   test('a period that is not one is not found', async () => {

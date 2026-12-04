@@ -73,6 +73,12 @@ export function resolvePeriod(kind: Exclude<InsightsViewPeriod, 'custom'>, today
   }
 }
 
+/**
+ * The longest range Meta totals at once (not verified, S1): a profile's, a Page's. A longer
+ * period keeps reach «not available» (scelta 12) and is never asked.
+ */
+export const INSIGHTS_TOTALS_MAX_DAYS = { instagram: 30, facebook: 93 } as const
+
 /** Why a «from… to…» is refused, or null when it can be shown. */
 export function customRangeProblem(
   range: { from: unknown; to: unknown },

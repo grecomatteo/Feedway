@@ -55,5 +55,15 @@ export type { InsightsSection, InsightsSettingsDto } from './settings.js'
 export { csvNumber, csvText, exportInsightsCsv } from './csv.js'
 export { getInsightsReport } from './report.js'
 export type { InsightsReport } from './report.js'
-export { LINK_TOP_POSTS, linkInsightsThumbnailKey, readLinkInsights } from './link.js'
-export type { LinkInsights, LinkInsightsAccount, LinkInsightsPost } from './link.js'
+export {
+  LINK_INSIGHTS_PERIODS,
+  LINK_TOP_POSTS,
+  linkInsightsThumbnailKey,
+  readLinkInsights,
+} from './link.js'
+export type {
+  LinkInsights,
+  LinkInsightsAccount,
+  LinkInsightsPeriod,
+  LinkInsightsPost,
+} from './link.js'

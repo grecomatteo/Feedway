@@ -21,6 +21,10 @@ const { call, failure } = useApi()
 const api = computed(() => org.api(`/workspaces/${encodeURIComponent(props.workspaceId)}`))
 const items = ref<PostInsightsTarget[]>([])
 const loaded = ref(false)
+// the read after «Aggiorna», stopped when the component goes
+const timers: ReturnType<typeof setTimeout>[] = []
+onBeforeUnmount(() => timers.forEach(clearTimeout))
+
 async function load() {
   try {
     const r = await call<{ items: PostInsightsTarget[] }>(
@@ -99,7 +103,7 @@ async function refreshItem(item: PostInsightsTarget) {
     else {
       if (r.refreshAfter) after.value = { ...after.value, [item.id]: r.refreshAfter }
       note.value = t('insights.refreshing')
-      setTimeout(() => void load(), 15_000)
+      timers.push(setTimeout(() => void load(), 15_000))
     }
   } catch (e) {
     const f = failure(e)

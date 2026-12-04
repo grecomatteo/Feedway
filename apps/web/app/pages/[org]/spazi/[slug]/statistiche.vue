@@ -267,6 +267,10 @@ const whenText = (iso: string) => {
 }
 const refreshing = ref(false)
 const refreshNote = ref<string | null>(null)
+// the reads after «Aggiorna», stopped when the page goes
+const timers: ReturnType<typeof setTimeout>[] = []
+onBeforeUnmount(() => timers.forEach(clearTimeout))
+
 async function refreshNow() {
   if (!clientId.value || refreshAfter.value || refreshing.value) return
   refreshing.value = true
@@ -281,8 +285,10 @@ async function refreshNow() {
       localRefreshAfter.value = r.refreshAfter
       refreshNote.value = t('insights.refreshing')
       // the numbers come from Meta in a few seconds: read them again twice
-      setTimeout(() => void refresh(), 15_000)
-      setTimeout(() => void refresh(), 45_000)
+      timers.push(
+        setTimeout(() => void refresh(), 15_000),
+        setTimeout(() => void refresh(), 45_000),
+      )
     }
   } catch (e) {
     const f = failure(e)
