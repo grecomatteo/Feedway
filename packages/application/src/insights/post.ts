@@ -25,6 +25,8 @@ const MINUTE_MS = 60_000
 const RETRY_MINUTES = 60
 /** With the usage at 50% or more the post waits this long. */
 const WAIT_MINUTES = 30
+/** A post whose account cannot be read now is tried again after this. */
+const SKIPPED_MINUTES = 6 * 60
 
 export async function collectPostInsights(
   deps: InsightsJobDeps,
@@ -46,7 +48,19 @@ export async function collectPostInsights(
   })
   if (found === null) return { outcome: 'skipped' }
   const { post, target } = found
-  if (typeof target === 'string') return { outcome: target }
+  if (typeof target === 'string') {
+    // not readable now (module off, account inactive, connection or permission missing): it
+    // comes back in 6 hours, never at every scan, where it would hold the agency's other posts
+    if (job.force !== true)
+      await deps.uow.run(scope, (tx) =>
+        tx.insights.savePostReading(organizationId, post.id, {
+          metrics: null,
+          at: null,
+          nextFetchAt: later(SKIPPED_MINUTES),
+        }),
+      )
+    return { outcome: target }
+  }
   if (job.force === true) {
     const recent =
       post.fetchedAt !== null &&
@@ -70,8 +84,9 @@ export async function collectPostInsights(
   const read = await target
     .open(signal)
     .mediaInsights({ externalId: post.externalMediaId, kind: post.mediaType })
-  const published = post.publishedAt ?? post.fetchedAt ?? now
-  const byRule = nextPostFetchAt(post.mediaType, published, now)
+  // without its date a post's age is not known: read once, then no more
+  const byRule =
+    post.publishedAt === null ? null : nextPostFetchAt(post.mediaType, post.publishedAt, now)
   const reading = read.ok
     ? { metrics: read.value, at: now, nextFetchAt: byRule }
     : read.reason === 'gone'

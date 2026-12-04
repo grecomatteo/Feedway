@@ -265,6 +265,8 @@ const REGISTRY: { [N in QueueName]: Omit<QueueDefinition<N>, 'name'> } = {
     policy: 'stately',
     scope: 'organization',
     retention: { retentionSeconds: 6 * 3600, deleteAfterSeconds: 86_400 },
+    // the round's calls (history capped) and its thumbnails (at most 50) fit well within it
+    expireInSeconds: 1800,
   },
   // ids only; per post (singletonKey) one running and one waiting; the row says when it is due,
   // so a job lost is queued again by the next scan

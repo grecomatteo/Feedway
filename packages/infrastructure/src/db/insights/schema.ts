@@ -159,6 +159,10 @@ export const insightsAccountState = pgTable(
     historyDay: date('history_day', { mode: 'string' }),
     historyCalls: integer('history_calls').notNull().default(0),
     refreshedAt: tz('refreshed_at'),
+    /** Until when the account's posts were listed whole: the next round lists from here. */
+    listedUntil: tz('listed_until'),
+    /** The last day the rounds read (agency's): days missed since are read by the next one. */
+    daysUntil: date('days_until', { mode: 'string' }),
     updatedAt: updatedAt(),
   },
   (t) => [

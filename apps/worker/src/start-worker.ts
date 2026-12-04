@@ -120,6 +120,9 @@ export const INSIGHTS_TZ = 'Europe/Rome'
 export const QUEUE_CONCURRENCY: Partial<Record<QueueName, number>> = {
   'target.prepare': 3,
   'target.publish': 20,
+  // the statistics: a few accounts and posts at once, far from the publishing's slots
+  'insights.account': 2,
+  'insights.post': 3,
 }
 
 export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<void> }> {

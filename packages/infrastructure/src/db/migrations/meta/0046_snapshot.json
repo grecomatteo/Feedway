@@ -1,5 +1,5 @@
 {
-  "id": "f2f91b35-e34d-4b98-96de-b8800242463b",
+  "id": "3f07b288-eb99-4f0f-acba-3f39ce057430",
   "prevId": "74082de4-3e67-4f69-8052-f13c38af0f07",
   "version": "7",
   "dialect": "postgresql",
@@ -9094,6 +9094,18 @@
         "refreshed_at": {
           "name": "refreshed_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "listed_until": {
+          "name": "listed_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "days_until": {
+          "name": "days_until",
+          "type": "date",
           "primaryKey": false,
           "notNull": false
         },

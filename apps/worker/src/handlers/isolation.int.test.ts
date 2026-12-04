@@ -915,9 +915,9 @@ async function insightsQueueCase(scan: boolean): Promise<void> {
     [off.organizationId],
   )
   const queue = recordingQueue()
-  // the first scan of the next hour: the posts are due, and the stories are read too
+  // the half hour of the next hour: the posts are due, and the stories are read too
   const at = new Date()
-  at.setUTCHours(at.getUTCHours() + 1, 5, 0, 0)
+  at.setUTCHours(at.getUTCHours() + 1, 35, 0, 0)
   const deps = { ...handlerDeps(runtime, queue), clock: { now: () => at } }
   await (scan ? insightsScan : insightsCollect)({ id: 'lavoro', data: {} }, deps)
   const of = (organizationId: unknown) =>

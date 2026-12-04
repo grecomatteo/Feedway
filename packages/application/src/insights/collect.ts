@@ -96,13 +96,15 @@ export async function runInsightsCollect(deps: InsightsSystemDeps): Promise<Insi
 }
 
 /**
- * `insights.scan`: the posts due by now, the most overdue first; in the first scan of each hour,
+ * `insights.scan`: the posts due by now, the most overdue first; in the scan of each half hour,
  * the stories of every Instagram account (also those published outside Feedway).
  */
 export async function runInsightsScan(deps: InsightsSystemDeps): Promise<InsightsQueueReport> {
   const now = deps.clock.now()
   const hour = hourOf(now)
-  const stories = now.getUTCMinutes() < 15
+  // the half hour: never at the minute of a round (stately, one waiting job per account)
+  const minute = now.getUTCMinutes()
+  const stories = minute >= 30 && minute < 45
   return forEachAgency(deps, 'insights.scan', async (tx, organizationId) => {
     const posts = (await tx.insights.duePosts(organizationId, now, INSIGHTS_SCAN_BATCH)).map(
       (p) => ({
@@ -166,11 +168,18 @@ export async function requestAccountInsightsRefresh(
       queued: false,
       retryAt: new Date(claimed.last.getTime() + INSIGHTS_REFRESH_EVERY_MINUTES * MINUTE_MS),
     }
-  await deps.queue.send(
+  const id = await deps.queue.send(
     'insights.account',
     { organizationId, accountId, mode: 'refresh' },
     { singletonKey: insightsAccountJobKey(accountId) },
   )
+  if (id === null) {
+    // another job of the account is already waiting: the claim is given back, try in a minute
+    await deps.uow.run({ organizationId, userId: null }, (tx) =>
+      tx.insights.saveState(organizationId, accountId, { refreshedAt: null }),
+    )
+    return { queued: false, retryAt: new Date(now.getTime() + MINUTE_MS) }
+  }
   return { queued: true }
 }
 

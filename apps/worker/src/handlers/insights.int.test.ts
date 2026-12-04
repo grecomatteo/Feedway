@@ -212,6 +212,19 @@ describe('the account round', () => {
     expect((third?.history_before ?? '') < (first?.history_before ?? '')).toBe(true)
   })
 
+  test('the days of the rounds missed are read by the next one', async () => {
+    const { of, accountId } = await caffe()
+    await round(of, accountId)
+    // ten days without rounds (worker stopped, module off…)
+    await round(of, accountId, new Date(NOW.getTime() + 10 * 24 * HOUR))
+    const days = await rows<{ day: string }>(
+      `select to_char(day, 'YYYY-MM-DD') as day from account_stats_daily
+       where social_account_id = $1 and day between '2026-11-20' and '2026-11-30' order by day`,
+      [accountId],
+    )
+    expect(days).toHaveLength(11)
+  })
+
   test('with the usage at 50% the round stops, and the next one reads nothing', async () => {
     const { of, accountId } = await caffe()
     mock.scenario('usage_high', { business: 60 })
@@ -310,6 +323,22 @@ describe('the posts', () => {
     expect(graphCalls()).toBe(before)
     await readPost(of, first.postStatsId, new Date(NOW.getTime() + 6 * 60_000), true)
     expect(graphCalls()).toBeGreaterThan(before)
+  })
+
+  test('a post whose account cannot be read comes back in 6 hours, not at every scan', async () => {
+    const { of, accountId } = await caffe()
+    await round(of, accountId)
+    const [post] = await rows<{ id: string }>(
+      'select id from post_stats where social_account_id = $1 limit 1',
+      [accountId],
+    )
+    await admin.query('update social_accounts set active = false where id = $1', [accountId])
+    await readPost(of, post?.id ?? '')
+    const [row] = await rows<{ next_fetch_at: Date }>(
+      'select next_fetch_at from post_stats where id = $1',
+      [post?.id],
+    )
+    expect(row?.next_fetch_at.getTime()).toBe(NOW.getTime() + 6 * HOUR)
   })
 
   test('a post of Feedway is linked to its destination; deleted, its numbers stay', async () => {

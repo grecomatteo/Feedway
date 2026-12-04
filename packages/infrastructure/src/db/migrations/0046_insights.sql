@@ -43,6 +43,8 @@ CREATE TABLE "insights_account_state" (
 	"history_day" date,
 	"history_calls" integer DEFAULT 0 NOT NULL,
 	"refreshed_at" timestamp with time zone,
+	"listed_until" timestamp with time zone,
+	"days_until" date,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "insights_account_state_organization_id_social_account_id_pk" PRIMARY KEY("organization_id","social_account_id"),
 	CONSTRAINT "insights_account_state_calls" CHECK ("insights_account_state"."history_calls" >= 0)
@@ -99,8 +101,14 @@ CREATE INDEX "post_stats_account_published_idx" ON "post_stats" USING btree ("or
 -- Hand-written from here (drizzle-kit has no SET NULL on a column of its own here and does not
 -- manage row level security). Plan 12b, Task S2.
 -- The post of Feedway a post's numbers belong to: a deleted post leaves the numbers, without it.
+-- Composite, as every reference between agencies' tables: a destination of the same agency and
+-- the same account only (the target of the key is new on post_targets).
+ALTER TABLE "post_targets" ADD CONSTRAINT "post_targets_account_target"
+  UNIQUE ("organization_id","account_id","id");--> statement-breakpoint
 ALTER TABLE "post_stats" ADD CONSTRAINT "post_stats_post_target_fk"
-  FOREIGN KEY ("post_target_id") REFERENCES "public"."post_targets"("id") ON DELETE SET NULL;--> statement-breakpoint
+  FOREIGN KEY ("organization_id","social_account_id","post_target_id")
+  REFERENCES "public"."post_targets"("organization_id","account_id","id")
+  ON DELETE SET NULL ("post_target_id");--> statement-breakpoint
 CREATE INDEX "post_stats_post_target_idx" ON "post_stats" USING btree ("post_target_id") WHERE "post_target_id" is not null;--> statement-breakpoint
 ALTER TABLE "account_stats_daily" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "account_stats_daily" FORCE ROW LEVEL SECURITY;--> statement-breakpoint

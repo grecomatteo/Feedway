@@ -20,6 +20,10 @@ export interface InsightsAccountState {
   historyDay: string | null
   historyCalls: number
   refreshedAt: Date | null
+  /** Until when the posts were listed whole: the next round lists from here (less a margin). */
+  listedUntil: Date | null
+  /** The last day (agency's) the rounds read: the days missed since are read by the next one. */
+  daysUntil: string | null
 }
 
 export type InsightsAccountStatePatch = Partial<InsightsAccountState>

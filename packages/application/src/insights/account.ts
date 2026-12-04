@@ -61,6 +61,13 @@ const LIST_MARGIN_DAYS = 2
 const FIRST_LIST_DAYS = 30
 /** Pages of posts one listing reads at most (a page is 25 to 50 posts). */
 const MAX_LIST_PAGES = 4
+/** Days missed since the last round read by one round at most (IG: a call a day). */
+const MAX_CATCH_UP_DAYS = 90
+/**
+ * Thumbnails one job stores at most: each is a download and an image to process, not counted
+ * by the cap of the calls; the posts past it stay without one (the panel shows their kind).
+ */
+const MAX_THUMBNAILS_PER_JOB = 50
 const DAY_MS = 86_400_000
 
 /** Counts the calls and keeps the last counters of the platform. */
@@ -107,6 +114,8 @@ interface Round {
   now: Date
   today: LocalDate
   scope: { organizationId: string; userId: null }
+  signal: AbortSignal | undefined
+  thumbnailsLeft: number
 }
 
 const save = <T>(round: Round, fn: (tx: Tx) => Promise<T>) => round.deps.uow.run(round.scope, fn)
@@ -140,7 +149,8 @@ async function readDays(round: Round, fromDay: LocalDate, toDay: LocalDate) {
 async function readPeriods(round: Round) {
   const { organizationId, accountId, timeZone } = round.target
   for (const period of periodsToRead(round.today)) {
-    if (daysBetween(period.fromDay, period.toDay) + 1 > round.session.maxTotalsDays) continue
+    // `daysBetween` counts both ends
+    if (daysBetween(period.fromDay, period.toDay) > round.session.maxTotalsDays) continue
     if (round.meter.busy()) throw new Stop('waiting')
     const { start, end } = dayBounds(period.fromDay, period.toDay, timeZone)
     const metrics = valueOf(await round.session.totals({ since: start, until: end }), round.meter)
@@ -181,23 +191,23 @@ async function addPosts(
       })),
     )
   })
-  await storeThumbnails(
-    round.deps,
-    round.target,
-    added.map((p) => ({
-      id: p.id,
-      pictureUrl: byExternal.get(p.externalMediaId)?.pictureUrl ?? null,
-    })),
-  )
+  const pictures = added
+    .map((p) => ({ id: p.id, pictureUrl: byExternal.get(p.externalMediaId)?.pictureUrl ?? null }))
+    .filter((p) => p.pictureUrl !== null)
+    .slice(0, round.thumbnailsLeft)
+  round.thumbnailsLeft -= pictures.length
+  await storeThumbnails(round.deps, round.target, pictures, round.signal)
   return added.length
 }
 
-/** The posts published since the last round (less a margin), read by the scan within minutes. */
+/**
+ * The posts published since the last listing read whole (less a margin), read by the scan within
+ * minutes. Only a listing that reached its end moves `listedUntil`: a round stopped, a token
+ * expired for a week or a listing cut by the pages lists the same days again next time.
+ */
 async function readNewPosts(round: Round, state: InsightsAccountState): Promise<number> {
-  const since = new Date(
-    (state.lastRoundAt?.getTime() ?? round.now.getTime() - FIRST_LIST_DAYS * DAY_MS) -
-      LIST_MARGIN_DAYS * DAY_MS,
-  )
+  const from = state.listedUntil?.getTime() ?? round.now.getTime() - FIRST_LIST_DAYS * DAY_MS
+  const since = new Date(from - LIST_MARGIN_DAYS * DAY_MS)
   let added = 0
   let after: string | undefined
   for (let page = 0; page < MAX_LIST_PAGES; page += 1) {
@@ -207,10 +217,40 @@ async function readNewPosts(round: Round, state: InsightsAccountState): Promise<
       round.meter,
     )
     added += await addPosts(round, read.media, () => round.now)
-    if (read.next === null) break
+    if (read.next === null) {
+      const { organizationId, accountId } = round.target
+      await save(round, (tx) =>
+        tx.insights.saveState(organizationId, accountId, { listedUntil: round.now }),
+      )
+      break
+    }
     after = read.next
   }
   return added
+}
+
+/**
+ * The days every round reads again (Meta corrects them for 48 hours), from further back when
+ * rounds were missed (module off, usage high, token expired, worker down): at most
+ * `MAX_CATCH_UP_DAYS` a round, in pieces Meta takes. `daysUntil` moves once they are read.
+ */
+async function readRecentDays(round: Round, state: InsightsAccountState) {
+  const reread = addDays(round.today, -INSIGHTS_REREAD_DAYS)
+  const missed = state.daysUntil !== null && state.daysUntil < reread ? state.daysUntil : reread
+  let fromDay =
+    daysBetween(missed, round.today) > MAX_CATCH_UP_DAYS
+      ? addDays(round.today, -(MAX_CATCH_UP_DAYS - 1))
+      : missed
+  while (fromDay <= round.today) {
+    if (round.meter.busy()) throw new Stop('waiting')
+    const toDay = [addDays(fromDay, MAX_DAILY_DAYS - 1), round.today].sort()[0] ?? round.today
+    await readDays(round, fromDay, toDay)
+    fromDay = addDays(toDay, 1)
+  }
+  const { organizationId, accountId } = round.target
+  await save(round, (tx) =>
+    tx.insights.saveState(organizationId, accountId, { daysUntil: round.today }),
+  )
 }
 
 /** The stories up now, also those published elsewhere: read at 20 and 23 hours (scelta 8). */
@@ -245,6 +285,26 @@ async function readHistory(round: Round, state: InsightsAccountState): Promise<n
     return left() > 0
   }
 
+  try {
+    await historySteps(round, state, { left, ready, patch })
+  } finally {
+    // the calls of a step stopped halfway count too
+    await patch({})
+  }
+  return spent()
+}
+
+async function historySteps(
+  round: Round,
+  state: InsightsAccountState,
+  budget: {
+    left: () => number
+    ready: () => boolean
+    patch: (more: Partial<InsightsAccountState>) => Promise<void>
+  },
+): Promise<void> {
+  const { organizationId, accountId } = round.target
+  const { left, ready, patch } = budget
   // 1. the old posts' list, a page a call
   let { mediaCursor, mediaDone } = state
   const since = new Date(round.now.getTime() - INSIGHTS_HISTORY_DAYS * DAY_MS)
@@ -277,15 +337,16 @@ async function readHistory(round: Round, state: InsightsAccountState): Promise<n
       )
       if (!read.ok && read.reason !== 'gone' && read.reason !== 'not_enough_viewers')
         throw new Stop(read.reason)
-      const published = post.publishedAt ?? round.now
+      // without its date a post's age is not known: read once
+      const again =
+        (read.ok || read.reason === 'not_enough_viewers') && post.publishedAt !== null
+          ? nextPostFetchAt(post.mediaType, post.publishedAt, round.now)
+          : null
       await save(round, (tx) =>
         tx.insights.savePostReading(organizationId, post.id, {
           metrics: read.ok ? read.value : null,
           at: round.now,
-          nextFetchAt:
-            read.ok || read.reason === 'not_enough_viewers'
-              ? nextPostFetchAt(post.mediaType, published, round.now)
-              : null,
+          nextFetchAt: again,
         }),
       )
     }
@@ -309,7 +370,26 @@ async function readHistory(round: Round, state: InsightsAccountState): Promise<n
     }
     await patch({ historyBefore, historyDone })
   }
-  return spent()
+}
+
+/** The round's end: the platform's counters, and the outcome for the page (not for stories). */
+function saveRound(
+  deps: InsightsJobDeps,
+  scope: { organizationId: string; userId: null },
+  job: InsightsAccountJob,
+  load: PlatformLoad | null,
+  status: string,
+): Promise<void> {
+  const { organizationId, accountId } = job
+  const now = deps.clock.now()
+  return deps.uow.run(scope, async (tx) => {
+    await recordInsightsLoad(tx, organizationId, accountId, load, now)
+    if (job.mode !== 'stories')
+      await tx.insights.saveState(organizationId, accountId, {
+        lastRoundAt: now,
+        lastStatus: status,
+      })
+  })
 }
 
 /**
@@ -357,6 +437,8 @@ export async function collectAccountInsights(
     now,
     today: isoDay(now, target.timeZone),
     scope,
+    signal,
+    thumbnailsLeft: MAX_THUMBNAILS_PER_JOB,
   }
   let status: 'ok' | 'waiting' | InsightsFailure = 'ok'
   let newPosts = 0
@@ -365,25 +447,21 @@ export async function collectAccountInsights(
     if (job.mode === 'stories') newPosts = await readStories(round)
     else {
       await readFollowers(round)
-      await readDays(round, addDays(round.today, -INSIGHTS_REREAD_DAYS), round.today)
+      await readRecentDays(round, state)
       await readPeriods(round)
       newPosts = await readNewPosts(round, state)
       // once complete, the history costs one query and no call
       if (job.mode === 'round') historyCalls = await readHistory(round, state)
     }
   } catch (err) {
-    if (!(err instanceof Stop)) throw err
+    if (!(err instanceof Stop)) {
+      // the database, a job expired, a bug: noted, and the job fails to be retried
+      await saveRound(deps, scope, job, round.meter.load, 'error').catch(() => undefined)
+      throw err
+    }
     status = err.status
-  } finally {
-    await deps.uow.run(scope, async (tx) => {
-      await recordInsightsLoad(tx, organizationId, accountId, round.meter.load, deps.clock.now())
-      if (job.mode !== 'stories')
-        await tx.insights.saveState(organizationId, accountId, {
-          lastRoundAt: now,
-          lastStatus: status,
-        })
-    })
   }
+  await saveRound(deps, scope, job, round.meter.load, status)
   if (status !== 'ok')
     deps.logger.info({ organizationId, accountId, mode: job.mode, status }, 'insights stopped')
   return { outcome: 'read', status, calls: round.meter.calls, newPosts, historyCalls }

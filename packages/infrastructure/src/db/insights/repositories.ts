@@ -28,6 +28,8 @@ const EMPTY_STATE: InsightsAccountState = {
   historyDay: null,
   historyCalls: 0,
   refreshedAt: null,
+  listedUntil: null,
+  daysUntil: null,
 }
 
 const postColumns = {
@@ -89,6 +91,8 @@ export function drizzleInsights(db: DbExecutor): InsightsRepository {
           historyDay: insightsAccountState.historyDay,
           historyCalls: insightsAccountState.historyCalls,
           refreshedAt: insightsAccountState.refreshedAt,
+          listedUntil: insightsAccountState.listedUntil,
+          daysUntil: insightsAccountState.daysUntil,
         })
         .from(insightsAccountState)
         .where(ofAccount(organizationId, accountId))
