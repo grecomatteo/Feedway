@@ -348,12 +348,12 @@ E per la pubblicazione su Facebook (Task 5):
 9. `DELETE` di una foto non pubblicata e di un video caricato e non finito: nella prova non è servito.
 10. Gli errori della pubblicazione: nessun errore di Meta è stato registrato.
 
-E per le statistiche (piano 12b, Task S1), con la prima raccolta sulla VPS e le risposte registrate:
-11. I nomi delle metriche su `META_GRAPH_VERSION` (oggi `v25.0`), per il profilo, i post, i reel, le storie, la Pagina e i suoi post.
-12. Quanti giorni accetta un intervallo `since`/`until` del profilo Instagram e della Pagina.
-13. Se `since`/`until` con la mezzanotte di Roma spostano il taglio dei giorni.
-14. Se `instagram_manage_insights` e `read_insights` bastano con l'app in Live con accesso standard (D-149 punto 3), e il codice d'errore senza.
-15. Il codice di una storia vista da meno di 5 persone e di una storia scaduta.
+E per le statistiche (piano 12b, Task S1; punti S1–S5), con la prima raccolta sulla VPS e le risposte registrate:
+S1. I nomi delle metriche su `META_GRAPH_VERSION` (oggi `v25.0`), per il profilo, i post, i reel, le storie, la Pagina e i suoi post.
+S2. Quanti giorni accetta un intervallo `since`/`until` del profilo Instagram e della Pagina.
+S3. Se `since`/`until` con la mezzanotte di Roma spostano il taglio dei giorni.
+S4. Se `instagram_manage_insights` e `read_insights` bastano con l'app in Live con accesso standard (D-149 punto 3), e il codice d'errore senza.
+S5. Il codice di una storia vista da meno di 5 persone e di una storia scaduta.
 
 E per i collaboratori di Instagram (piano 09 Task 15, D-125):
 11. Se `collaborators` come array JSON arriva all'invitato, se la notifica gli arriva e cosa dice `GET /{media-id}/collaborators` prima e dopo che accetta.

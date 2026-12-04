@@ -271,7 +271,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             </li>
           </ul>
           <p>{{ $t('firstSetup.step4.insights') }}</p>
-          <ul class="space-y-1" :aria-label="$t('metaIntegration.technical.insightsMissing')">
+          <ul class="space-y-1" :aria-label="$t('metaIntegration.technical.insightsPermissions')">
             <li v-for="p in META_INSIGHTS_PERMISSIONS" :key="p" class="text-detail">
               <code>{{ p }}</code>
             </li>

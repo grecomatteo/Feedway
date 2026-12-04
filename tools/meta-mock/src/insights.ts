@@ -232,9 +232,11 @@ export function createInsights(deps: Deps): Insights {
       })
     const period = params.get('period') ?? 'day'
     // Meta's days end at midnight Pacific: 08:00 UTC (07:00 in summer, not kept here)
+    // the days whose end (08:00 UTC of the next date) falls within the range
     const first = Math.floor(since / DAY_SECONDS) * DAY_SECONDS
     const days: number[] = []
-    for (let t = first; t < until; t += DAY_SECONDS) days.push(t)
+    for (let t = first; t + DAY_SECONDS + 8 * 3600 <= until; t += DAY_SECONDS)
+      if (t + DAY_SECONDS + 8 * 3600 > since) days.push(t)
     const data = asked.metrics.map((name) => {
       const values =
         period === 'total_over_range'

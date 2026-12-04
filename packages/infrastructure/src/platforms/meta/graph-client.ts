@@ -603,8 +603,17 @@ const fbStorySchema = z.object({
   url: z.string().optional(),
 })
 
-/** A statistic's value: a number, or an object (a breakdown) that Feedway does not keep. */
-const insightNumber = z.unknown().transform((v) => (typeof v === 'number' ? v : null))
+/**
+ * A statistic's value: a finite number of 0 or more; anything else (an object, a breakdown, a
+ * number out of range) is not kept.
+ */
+const insightNumber = z
+  .unknown()
+  .transform((v) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= Number.MAX_SAFE_INTEGER
+      ? v
+      : null,
+  )
 
 const insightsSchema = z.object({
   data: z.array(
@@ -1743,8 +1752,13 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
         data: [
           { name: 'reactions', value: d.reactions?.summary?.total_count ?? null },
           { name: 'comments', value: d.comments?.summary?.total_count ?? null },
-          // Meta leaves `shares` out of a post nobody shared
-          { name: 'shares', value: d.shares?.count ?? 0 },
+          // Meta leaves `shares` out of a post nobody shared; with neither of the others, the
+          // answer says nothing of the post's numbers
+          {
+            name: 'shares',
+            value:
+              d.shares?.count ?? (d.reactions === undefined && d.comments === undefined ? null : 0),
+          },
         ],
         usage: result.usage,
       }

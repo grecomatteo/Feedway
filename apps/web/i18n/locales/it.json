@@ -1277,6 +1277,7 @@
       "permissions": "Permessi del token dell'utente di sistema",
       "coverMissing": "Permessi che mancano per la copertina dei reel su Facebook",
       "insightsMissing": "Permessi che mancano per le statistiche",
+      "insightsPermissions": "Permessi per le statistiche",
       "notes": "Note"
     }
   },

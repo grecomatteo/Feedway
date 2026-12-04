@@ -115,9 +115,12 @@ describe('an Instagram profile', () => {
     expect(ok(await igSession().followers()).value).toEqual({
       followers: 5120,
     })
-    const media = ok(
-      await igSession().recentMedia({ since: new Date('2026-11-12T00:00:00Z'), limit: 50 }),
+    const page = ok(
+      await igSession().recentMedia({ since: new Date('2026-11-12T00:00:00Z') }),
     ).value
+    const media = page.media
+    // the last post of the page is older than `since`: no more pages to read
+    expect(page.next).toBeNull()
     expect(media.length).toBeGreaterThan(0)
     for (const m of media)
       expect(m.publishedAt?.getTime()).toBeGreaterThanOrEqual(Date.parse('2026-11-12T00:00:00Z'))
@@ -126,9 +129,8 @@ describe('an Instagram profile', () => {
   })
 
   test('a post’s numbers are the metrics of its kind', async () => {
-    const all = ok(
-      await igSession().recentMedia({ since: new Date('2026-01-01T00:00:00Z'), limit: 50 }),
-    ).value
+    const all = ok(await igSession().recentMedia({ since: new Date('2026-01-01T00:00:00Z') })).value
+      .media
     const reel = all.find((m) => m.kind === 'reel')
     const image = all.find((m) => m.kind === 'image')
     if (reel === undefined || image === undefined) throw new Error('fixtures changed')
@@ -163,6 +165,73 @@ describe('an Instagram profile', () => {
   })
 })
 
+describe('Instagram: a metric Meta dropped, ranges and stories', () => {
+  test('a dropped metric costs its extra calls once in a session', async () => {
+    mock.scenario('insights_metric_removed', { metric: 'reposts' })
+    const read = ok(
+      await igSession().daily({ fromDay: '2026-11-29', toDay: '2026-12-01', timeZone: ROME }),
+    )
+    expect(read.unavailable).toEqual(['reposts'])
+    expect(read.value.every((d) => !('reposts' in d.metrics) && 'views' in d.metrics)).toBe(true)
+    // the first day: the refused call and one per metric; then one call a day without it
+    expect(read.calls).toBe(1 + IG_ACCOUNT_METRICS.length + 2)
+  })
+
+  test('totals over more days than Meta takes are refused before any call', async () => {
+    await expect(
+      igSession().totals({
+        since: new Date('2026-10-31T23:00:00Z'),
+        until: new Date('2026-12-01T23:00:00Z'),
+      }),
+    ).rejects.toThrow(RangeError)
+    expect(mock.calls()).toHaveLength(0)
+  })
+
+  test('a refusal of every metric is not «not available»: the reading fails', async () => {
+    mock.scenario('error', { path: `/${ig}/insights`, code: 100 })
+    const read = await igSession().totals({
+      since: new Date('2026-11-30T23:00:00Z'),
+      until: new Date('2026-12-01T23:00:00Z'),
+    })
+    expect(read).toMatchObject({ ok: false, reason: 'unavailable' })
+  })
+
+  async function publishStory(): Promise<string> {
+    const token = { accessToken: META_MOCK.tokens.systemUser, appSecret: META_MOCK.app.secret }
+    const signal = AbortSignal.timeout(2000)
+    const container = await client.createInstagramContainer(
+      token,
+      ig,
+      { media_type: 'STORIES', image_url: `${mock.url}/pictures/post-1.jpg` },
+      signal,
+    )
+    return (await client.publishInstagramContainer(token, ig, container.data.id, signal)).data.id
+  }
+
+  test('a story up now is listed and read with the story metrics', async () => {
+    const id = await publishStory()
+    const stories = ok(await igSession().activeStories()).value
+    expect(stories).toContainEqual(expect.objectContaining({ externalId: id, kind: 'story' }))
+    const read = ok(await igSession().mediaInsights({ externalId: id, kind: 'story' }))
+    expect(Object.keys(read.value).sort()).toEqual([...igMediaMetrics('story')].sort())
+  })
+
+  test('a story seen by few people, and one that is gone', async () => {
+    const id = await publishStory()
+    mock.scenario('insights_few_viewers')
+    expect(await igSession().mediaInsights({ externalId: id, kind: 'story' })).toMatchObject({
+      ok: false,
+      reason: 'not_enough_viewers',
+    })
+    mock.scenario('default')
+    mock.scenario('error', { path: `/${id}/insights`, code: 100, subcode: 33 })
+    expect(await igSession().mediaInsights({ externalId: id, kind: 'story' })).toMatchObject({
+      ok: false,
+      reason: 'gone',
+    })
+  })
+})
+
 describe('a Facebook Page', () => {
   test('day by day in one call, with the Page’s token; Meta’s days are named by their end', async () => {
     const read = ok(
@@ -194,9 +263,8 @@ describe('a Facebook Page', () => {
       { message: 'Ciao' },
       AbortSignal.timeout(1000),
     )
-    const listed = ok(
-      await session.recentMedia({ since: new Date('2026-01-01T00:00:00Z'), limit: 10 }),
-    ).value
+    const listed = ok(await session.recentMedia({ since: new Date('2026-01-01T00:00:00Z') })).value
+      .media
     expect(listed).toContainEqual(
       expect.objectContaining({ externalId: post.data.id, kind: 'post' }),
     )
@@ -206,6 +274,28 @@ describe('a Facebook Page', () => {
     )
     // one session reads the Page's token once
     expect(mock.calls().filter((c) => c.params.fields === 'access_token')).toHaveLength(1)
+  })
+
+  test('a dropped Page metric is «not available» and not asked again', async () => {
+    mock.scenario('insights_metric_removed', { metric: 'page_post_engagements' })
+    const session = pageSession()
+    const first = ok(
+      await session.daily({ fromDay: '2026-11-29', toDay: '2026-12-01', timeZone: ROME }),
+    )
+    expect(first.unavailable).toEqual(['page_post_engagements'])
+    expect(first.value[0]?.metrics).toHaveProperty('page_media_view')
+    const again = ok(
+      await session.daily({ fromDay: '2026-11-26', toDay: '2026-11-28', timeZone: ROME }),
+    )
+    expect(again.unavailable).toEqual(['page_post_engagements'])
+    expect(again.calls).toBe(1)
+  })
+
+  test('a Page token that failed is read again by the next reading', async () => {
+    mock.scenario('error', { path: `/${page}`, code: 100, subcode: 33, times: 1 })
+    const session = pageSession()
+    expect(await session.followers()).toMatchObject({ ok: false, reason: 'gone' })
+    expect(ok(await session.followers()).value).toEqual({ followers: 1240 })
   })
 
   test('a Page whose token Meta does not give is refused', async () => {
@@ -255,6 +345,24 @@ describe('Meta’s errors and data in the port’s words', () => {
       ok: false,
       reason: 'rejected',
     })
+  })
+
+  test('a page of posts all newer than `since` says where the next one starts', async () => {
+    const fresh = {
+      id: '1790000000000099',
+      mediaType: 'IMAGE',
+      mediaProductType: 'FEED',
+      mediaUrl: null,
+      thumbnailUrl: null,
+      timestamp: new Date('2026-12-01T10:00:00Z'),
+      permalink: null,
+    }
+    const session = createMetaInsightsReader({
+      listInstagramMediaPage: () =>
+        Promise.resolve({ data: { items: [fresh], nextCursor: 'c2' }, usage }),
+    } as unknown as MetaGraphClient).open(credentials, { platform: 'instagram', externalId: ig })
+    const page = ok(await session.recentMedia({ since: new Date('2026-11-01T00:00:00Z') })).value
+    expect(page).toMatchObject({ media: [{ externalId: fresh.id }], next: 'c2' })
   })
 
   test('a Page’s day is the date before Meta’s end time', () => {

@@ -7,6 +7,7 @@ import type {
   InsightsRead,
   InsightsReader,
   InsightsSession,
+  MediaPage,
   MetaAppCredentials,
   MetricValues,
   PlatformLoad,
@@ -36,9 +37,13 @@ import { loadOf } from './load.js'
 // Meta does not give becomes «not available». Not verified on real Meta: the names, the range
 // Meta accepts and where its days are cut are checked with the first real calls (D-150).
 
-/** The pages of posts one `recentMedia` reads at most (50 each). */
-const MAX_MEDIA_PAGES = 10
 const PAGE_SIZE = 50
+/** The pages of stories one `activeStories` reads at most: far more than 24 hours hold. */
+const MAX_STORY_PAGES = 4
+/** The longest range Meta takes for totals (not verified): a profile's, a Page's. */
+const IG_MAX_RANGE_DAYS = 30
+const PAGE_MAX_RANGE_DAYS = 93
+const DAY_MS = 86_400_000
 
 type Client = Pick<
   MetaGraphClient,
@@ -84,7 +89,7 @@ function failureOf(error: MetaError, story: boolean): InsightsFailure {
   switch (error.reason) {
     case 'permission_missing':
       // a story seen by fewer than 5 people answers code 10 (Meta's reference): the account's
-      // other readings tell a real missing permission apart
+      // other readings tell a real missing permission apart (the port says so)
       return story && error.metaCode === 10 ? 'not_enough_viewers' : 'permission_missing'
     case 'token_invalid':
     case 'token_revoked':
@@ -123,30 +128,65 @@ async function reading<T>(
 }
 
 /**
- * The metrics in one call; when Meta refuses the call for a parameter (a metric it no longer
- * knows makes the whole call fail), one call per metric, and the refused ones are «not
- * available». A metric missing from the answer, or not a number, is «not available» too.
+ * The metrics Meta refused, by group (`account`, `feed`, `page/day`…), for the whole session:
+ * once refused a metric is no longer asked, so a name Meta dropped costs its extra calls once.
  */
-async function metricsOf(
+type Refused = Map<string, Set<string>>
+
+/**
+ * The metrics in one call. When Meta refuses the call for a parameter (a metric it no longer
+ * knows makes the whole call fail), one call per metric: the refused ones are «not available»
+ * and are not asked again in the session. When every metric is refused, the refusal was not
+ * about a metric (a range, a period): the original error goes up.
+ */
+async function askMetrics<T extends { name: string }>(
   meter: Meter,
+  refused: Refused,
+  group: string,
   metrics: readonly string[],
-  fetch: (metrics: readonly string[]) => Promise<MetaResult<MetaInsightValue[]>>,
-): Promise<{ value: MetricValues; unavailable: string[] }> {
-  let values: MetaInsightValue[]
+  fetch: (metrics: readonly string[]) => Promise<MetaResult<T[]>>,
+): Promise<{ values: T[]; asked: string[]; unavailable: string[] }> {
+  const known = refused.get(group) ?? new Set<string>()
+  refused.set(group, known)
+  const asked = metrics.filter((m) => !known.has(m))
+  const skipped = metrics.filter((m) => known.has(m))
+  if (asked.length === 0) return { values: [], asked, unavailable: skipped }
   try {
-    values = await meter.run(() => fetch(metrics))
+    const values = await meter.run(() => fetch(asked))
+    return { values, asked, unavailable: skipped }
   } catch (error) {
-    if (!isParameterError(error) || metrics.length === 1) throw error
-    values = []
-    for (const metric of metrics) {
+    if (!isParameterError(error) || asked.length === 1) throw error
+    const values: T[] = []
+    const lost: string[] = []
+    for (const metric of asked) {
       try {
         values.push(...(await meter.run(() => fetch([metric]))))
       } catch (inner) {
         if (!isParameterError(inner)) throw inner
+        lost.push(metric)
       }
     }
+    if (lost.length === asked.length) throw error
+    for (const m of lost) known.add(m)
+    return {
+      values,
+      asked: asked.filter((m) => !lost.includes(m)),
+      unavailable: [...skipped, ...lost],
+    }
   }
-  return collect(metrics, values)
+}
+
+/** The numbers of the asked metrics; one missing from the answer, or not a number, is «not available». */
+async function metricsOf(
+  meter: Meter,
+  refused: Refused,
+  group: string,
+  metrics: readonly string[],
+  fetch: (metrics: readonly string[]) => Promise<MetaResult<MetaInsightValue[]>>,
+): Promise<{ value: MetricValues; unavailable: string[] }> {
+  const read = await askMetrics(meter, refused, group, metrics, fetch)
+  const got = collect(read.asked, read.values)
+  return { value: got.value, unavailable: [...read.unavailable, ...got.unavailable] }
 }
 
 function collect(
@@ -183,11 +223,24 @@ export function insightsMediaOf(m: MetaGridMedia): InsightsMedia {
   }
 }
 
+/** A range refused before any call: the reading's promise rejects with it, as any failure. */
+function refuse(error: unknown): Promise<never> {
+  return Promise.reject(error instanceof Error ? error : new RangeError(String(error)))
+}
+
 /** The days of a range, refused when it is upside down or longer than one reading takes. */
 function daysOf(fromDay: string, toDay: string, max: number): string[] {
   const count = daysBetween(fromDay, toDay)
   if (count < 1 || count > max) throw new RangeError(`a reading takes 1 to ${String(max)} days`)
   return Array.from({ length: count }, (_, i) => addDays(fromDay, i))
+}
+
+/** A totals range, refused before any call when it is empty or longer than Meta takes. */
+function checkRange(since: Date, until: Date, maxDays: number): void {
+  const ms = until.getTime() - since.getTime()
+  // one hour more: a range from midnight to midnight across the change to winter time
+  if (!(ms > 0) || ms > maxDays * DAY_MS + 3_600_000)
+    throw new RangeError(`totals take 1 to ${String(maxDays)} days`)
 }
 
 /**
@@ -200,62 +253,53 @@ function instagramSession(
   client: Client,
   token: MetaTokenCredentials,
   igUserId: string,
+  signal: AbortSignal | undefined,
 ): InsightsSession {
-  const listMedia = async (
-    meter: Meter,
-    edge: 'media' | 'stories',
-    keep: (m: InsightsMedia) => 'keep' | 'skip' | 'stop',
-    limit: number,
-  ) => {
-    const items: InsightsMedia[] = []
-    let after: string | undefined
-    for (let page = 0; page < MAX_MEDIA_PAGES && items.length < limit; page++) {
-      const data = await meter.run(() =>
-        client.listInstagramMediaPage(token, igUserId, {
-          edge,
-          limit: PAGE_SIZE,
-          ...(after !== undefined && { after }),
-        }),
-      )
-      for (const media of data.items.map(insightsMediaOf)) {
-        const verdict = keep(media)
-        if (verdict === 'stop') return items
-        if (verdict === 'keep' && items.length < limit) items.push(media)
-      }
-      if (data.nextCursor === null) break
-      after = data.nextCursor
-    }
-    return items
-  }
+  const refused: Refused = new Map()
 
   return {
+    dayCut: 'requested',
+    maxTotalsDays: IG_MAX_RANGE_DAYS,
+
     daily({ fromDay, toDay, timeZone }) {
+      let days: string[]
+      try {
+        days = daysOf(fromDay, toDay, MAX_DAILY_DAYS)
+      } catch (error) {
+        return refuse(error)
+      }
       const meter = new Meter()
       return reading(meter, async () => {
         // Instagram gives these only as totals over a range: one call per day
-        const days: DailyMetrics[] = []
+        const read: DailyMetrics[] = []
         const unavailable = new Set<string>()
-        for (const day of daysOf(fromDay, toDay, MAX_DAILY_DAYS)) {
+        for (const day of days) {
           const { start, end } = dayBounds(day, day, timeZone)
-          const read = await metricsOf(meter, IG_ACCOUNT_METRICS, (metrics) =>
-            client.getInstagramAccountInsights(token, igUserId, {
-              metrics,
-              since: start,
-              until: end,
-            }),
+          const one = await metricsOf(meter, refused, 'account', IG_ACCOUNT_METRICS, (metrics) =>
+            client.getInstagramAccountInsights(
+              token,
+              igUserId,
+              { metrics, since: start, until: end },
+              signal,
+            ),
           )
-          for (const m of read.unavailable) unavailable.add(m)
-          days.push({ day, metrics: read.value })
+          for (const m of one.unavailable) unavailable.add(m)
+          read.push({ day, metrics: one.value })
         }
-        return { value: days, unavailable: [...unavailable] }
+        return { value: read, unavailable: [...unavailable] }
       })
     },
 
     totals({ since, until }) {
+      try {
+        checkRange(since, until, IG_MAX_RANGE_DAYS)
+      } catch (error) {
+        return refuse(error)
+      }
       const meter = new Meter()
       return reading(meter, () =>
-        metricsOf(meter, IG_ACCOUNT_METRICS, (metrics) =>
-          client.getInstagramAccountInsights(token, igUserId, { metrics, since, until }),
+        metricsOf(meter, refused, 'account', IG_ACCOUNT_METRICS, (metrics) =>
+          client.getInstagramAccountInsights(token, igUserId, { metrics, since, until }, signal),
         ),
       )
     },
@@ -263,35 +307,55 @@ function instagramSession(
     followers() {
       const meter = new Meter()
       return reading(meter, async () => ({
-        value: await meter.run(() => client.getFollowersCount(token, igUserId)),
+        value: await meter.run(() => client.getFollowersCount(token, igUserId, signal)),
         unavailable: [],
       }))
     },
 
-    recentMedia({ since, limit }) {
+    recentMedia({ since, after }) {
       const meter = new Meter()
-      return reading(meter, async () => ({
-        value: await listMedia(
-          meter,
-          'media',
-          (m) =>
-            m.publishedAt !== null && m.publishedAt < since
-              ? 'stop'
-              : m.kind === 'story'
-                ? 'skip'
-                : 'keep',
-          limit,
-        ),
-        unavailable: [],
-      }))
+      return reading(meter, async () => {
+        const data = await meter.run(() =>
+          client.listInstagramMediaPage(
+            token,
+            igUserId,
+            { edge: 'media', limit: PAGE_SIZE, ...(after !== undefined && { after }) },
+            signal,
+          ),
+        )
+        const all = data.items.map(insightsMediaOf)
+        // a post older than `since` is left out, not taken as the end: one put first on the
+        // profile would stop the reading (not verified whether `/media` lists them first)
+        const media = all.filter(
+          (m) => m.kind !== 'story' && (m.publishedAt === null || m.publishedAt >= since),
+        )
+        const last = all.at(-1)?.publishedAt
+        const older = last !== undefined && last !== null && last < since
+        const page: MediaPage = { media, next: older ? null : data.nextCursor }
+        return { value: page, unavailable: [] }
+      })
     },
 
     activeStories() {
       const meter = new Meter()
-      return reading(meter, async () => ({
-        value: await listMedia(meter, 'stories', () => 'keep', PAGE_SIZE * MAX_MEDIA_PAGES),
-        unavailable: [],
-      }))
+      return reading(meter, async () => {
+        const stories: InsightsMedia[] = []
+        let after: string | undefined
+        for (let n = 0; n < MAX_STORY_PAGES; n++) {
+          const data = await meter.run(() =>
+            client.listInstagramMediaPage(
+              token,
+              igUserId,
+              { edge: 'stories', limit: PAGE_SIZE, ...(after !== undefined && { after }) },
+              signal,
+            ),
+          )
+          stories.push(...data.items.map(insightsMediaOf))
+          if (data.nextCursor === null) break
+          after = data.nextCursor
+        }
+        return { value: stories, unavailable: [] }
+      })
     },
 
     mediaInsights(media) {
@@ -300,8 +364,8 @@ function instagramSession(
       return reading(
         meter,
         () =>
-          metricsOf(meter, igMediaMetrics(kind), (metrics) =>
-            client.getInstagramMediaInsights(token, media.externalId, metrics),
+          metricsOf(meter, refused, kind, igMediaMetrics(kind), (metrics) =>
+            client.getInstagramMediaInsights(token, media.externalId, metrics, signal),
           ),
         { story: kind === 'story' },
       )
@@ -313,12 +377,14 @@ function facebookSession(
   client: Client,
   systemToken: MetaTokenCredentials,
   pageId: string,
+  signal: AbortSignal | undefined,
 ): InsightsSession {
-  // the Page's own token, read once for the session and never kept
+  const refused: Refused = new Map()
+  // the Page's own token, read once for the session and never kept; read again after a failure
   let pageToken: Promise<MetaTokenCredentials> | null = null
   const tokenFor = (meter: Meter): Promise<MetaTokenCredentials> => {
     pageToken ??= meter
-      .run(() => client.getPageAccessToken(systemToken, pageId))
+      .run(() => client.getPageAccessToken(systemToken, pageId, signal))
       .then(({ accessToken }) => {
         if (accessToken === null)
           throw new MetaError({ kind: 'permanent', reason: 'page_role_missing' })
@@ -330,69 +396,69 @@ function facebookSession(
     return pageToken
   }
 
+  /** A Page's series, only of the asked metrics. */
+  const series = async (
+    meter: Meter,
+    input: { period: 'day' | 'total_over_range'; since: Date; until: Date },
+  ) => {
+    const token = await tokenFor(meter)
+    const read = await askMetrics(meter, refused, `page/${input.period}`, FB_PAGE_METRICS, (m) =>
+      client.getPageInsights(token, pageId, { metrics: m, ...input }, signal),
+    )
+    return { ...read, values: read.values.filter((s) => read.asked.includes(s.name)) }
+  }
+
   return {
+    dayCut: 'platform',
+    maxTotalsDays: PAGE_MAX_RANGE_DAYS,
+
     daily({ fromDay, toDay, timeZone }) {
+      let days: string[]
+      try {
+        days = daysOf(fromDay, toDay, MAX_DAILY_DAYS)
+      } catch (error) {
+        return refuse(error)
+      }
       const meter = new Meter()
       return reading(meter, async () => {
-        const days = daysOf(fromDay, toDay, MAX_DAILY_DAYS)
         const { start, end } = dayBounds(fromDay, toDay, timeZone)
-        const token = await tokenFor(meter)
-        const series: { name: string; values: { value: number | null; endTime: Date | null }[] }[] =
-          []
-        const unavailable: string[] = []
-        const fetch = (metrics: readonly string[]) =>
-          meter.run(() =>
-            client.getPageInsights(token, pageId, {
-              metrics,
-              period: 'day',
-              since: start,
-              until: end,
-            }),
-          )
-        try {
-          series.push(...(await fetch(FB_PAGE_METRICS)))
-        } catch (error) {
-          if (!isParameterError(error)) throw error
-          for (const metric of FB_PAGE_METRICS)
-            try {
-              series.push(...(await fetch([metric])))
-            } catch (inner) {
-              if (!isParameterError(inner)) throw inner
-              unavailable.push(metric)
-            }
-        }
+        // Meta's last day ends at midnight Pacific, after the agency's: a day more, and only
+        // the asked days are kept
+        const read = await series(meter, {
+          period: 'day',
+          since: start,
+          until: new Date(end.getTime() + DAY_MS),
+        })
         const byDay = new Map<string, MetricValues>(days.map((d) => [d, {}]))
-        for (const s of series)
+        for (const s of read.values)
           for (const v of s.values) {
             const metrics = v.endTime === null ? undefined : byDay.get(pageDayOf(v.endTime))
             if (metrics !== undefined && v.value !== null) metrics[s.name] = v.value
           }
-        const given = new Set(series.map((s) => s.name))
+        const given = new Set(read.values.map((s) => s.name))
         return {
           value: days.map((day) => ({ day, metrics: byDay.get(day) ?? {} })),
           unavailable: [
-            ...new Set([...unavailable, ...FB_PAGE_METRICS.filter((m) => !given.has(m))]),
+            ...new Set([...read.unavailable, ...read.asked.filter((m) => !given.has(m))]),
           ],
         }
       })
     },
 
     totals({ since, until }) {
+      try {
+        checkRange(since, until, PAGE_MAX_RANGE_DAYS)
+      } catch (error) {
+        return refuse(error)
+      }
       const meter = new Meter()
       return reading(meter, async () => {
-        const token = await tokenFor(meter)
-        return metricsOf(meter, FB_PAGE_METRICS, async (metrics) => {
-          const result = await client.getPageInsights(token, pageId, {
-            metrics,
-            period: 'total_over_range',
-            since,
-            until,
-          })
-          return {
-            data: result.data.map((s) => ({ name: s.name, value: s.values[0]?.value ?? null })),
-            usage: result.usage,
-          }
-        })
+        const read = await series(meter, { period: 'total_over_range', since, until })
+        const got = collect(
+          read.asked,
+          read.values.map((s) => ({ name: s.name, value: s.values[0]?.value ?? null })),
+        )
+        return { value: got.value, unavailable: [...read.unavailable, ...got.unavailable] }
       })
     },
 
@@ -401,39 +467,32 @@ function facebookSession(
       return reading(meter, async () => {
         const token = await tokenFor(meter)
         return {
-          value: await meter.run(() => client.getFollowersCount(token, pageId)),
+          value: await meter.run(() => client.getFollowersCount(token, pageId, signal)),
           unavailable: [],
         }
       })
     },
 
-    recentMedia({ since, limit }) {
+    recentMedia({ since, after }) {
       const meter = new Meter()
       return reading(meter, async () => {
         const token = await tokenFor(meter)
-        const items: InsightsMedia[] = []
-        let after: string | undefined
-        for (let page = 0; page < MAX_MEDIA_PAGES && items.length < limit; page++) {
-          const data = await meter.run(() =>
-            client.listPagePostsSince(token, pageId, {
-              since,
-              limit: PAGE_SIZE,
-              ...(after !== undefined && { after }),
-            }),
-          )
-          for (const p of data.items)
-            if (items.length < limit)
-              items.push({
-                externalId: p.id,
-                kind: 'post',
-                publishedAt: p.createdAt,
-                permalink: p.permalink,
-                pictureUrl: p.pictureUrl,
-              })
-          if (data.nextCursor === null) break
-          after = data.nextCursor
-        }
-        return { value: items, unavailable: [] }
+        const data = await meter.run(() =>
+          client.listPagePostsSince(
+            token,
+            pageId,
+            { since, limit: PAGE_SIZE, ...(after !== undefined && { after }) },
+            signal,
+          ),
+        )
+        const media = data.items.map((p): InsightsMedia => ({
+          externalId: p.id,
+          kind: 'post',
+          publishedAt: p.createdAt,
+          permalink: p.permalink,
+          pictureUrl: p.pictureUrl,
+        }))
+        return { value: { media, next: data.nextCursor }, unavailable: [] }
       })
     },
 
@@ -446,9 +505,11 @@ function facebookSession(
       const meter = new Meter()
       return reading(meter, async () => {
         const token = await tokenFor(meter)
-        const counts = await meter.run(() => client.getPagePostCounts(token, media.externalId))
-        const insights = await metricsOf(meter, FB_POST_METRICS, (metrics) =>
-          client.getPagePostInsights(token, media.externalId, metrics),
+        const counts = await meter.run(() =>
+          client.getPagePostCounts(token, media.externalId, signal),
+        )
+        const insights = await metricsOf(meter, refused, 'page_post', FB_POST_METRICS, (metrics) =>
+          client.getPagePostInsights(token, media.externalId, metrics, signal),
         )
         const own = collect(
           counts.map((c) => c.name),
@@ -465,12 +526,17 @@ function facebookSession(
 
 export function createMetaInsightsReader(client: Client): InsightsReader {
   return {
-    open(credentials: ConnectionCredentials, account: InsightsAccount): InsightsSession {
+    open(
+      credentials: ConnectionCredentials,
+      account: InsightsAccount,
+      opts?: { signal?: AbortSignal },
+    ): InsightsSession {
       const { app, token } = credentials as ConnectionCredentials<MetaAppCredentials>
       const system = { accessToken: token, appSecret: app.appSecret }
+      const signal = opts?.signal
       return account.platform === 'instagram'
-        ? instagramSession(client, system, account.externalId)
-        : facebookSession(client, system, account.externalId)
+        ? instagramSession(client, system, account.externalId, signal)
+        : facebookSession(client, system, account.externalId, signal)
     },
   }
 }

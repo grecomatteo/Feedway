@@ -456,6 +456,7 @@ export type {
   InsightsReader,
   InsightsReaders,
   InsightsSession,
+  MediaPage,
   MetricValues,
 } from './ports/insights-reader.js'
 export { PublishError, sentCollaboratorsOf } from './ports/platform-publisher.js'
