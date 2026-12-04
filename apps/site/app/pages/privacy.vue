@@ -118,16 +118,21 @@ const PERMISSIONS = [
     </p>
     <p>
       Prima della pagina di accesso di Feedway, il pannello è protetto da Cloudflare Access: per
-      farti entrare Cloudflare controlla che la tua email sia tra quelle ammesse dall’agenzia, con
-      l’accesso di Google o con un codice mandato per email, e registra email, indirizzo IP e ora di
-      ogni accesso, per il nostro legittimo interesse a tenere il pannello al sicuro (art. 6.1.f).
-      Cloudflare conserva questi registri secondo le proprie condizioni.
+      farti entrare Cloudflare controlla che la tua email sia tra quelle che abbiamo ammesso su
+      richiesta dell’agenzia, con l’accesso di Google (che in quel caso riceve la richiesta di
+      accesso) o con un codice mandato per email, e registra email, indirizzo IP e ora di ogni
+      accesso, per il nostro legittimo interesse a tenere il pannello al sicuro (art. 6.1.f). Questi
+      registri restano su Cloudflare per il periodo previsto dal piano che usiamo, al massimo 6
+      mesi.
     </p>
     <p>
-      Il pannello usa solo cookie tecnici, necessari per entrare e restare collegati: quello della
-      sessione di Feedway e quello di Cloudflare Access. Non usa cookie di statistica, di
-      profilazione o di altri siti, quindi non serve un consenso (art. 122 del Codice privacy,
-      D.Lgs. 196/2003, e linee guida del Garante del 10 giugno 2021).
+      Il pannello e le pagine condivise con i clienti usano solo cookie tecnici, necessari per
+      entrare e restare collegati: quelli della sessione, del secondo fattore e della passkey, un
+      identificativo casuale del dispositivo per avvisarti di un accesso da un dispositivo nuovo, il
+      tema scelto, quello che ricorda l’accesso a un link condiviso con password e quello di
+      Cloudflare Access. Non usa cookie di statistica, di profilazione o di altri siti, quindi non
+      serve un consenso (art. 122 del Codice privacy, D.Lgs. 196/2003, e linee guida del Garante del
+      10 giugno 2021).
     </p>
 
     <h2 id="meta">I dati di Facebook e Instagram</h2>
@@ -190,8 +195,9 @@ const PERMISSIONS = [
       che seguono le Pagine e gli account, e non chiede i loro dati demografici. Non vende i dati,
       non li usa per pubblicità o profilazione, non li usa per addestrare modelli di intelligenza
       artificiale e non li condivide con altri, se non con Meta stessa per pubblicare i contenuti
-      che l’agenzia ha preparato e con le chat che l’agenzia collega a Feedway, solo su sua
-      richiesta (vedi sotto). Nessuna decisione che ti riguarda viene presa in modo automatico.
+      che l’agenzia ha preparato e con le chat che l’agenzia collega a Feedway, solo quando una
+      persona dell’agenzia lo chiede (vedi sotto). Nessuna decisione che ti riguarda viene presa in
+      modo automatico.
     </p>
     <p>
       Le foto e i video da pubblicare li carica l’agenzia. Per farli scaricare a Meta, Feedway ne
@@ -207,8 +213,9 @@ const PERMISSIONS = [
       con i permessi che ha nel pannello, e solo mentre il collegamento è attivo; la persona lo può
       togliere in qualsiasi momento. Quella chat la sceglie l’agenzia, che la usa secondo le
       condizioni del suo fornitore: noi non le diamo dati di nostra iniziativa e non la usiamo per
-      altri scopi. Di ogni collegamento Feedway tiene il nome della chat, l’ultimo uso e l’indirizzo
-      IP, per mostrarli alla persona e chiudere un collegamento sospetto.
+      altri scopi. Di ogni collegamento, e di ogni token personale per le API, Feedway tiene il
+      nome, la data di creazione e l’ultimo uso, che mostra alla persona, e l’ultimo indirizzo IP,
+      per riconoscere e chiudere un collegamento sospetto (nostro legittimo interesse, art. 6.1.f).
     </p>
 
     <h2 id="fornitori">Fornitori e trasferimenti</h2>
@@ -286,6 +293,14 @@ const PERMISSIONS = [
       <li>
         Sessioni scadute: cancellate dopo 30 giorni. Dispositivi da cui si accede: cancellati dopo
         12 mesi senza uso.
+      </li>
+      <li>
+        Collegamenti delle chat e token personali: finché l’agenzia usa Feedway, anche dopo la
+        chiusura, come registro di chi ha avuto accesso ai dati dell’agenzia.
+      </li>
+      <li>
+        Registri di Cloudflare Access: per il periodo previsto dal piano di Cloudflare che usiamo,
+        al massimo 6 mesi.
       </li>
       <li>
         Registro attività dell’agenzia: ogni voce si cancella dopo un mese. Fino ad allora chi ha
