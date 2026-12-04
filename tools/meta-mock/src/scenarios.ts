@@ -114,6 +114,10 @@ export interface ScenarioOptions {
    * `url`: another host, for the grid's allowed hosts. `{{mock}}` is the mock's own address.
    */
   media_url_changed: { id: string; url: string }
+  /** Statistics (plan 12b): Meta no longer knows `metric`, and refuses every call that asks it. */
+  insights_metric_removed: { metric: string }
+  /** Statistics: a story's insights answer code 10, as for a story seen by fewer than 5 people. */
+  insights_few_viewers: None
   /** The pictures (or only `picture`) answer 200 with bytes that are no image. */
   picture_not_image: { picture?: string }
   /** The pictures (or only `picture`) answer 302 towards `to`. */

@@ -17,6 +17,7 @@
     "id": "5000000000000001",
     "name": "Forno Luce",
     "category": "Panetteria",
+    "followers_count": 1240,
     "picture": { "data": { "url": "{{mock}}/pictures/forno.jpg?oh=aa11&oe=6A00" } },
     "instagram_business_account": { "ref": "6000000000000001" }
   },
@@ -24,29 +25,34 @@
     "id": "5000000000000002",
     "name": "Bottega Verde",
     "category": "Negozio",
+    "followers_count": 86,
     "picture": { "data": { "url": "{{mock}}/pictures/bottega.jpg?oh=bb22&oe=6A00" } }
   },
   "6000000000000001": {
     "id": "6000000000000001",
     "username": "fornoluce",
+    "followers_count": 2310,
     "name": "Forno Luce",
     "profile_picture_url": "{{mock}}/pictures/fornoluce.jpg?oh=cc33&oe=6A00"
   },
   "6000000000000002": {
     "id": "6000000000000002",
     "username": "studio.rossi",
+    "followers_count": 95,
     "name": "Studio Rossi",
     "profile_picture_url": "{{mock}}/pictures/studio.jpg?oh=dd44&oe=6A00"
   },
   "6000000000000003": {
     "id": "6000000000000003",
     "username": "caffe.centrale",
+    "followers_count": 5120,
     "name": "Caffè Centrale",
     "profile_picture_url": "{{mock}}/pictures/caffe.jpg?oh=ee55&oe=6A00"
   },
   "6000000000000004": {
     "id": "6000000000000004",
     "username": "palestra.nord",
+    "followers_count": 780,
     "name": "Palestra Nord",
     "profile_picture_url": "{{mock}}/pictures/palestra.jpg?oh=ff66&oe=6A00"
   }

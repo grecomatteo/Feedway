@@ -200,7 +200,9 @@ async function setLive(value: boolean) {
       "
     >
       <!-- a plain div (no connections to manage) calls the slot without props -->
-      <template #default="slot: { coverMissing?: string[] } | undefined">
+      <template
+        #default="slot: { coverMissing?: string[]; insightsMissing?: string[] } | undefined"
+      >
         <MetaReminders :items="reminders?.items ?? []" :app-id="integration?.appId ?? null" />
 
         <SettingsGroup :title="$t('metaIntegration.app')">
@@ -330,6 +332,14 @@ async function setLive(value: boolean) {
                   </dt>
                   <dd class="flex flex-wrap gap-x-3 gap-y-1">
                     <code v-for="p in slot?.coverMissing ?? []" :key="p">{{ p }}</code>
+                  </dd>
+                </div>
+                <div v-if="(slot?.insightsMissing ?? []).length > 0" data-insights-missing>
+                  <dt class="text-(--app-text-muted)">
+                    {{ $t('metaIntegration.technical.insightsMissing') }}
+                  </dt>
+                  <dd class="flex flex-wrap gap-x-3 gap-y-1">
+                    <code v-for="p in slot?.insightsMissing ?? []" :key="p">{{ p }}</code>
                   </dd>
                 </div>
                 <div>

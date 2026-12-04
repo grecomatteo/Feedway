@@ -12,6 +12,7 @@ import {
   type TokenFixture,
 } from './fixtures.ts'
 import { createFacebookPublishing } from './facebook-publishing.ts'
+import { createInsights } from './insights.ts'
 import { addLoadWorld, type Latency, type LoadWorld } from './load.ts'
 import { createPublishing, type PublishedMedia, type PublishingAnswer } from './publishing.ts'
 import {
@@ -139,6 +140,14 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       )?.[0],
   })
   const ownerOf = (id: string) => publishing.ownerOf(id) ?? facebook.ownerOf(id)
+  const insights = createInsights({
+    scenarios: scenariosNamed,
+    isInstagramAccount: (id) => typeof data.objects[id]?.username === 'string',
+    isPage: (id) => typeof data.objects[id]?.category === 'string',
+    instagramMedia: (id) => publishing.media(id),
+    pageOf: (id) => facebook.ownerOf(id),
+    now: () => new Date(),
+  })
 
   function send(
     res: ServerResponse,
@@ -548,6 +557,17 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
         (ownerOf(nodeId) !== undefined && token.visible.includes(ownerOf(nodeId) ?? ''))) &&
       !removed.has(nodeId)
     if (canSee(id) && rest.length === 0 && (owner === undefined || !removed.has(owner))) {
+      const statistics = insights.handle({
+        method,
+        id,
+        edge,
+        params,
+        tokenSubject: token.subject,
+      })
+      if (statistics !== null) {
+        answer(res, statistics, headers)
+        return
+      }
       const published =
         (await facebook.handle({
           method,
