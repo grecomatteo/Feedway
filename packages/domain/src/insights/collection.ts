@@ -1,5 +1,6 @@
 import { addDays, daysBetween, type LocalDate } from '../calendar/dates.js'
 import type { UsageReading } from '../publishing/slow-down.js'
+import type { InsightsPlatform } from './metrics.js'
 
 // How Feedway collects the statistics (plan 12b, scelte 7–10, D-150; Matteo 4/12: «ogni 6 ore,
 // e conserviamo tutto»). Pure rules: the jobs ask them when to read and how much.
@@ -10,6 +11,18 @@ export const INSIGHTS_COLLECT_HOURS = [5, 11, 17, 23] as const
 export const INSIGHTS_REREAD_DAYS = 3
 /** How far back the first round reads (Meta keeps a post's numbers 2 years). */
 export const INSIGHTS_HISTORY_DAYS = 730
+/**
+ * How far back an Instagram profile's days go: Meta keeps an account's metrics 90 days («User
+ * Metrics data is stored for up to 90 days»). Asking older days would end in an error or in
+ * zeros that are not true (review of the 0.19.0, point 2).
+ */
+export const INSIGHTS_IG_DAILY_HISTORY_DAYS = 90
+
+/** How far back the daily history of an account goes: 90 days for Instagram, 2 years for a Page. */
+export function dailyHistoryDays(platform: InsightsPlatform): number {
+  return platform === 'instagram' ? INSIGHTS_IG_DAILY_HISTORY_DAYS : INSIGHTS_HISTORY_DAYS
+}
+
 /** The calls the history may make for one account in one day, over the nights that follow. */
 export const INSIGHTS_HISTORY_CALLS_PER_DAY = 150
 /** No reading above this usage of the account or the app: publishing waits at 80%. */
@@ -98,14 +111,15 @@ export function periodsToRead(
 
 /**
  * The next piece of the daily history to read, going back from `before` (excluded), at most
- * `days` days, never before the history's first day; null when the history is complete.
+ * `days` days, never more than `historyDays` before today; null when the history is complete.
  */
 export function nextHistoryDays(
   today: LocalDate,
   before: LocalDate,
   days: number,
+  historyDays: number = INSIGHTS_HISTORY_DAYS,
 ): { fromDay: LocalDate; toDay: LocalDate } | null {
-  const first = addDays(today, -INSIGHTS_HISTORY_DAYS)
+  const first = addDays(today, -historyDays)
   const toDay = addDays(before, -1)
   if (daysBetween(first, toDay) < 1) return null
   const fromDay = addDays(toDay, -(days - 1))

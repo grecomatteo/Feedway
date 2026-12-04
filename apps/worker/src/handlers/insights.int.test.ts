@@ -188,7 +188,7 @@ describe('the account round', () => {
     ).not.toHaveLength(0)
   })
 
-  test('the history goes on over several days, at most its calls a day', async () => {
+  test('the history keeps to its calls a day; once complete it costs no call', async () => {
     const { of, accountId } = await caffe()
     await round(of, accountId)
     const first = await state(accountId)
@@ -197,19 +197,61 @@ describe('the account round', () => {
     expect(first?.history_calls).toBeLessThanOrEqual(INSIGHTS_HISTORY_CALLS_PER_DAY)
     expect(first?.history_day).toBe('2026-11-20')
 
-    // the same day: the cap is spent, the history waits
+    // 90 days of Instagram fit in one day's calls: the next round asks only its own
     const before = graphCalls()
     await round(of, accountId, new Date(NOW.getTime() + 6 * HOUR))
     const second = await state(accountId)
     expect(second?.history_before).toBe(first?.history_before)
     // only the round's own calls: followers, 4 days, 2 periods, a page of posts
     expect(graphCalls() - before).toBeLessThan(20)
+  })
 
-    // the next day it goes back further
-    await round(of, accountId, new Date(NOW.getTime() + 24 * HOUR))
-    const third = await state(accountId)
-    expect(third?.history_day).toBe('2026-11-21')
-    expect((third?.history_before ?? '') < (first?.history_before ?? '')).toBe(true)
+  test("an Instagram profile's days go back 90 days, as Meta keeps them", async () => {
+    const { of, accountId } = await caffe()
+    for (let day = 0; day < 3; day++)
+      await round(of, accountId, new Date(NOW.getTime() + day * 24 * HOUR))
+    const [oldest] = await rows<{ day: string }>(
+      `select to_char(min(day), 'YYYY-MM-DD') as day from account_stats_daily
+       where social_account_id = $1`,
+      [accountId],
+    )
+    // 90 days before the first round, never older
+    expect(oldest?.day).toBe('2026-08-22')
+    expect(
+      (
+        await rows<{ history_done: boolean }>(
+          'select history_done from insights_account_state where social_account_id = $1',
+          [accountId],
+        )
+      )[0]?.history_done,
+    ).toBe(true)
+  })
+
+  test('a post Meta never reads does not stop the history; the old days are read anyway', async () => {
+    const { of, accountId } = await caffe()
+    // every post's numbers refused, as for one published before the account was professional
+    mock.scenario('error', {
+      path: new RegExp(`^/(?!${instagram.shared}/)[^/]+/insights$`),
+      code: 100,
+      subcode: 2108006,
+    })
+    // two months on, every post is older than the first listing: the history reads them
+    const at = new Date(NOW.getTime() + 60 * 24 * HOUR)
+    await round(of, accountId, at)
+    const after = await state(accountId)
+    expect(after?.last_status).toBe('ok')
+    // the history went past the posts to the days before the last ones read
+    expect((after?.history_before ?? '9999') < '2027-01-01').toBe(true)
+    // the posts wait unread for their rule's next time: the history does not ask them again
+    const posts = await rows<{ fetched_at: Date | null; next_fetch_at: Date | null }>(
+      'select fetched_at, next_fetch_at from post_stats where social_account_id = $1',
+      [accountId],
+    )
+    expect(posts.length).toBeGreaterThan(0)
+    for (const p of posts) {
+      expect(p.fetched_at).toBeNull()
+      expect(p.next_fetch_at?.getTime() ?? 0).toBeGreaterThan(at.getTime())
+    }
   })
 
   test('the days of the rounds missed are read by the next one', async () => {
@@ -323,6 +365,26 @@ describe('the posts', () => {
     expect(graphCalls()).toBe(before)
     await readPost(of, first.postStatsId, new Date(NOW.getTime() + 6 * 60_000), true)
     expect(graphCalls()).toBeGreaterThan(before)
+  })
+
+  test('a post Meta does not read comes back at its rule, not every hour', async () => {
+    const { of, accountId } = await caffe()
+    await round(of, accountId)
+    const [post] = await rows<{ id: string; external_media_id: string; published_at: Date }>(
+      `select id, external_media_id, published_at from post_stats
+       where social_account_id = $1 and media_type <> 'story' order by published_at desc limit 1`,
+      [accountId],
+    )
+    if (!post) throw new Error('no post')
+    const later = new Date(NOW.getTime() + 30 * 24 * HOUR)
+    mock.scenario('error', { path: `/${post.external_media_id}/insights`, code: 100 })
+    await readPost(of, post.id, later, true)
+    const [row] = await rows<{ next_fetch_at: Date | null }>(
+      'select next_fetch_at from post_stats where id = $1',
+      [post.id],
+    )
+    expect(row?.next_fetch_at).toEqual(nextPostFetchAt('image', post.published_at, later))
+    expect((row?.next_fetch_at?.getTime() ?? 0) - later.getTime()).toBeGreaterThan(24 * HOUR)
   })
 
   test('a post whose account cannot be read comes back in 6 hours, not at every scan', async () => {

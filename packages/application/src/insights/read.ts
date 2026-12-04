@@ -30,6 +30,7 @@ import type { AccountPeriodRecord, PostStatsRecord } from '../ports/insights.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { currentActor, workspaceNotFound } from '../workspaces/index.js'
+import { HISTORY_REFUSED } from './account.js'
 
 // The statistics of a client, of a post, for the page, the report and the export (plan 12b,
 // Task S3). Everything is read from what Feedway keeps: no call to Meta here (the totals of a
@@ -136,6 +137,8 @@ export interface InsightsAccountView {
   status: InsightsAccountStatus
   /** the last time Meta's numbers of the account were read */
   readAt: string | null
+  /** a round that failed after `readAt` (Meta down, a refusal), when the status does not say it */
+  failedAt: string | null
   /** «Aggiorna ora» can be used again from here; null: now */
   refreshAfter: string | null
   /** under 100 followers Meta does not give the follows and unfollows */
@@ -287,6 +290,14 @@ export async function readClientInsights(
             ? 'unavailable'
             : 'arriving'
           : 'ok'
+    const lastRound = state?.lastRoundAt ?? null
+    // a round whose history only was refused read the numbers: a good one
+    const good = state?.lastStatus === 'ok' || state?.lastStatus === HISTORY_REFUSED
+    const lastGood = good ? lastRound : null
+    const failedAt =
+      status === 'ok' && lastRound !== null && !good && (readAt === null || lastRound > readAt)
+        ? lastRound
+        : null
     const followers = summary.numbers.followers.value
     return {
       id: a.id,
@@ -295,11 +306,11 @@ export async function readClientInsights(
       username: a.username,
       avatarKey: a.avatarKey,
       status,
+      // only a round that went well updates the numbers (review of the 0.19.0, point 7)
       readAt:
-        (state?.lastRoundAt && (readAt === null || state.lastRoundAt > readAt)
-          ? state.lastRoundAt
-          : readAt
-        )?.toISOString() ?? null,
+        (lastGood && (readAt === null || lastGood > readAt) ? lastGood : readAt)?.toISOString() ??
+        null,
+      failedAt: failedAt?.toISOString() ?? null,
       refreshAfter: refreshAfter?.toISOString() ?? null,
       fewFollowers: platform === 'instagram' && followers !== null && followers < 100,
       summary,
