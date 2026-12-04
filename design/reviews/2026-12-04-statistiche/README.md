@@ -8,7 +8,7 @@ Tavole della scheda «Statistiche» del cliente, delle statistiche di un post, d
 
 - **Tavole:** `design/tavole/2026-12-04-statistiche/` (copia in `handoff/statistiche/tavole/` della cartella del progetto). Numeri finti, agenzia di esempio Studio Riva e cliente Forno Luce, come le altre tavole.
 - **Come sono fatte:** Pencil gira sul computer di Matteo (handoff della tela v2), quindi le tavole vengono da un **prototipo nel codice** con dati finti, catturato con Playwright sull'agenzia di esempio (`apps/web/tests/design`), come il «Dopo» della revisione del 1/12. Il guscio, le schede, i componenti e i temi sono quelli veri del pannello. Il prototipo è in `prototipo-codice.patch` (diff da `main`): è un riferimento di aspetto e comportamento, **non** codice da unire (niente fetch, niente test, commenti `PROTOTYPE`). Le tre foto di esempio vanno copiate a mano in `apps/web/public/__proto/` da `design/feedway-ui-assets/` per rifare le catture.
-- **Report e link:** `design/esplorazioni/2026-12-04-statistiche/report.ts` scrive `report.html` (A4, tre pagine) e `link-section.html` con gli stessi grafici SVG del prototipo (`node report.ts`). PDF di esempio: `Report-Forno-Luce-esempio.pdf`. La sezione del link è inserita nella pagina vera del link di sola visione.
+- **Report e link:** `design/esplorazioni/2026-12-04-statistiche/report.ts` scrive `report.html` (A4, tre pagine) e `link-section.html` con gli stessi grafici SVG del prototipo (`node report.ts`, dopo aver applicato il patch: importa `apps/web/shared/charts/index.ts`, che su `main` non c'è ancora). PDF di esempio: `Report-Forno-Luce-esempio.pdf`. La sezione del link è inserita nella pagina vera del link di sola visione.
 - Riportarle su `design/feedway-ui-v2.pen` è facoltativo e si fa con la sessione Pencil di Matteo, se lo chiede.
 
 | Tavola | Cosa mostra |
@@ -41,6 +41,9 @@ Tavole della scheda «Statistiche» del cliente, delle statistiche di un post, d
 13. **«Aggiorna» (Matteo, 4/12):** sotto i numeri, a destra della riga del confronto, «Aggiornate oggi alle 5:00 · ↻ Aggiorna»; chiede subito i numeri a Meta per i profili del cliente. Appena usato dice «Aggiornate alle 10:04 · di nuovo dalle 10:09» e il pulsante è spento (`aria-disabled`) per 5 minuti, per cliente. Lo stesso nelle statistiche del post. Per il codice: la regola del 50% dell'uso di Meta vale anche qui (sopra, il pulsante dice che Meta è occupato e di riprovare più tardi); il limite dei 5 minuti lo tiene il server, non la pagina.
 
 ## Note per chi costruisce (S3 e S4)
+
+- **Differenze dal testo del piano:** le tavole vengono dal prototipo e non da `feedway-ui-v2.pen`; il report non ha una copertina a sé (intestazione con i loghi sulla prima pagina); la nota sui giorni di Meta sta in «Come leggere i numeri» in fondo all'ultima pagina, non nel piè di ogni pagina; «modulo spento» non ha tavola perché la scheda non c'è; «Aggiorna» (scelta 13) è nuovo rispetto al piano.
+- La seconda serie dei grafici è arancio (`#f47230`), vicino al colore del marchio: non è un'azione, i grafici vanno marcati in modo che `design-measures.spec.ts` non li conti tra gli arancioni.
 
 - Il modulo dei grafici del prototipo (`apps/web/shared/charts/index.ts` nel patch) dà già l'SVG come testo con l'escape delle etichette e i colori come variabili CSS (`--chart-1`, `--chart-2`, `--chart-grid`, `--chart-surface`): nel pannello seguono il tema, nel report restano chiari. Manca la tabella dei dati per i lettori di schermo e il passaggio del mouse (skill dataviz, punto 5): vanno aggiunti in S3.
 - Larghezza del grafico: il prototipo misura il contenitore; nel codice serve un `ResizeObserver` (o `viewBox` con il testo che non si deforma).
