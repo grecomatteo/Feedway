@@ -9,6 +9,9 @@
 # INSTALL_BACKUP_DIR: the folder of the nightly copies (default /srv/backups/feedway, plan 11).
 # The public host of the media (spec §16.1): INSTALL_PUBLIC=1 with INSTALL_TS_PUBLIC_AUTHKEY_FILE
 # (INSTALL_TS_PUBLIC_HOSTNAME is optional), INSTALL_PUBLIC=0 to turn it off; unset keeps it as is.
+# The domain (ADR 029): INSTALL_DOMAIN=<dominio> with INSTALL_TUNNEL_CREDENTIALS_FILE (the file of
+# `cloudflared tunnel create`), INSTALL_ACCESS_TEAM and INSTALL_ACCESS_AUD; INSTALL_DOMAIN= (empty)
+# turns it off; unset keeps it as is. It needs the public host, which keeps the files for Meta.
 set -euo pipefail
 umask 077
 
@@ -84,6 +87,55 @@ if [ "$public_host" = "1" ]; then
     die "Il nome dell'host pubblico deve essere diverso da quello del pannello."
 fi
 
+# The domain (ADR 029): the panel on app.<dominio> behind Cloudflare Access and the pages on
+# pub.<dominio>, both through a Cloudflare tunnel; the files for Meta stay on Funnel.
+domain="$(env_get FEEDWAY_DOMAIN)"
+domain_before="$domain"
+if [ "$noninteractive" = "1" ]; then
+  [ -z "${INSTALL_DOMAIN+x}" ] || domain="$INSTALL_DOMAIN"
+elif [ "$public_host" = "1" ]; then
+  ask domain "Dominio di Feedway, per esempio esempio.it (scrivi - per nessuno)" "${domain:--}"
+  [ "$domain" != "-" ] || domain=""
+fi
+domain="$(trim "$domain" | tr '[:upper:]' '[:lower:]')"
+tunnel_credentials=""
+tunnel_id=""
+access_team=""
+access_aud=""
+if [ -n "$domain" ]; then
+  [[ "$domain" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] ||
+    die "'$domain' non è un nome di dominio (per esempio esempio.it, senza https:// né www)."
+  [ "$public_host" = "1" ] ||
+    die "Il dominio ha bisogno dell'host pubblico con Tailscale Funnel: i file per Meta restano lì."
+  if [ "$noninteractive" = "1" ]; then
+    tunnel_credentials="${INSTALL_TUNNEL_CREDENTIALS_FILE:-}"
+    access_team="${INSTALL_ACCESS_TEAM-$(env_get PANEL_ACCESS_TEAM)}"
+    access_aud="${INSTALL_ACCESS_AUD-$(env_get PANEL_ACCESS_AUD)}"
+  else
+    ask tunnel_credentials "File delle credenziali del tunnel, scritto da 'cloudflared tunnel create' (vuoto: tieni quello di prima)" ""
+    ask access_team "Nome del team di Cloudflare Access (quello prima di .cloudflareaccess.com)" "$(env_get PANEL_ACCESS_TEAM)"
+    ask access_aud "Tag dell'applicazione di Cloudflare Access (AUD)" "$(env_get PANEL_ACCESS_AUD)"
+  fi
+  access_team="$(trim "$access_team" | tr '[:upper:]' '[:lower:]')"
+  access_team="${access_team#https://}"
+  access_team="${access_team%/}"
+  access_team="${access_team%.cloudflareaccess.com}"
+  access_aud="$(trim "$access_aud" | tr '[:upper:]' '[:lower:]')"
+  [[ "$access_team" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] ||
+    die "Il nome del team di Cloudflare Access non è valido (Zero Trust → Impostazioni → Personalizzazione)."
+  [[ "$access_aud" =~ ^[a-f0-9]{64}$ ]] ||
+    die "Il tag dell'applicazione (AUD) non è valido: sono 64 caratteri, nella pagina dell'applicazione in Zero Trust → Accesso."
+  if [ -n "$tunnel_credentials" ]; then
+    [ -r "$tunnel_credentials" ] || die "Non riesco a leggere il file delle credenziali '$tunnel_credentials'."
+    tunnel_id="$(sed -n 's/.*"TunnelID" *: *"\([0-9a-f-]\{36\}\)".*/\1/p' "$tunnel_credentials" | head -n 1)"
+    if [ -z "$tunnel_id" ] || ! grep -q '"TunnelSecret"' "$tunnel_credentials"; then
+      die "'$tunnel_credentials' non è il file delle credenziali di un tunnel (manca TunnelID o TunnelSecret)."
+    fi
+  elif [ -z "$(env_get CLOUDFLARED_TUNNEL_ID)" ]; then
+    die "Manca il file delle credenziali del tunnel: crealo con la guida (docs/runbooks/dominio.md)."
+  fi
+fi
+
 # 3) secrets
 mkdir -p secrets
 chmod 700 secrets
@@ -139,6 +191,13 @@ else
   write_secret ts_public_authkey "$public_authkey"
 fi
 
+# the tunnel's credentials: a placeholder without a domain, the file given when there is one
+ensure_tunnel_secret
+if [ -n "$tunnel_credentials" ]; then
+  rm -f secrets/cloudflared_credentials
+  (umask 077 && cat "$tunnel_credentials" >secrets/cloudflared_credentials)
+fi
+
 # The containers run as other users and read the secrets through bind mounts.
 chown_secrets() { # chown_secrets uid files...
   local owner="$1"
@@ -156,6 +215,8 @@ chown_secrets() { # chown_secrets uid files...
 if [ "${INSTALL_SKIP_CHOWN:-0}" != "1" ]; then
   chown_secrets 10001 database_url database_migrator_url app_encryption_key better_auth_secret
   chown_secrets 70 postgres_password db_migrator_password db_runtime_password
+  # cloudflared runs as its image's user
+  [ -z "$tunnel_credentials" ] || chown_secrets 65532 cloudflared_credentials
 fi
 ensure_backup_secret
 ensure_rotation_secrets
@@ -193,13 +254,30 @@ env_default IMAGE_TAG "$image_tag"
 env_set TS_HOSTNAME "$ts_hostname"
 env_set BOOTSTRAP_OWNER_EMAIL "$owner_email"
 env_set BOOTSTRAP_ORGANIZATION_NAME "$organization_name"
-if [ "$public_host" = "1" ]; then
+if [ -n "$domain" ]; then
+  env_set COMPOSE_PROFILES public,tunnel
+  env_set TS_PUBLIC_HOSTNAME "$ts_public_hostname"
+  env_set FEEDWAY_DOMAIN "$domain"
+  [ -z "$tunnel_id" ] || env_set CLOUDFLARED_TUNNEL_ID "$tunnel_id"
+  env_set PANEL_ACCESS_TEAM "$access_team"
+  env_set PANEL_ACCESS_AUD "$access_aud"
+  # on Funnel only the files for Meta
+  env_set TS_PUBLIC_SERVE serve-media.json
+  # the panel is on internet: everyone signs in with a second factor (D-149 point 13)
+  env_set REQUIRE_2FA all
+elif [ "$public_host" = "1" ]; then
   env_set COMPOSE_PROFILES public
   env_set TS_PUBLIC_HOSTNAME "$ts_public_hostname"
 elif [ "$public_before" = "1" ]; then
   # only what this script wrote: a PUBLIC_URL of another kind (a tunnel) stays
   env_set COMPOSE_PROFILES ""
   env_set PUBLIC_URL ""
+fi
+if [ -z "$domain" ] && [ -n "$domain_before" ]; then
+  # back to Funnel for everything (docs/runbooks/dominio.md, «Tornare a Funnel»)
+  for key in FEEDWAY_DOMAIN CLOUDFLARED_TUNNEL_ID PANEL_ACCESS_TEAM PANEL_ACCESS_AUD TS_PUBLIC_SERVE MEDIA_URL PANEL_SERVICE_URL; do
+    env_set "$key" ""
+  done
 fi
 if [ "$skip_tailscale" = "1" ]; then
   env_set COMPOSE_FILE "docker/compose.yml:docker/compose.ci.yml"
@@ -219,14 +297,25 @@ else
 
   dns_name="$(tailscale_dns_name tailscale)"
   [ -n "$dns_name" ] || die "Tailscale non ha un nome DNS: controlla la chiave e che HTTPS sia attivo nella rete Tailscale."
-  env_set PANEL_URL "https://${dns_name%.}"
+  if [ -n "$domain" ]; then
+    # the tailnet's name stays as the panel's service door, without Access (ADR 029)
+    env_set PANEL_URL "https://app.$domain"
+    env_set PANEL_SERVICE_URL "https://${dns_name%.}"
+  else
+    env_set PANEL_URL "https://${dns_name%.}"
+  fi
 
   if [ "$public_host" = "1" ]; then
     log "Avvio dell'host pubblico (Tailscale Funnel)…"
     dc up -d --wait tailscale-public
     public_dns="$(tailscale_dns_name tailscale-public)"
     [ -n "$public_dns" ] || die "Il nodo dell'host pubblico non ha un nome DNS: controlla la sua chiave."
-    env_set PUBLIC_URL "https://${public_dns%.}"
+    if [ -n "$domain" ]; then
+      env_set PUBLIC_URL "https://pub.$domain"
+      env_set MEDIA_URL "https://${public_dns%.}"
+    else
+      env_set PUBLIC_URL "https://${public_dns%.}"
+    fi
     log "Funnel deve essere permesso a questo nodo nella policy del tailnet (docs/runbooks/media.md)."
   elif [ "$public_before" = "1" ]; then
     log "Spegnimento dell'host pubblico…"
@@ -237,10 +326,24 @@ fi
 log "Avvio del pannello, del worker e del backup…"
 dc up -d --wait web worker backup
 
+if [ -n "$domain" ]; then
+  log "Avvio del tunnel di Cloudflare per app.$domain e pub.$domain…"
+  render_tunnel_config
+  check_tunnel_config
+  dc up -d --wait mcp
+  # the rules and the credentials are single-file mounts: a running tunnel keeps the old ones
+  dc up -d --wait --force-recreate cloudflared
+elif [ -n "$domain_before" ]; then
+  log "Spegnimento del tunnel di Cloudflare…"
+  dc --profile tunnel rm -s -f cloudflared
+fi
+
 log ""
 log "Fatto. Il pannello è raggiungibile su: $(env_get PANEL_URL)"
 log "Salva nel gestore di password, accanto alla chiave dei backup, le chiavi dei dati:"
 log "  sudo ./scripts/keys.sh export"
 log "Senza di loro le copie del database non bastano per ripartire su una VPS nuova."
-[ -z "$(env_get PUBLIC_URL)" ] || log "Host pubblico dei media: $(env_get PUBLIC_URL)"
+[ -z "$(env_get PUBLIC_URL)" ] || log "Host pubblico: $(env_get PUBLIC_URL)"
+[ -z "$(env_get MEDIA_URL)" ] || log "File per Meta (Funnel): $(env_get MEDIA_URL)"
+[ -z "$(env_get PANEL_SERVICE_URL)" ] || log "Porta di servizio del pannello (solo tailnet): $(env_get PANEL_SERVICE_URL)"
 print_bootstrap_link

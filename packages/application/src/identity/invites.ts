@@ -202,7 +202,12 @@ function inviteMessage(
   })
   return {
     to: mail.to,
+    // the agency in the subject and beside the platform's address (D-149 point 6)
     subject: oneLine(t('email.invite.subject', values)),
+    senderName: oneLine(t('email.invite.sender', values))
+      .replace(/["<>@\\]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
     text,
     html,
     // sent by the platform in the product's name (ADR 017); answers reach whoever invites

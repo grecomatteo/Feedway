@@ -13,6 +13,8 @@ Dalla 0.16.0 (tappa 10) Claude, ChatGPT, Claude Code e gli script parlano con Fe
 
 Funnel (`docker/tailscale-public/serve.json`) manda `/mcp` e `/.well-known/oauth-protected-resource` a `mcp:3100`; `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server` a `web:3001`. Gli altri percorsi pubblici sono in [media](media.md), «Cos'è».
 
+**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) le chat arrivano da `pub.dominio` attraverso il tunnel di Cloudflare: `docker/cloudflared/config.json` manda `/mcp` e `/.well-known/oauth-protected-resource…` a `mcp:3101`, i percorsi OAuth a `web:3003`. Funnel (`serve-media.json`) serve solo `/m/*`. La pagina del consenso è su `app.dominio`, dietro Access: chi collega una chat passa da Access e dall'accesso di Feedway, senza Tailscale.
+
 Senza `PUBLIC_URL` il servizio `mcp` resta acceso per il controllo di salute ma risponde 503 a tutto, e il pannello dice «Manca l'indirizzo pubblico».
 
 ## Controlli
@@ -41,7 +43,7 @@ I log non contengono mai token: `./scripts/compose.sh logs --since 1h mcp | grep
 
 ## L'indirizzo di chi chiama
 
-I limiti contro gli abusi contano per indirizzo IP: password del link del cliente (30 tentativi ogni 15 minuti), `/carica` (120 `PUT` e 300 aperture ogni 10 minuti), token sbagliati su `/mcp` (20 al minuto), endpoint OAuth. L'indirizzo viene dall'ultimo `X-Forwarded-For` che mette Funnel.
+I limiti contro gli abusi contano per indirizzo IP: password del link del cliente (30 tentativi ogni 15 minuti), `/carica` (120 `PUT` e 300 aperture ogni 10 minuti), token sbagliati su `/mcp` (20 al minuto), endpoint OAuth. L'indirizzo viene dall'ultimo `X-Forwarded-For` che mette Funnel; con il dominio, sulle porte del tunnel, da `CF-Connecting-IP` che mette Cloudflare (le porte del tunnel le raggiunge solo `cloudflared`).
 
 Per controllare che arrivi davvero:
 
@@ -54,13 +56,14 @@ Per controllare che arrivi davvero:
 
 ## Cambiare `PUBLIC_URL`
 
-**Attenzione:** l'emittente dei token è `<PUBLIC_URL>/api/auth` e la risorsa è `<PUBLIC_URL>/mcp`. Se cambi `PUBLIC_URL` (un altro nome del nodo Funnel, poi il dominio), tutti i token esistenti non valgono più: **ogni chat collegata va ricollegata** e ogni comando `claude mcp add` va rifatto con l'indirizzo nuovo. I token personali (`fwp_…`) restano validi, ma gli script vanno puntati all'indirizzo nuovo. Prima di cambiarlo avvisa chi usa le chat.
+**Attenzione:** l'emittente dei token è `<PUBLIC_URL>/api/auth` (con il dominio `https://pub.dominio/api/auth`) e la risorsa è `<PUBLIC_URL>/mcp`. Se cambi `PUBLIC_URL` (un altro nome del nodo Funnel, poi il dominio), tutti i token esistenti non valgono più: **ogni chat collegata va ricollegata** e ogni comando `claude mcp add` va rifatto con l'indirizzo nuovo. I token personali (`fwp_…`) restano validi, ma gli script vanno puntati all'indirizzo nuovo. Prima di cambiarlo avvisa chi usa le chat.
 
 ## Spegnere gli agenti
 
 - **Una persona:** Impostazioni → I miei agenti → Scollega o Revoca.
 - **Un'agenzia:** l'Owner, in Impostazioni → Agenti dell'agenzia → Regole dell'agenzia, spegne gli agenti: tutti i collegamenti si chiudono subito.
 - **Tutto il server, in fretta:** non togliere `PUBLIC_URL`, che serve anche a Meta per scaricare i file e ai link dei clienti. Togli invece da `docker/tailscale-public/serve.json` le voci `/mcp`, `/.well-known/oauth-protected-resource`, `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server` e riavvia il nodo (`./scripts/compose.sh restart tailscale-public`): le chat non arrivano più a Feedway, il resto funziona. Per riaccendere, e prima di ogni `./scripts/update.sh` (che rifiuta file del repository cambiati), rimetti il file com'era con `git checkout docker/tailscale-public/serve.json` e riavvia il nodo.
+- **Tutto il server, con il dominio:** togli da `.state/cloudflared/config.yml` (scritto da `install.sh` e `update.sh` dal modello `docker/cloudflared/config.json`) le regole con `^/mcp$`, `oauth-protected-resource`, `^/api/auth/oauth2/` e `oauth-authorization-server` e riavvia il tunnel (`./scripts/compose.sh restart cloudflared`): quei percorsi cadono nella regola finale e rispondono 404. Per riaccendere riesegui `./scripts/update.sh`, che riscrive il file dal modello.
 
 Cambio password, «Esci da tutti i dispositivi», persona sospesa e permesso massimo abbassato chiudono da soli i collegamenti di chi è coinvolto.
 

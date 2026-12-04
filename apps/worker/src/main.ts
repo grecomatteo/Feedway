@@ -109,7 +109,8 @@ async function main(): Promise<void> {
         publishers: runtime.publishers,
         platformRules: runtime.platformRules,
         publishingHistory: runtime.publishingHistory,
-        publicUrl: config.publicUrl,
+        // Meta downloads the files from Funnel, also with a domain (MEDIA_URL, ADR 029)
+        publicUrl: config.mediaUrl,
         copiesKeptDays: config.mediaRetentionDays,
       },
       media: {

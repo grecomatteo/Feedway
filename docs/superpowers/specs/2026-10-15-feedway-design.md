@@ -1444,11 +1444,13 @@ Il pannello deve essere privato; i media devono essere pubblici perché li scari
 | Fase | Sito pubblico | Pannello | Host pubblico | Dominio |
 |---|---|---|---|---|
 | **Inizio (consigliato)** | Nessuno | Solo **Tailscale** (`*.ts.net`) | **Tailscale Funnel** su un secondo nodo dedicato (nome `*.ts.net` diverso dal pannello), solo `/m/` e `/share/` | Non serve |
-| **Con dominio** | **Cloudflare Pages** su `tuodominio.it` | `app.tuodominio.it` con Cloudflare Tunnel + **Cloudflare Access**, oppure resta su Tailscale (`*.ts.net`) | **Cloudflare Tunnel** su `pub.tuodominio.it` | Su Cloudflare |
+| **Con dominio** (scelta di Matteo, 4/12, ADR 029) | **Cloudflare Pages** su `tuodominio.it` (`www` e `<progetto>.pages.dev` rimandano) | `app.tuodominio.it` con Cloudflare Tunnel + **Cloudflare Access** (Google, sessione di un mese) e l'accesso di Feedway con il secondo fattore per tutti; resta la **porta di servizio** sulla tailnet | **Cloudflare Tunnel** su `pub.tuodominio.it` per `/share/`, `/carica/`, `/mcp` e l'accesso degli agenti; **`/m/*` resta su Tailscale Funnel** (`MEDIA_URL`) | Su Cloudflare |
 
 - I quick tunnel `*.trycloudflare.com` cambiano indirizzo a ogni riavvio: non adatti.
-- Il passaggio di fase cambia solo `PUBLIC_URL`, `PUBLIC_HOST` e `PANEL_URL`; gli URL dei media si costruiscono al momento della pubblicazione.
-- Con Cloudflare: regola che escluda `/m/*` e `/share/*` da Bot Fight Mode e sfide anti-bot; `facebookexternalhit` non bloccato.
+- Il passaggio di fase lo fa `install.sh` (runbook `dominio.md`): cambia `PANEL_URL`, `PUBLIC_URL`, `MEDIA_URL` e `PANEL_SERVICE_URL`, accende Access e `REQUIRE_2FA=all`; gli URL dei media si costruiscono al momento della pubblicazione, su `MEDIA_URL`.
+- Con il dominio il web distingue gli ingressi **per porta**, mai per `Host` (ADR 029): 3000 pannello sulla tailnet, 3001 Funnel (solo `/m/*` e `robots.txt`), 3002 pannello dal tunnel con il gettone di Access controllato su ogni richiesta, 3003 pagine pubbliche dal tunnel; `mcp` 3100 da Funnel e 3101 dal tunnel. Sulle porte del tunnel l'indirizzo del client è `CF-Connecting-IP`, sulle altre l'ultimo `X-Forwarded-For`.
+- Le regole del tunnel stanno nel repository (`docker/cloudflared/config.json`); tutto ciò che non è in elenco risponde 404. Il tunnel non passa i file oltre 100 MB: il link di caricamento li manda a pezzi.
+- Con Cloudflare: Bot Fight Mode spento per tutta la zona (sul piano gratuito non si esclude per percorso), cache spenta sui percorsi del tunnel e una regola di limite per indirizzo su `pub.tuodominio.it`; `facebookexternalhit` non bloccato.
 - I collaboratori, con il pannello solo su Tailscale, vanno invitati nel tailnet; se diventano tanti conviene Cloudflare Access.
 - "Accedi" sul sito porta a `PANEL_URL`: con il pannello su Tailscale o dietro Cloudflare Access si apre solo per chi ha accesso, ed è voluto. Nella 2.0, con la registrazione libera, il pannello diventa raggiungibile da internet e il suo accesso resta protetto da Better Auth e limitazione dei tentativi.
 - Pannello e host pubblico non si fanno indicizzare: `robots.txt` che blocca tutto e intestazione `X-Robots-Tag: noindex`. L'indirizzo tecnico del sito (`<progetto>.pages.dev`) rimanda a `tuodominio.it`.
@@ -1469,6 +1471,11 @@ Solo queste variabili, **scritte da `install.sh`**; validate all'avvio con Zod (
 | `PANEL_URL` | `https://feedway.tuo-tailnet.ts.net` | | |
 | `PUBLIC_URL` | `https://pub.tuodominio.it` | | Host pubblico. `PUBLIC_HOST` non è una variabile: è l'host di `PUBLIC_URL`, che deve essere diverso da quello di `PANEL_URL`. Senza `PUBLIC_URL` l'host pubblico è spento (ADR 021) |
 | `PUBLIC_PORT` | `3001` | | Porta del web per l'ingresso pubblico, fissata nel compose: il nodo dell'host pubblico raggiunge solo questa (ADR 021) |
+| `MEDIA_URL` | `https://feedway-pub.tuo-tailnet.ts.net` | | Facoltativa, predefinita `PUBLIC_URL`: indirizzo dei file per Meta (`/m/*`). Con il dominio resta su Funnel; un'origine diversa da `PUBLIC_URL` accende gli ingressi del tunnel (ADR 029) |
+| `PANEL_SERVICE_URL` | `https://feedway.tuo-tailnet.ts.net` | | Facoltativa: la porta di servizio del pannello sulla tailnet, seconda origine fidata accanto a `PANEL_URL` |
+| `PANEL_ACCESS_TEAM`, `PANEL_ACCESS_AUD` | `agenzia`, 64 caratteri esadecimali | | Facoltative, insieme: team e «Application Audience» di Cloudflare Access. Senza, il controllo del gettone di Access è spento |
+| `PANEL_TUNNEL_PORT`, `PUBLIC_TUNNEL_PORT`, `MCP_TUNNEL_PORT` | `3002`, `3003`, `3101` | | Porte del tunnel, fissate nel compose |
+| `CLOUDFLARED_TUNNEL_ID` | UUID | | Solo per `install.sh` e `update.sh`, che scrivono la configurazione del tunnel; le credenziali del tunnel sono il segreto file `cloudflared_credentials` |
 | `SITE_URL` | `https://tuodominio.it` | | Facoltativa: collegamento al sito dalla pagina di accesso |
 | `META_GRAPH_VERSION` | `v25.0` | | Aggiornata con PR e test ([docs/platforms/meta.md](../../platforms/meta.md)) |
 | `META_GRAPH_VERSION_SUNSET` | `2028-07-29` | | Data di ritiro della versione; predefinita per le versioni note, obbligatoria per le altre. Avviso 90 giorni prima (§8.4) |
@@ -1853,6 +1860,7 @@ Le versioni in cui entrano si fissano quando si scrive il piano di ogni versione
 | App Meta e login Facebook/Instagram dal pannello; utente di sistema e token solo se scegli quel collegamento (il token lo incolli tu nel pannello, mai in chat) | Tappa 3 |
 | Un account IG professionale con Pagina FB e uno solo IG, di prova | Tappa 3 e test reale |
 | Dominio (consigliato su Cloudflare, ~10–15 €/anno), quando scegli il nome | Prima di invitare il team: sito, pannello, host pubblico, mittente email e passkey usano lo stesso nome |
+| Zona del dominio su Cloudflare con DNSSEC, Email Routing, Cloudflare Access (Google) e il tunnel creato sulla VPS con la guida; 2FA sul registrar e su Cloudflare | Tappa 12, prima della 0.19.0 (`PASSI-dominio.md`) |
 | Token API di Cloudflare per pubblicare il sito, inserito da te nei segreti del repository GitHub (mai in chat) | Tappa 10 |
 | Dati per le pagine legali (titolare, email di contatto, eventuale partita IVA) e approvazione di testi e immagini del sito | Tappa 10 |
 | Servizio email: Brevo (gratuito fino a 300 email al giorno, dati in Europa) o Scaleway TEM | Tappa 3 |

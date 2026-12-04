@@ -383,6 +383,32 @@ test('Reply-To carries the given plain address', async () => {
   expect(received.at(-1)?.from).toBe('avvisi@feedway.test')
 })
 
+// D-149 point 6: an invite says who sends it, the address stays the platform's
+test('a message may carry the name of who sends it, never another address', async () => {
+  const before = received.length
+  const mailer = mailerFor(config(), fake(starttlsPort))
+  await mailer.send({ ...message, senderName: 'Agenzia Rossi tramite Feedway' })
+  const data = received.slice(before)[0]?.data ?? ''
+  expect(data).toMatch(/^From: Agenzia Rossi tramite Feedway <avvisi@feedway\.test>$/m)
+  expect(received.at(-1)?.from).toBe('avvisi@feedway.test')
+})
+
+test.each(['Rossi\r\nBcc: altro@esempio.test', '"Rossi" <finto@altro.test>', '   ', ''])(
+  'a sender name that could change the headers (%j) is cleaned or left out',
+  async (senderName) => {
+    const before = received.length
+    const mailer = mailerFor(config(), fake(starttlsPort))
+    await mailer.send({ ...message, senderName })
+    const data = received.slice(before)[0]?.data ?? ''
+    const from = /^From: (.*)$/m.exec(data)?.[1] ?? ''
+    expect(from).toMatch(/<avvisi@feedway\.test>$/)
+    expect(from).not.toContain('finto@altro.test')
+    expect(data).not.toMatch(/^Bcc:/m)
+    expect(received.at(-1)?.to).toEqual([message.to])
+    if (senderName.trim() === '') expect(from).toBe('Feedway <avvisi@feedway.test>')
+  },
+)
+
 test.each([
   'chi@agenzia.test\r\nBcc: altro@esempio.test',
   'uno@agenzia.test, due@agenzia.test',

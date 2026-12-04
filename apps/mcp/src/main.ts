@@ -76,25 +76,36 @@ async function main(): Promise<void> {
     logger,
     version: process.env['APP_VERSION'] ?? 'dev',
   })
-  const server = createServer(mcpListener(app, { logger, origin: publicUrl.origin }))
-  // a slow client never holds a connection for ever; an answer may take a while (a file)
-  server.requestTimeout = 120_000
-  server.headersTimeout = 20_000
-  server.listen(port, '0.0.0.0', () => {
-    logger.info({ port, resource: app.resource }, 'mcp server started')
-  })
+  const open = (address: 'forwarded' | 'cloudflare', on: number) => {
+    const server = createServer(mcpListener(app, { logger, origin: publicUrl.origin, address }))
+    // a slow client never holds a connection for ever; an answer may take a while (a file)
+    server.requestTimeout = 120_000
+    server.headersTimeout = 20_000
+    server.listen(on, '0.0.0.0', () => {
+      logger.info({ port: on, resource: app.resource }, 'mcp server started')
+    })
+    return server
+  }
+  const servers = [open('forwarded', port)]
+  // with a domain the agents reach `/mcp` on `pub.<dominio>`, through the tunnel (ADR 029)
+  if (config.tunnel) servers.push(open('cloudflare', config.mcpTunnelPort))
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'stopping mcp server')
     // the calls under way finish before the pool closes; one stuck past 10 s is cut
-    const closed = new Promise<void>((resolve) => {
-      server.close(() => {
-        resolve()
-      })
-    })
-    server.closeIdleConnections()
+    const closed = Promise.all(
+      servers.map(
+        (server) =>
+          new Promise<void>((resolve) => {
+            server.close(() => {
+              resolve()
+            })
+          }),
+      ),
+    )
+    for (const server of servers) server.closeIdleConnections()
     const cut = setTimeout(() => {
-      server.closeAllConnections()
+      for (const server of servers) server.closeAllConnections()
     }, 10_000)
     closed
       .then(() => {

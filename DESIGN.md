@@ -336,7 +336,7 @@ Tela: pagine «E0 · Email transazionali · componenti» e «E1–E5 · Email tr
 
 | Email | Oggetto | Pulsante |
 |---|---|---|
-| E1 Invito, persona nuova | «[Nome] ti ha invitato in [Agenzia] su Feedway» | Crea il tuo account (arancio) |
+| E1 Invito, persona nuova | «[Agenzia] ti invita su Feedway», mittente «[Agenzia] tramite Feedway» (D-149 punto 6, 0.19.0) | Crea il tuo account (arancio) |
 | E2 Invito, account esistente | come E1 | Accedi per accettare (arancio) |
 | E3 Nuovo accesso o dispositivo | «Nuovo accesso al tuo account Feedway» | Non sono stato io (rosso, blocca l'account) |
 | E4 Reset della password | «Scegli una nuova password per Feedway» | Scegli una nuova password (arancio) |

@@ -189,14 +189,18 @@ const PERMISSIONS = [
         leggere:
         <LegalValue :value="LEGAL.backupProvider" fallback="uno spazio di archiviazione" />;
       </li>
-      <li>Cloudflare, che ospita questo sito e consegna le richieste del modulo;</li>
+      <li>
+        Cloudflare, che ospita questo sito, consegna le richieste del modulo e porta al server le
+        richieste del pannello e delle pagine condivise con i clienti, controllando chi entra nel
+        pannello;
+      </li>
       <li>
         la casella che riceve le richieste di demo e le email sulla privacy:
         <LegalValue :value="LEGAL.mailboxProvider" fallback="un servizio di posta" />;
       </li>
       <li>
-        Tailscale, la rete privata da cui le persone dell’agenzia raggiungono il pannello e da cui
-        Meta scarica le copie da pubblicare;
+        Tailscale, da cui Meta scarica le copie da pubblicare e da cui chi gestisce il server
+        raggiunge il pannello quando Cloudflare non risponde;
       </li>
       <li>
         Meta Platforms Ireland, che riceve i contenuti da pubblicare e li tratta secondo le proprie
