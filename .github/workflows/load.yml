@@ -42,8 +42,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Chromium
         run: |
-          pnpm --filter @app/load exec playwright install --with-deps chromium || {
-            echo "::warning::apt non raggiunge i mirror di Ubuntu: installo solo Chromium"
+          timeout 240 pnpm --filter @app/load exec playwright install --with-deps chromium || {
+            echo "::warning::apt non raggiunge i mirror di Ubuntu (o ci mette più di 4 minuti): installo solo Chromium"
             pnpm --filter @app/load exec playwright install chromium
           }
       - run: docker build -f docker/Dockerfile -t app:ci --build-arg APP_VERSION=0.0.0-ci .

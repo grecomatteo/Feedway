@@ -158,10 +158,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.changes.outputs.code != 'false'
         # The runner image already has Chromium's libraries: without the Ubuntu mirrors, the
-        # browser alone is enough, and a missing library still fails the tests.
+        # browser alone is enough, and a missing library still fails the tests. A mirror that hangs
+        # (seen on 4/12: 20 minutes) counts as one that is down.
         run: |
-          pnpm --filter @app/web exec playwright install --with-deps chromium || {
-            echo "::warning::apt non raggiunge i mirror di Ubuntu: installo solo Chromium"
+          timeout 240 pnpm --filter @app/web exec playwright install --with-deps chromium || {
+            echo "::warning::apt non raggiunge i mirror di Ubuntu (o ci mette più di 4 minuti): installo solo Chromium"
             pnpm --filter @app/web exec playwright install chromium
           }
       # the upload tests prepare the files as the worker does (plan 04 Task 13)
@@ -331,8 +332,8 @@ jobs:
       - if: steps.changes.outputs.site != 'false'
         name: Chromium
         run: |
-          pnpm --filter @app/site exec playwright install --with-deps chromium || {
-            echo "::warning::apt non raggiunge i mirror di Ubuntu: installo solo Chromium"
+          timeout 240 pnpm --filter @app/site exec playwright install --with-deps chromium || {
+            echo "::warning::apt non raggiunge i mirror di Ubuntu (o ci mette più di 4 minuti): installo solo Chromium"
             pnpm --filter @app/site exec playwright install chromium
           }
       - if: steps.changes.outputs.site != 'false'
