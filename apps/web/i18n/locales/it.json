@@ -443,7 +443,8 @@
       "footer": "Ricevi questa email perché è stato chiesto di reimpostare la password del tuo account {product}."
     },
     "invite": {
-      "subject": "{inviter} ti ha invitato in {organization} su {product}",
+      "subject": "{organization} ti invita su {product}",
+      "sender": "{organization} tramite {product}",
       "title": "{inviter} ti ha invitato in {organization}",
       "expiryTitle": "L'invito scade tra {hours} ore",
       "expiryText": "Puoi usarlo fino a {expires}. Se scade, chiedi a {inviter} di inviartene uno nuovo.",
