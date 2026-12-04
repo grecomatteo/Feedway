@@ -184,7 +184,16 @@ writeFileSync(
 )
 
 // The section of the client's link (D-150.2): the sections chosen for the report, 28 days.
-const linkSvg = lineChart({ title: 'Follower di @fornoluce', labels, series: [{ name: 'Follower', values: igFollowers, slot: 1 }], width: 320, height: 160, fromMin: true, xLabels: 3 })
+const linkSvg = (width: number, height: number, xLabels: number) =>
+  lineChart({
+    title: 'Follower di @fornoluce',
+    labels,
+    series: [{ name: 'Follower', values: igFollowers, slot: 1 }],
+    width,
+    height,
+    fromMin: true,
+    xLabels,
+  })
 writeFileSync(
   new URL('link-section.html', here),
   `<section class="fw-stats" aria-labelledby="fw-stats-h">
@@ -192,9 +201,17 @@ writeFileSync(
   <p class="small fw-sub">Ultimi 28 giorni · 22 ott – 18 nov · <a href="#">Ottobre</a></p>
   <h3 class="fw-plat">@fornoluce · Instagram</h3>
   <div class="fw-tiles">${[['Follower', '5.214', '+312'], ['Visualizzazioni', '48.120', '+18%'], ['Copertura', '12.430', '+9%'], ['Interazioni', '1.982', '+11%']].map(([l, v, d]) => `<div class="fw-tile"><span>${l}</span><b>${v}</b><em>↗ ${d}</em></div>`).join('')}</div>
-  <div class="fw-chart-card"><h4>Follower</h4>${linkSvg}</div>
-  <h4 class="fw-h4">I post migliori</h4>
-  <ol class="fw-best">${best.slice(0, 3).map(([img, pos, t, m, , , i]) => `<li><img src="/share/_/proto/${img}" style="object-position:${pos}" alt=""><span><b>${t}</b><small>${m.replace('Instagram · ', '')} · ${i} interazioni</small></span></li>`).join('')}</ol>
+  <div class="fw-two">
+  <div><h4 class="fw-h4">Follower</h4><div class="fw-chart-card"><span class="fw-narrow">${linkSvg(318, 170, 3)}</span><span class="fw-wide">${linkSvg(510, 210, 5)}</span></div></div>
+  <div><h4 class="fw-h4">I post migliori</h4>
+  <ol class="fw-best">${best
+    .slice(0, 3)
+    .map(
+      ([img, pos, t, m, , , i]) =>
+        `<li><img src="/share/_/proto/${img}" style="object-position:${pos}" alt=""><span><b>${t}</b><small>${m.replace('Instagram · ', '')} · ${i} interazioni</small></span></li>`,
+    )
+    .join('')}</ol></div>
+  </div>
   <p class="small fw-sub">Numeri di Meta, aggiornati ogni mattina.</p>
 </section>`,
 )

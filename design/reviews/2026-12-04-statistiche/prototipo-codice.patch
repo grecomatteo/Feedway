@@ -1,8 +1,8 @@
 diff --git a/apps/web/app/components/post/PostOutcome.vue b/apps/web/app/components/post/PostOutcome.vue
-index a07b9d2..29907a5 100644
+index a07b9d2..565f4d0 100644
 --- a/apps/web/app/components/post/PostOutcome.vue
 +++ b/apps/web/app/components/post/PostOutcome.vue
-@@ -668,6 +668,61 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
+@@ -668,6 +668,71 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
              </ul>
            </section>
  
@@ -15,7 +15,17 @@ index a07b9d2..29907a5 100644
 +          >
 +            <div class="flex items-baseline justify-between gap-3">
 +              <h2 id="post-insights-heading" class="font-semibold">Statistiche</h2>
-+              <span class="text-detail text-(--app-text-muted)">Lette 1 giorno dopo</span>
++              <span class="flex items-center gap-1 text-detail text-(--app-text-muted)"
++                >Lette oggi alle 5:00
++                <UButton
++                  color="neutral"
++                  variant="ghost"
++                  size="sm"
++                  icon="i-lucide-refresh-cw"
++                  class="text-detail"
++                  >Aggiorna</UButton
++                ></span
++              >
 +            </div>
 +            <div
 +              v-for="row in rows.filter((r) => r.permalink)"
@@ -57,7 +67,7 @@ index a07b9d2..29907a5 100644
 +              </dl>
 +            </div>
 +            <p class="text-detail text-(--app-text-muted)">
-+              Si aggiornano dopo 7 e 28 giorni, poi restano così.
++              Feedway le rilegge da solo dopo 1, 7 e 28 giorni. «Aggiorna» le chiede subito a Meta, al massimo ogni 5 minuti.
 +            </p>
 +          </section>
 +
@@ -87,10 +97,10 @@ index 66e87fd..a4f3ca4 100644
  }
 diff --git a/apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue b/apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue
 new file mode 100644
-index 0000000..6a71888
+index 0000000..8594f3b
 --- /dev/null
 +++ b/apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue
-@@ -0,0 +1,689 @@
+@@ -0,0 +1,711 @@
 +<script setup lang="ts">
 +// PROTOTYPE (Task S0, statistiche): the «Statistiche» tab with numbers made up, to draw the boards.
 +// Not the code of Task S3: no fetch, no tests. ?profilo=tutti|ig|fb|bistrot, ?stato=arrivo|pochi|
@@ -103,6 +113,7 @@ index 0000000..6a71888
 +const route = useRoute()
 +const q = (k: string) => (typeof route.query[k] === 'string' ? (route.query[k] as string) : '')
 +const state = computed(() => q('stato'))
++const fresh = computed(() => state.value === 'aggiornate')
 +const who = ref(q('profilo') || 'ig')
 +const exportOpen = ref(q('esporta') === '1')
 +const rangeOpen = ref(q('menu') === 'intervallo')
@@ -305,7 +316,6 @@ index 0000000..6a71888
 +        class="max-md:order-last max-md:w-full"
 +      />
 +      <span class="flex-1 max-md:hidden" />
-+      <span class="text-detail text-(--app-text-muted) max-lg:hidden">Aggiornate oggi alle 5:00</span>
 +      <UButton
 +        color="neutral"
 +        variant="outline"
@@ -392,7 +402,11 @@ index 0000000..6a71888
 +            <span v-else class="text-detail text-(--app-text-muted)">&nbsp;</span>
 +          </div>
 +        </div>
-+        <p v-if="state !== 'arrivo'" class="mt-2 text-detail text-(--app-text-muted)">
++        <div
++          v-if="state !== 'arrivo'"
++          class="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-1"
++        >
++        <p class="text-detail text-(--app-text-muted)">
 +          Confronto con i 28 giorni prima (24 set – 21 ott).
 +          <template v-if="who === 'tutti'"
 +            >Visualizzazioni e copertura non si sommano tra profili: sono nella tabella.</template
@@ -401,6 +415,24 @@ index 0000000..6a71888
 +            >Sotto i 100 follower Meta non dice quanti hanno smesso di seguire.</template
 +          >
 +        </p>
++      <!-- «Aggiorna»: asks Meta now, once every 5 minutes for the client (D-150) -->
++      <span
++        class="flex items-center gap-1 text-detail text-(--app-text-muted) -my-1 shrink-0"
++        data-insights-refresh
++      >
++        <span>{{ fresh ? 'Aggiornate alle 10:04 · di nuovo dalle 10:09' : 'Aggiornate oggi alle 5:00' }}</span>
++        <UButton
++          color="neutral"
++          variant="ghost"
++          size="sm"
++          icon="i-lucide-refresh-cw"
++          class="text-detail"
++          :class="fresh ? 'opacity-50' : ''"
++          :aria-disabled="fresh || undefined"
++          >Aggiorna</UButton
++        >
++      </span>
++        </div>
 +      </section>
 +
 +      <!-- per profile, only with «Tutti» -->
@@ -895,10 +927,10 @@ index 0000000..de124fd
 +}
 diff --git a/apps/web/tests/design/insights.spec.ts b/apps/web/tests/design/insights.spec.ts
 new file mode 100644
-index 0000000..d9f8481
+index 0000000..7f7ca51
 --- /dev/null
 +++ b/apps/web/tests/design/insights.spec.ts
-@@ -0,0 +1,203 @@
+@@ -0,0 +1,208 @@
 +// PROTOTYPE (Task S0, statistiche): the boards of the statistics on the sample agency.
 +// pnpm exec playwright test -c tests/design/playwright.config.ts insights.spec.ts
 +import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -1035,6 +1067,8 @@ index 0000000..d9f8481
 +    await shot(sheet, '03-periodo-menu-telefono-chiaro', base, false, undefined, openPeriod)
 +    await shot(first, '04-periodo-da-a-computer-chiaro', base, false, undefined, openRange)
 +    await shot(sheet, '04-periodo-da-a-telefono-chiaro', base, false, undefined, openRange)
++    await shot(first, '12-aggiorna-computer-chiaro', `${base}?stato=aggiornate`, false)
++    await shot(mobile, '12-aggiorna-telefono-chiaro', `${base}?stato=aggiornate`, false)
 +    for (const st of ['arrivo', 'pochi', 'vuoto', 'errore', 'caricamento'])
 +      await shot(first, `06-stato-${st}-computer-chiaro`, `${base}?stato=${st}`, false)
 +    await shot(first, '06-stato-permesso-computer-chiaro', `${base}?profilo=bistrot`, false)
@@ -1066,11 +1100,14 @@ index 0000000..d9f8481
 +.fw-stats h2{font-size:19px}.fw-sub{color:var(--text-muted);margin:0}.fw-sub a{color:inherit}
 +.fw-plat{font-size:15px;font-weight:600;margin:8px 0 0}
 +.fw-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
++@media (min-width:900px){.fw-tiles{grid-template-columns:repeat(4,1fr)}}
 +.fw-tile{display:flex;flex-direction:column;gap:2px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px 14px}
 +.fw-tile span{font-size:13px;color:var(--text-muted)}.fw-tile b{font-size:22px;font-weight:600}.fw-tile em{font-style:normal;font-size:13px;color:var(--success)}
++.fw-two{display:grid;gap:16px;margin-top:8px}@media (min-width:900px){.fw-two{grid-template-columns:1fr 1fr;gap:24px;align-items:start}}
 +.fw-chart-card{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px}
-+.fw-chart-card h4,.fw-h4{font-size:14px;font-weight:600;margin:0 0 8px}
-+.fw-chart-card svg{width:100%;height:auto;overflow:visible}.fw-chart .tick{font-size:11px;fill:var(--text-muted)}.fw-chart .end{font-size:12px;font-weight:600;fill:var(--text)}
++.fw-h4{font-size:14px;font-weight:600;margin:0 0 8px}
++.fw-chart-card svg{display:block;max-width:100%;height:auto;overflow:visible}.fw-chart .tick{font-size:11px;fill:var(--text-muted)}.fw-chart .end{font-size:12px;font-weight:600;fill:var(--text)}
++.fw-wide{display:none}@media (min-width:900px){.fw-wide{display:block}.fw-narrow{display:none}}
 +:root{--chart-1:#257de0;--chart-2:#f47230;--chart-grid:var(--border);--chart-surface:var(--surface)}
 +.fw-best{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
 +.fw-best li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--border)}.fw-best li:first-child{border-top:0}
