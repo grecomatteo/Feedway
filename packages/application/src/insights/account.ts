@@ -117,7 +117,15 @@ interface Round {
   scope: { organizationId: string; userId: null }
   signal: AbortSignal | undefined
   thumbnailsLeft: number
+  /** Meta refused the history's older days in this round (the round's numbers are read). */
+  historyRefused: boolean
 }
+
+/**
+ * The round's status when only the history's older days were refused: the numbers are current
+ * (the page shows the round as a good one), and the next refusal closes the history.
+ */
+export const HISTORY_REFUSED = 'history_refused'
 
 const save = <T>(round: Round, fn: (tx: Tx) => Promise<T>) => round.deps.uow.run(round.scope, fn)
 
@@ -381,16 +389,14 @@ async function historySteps(
       try {
         days = await readDays(round, piece.fromDay, piece.toDay)
       } catch (err) {
-        // Meta refused older days twice in a row (the last round stopped too): it keeps no more,
-        // the history is complete instead of asking them at every round
-        if (!(
-          err instanceof Stop &&
-          err.status === 'unavailable' &&
-          state.lastStatus === err.status
-        ))
-          throw err
-        historyDone = true
-        await patch({ historyDone })
+        if (!(err instanceof Stop && err.status === 'unavailable')) throw err
+        // Meta refused the older days: the round's own numbers are read, so the round is not a
+        // failure; refused again by the next round's history, Meta keeps no more and the history
+        // is complete instead of asking them at every round
+        if (state.lastStatus === HISTORY_REFUSED) {
+          historyDone = true
+          await patch({ historyDone })
+        } else round.historyRefused = true
         break
       }
       historyBefore = piece.fromDay
@@ -468,6 +474,7 @@ export async function collectAccountInsights(
     scope,
     signal,
     thumbnailsLeft: MAX_THUMBNAILS_PER_JOB,
+    historyRefused: false,
   }
   let status: 'ok' | 'waiting' | InsightsFailure = 'ok'
   let newPosts = 0
@@ -490,8 +497,16 @@ export async function collectAccountInsights(
     }
     status = err.status
   }
-  await saveRound(deps, scope, job, round.meter.load, status)
+  await saveRound(
+    deps,
+    scope,
+    job,
+    round.meter.load,
+    status === 'ok' && round.historyRefused ? HISTORY_REFUSED : status,
+  )
   if (status !== 'ok')
     deps.logger.info({ organizationId, accountId, mode: job.mode, status }, 'insights stopped')
+  else if (round.historyRefused)
+    deps.logger.info({ organizationId, accountId }, 'insights history refused by the platform')
   return { outcome: 'read', status, calls: round.meter.calls, newPosts, historyCalls }
 }

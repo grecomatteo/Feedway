@@ -127,6 +127,10 @@ describe('reading', () => {
       expect(failed.account?.status).toBe('ok')
       expect(failed.account?.readAt).not.toBe(failed.round)
       expect(failed.account?.failedAt).toBe(failed.round)
+      // only the history's older days refused: the round's numbers are current
+      const history = await at('history_refused')
+      expect(history.account?.readAt).toBe(history.round)
+      expect(history.account?.failedAt).toBeNull()
       const good = await at('ok')
       expect(good.account?.readAt).toBe(good.round)
       expect(good.account?.failedAt).toBeNull()

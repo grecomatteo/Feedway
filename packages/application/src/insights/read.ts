@@ -30,6 +30,7 @@ import type { AccountPeriodRecord, PostStatsRecord } from '../ports/insights.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { currentActor, workspaceNotFound } from '../workspaces/index.js'
+import { HISTORY_REFUSED } from './account.js'
 
 // The statistics of a client, of a post, for the page, the report and the export (plan 12b,
 // Task S3). Everything is read from what Feedway keeps: no call to Meta here (the totals of a
@@ -290,12 +291,11 @@ export async function readClientInsights(
             : 'arriving'
           : 'ok'
     const lastRound = state?.lastRoundAt ?? null
-    const lastGood = state?.lastStatus === 'ok' ? lastRound : null
+    // a round whose history only was refused read the numbers: a good one
+    const good = state?.lastStatus === 'ok' || state?.lastStatus === HISTORY_REFUSED
+    const lastGood = good ? lastRound : null
     const failedAt =
-      status === 'ok' &&
-      lastRound !== null &&
-      state?.lastStatus !== 'ok' &&
-      (readAt === null || lastRound > readAt)
+      status === 'ok' && lastRound !== null && !good && (readAt === null || lastRound > readAt)
         ? lastRound
         : null
     const followers = summary.numbers.followers.value
