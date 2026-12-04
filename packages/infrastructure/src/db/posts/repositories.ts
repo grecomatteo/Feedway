@@ -43,6 +43,9 @@ import type {
 import type { DbExecutor } from '../client.js'
 import { postLabels, postMedia, postNotes, posts, postTargets } from './schema.js'
 
+/** Ids that are not UUIDs never reach the database (a column of type uuid refuses them). */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 // Every query filters by agency and workspace in SQL as well: row level security is the second
 // barrier.
 
@@ -334,6 +337,27 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
     }
   }
   return {
+    async originsOfTargets(organizationId, targetIds) {
+      const ids = targetIds.filter((id) => UUID_RE.test(id))
+      if (ids.length === 0) return []
+      return db
+        .select({
+          postTargetId: postTargets.id,
+          postId: posts.id,
+          workspaceId: posts.workspaceId,
+          caption: posts.caption,
+        })
+        .from(postTargets)
+        .innerJoin(
+          posts,
+          and(
+            eq(posts.organizationId, postTargets.organizationId),
+            eq(posts.id, postTargets.postId),
+          ),
+        )
+        .where(and(eq(postTargets.organizationId, organizationId), inArray(postTargets.id, ids)))
+    },
+
     async insert(post) {
       const id = post.id ?? ids.newId()
       await db.insert(posts).values({ ...post, id, updatedBy: post.createdBy })

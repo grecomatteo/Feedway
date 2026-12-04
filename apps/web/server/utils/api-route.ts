@@ -391,6 +391,24 @@ export const POST_WRITES_RATE_LIMIT = {
 } as const
 
 /**
+ * The statistics (plan 12b, Task S3): an opening reads the database, and asks Meta only for the
+ * totals of a period Feedway lacks (scelta 12), kept once read. «Aggiorna» has its own 5 minutes
+ * in the database for each client and post; this limit only keeps a script from hammering it.
+ */
+export const INSIGHTS_READS_RATE_LIMIT = {
+  name: 'insights-reads',
+  limit: 60,
+  windowMs: 60_000,
+  by: 'user',
+} as const
+export const INSIGHTS_REFRESH_RATE_LIMIT = {
+  name: 'insights-refresh',
+  limit: 20,
+  windowMs: 60_000,
+  by: 'user',
+} as const
+
+/**
  * Instagram's grid (plan 09 Task 12): each opening is a call to Meta under the agency's app; a
  * picture is only a download from Meta's picture hosts, with the token the opening gave
  * (D-123.32). A person reopening it often stays well within: the panel keeps the tokens it

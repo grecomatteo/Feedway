@@ -354,6 +354,7 @@ const noIds: SampleIds = {
   shareLink: '',
   agent: '',
   bulkImport: '',
+  postStats: '',
 }
 
 test('every personal route with a parameter has a case', () => {

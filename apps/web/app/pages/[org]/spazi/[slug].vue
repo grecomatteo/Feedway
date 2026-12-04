@@ -5,10 +5,11 @@ import { vScrollEdges } from '~/utils/scroll-edges'
  * The client's page (spec §14.7, screens 16–18 of the new direction): the «home» of a client,
  * where the selector leads (D-5). At the top its square picture, name and the names of its profiles
  * on one line («Nuovo post» is the shell's, which already writes for this client); then the tabs
- * Panoramica, Calendario, Libreria, Persone and Contenuti. On a phone the five do not fit
- * (revisione 1.0, 27): the first three stay tabs, the others are in «Altro ▾», named after the
- * one open. The tabs are child pages: Panoramica is
- * `index.vue`, Calendario `calendario.vue` (the editor of a post `post/[postId].vue`), Libreria `libreria.vue`, Persone `membri.vue`,
+ * Panoramica, Calendario, Libreria, Statistiche, Persone and Contenuti. On a phone they do not
+ * all fit (revisione 1.0, 27): the first three stay tabs, the others are in «Altro ▾», named
+ * after the one open. The tabs are child pages: Panoramica is
+ * `index.vue`, Calendario `calendario.vue` (the editor of a post `post/[postId].vue`), Libreria `libreria.vue`,
+ * Statistiche `statistiche.vue`, Persone `membri.vue`,
  * Impostazioni dei contenuti `contenuti.vue`.
  */
 definePageMeta({ layout: 'agency' })
@@ -49,6 +50,10 @@ const tabs = computed(() => [
   ...(client.value && usesLibrary(client.value)
     ? [{ key: 'library', to: `${base.value}/libreria`, label: t('client.tabs.library') }]
     : []),
+  // the statistics (plan 12b, Task S3): every role that sees the client, when the agency uses them
+  ...(org.organization.value?.modules.insights === true
+    ? [{ key: 'insights', to: `${base.value}/statistiche`, label: t('client.tabs.insights') }]
+    : []),
   { key: 'people', to: `${base.value}/membri`, label: t('client.tabs.people') },
   // labels, templates, groups and the default time: who manages the client (plan 06 Task 7)
   ...(client.value && ['owner', 'admin', 'manager'].includes(client.value.myRole)
@@ -57,6 +62,7 @@ const tabs = computed(() => [
 ])
 const current = (to: string) => route.path === to || route.path === `${to}/`
 const TAB_ICONS: Record<string, string> = {
+  insights: 'i-lucide-chart-line',
   people: 'i-lucide-users',
   content: 'i-lucide-file-text',
 }

@@ -32,6 +32,10 @@ const OUTSIDE_CONTRACTS: Record<string, { test: string; says: string }> = {
     test: 'api/cross-organization.int.test.ts',
     says: '/piano',
   },
+  'routes/stampa/[org]/[slug]/report.get.ts': {
+    test: 'api/cross-organization.int.test.ts',
+    says: '/report',
+  },
 }
 
 function files(dir: string): string[] {

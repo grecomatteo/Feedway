@@ -13,6 +13,9 @@ export type Permission =
   | 'plan.view'
   | 'plan.edit'
   | 'plan.prepare'
+  /** the statistics (plan 12b, scelte 4 and 5), registered by the `insights` module */
+  | 'insights.read'
+  | 'insights.report.manage'
   | 'workspace.create'
   | 'workspace.accounts.assign'
   | 'accounts.manage'
@@ -48,6 +51,8 @@ export const WORKSPACE_PERMISSIONS: ReadonlySet<Permission> = new Set<Permission
   'plan.view',
   'plan.edit',
   'plan.prepare',
+  'insights.read',
+  'insights.report.manage',
 ])
 
 export const ALL_PERMISSIONS: readonly Permission[] = [

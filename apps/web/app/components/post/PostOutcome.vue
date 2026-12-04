@@ -668,6 +668,14 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             </ul>
           </section>
 
+          <!-- the post's statistics (plan 12b, Task S3), when the agency uses them -->
+          <InsightsPost
+            v-if="org.organization.value?.modules.insights && rows.some((r) => r.permalink)"
+            :workspace-id="client.id"
+            :post-id="current.id"
+            :account-name="accountName"
+          />
+
           <!-- «Attività», from the log and from the calls -->
           <section
             v-if="activity.length > 0"
