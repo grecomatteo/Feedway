@@ -136,6 +136,7 @@ export const PAGES: Record<string, Entry> = {
   '[org]/spazi/[slug]/calendario.vue': { who: 'owner', path: (s) => client(s, '/calendario') },
   '[org]/spazi/[slug]/contenuti.vue': { who: 'owner', path: (s) => client(s, '/contenuti') },
   '[org]/spazi/[slug]/libreria.vue': { who: 'owner', path: (s) => client(s, '/libreria') },
+  '[org]/spazi/[slug]/statistiche.vue': { who: 'owner', path: (s) => client(s, '/statistiche') },
   '[org]/spazi/[slug]/account.vue': { skip: 'only sends on to the client’s Panoramica' },
   '[org]/spazi/[slug]/membri.vue': { who: 'owner', path: (s) => client(s, '/membri') },
   '[org]/spazi/[slug]/post/index.vue': { skip: 'only sends on to the client’s calendar, list' },

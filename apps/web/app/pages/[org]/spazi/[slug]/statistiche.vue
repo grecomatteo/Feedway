@@ -539,9 +539,10 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
           icon="i-lucide-calendar"
           trailing-icon="i-lucide-chevron-down"
           class="max-md:flex-1"
-          :aria-label="`${t('insights.period')}: ${periodLabel}`"
         >
-          <span>{{ periodLabel }}</span>
+          <span
+            ><span class="sr-only">{{ t('insights.period') }}: </span>{{ periodLabel }}</span
+          >
           <span
             v-if="data && period !== 'custom'"
             class="font-normal text-(--app-text-muted) max-md:hidden"
