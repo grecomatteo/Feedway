@@ -44,8 +44,9 @@ useSeoMeta({
       </li>
       <li>
         Entro 30 giorni cancelliamo l’identificativo, il nome e la foto della Pagina o dell’account,
-        gli identificativi e i link dei post che Feedway ha pubblicato lì e il codice di accesso, se
-        serviva solo a quella Pagina o a quell’account.
+        gli identificativi e i link dei post che Feedway ha pubblicato lì, le statistiche e le
+        anteprime dei post e il codice di accesso, se serviva solo a quella Pagina o a
+        quell’account.
       </li>
       <li>
         Ti scriviamo quando la cancellazione è fatta, e lo diciamo all’agenzia che l’aveva

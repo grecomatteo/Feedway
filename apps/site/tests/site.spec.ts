@@ -176,6 +176,17 @@ test('the privacy notice names the statistics’ permissions and what Feedway ke
   await expect(page.getByText(/Statistiche e anteprime dei post/)).toBeVisible()
 })
 
+test('the privacy notice covers the chats, the panel’s cookies and Access, and deletion covers the statistics', async ({
+  page,
+}) => {
+  await page.goto('/privacy/')
+  await expect(page.getByRole('heading', { name: 'Le chat collegate a Feedway' })).toBeVisible()
+  await expect(page.getByText(/solo cookie tecnici/)).toBeVisible()
+  await expect(page.getByText(/Cloudflare Access/).first()).toBeVisible()
+  await page.goto('/cancellazione-dati/')
+  await expect(page.getByText(/le statistiche e le anteprime dei post/)).toBeVisible()
+})
+
 test('the plan and the calendar have shipped, the calendar on Google or Apple has not', async ({
   page,
 }) => {
