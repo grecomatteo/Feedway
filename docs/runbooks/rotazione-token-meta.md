@@ -30,7 +30,7 @@ Nel Business Manager **«Revoca token» revoca tutti i token dell'utente di sist
 - **Cambio senza urgenza** (permessi mancanti, controllo periodico): generi un token nuovo e lo sostituisci, senza revocare. Segui i passi qui sotto.
 
 1. Nel Business Manager dell'agenzia: **Impostazioni del business → Utenti → Utenti di sistema** → l'utente di sistema di Feedway → **«Genera token»**.
-2. Scegli l'app Meta di Feedway, la scadenza **«Mai»** e i sei permessi: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`.
+2. Scegli l'app Meta di Feedway, la scadenza **«Mai»** e i sei permessi: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`. Per le statistiche spunta anche `instagram_manage_insights` e `read_insights` (facoltativi: senza, Feedway pubblica lo stesso ma non raccoglie i numeri).
 3. Nel pannello: **Impostazioni → Integrazioni → Meta** → nel riquadro Collegamenti, sull'utente di sistema, premi **«Sostituisci token»** (oppure **«Ricollega»** se il collegamento è rosso). Conferma la password se te la chiede, incolla il token e premi **«Verifica e salva»**.
 4. Il risultato:
    - «Token sostituito: il collegamento funziona di nuovo»: fatto. Gli account restano quelli di prima, con i clienti a cui sono assegnati.
