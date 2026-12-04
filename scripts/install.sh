@@ -330,7 +330,9 @@ if [ -n "$domain" ]; then
   log "Avvio del tunnel di Cloudflare per app.$domain e pub.$domain…"
   render_tunnel_config
   check_tunnel_config
-  dc up -d --wait mcp cloudflared
+  dc up -d --wait mcp
+  # the rules and the credentials are single-file mounts: a running tunnel keeps the old ones
+  dc up -d --wait --force-recreate cloudflared
 elif [ -n "$domain_before" ]; then
   log "Spegnimento del tunnel di Cloudflare…"
   dc --profile tunnel rm -s -f cloudflared

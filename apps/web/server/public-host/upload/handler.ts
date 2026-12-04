@@ -14,7 +14,13 @@ import type { Deps } from '../../utils/deps.js'
 import { text } from '../respond.js'
 import type { SharePage } from '../share/render.js'
 import { renderUploadGone, renderUploadPage } from './render.js'
-import { createLinkPieces, parsePieceRange, type LinkPieces, type PieceRange } from './pieces.js'
+import {
+  createLinkPieces,
+  parsePieceRange,
+  parseUploadId,
+  type LinkPieces,
+  type PieceRange,
+} from './pieces.js'
 
 // `/carica/*` on the public entry (plan 10 Task M5): the page of an upload link and the `PUT` of
 // its files. The token is the only key, checked again at every request; whatever is not open
@@ -249,14 +255,21 @@ async function receivePiece(
     workspaceMaxBytes: media.workspaceMaxBytes,
   }
   const store = piecesIn(join(media.uploadDir, 'link-pieces'))
-  const outcome = await store.receive(TOKEN.test(token) ? token : '', range, req, async (total) => {
-    const takes = await uploadLinkTakes(
-      { uow: deps.uow, clock: deps.clock, tokens: deps.tokens, limits },
-      TOKEN.test(token) ? token : '',
-      total,
-    )
-    return takes === 'yes' ? null : takes
-  })
+  const uploadId = parseUploadId(req.headers['x-upload-id'])
+  const outcome = await store.receive(
+    TOKEN.test(token) ? token : '',
+    uploadId,
+    range,
+    req,
+    async (total) => {
+      const takes = await uploadLinkTakes(
+        { uow: deps.uow, clock: deps.clock, tokens: deps.tokens, limits },
+        TOKEN.test(token) ? token : '',
+        total,
+      )
+      return takes === 'yes' ? null : takes
+    },
+  )
   switch (outcome.kind) {
     case 'complete':
       return outcome
@@ -272,6 +285,12 @@ async function receivePiece(
       return null
     case 'wrong_length':
       json(res, 400, { code: 'VALIDATION', message: 'Il pezzo non ha la lunghezza dichiarata.' })
+      return null
+    case 'in_use':
+      json(res, 429, {
+        code: 'RATE_LIMITED',
+        message: 'Un altro file sta arrivando su questo link: riprova quando ha finito.',
+      })
       return null
     case 'busy':
       res.setHeader('retry-after', '60')

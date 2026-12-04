@@ -377,6 +377,16 @@ const appSchema = z
         issue('PANEL_ACCESS_TEAM', 'serve insieme a PANEL_ACCESS_AUD')
       else issue('PANEL_ACCESS_AUD', 'serve insieme a PANEL_ACCESS_TEAM')
     }
+    // the tunnel's entries open when the files for Meta are on another origin (ADR 029)
+    const tunnel =
+      MEDIA_URL !== undefined &&
+      PUBLIC_URL !== undefined &&
+      URL.canParse(MEDIA_URL) &&
+      URL.canParse(PUBLIC_URL) &&
+      new URL(MEDIA_URL).origin !== new URL(PUBLIC_URL).origin
+    // without the tunnel PANEL_URL is the only panel origin: a second one would refuse its writes
+    if (PANEL_SERVICE_URL !== undefined && !tunnel)
+      issue('PANEL_SERVICE_URL', 'serve solo con il dominio (MEDIA_URL diverso da PUBLIC_URL)')
     // routes that fail on purpose or expose internals: never outside the automated tests
     if (APP_TEST_ROUTES === '1' && NODE_ENV !== 'test')
       ctx.issues.push({
@@ -386,6 +396,12 @@ const appSchema = z
         message: 'ammessa solo con NODE_ENV=test',
       })
     if (NODE_ENV !== 'production') return
+    // a mistake in the setup never leaves the panel on the internet behind its sign-in alone
+    if (tunnel && PANEL_ACCESS_TEAM === undefined && PANEL_ACCESS_AUD === undefined)
+      issue(
+        'PANEL_ACCESS_TEAM',
+        'serve con il dominio (MEDIA_URL diverso da PUBLIC_URL), insieme a PANEL_ACCESS_AUD',
+      )
     for (const [variable, value] of [
       ['PANEL_URL', PANEL_URL],
       ['PANEL_SERVICE_URL', PANEL_SERVICE_URL],

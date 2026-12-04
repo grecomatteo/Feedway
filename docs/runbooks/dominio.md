@@ -85,7 +85,7 @@ Dalla VPS, il pannello dal tunnel senza gettone deve rispondere 403:
 Se il file delle credenziali è uscito dalla VPS, o per una rotazione:
 
 1. Crea un tunnel nuovo come in «Creare il tunnel» (nome diverso, per esempio `feedway-2`), con `tunnel route dns --overwrite-dns` per `app.dominio` e `pub.dominio`.
-2. `sudo ./scripts/install.sh`, alla domanda sulle credenziali il file nuovo: scrive `CLOUDFLARED_TUNNEL_ID` e il segreto, rifà la configurazione e riavvia `cloudflared`.
+2. `sudo ./scripts/install.sh`, alla domanda sulle credenziali il file nuovo: scrive `CLOUDFLARED_TUNNEL_ID` e il segreto, rifà la configurazione e ricrea il container di `cloudflared`.
 3. Cancella il tunnel vecchio: `tunnel delete <nome-vecchio>` (con il `cert.pem` del login) o da Zero Trust → Reti → Tunnel.
 
 ## Cloudflare giù

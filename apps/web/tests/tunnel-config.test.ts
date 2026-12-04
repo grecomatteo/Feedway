@@ -112,3 +112,15 @@ test("with a domain Funnel serves only the files for Meta, as the web's Funnel e
   for (const { Proxy } of Object.values(mediaHandlers)) expect(new URL(Proxy).host).toBe('web:3001')
   expect(FUNNEL_ENTRY.serves).toBe('all')
 })
+
+test('the tunnel reaches only the ports made for it, never the tailnet or Funnel ones', () => {
+  // 3000 (no Access, trusts X-Forwarded-For), 3001 and 3100 are not for cloudflared
+  const services = new Set(rules.map((r) => r.service))
+  expect([...services].sort()).toEqual(
+    ['http://mcp:3101', 'http://web:3002', 'http://web:3003', 'http_status:404'].sort(),
+  )
+  // the panel's port only for the panel's name
+  for (const rule of rules)
+    if (rule.service === 'http://web:3002')
+      expect([rule.hostname, rule.path]).toEqual([APP, undefined])
+})

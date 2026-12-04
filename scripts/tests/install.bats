@@ -346,7 +346,8 @@ run_install_domain() {
   ! grep -q '@' "$config" || false
   # checked by cloudflared before it starts, after the web
   check="$(grep -n 'ingress validate' "$STUB_LOG" | head -1 | cut -d: -f1)"
-  start="$(grep -n 'up -d --wait mcp cloudflared' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  # recreated, so a running tunnel takes the new rules and credentials
+  start="$(grep -n 'up -d --wait --force-recreate cloudflared' "$STUB_LOG" | head -1 | cut -d: -f1)"
   web="$(grep -n 'up -d --wait web worker' "$STUB_LOG" | head -1 | cut -d: -f1)"
   [ "$web" -lt "$check" ] && [ "$check" -lt "$start" ]
 }

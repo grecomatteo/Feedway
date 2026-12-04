@@ -164,6 +164,10 @@ log "Migrazione del database…"
 dc run --rm --no-deps migrate || put_back
 log "Riavvio dei servizi…"
 dc up -d --wait || show_failure
+if [ -n "$domain" ]; then
+  # the rules are a single-file mount: a running tunnel keeps the old ones until it is recreated
+  dc up -d --wait --force-recreate cloudflared || show_failure
+fi
 
 log "Aggiornato a $target."
 print_bootstrap_link

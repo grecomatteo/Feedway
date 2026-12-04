@@ -22,6 +22,13 @@ export interface PieceRange {
 /** The largest piece taken: well under Cloudflare's 100 MB. */
 export const PIECE_MAX_BYTES = 64 * 1024 * 1024
 
+const UPLOAD_ID = /^[A-Za-z0-9-]{8,64}$/
+
+/** The sender's id of a file in pieces; '' without a usable header (a sender of its own). */
+export function parseUploadId(header: string | string[] | undefined): string {
+  return typeof header === 'string' && UPLOAD_ID.test(header) ? header : ''
+}
+
 const RANGE = /^bytes (\d{1,15})-(\d{1,15})\/(\d{1,15})$/
 
 /** The range of a piece; null without the header; 'invalid' when it says nothing usable. */
@@ -48,10 +55,14 @@ export type PieceOutcome =
   | { kind: 'wrong_length' }
   /** too many bytes in pieces on the disk already */
   | { kind: 'busy' }
+  /** another upload (another person or tab) is sending a file to this link now */
+  | { kind: 'in_use' }
   /** the link does not take this file (asked at the first piece) */
   | { kind: 'refused'; reason: string }
 
 interface Arriving {
+  /** the sender's `X-Upload-Id`: one file at a time per link, and only its sender continues it */
+  id: string
   path: string
   total: number
   received: number
@@ -93,6 +104,9 @@ export function createLinkPieces(dir: string, options: Partial<LinkPiecesOptions
   const o = { ...DEFAULTS, ...options }
   const arriving = new Map<string, Arriving>()
   let cleared: Promise<void> | null = null
+  // files given up on go even when no other upload comes to sweep them
+  const timer = setInterval(() => void sweep(o.now()).catch(() => undefined), o.idleMs / 6)
+  timer.unref()
 
   /** Whatever a previous process left, and the files given up on. */
   async function sweep(now: number) {
@@ -114,6 +128,7 @@ export function createLinkPieces(dir: string, options: Partial<LinkPiecesOptions
      */
     async receive(
       token: string,
+      uploadId: string,
       range: PieceRange,
       body: AsyncIterable<Uint8Array>,
       takes: (total: number) => Promise<string | null>,
@@ -122,6 +137,8 @@ export function createLinkPieces(dir: string, options: Partial<LinkPiecesOptions
       await sweep(now)
       const key = createHash('sha256').update(token).digest('hex')
       let file = arriving.get(key)
+      // a file still arriving from someone else: never reset or mixed with this one
+      if (file && file.id !== uploadId) return { kind: 'in_use' }
       if (range.start === 0) {
         // a new file, or the same again from the start
         if (file) {
@@ -131,16 +148,25 @@ export function createLinkPieces(dir: string, options: Partial<LinkPiecesOptions
         let held = 0
         for (const other of arriving.values()) held += other.total
         if (held + range.total > o.maxBytes) return { kind: 'busy' }
-        const refused = await takes(range.total)
-        if (refused !== null) return { kind: 'refused', reason: refused }
-        file = {
+        // held before asking the link, so first pieces arriving together cannot pass maxBytes
+        const reserved: Arriving = {
+          id: uploadId,
           path: join(dir, key),
           total: range.total,
           received: 0,
           startedAt: now,
           touchedAt: now,
         }
-        arriving.set(key, file)
+        arriving.set(key, reserved)
+        const refused = await takes(range.total).catch((error: unknown) => {
+          arriving.delete(key)
+          throw error
+        })
+        if (refused !== null) {
+          arriving.delete(key)
+          return { kind: 'refused', reason: refused }
+        }
+        file = reserved
         await rm(file.path, { force: true })
       }
       if (file?.total !== range.total || range.start !== file.received)

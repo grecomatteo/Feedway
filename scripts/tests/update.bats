@@ -325,6 +325,9 @@ attested_release() {
   check="$(grep -n 'ingress validate' "$STUB_LOG" | head -1 | cut -d: -f1)"
   migrate="$(grep -n 'run --rm --no-deps migrate' "$STUB_LOG" | head -1 | cut -d: -f1)"
   [ -n "$check" ] && [ "$check" -lt "$migrate" ]
+  # recreated after the others: the running tunnel keeps the old rules otherwise
+  recreate="$(grep -n 'up -d --wait --force-recreate cloudflared' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  [ -n "$recreate" ] && [ "$migrate" -lt "$recreate" ]
 }
 
 @test "with a domain and a broken tunnel id the update changes nothing" {

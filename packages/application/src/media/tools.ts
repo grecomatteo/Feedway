@@ -432,10 +432,10 @@ const PIECE_BYTES = 16 * 1024 * 1024
 export function uploadCommand(url: string, sizeBytes: number): string {
   if (sizeBytes <= ONE_REQUEST_MAX_BYTES) return `curl -sS -T <file> "${url}"`
   return [
-    `f=<file>; s=${String(sizeBytes)}; p=${String(PIECE_BYTES)}; i=0;`,
+    `f=<file>; s=${String(sizeBytes)}; p=${String(PIECE_BYTES)}; i=0; u=feedway-$$-$(date +%s);`,
     'while [ $((i*p)) -lt $s ]; do o=$((i*p)); e=$((o+p)); [ $e -gt $s ] && e=$s;',
     'dd if="$f" bs=$p skip=$i count=1 2>/dev/null |',
-    'curl -sS --fail-with-body -X PUT -H "Content-Type: application/octet-stream"',
+    'curl -sS --fail-with-body -X PUT -H "Content-Type: application/octet-stream" -H "X-Upload-Id: $u"',
     `-H "Content-Range: bytes $o-$((e-1))/$s" --data-binary @- "${url}" || break;`,
     'echo; i=$((i+1)); done',
   ].join(' ')
