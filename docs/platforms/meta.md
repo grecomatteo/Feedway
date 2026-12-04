@@ -128,6 +128,7 @@ Descrizioni e dipendenze dal [Permissions Reference](https://developers.facebook
 | `business_management` | Leggere e scrivere con la Business Manager API | — |
 | `ads_management`, `ads_read` | Pubblicità | — |
 | `pages_manage_engagement`, `pages_read_user_content` | Facoltativi, solo per la copertina di un reel su Facebook (`POST /{video-id}/thumbnails`, D-120.9) | `pages_read_engagement`, `pages_show_list` (non verificato) |
+| `instagram_manage_insights`, `read_insights` | Facoltativi, solo per le statistiche (piano 12b, D-150): il primo per i profili Instagram, il secondo per le Pagine. Senza, la pubblicazione non cambia | `instagram_basic`, `pages_read_engagement` (non verificato) |
 
 ### Per tipo di collegamento
 
@@ -300,6 +301,25 @@ Ogni passo inizia con `GET /{page}?fields=access_token` fatto con il token del c
 | 368 | Bloccato per abuso | `transient` | `meta_error` (blocco) |
 | 6001 | Problema nel caricamento del video | dalla tabella generale (`rejected`) | `meta_error`, da rivedere con la prova |
 
+## Statistiche (piano 12b, Task S1)
+
+Il lettore è `packages/infrastructure/src/platforms/meta/insights.ts`, dietro la porta `InsightsReader` (`packages/application/src/ports/insights-reader.ts`); le chiamate sono in `graph-client.ts`, i nomi delle metriche in `packages/domain/src/platforms/meta/insights.ts`. Scritto dalla documentazione di Meta per la v27.0 letta il 3/12/2026; Feedway chiama `META_GRAPH_VERSION`. **Niente è verificato su Meta vera**: si verifica con la prima raccolta sulla VPS, registrando le risposte (`tools/meta-mock/README.md`, «Registrare le risposte di Meta vera»).
+
+| Lettura | Chiamata | Note |
+|---|---|---|
+| Profilo Instagram, giorno per giorno | `GET /{ig}/insights?metric=…&metric_type=total_value&period=day&since&until`, **una chiamata per giorno**, da mezzanotte a mezzanotte nel fuso dell'agenzia | Meta dà queste metriche solo come totale di un intervallo. Da verificare: se `since`/`until` spostano davvero il taglio del giorno (altrimenti i giorni sono quelli del Pacifico) |
+| Profilo Instagram, totale di un periodo | la stessa, con l'intervallo intero (al più 30 giorni, non verificato) | La copertura (`reach`) e `accounts_engaged` contano una persona una volta: mai la somma dei giorni |
+| Follower | `GET /{ig o page}?fields=followers_count` | Meta non dà lo storico: lo fa la foto quotidiana di Feedway |
+| Post e storie del profilo | `GET /{ig}/media` e `/stories` con i campi della griglia, pagine da 50 | `recentMedia` si ferma al primo post più vecchio di `since` |
+| Post Instagram | `GET /{media}/insights?metric=…` | Metriche per tipo: `feed`, `reel`, `story`. Una storia dopo 24 ore risponde 100/33 (`gone`), sotto 5 spettatori codice 10 (`not_enough_viewers`) |
+| Pagina, giorno per giorno | `GET /{page}/insights?metric=…&period=day&since&until` con il **token della Pagina** (letto una volta per sessione, mai salvato) | `end_time` è la fine del giorno di Meta (mezzanotte del Pacifico): il giorno è la data prima |
+| Pagina, totale di un periodo | la stessa con `period=total_over_range` | Da verificare che Meta la dia per ogni metrica |
+| Post della Pagina | `GET /{page}/published_posts?since`, poi `GET /{post}?fields=reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares` e `GET /{post}/insights?metric=…&period=lifetime` | Le storie della Pagina non si leggono |
+
+**Metriche che Meta non conosce più.** Una metrica sconosciuta fa fallire la chiamata intera (codice 100). Il lettore allora rifà una chiamata per metrica e mette quelle rifiutate in `unavailable`: la pagina dirà «non disponibile», mai un errore. Lo stesso per `follows_and_unfollows` sotto i 100 follower.
+
+**Errori.** `permission_missing` (codici 10 e 200–299, tranne il 10 di una storia), `rejected` (token, ruolo sulla Pagina, account limitato), `gone` (100/33), `not_enough_viewers`, `rate_limited` (limiti e blocchi), `unavailable` (il resto). Ogni lettura dice quante chiamate ha fatto (`calls`, per il tetto notturno) e i contatori d'uso dell'ultima risposta (`load`, per la soglia del 50%).
+
 ## Da provare su Meta vera
 
 Fatti il 2026-11-11: scambio del codice con `redirect_uri`; `debug_token` del token dell'accesso unificato (salvo il valore grezzo di `expires_at`); la strada «Continua con Facebook»; `me/businesses` e i permessi della pubblicità per l'utente di sistema (non servono).
@@ -327,6 +347,13 @@ E per la pubblicazione su Facebook (Task 5):
 8. Se l'elaborazione di un reel parte prima di `upload_phase=finish`, e quanto dura.
 9. `DELETE` di una foto non pubblicata e di un video caricato e non finito: nella prova non è servito.
 10. Gli errori della pubblicazione: nessun errore di Meta è stato registrato.
+
+E per le statistiche (piano 12b, Task S1; punti S1–S5), con la prima raccolta sulla VPS e le risposte registrate:
+S1. I nomi delle metriche su `META_GRAPH_VERSION` (oggi `v25.0`), per il profilo, i post, i reel, le storie, la Pagina e i suoi post.
+S2. Quanti giorni accetta un intervallo `since`/`until` del profilo Instagram e della Pagina.
+S3. Se `since`/`until` con la mezzanotte di Roma spostano il taglio dei giorni.
+S4. Se `instagram_manage_insights` e `read_insights` bastano con l'app in Live con accesso standard (D-149 punto 3), e il codice d'errore senza.
+S5. Il codice di una storia vista da meno di 5 persone e di una storia scaduta.
 
 E per i collaboratori di Instagram (piano 09 Task 15, D-125):
 11. Se `collaborators` come array JSON arriva all'invitato, se la notifica gli arriva e cosa dice `GET /{media-id}/collaborators` prima e dopo che accetta.

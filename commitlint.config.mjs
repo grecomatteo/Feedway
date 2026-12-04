@@ -29,6 +29,7 @@ export default {
         'agenti',
         'design',
         'site',
+        'insights',
       ],
     ],
     'subject-case': [0],

@@ -15,6 +15,7 @@ import type {
   MetaAppCredentials,
   PlatformConnector,
   PlatformConnectors,
+  InsightsReaders,
   PlatformPublishers,
   PublishingHistory,
   RateLimiter,
@@ -43,6 +44,7 @@ import { createIntegrationStore } from './db/integrations/integration-store.js'
 import { createConnectionTokens } from './db/accounts/connection-tokens.js'
 import { createTelegramBotApi, TELEGRAM_API_URL } from './notifications/telegram-bot-api.js'
 import { createMetaGraphClient } from './platforms/meta/graph-client.js'
+import { createMetaInsightsReader } from './platforms/meta/insights.js'
 import { createMetaPictureDownloader } from './platforms/meta/picture-download.js'
 import { createMetaPublishers } from './platforms/meta/publisher.js'
 import { createMetaSystemUserConnector } from './platforms/meta/system-user-connector.js'
@@ -132,6 +134,8 @@ export interface Runtime {
   connectors: PlatformConnectors
   /** The publishers of the platforms (ADR 019, plan 07 Task 4): `platform → PlatformPublisher`. */
   publishers: PlatformPublishers
+  /** The statistics readers (plan 12b, Task S1): `connection kind → InsightsReader`. */
+  insightsReaders: InsightsReaders
   /** The rules of the platforms (ADR 019, plan 05 R2): `platform → PlatformRules`. */
   platformRules: ReadonlyMap<Platform, PlatformRules>
   /** What is published or scheduled, for the checks (plan 05 R4): none until stages 6–7. */
@@ -168,10 +172,10 @@ const META_NOT_CONFIGURED: Runtime['meta'] = {
 function createMeta(
   config: RuntimeConfig,
   deps: { clock: Clock; logger: Logger; integrations: IntegrationStore },
-): Pick<Runtime, 'meta' | 'connectors' | 'publishers'> {
+): Pick<Runtime, 'meta' | 'connectors' | 'publishers' | 'insightsReaders'> {
   const { metaMode: mode, metaGraphVersion: version } = config
   if (mode === undefined || version === undefined)
-    return { meta: META_NOT_CONFIGURED, connectors: {}, publishers: {} }
+    return { meta: META_NOT_CONFIGURED, connectors: {}, publishers: {}, insightsReaders: {} }
   const client = createMetaGraphClient({
     mode,
     version,
@@ -196,6 +200,7 @@ function createMeta(
     meta: systemUser,
     connectors: { meta_system_user: systemUser },
     publishers: createMetaPublishers({ client, clock: deps.clock }),
+    insightsReaders: { meta_system_user: createMetaInsightsReader(client) },
   }
 }
 

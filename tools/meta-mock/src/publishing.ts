@@ -54,6 +54,8 @@ export interface PublishedMedia {
 export interface Publishing {
   /** The Instagram account a container or a published media belongs to; undefined: not ours. */
   ownerOf(id: string): string | undefined
+  /** A media out on an Instagram account (fixtures or published), for the statistics. */
+  media(id: string): PublishedMedia | undefined
   /** Posts published on the account through the API, for `content_publishing_limit`. */
   publishedCount(igUserId: string): number
   /** null: not a publishing call, the generic Graph API answers it. */
@@ -322,7 +324,21 @@ export function createPublishing(deps: Deps): Publishing {
       .reverse()
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
     const limit = Math.max(1, Number(params.get('limit') ?? DEFAULT_PAGE) || DEFAULT_PAGE)
-    return { status: 200, body: { data: items.slice(0, limit).map(render) } }
+    // pages by cursor, as Meta: `paging.next` only when more follow (the statistics read them)
+    const after = params.get('after')
+    const start = after === null ? 0 : Number(Buffer.from(after, 'base64url').toString()) || 0
+    const page = items.slice(start, start + limit)
+    const end = Buffer.from(String(start + page.length)).toString('base64url')
+    const more = start + page.length < items.length
+    return {
+      status: 200,
+      body: {
+        data: page.map(render),
+        ...(page.length > 0 && {
+          paging: { cursors: { after: end }, ...(more && { next: `{{mock}}/next?after=${end}` }) },
+        }),
+      },
+    }
   }
 
   /** `GET /{ig-media-id}/collaborators`: the invited, `Pending` until a scenario answers. */
@@ -346,6 +362,7 @@ export function createPublishing(deps: Deps): Publishing {
 
   return {
     ownerOf: (id) => containers.get(id)?.igUserId ?? media.get(id)?.igUserId,
+    media: (id) => media.get(id),
     publishedCount: (igUserId) => published.get(igUserId) ?? 0,
     async handle({ method, id, edge, params }) {
       if (deps.isInstagramAccount(id)) {

@@ -27,3 +27,30 @@ export const META_COVER_PERMISSIONS = [
 /** The connection may set the cover of a Facebook reel; `scopes` null: never read. */
 export const hasCoverPermissions = (scopes: readonly string[] | null): boolean =>
   scopes !== null && META_COVER_PERMISSIONS.every((p) => scopes.includes(p))
+
+/**
+ * The permissions that let Feedway read the statistics (plan 12b, S-P2): optional, like the
+ * cover's. `instagram_manage_insights` for the Instagram profiles, `read_insights` for the
+ * Pages. Without them publishing works as before and the statistics say a permission is missing.
+ * Never in `META_REQUIRED_PERMISSIONS`, which would stop the connection. From Meta's reference;
+ * not verified on real Meta (D-150).
+ */
+export const META_INSIGHTS_PERMISSIONS = ['instagram_manage_insights', 'read_insights'] as const
+
+const INSIGHTS_PERMISSION_OF = {
+  instagram: 'instagram_manage_insights',
+  facebook: 'read_insights',
+} as const
+
+/**
+ * The connection may read the statistics of the platform's accounts; without `platform`, of
+ * both. `scopes` null: never read, so not granted.
+ */
+export const hasInsightsPermissions = (
+  scopes: readonly string[] | null,
+  platform?: 'instagram' | 'facebook',
+): boolean =>
+  scopes !== null &&
+  (platform === undefined
+    ? META_INSIGHTS_PERMISSIONS.every((p) => scopes.includes(p))
+    : scopes.includes(INSIGHTS_PERMISSION_OF[platform]))

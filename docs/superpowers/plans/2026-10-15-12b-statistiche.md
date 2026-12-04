@@ -8,11 +8,11 @@
 
 **Dove sta nel percorso verso la 1.0** (piano della tappa 12, `12-produzione.md`):
 
-1. **0.19.0** · dominio (Task 8). Se la raccolta dei dati (Task S2) è già fusa, entra qui. Matteo passa al dominio e collega **1 o 2 profili** (3/12: «inizialmente proverò solo con 1/2»): la raccolta parte e accumula lo storico.
-2. **0.20.0** · pagine e report (S3–S5). Su questa si fa la **prova reale**: prima con quei 1 o 2 profili, poi, se va bene, con tutti.
+1. **0.19.0** · dominio (Task 8) e statistiche complete (S1–S5): la versione esce quando sono fusi tutti. Su questa si fa la **prova reale completa** (Matteo, 4/12): Matteo passa al dominio e collega i clienti veri, prima **1 o 2 profili** e poi tutti. La raccolta parte con il primo profilo collegato; le pagine e il report all'inizio hanno pochi giorni di dati (più lo storico che Meta concede).
+2. **0.20.0** · correzioni della prova e un controllo delle statistiche dopo qualche settimana di dati veri.
 3. **1.0.0** · solo le correzioni della prova e i documenti.
 
-**La raccolta (S1 e S2) va fusa il prima possibile**, anche prima delle pagine: Meta dà poco storico dei numeri del profilo (vedi «Meta»), quindi ogni giorno senza raccolta è un giorno che il primo report non avrà.
+**S1 e S2 vanno fusi presto**, anche prima delle pagine, per non far slittare la 0.19.0: la raccolta parte solo quando Matteo collega il primo profilo sulla 0.19.0, e Meta dà poco storico dei numeri del profilo (vedi «Meta»).
 
 ## Meta: cosa si può leggere oggi
 
@@ -68,6 +68,7 @@ Dalla documentazione di Meta letta il 3/12/2026, scritta per la Graph API v27.0:
 10. **Anteprime dei post:** il lavoro che legge il post scarica l'anteprima (gli URL di Meta scadono), la riduce e la salva in `insights/<org>/<account>/<media>.jpg`; la pulizia notturna la conta tra i file in uso (`mediaKeysInUse`, `orphanCandidate`) e la toglie con la riga.
 11. **Report:** rotta di stampa (S-P4); «Scarica PDF» apre la stampa del browser con il nome del file già pronto.
 12. **Copertura su un periodo libero:** non si somma (vedi «Meta»). Per un periodo che non è tra quelli salvati, Feedway chiede a Meta il totale di quel periodo quando la pagina o il report lo chiedono, se rientra nella lunghezza massima di Meta (misurata in S1) e se c'è uso libero sotto il 50%, e lo salva in `account_stats_period` (`period = custom`). Altrimenti la copertura dice «non disponibile per questo periodo» e il resto si mostra.
+13. **«Aggiorna ora»** nelle statistiche del cliente e del post (tavole, PR 456): legge subito da Meta gli account del cliente o il post, al massimo una volta ogni 5 minuti per cliente e per post (oltre, il pulsante dice quando si può di nuovo), solo con l'uso dell'account sotto il 50%; la pagina mostra «aggiornato alle…» con l'ora dell'ultima lettura (`fetched_at`). Permesso `insights.read`.
 
 ## Tabelle
 
@@ -86,9 +87,9 @@ Dalla documentazione di Meta letta il 3/12/2026, scritta per la Graph API v27.0:
 | S-A · Design | S0 · Tavole su `design/feedway-ui-v2.pen` | `design/` | subito | una (solo design) |
 | S-B · Dati | S1 · Lettore Meta e permessi; S2 · Raccolta, tabelle, privacy | `platforms/meta`, `tools/meta-mock`, `application/src/insights`, code, worker, migrazione, `docs/privacy`, runbook | subito, in parallelo a S0 | due: S1 prima |
 | S-C · Pagine | S3 · Statistiche nel pannello | `apps/web` (pagine di `[org]/spazi/[slug]/`, esito del post, rotte), `apps/web/shared/charts/` | dopo S0 approvato e S2 fuso | una |
-| S-D · Report e rilascio | S4 · Report PDF; S5 · MCP, README, landing, rilascio 0.20.0 e guida della prova | `apps/web/server/routes/stampa/`, `apps/web/server/public-host/share/`, `packages/application/src/sharing/`, `apps/mcp`, `README.md`, `apps/site/app/features.ts`, release-please, guida | dopo S3 e dopo il Task 8 | una più quella di release-please |
+| S-D · Report e guida | S4 · Report PDF; S5 · MCP, README, landing, sezione della guida | `apps/web/server/routes/stampa/`, `apps/web/server/public-host/share/`, `packages/application/src/sharing/`, `apps/mcp`, `README.md`, `apps/site/app/features.ts`, sezione della guida | dopo S3 e dopo la PR del codice del Task 8 | una |
 
-Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/web/server/public-host/`) e `apps/site`; S-B e S-C no. S-D tocca `public-host/share/`, `README.md`, `features.ts`, release-please e la guida della prova **dopo** il thread F, uno alla volta (tabella delle sovrapposizioni di `12-produzione.md`).
+Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/web/server/public-host/`) e `apps/site`; S-B e S-C no. S-D tocca `public-host/share/` **dopo** la PR del codice del thread F (non dopo il rilascio, che aspetta S-D), e `README.md` e `features.ts` uno alla volta con F (tabella delle sovrapposizioni di `12-produzione.md`); la versione e la guida le fa F con la 0.19.0.
 
 ## Task S0 · Tavole
 
@@ -104,6 +105,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 
 **Cosa fa:**
 - Porta `InsightsReader` (`packages/application/src/ports/insights-reader.ts`): `accountDaily(account, fromDay, toDay)`, `accountPeriodTotals(account, from, to)`, `accountFollowers(account)`, `recentMedia(account, since)`, `activeStories(account)`, `mediaInsights(account, media)`; implementazione in `platforms/meta` con le metriche per tipo di post e piattaforma.
+- Le letture si usano anche su richiesta («Aggiorna ora», scelta 13), con lo stesso controllo dell'uso.
 - Errori di Meta classificati in errori di dominio: permesso mancante, metrica non disponibile, storia scaduta, meno di 5 spettatori (codice 10), sotto i 100 follower, intervallo troppo lungo.
 - Permessi facoltativi `META_INSIGHTS_PERMISSIONS` e `hasInsightsPermissions` in `packages/domain/src/platforms/meta/permissions.ts`, controllati in `infrastructure/src/platforms/meta/system-user-connector.ts` come quelli delle copertine; **mai** in `META_REQUIRED_PERMISSIONS`, che bloccherebbe la pubblicazione. Il controllo del passo 4 della prima configurazione li mostra come «servono per le statistiche».
 - **Prima chiamata vera** con Matteo sulla `META_GRAPH_VERSION` della VPS (un profilo Instagram del Business, se c'è uno collegato con l'accesso di Instagram, una Pagina, un post, una storia, un reel): nomi delle metriche, lunghezza massima di `since`/`until`, taglio dei giorni, permessi del profilo con l'accesso di Instagram. Risposte registrate e ripulite in `tools/meta-mock`.
@@ -125,7 +127,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 
 **Test:** unitari del calendario delle riletture, delle storie (20 e 23 ore), del tetto e della soglia; integrazione con il finto Graph API: raccolta ripetuta senza doppioni, ultimi 3 giorni riletti e corretti, storia esterna vista da `/stories` e letta prima delle 24 ore, storico distribuito su più notti, lettura ferma con l'uso al 50% mentre la pubblicazione passa, account senza permesso, modulo spento, anteprima salvata e tolta, post di Feedway cancellato (riga che resta con `post_target_id` vuoto), isolamento tra due agenzie (`isolation.int.test.ts`), lavori nella lista dei lavori di sistema, cancellazione di un account che toglie righe e file.
 
-**Fine:** fuso e sulla VPS il prima possibile (con la 0.19.0 se è pronto); revisione di sicurezza dedicata fatta.
+**Fine:** fuso presto (la 0.19.0 lo aspetta); revisione di sicurezza dedicata fatta.
 
 ## Task S3 · Statistiche nel pannello
 
@@ -134,9 +136,10 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 **Cosa fa:**
 - Casi d'uso `getClientInsights(tx, actor, { workspaceId, accountIds?, from, to })` (numeri, serie giornaliere, totali del periodo, confronto col periodo prima, post migliori) e `getPostInsights(tx, actor, { workspaceId, postId })`.
 - Rotte (OpenAPI): `apps/web/server/api/v1/orgs/[org]/workspaces/[id]/insights/index.get.ts` e `…/posts/[postId]/insights.get.ts`; 404 con il modulo spento.
+- «Aggiorna ora» (scelta 13): `…/workspaces/[id]/insights/refresh.post.ts` e `…/posts/[postId]/insights/refresh.post.ts`, con il limite di 5 minuti salvato nel database (vale anche con più processi web) e la risposta 429 con l'ora in cui si può riprovare; «aggiornato alle…» sulla pagina.
 - Pagina `apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue` (voce nel menu del cliente), statistiche nella pagina dell'esito del post, modulo dei grafici `apps/web/shared/charts/`; testi in `it.json`.
 
-**Test:** unitari del dominio (variazioni, periodi, totali non sommabili, post migliori, metriche mancanti) e del modulo dei grafici (SVG atteso, escape delle etichette); integrazione delle rotte, matrice degli accessi e isolamento; E2E della pagina con axe; prima e dopo per Matteo.
+**Test:** unitari del dominio (variazioni, periodi, totali non sommabili, post migliori, metriche mancanti) e del modulo dei grafici (SVG atteso, escape delle etichette); integrazione delle rotte, matrice degli accessi e isolamento; «Aggiorna ora» due volte in 5 minuti (429), con l'uso sopra il 50% (nessuna chiamata a Meta), su un post di un altro spazio (404); E2E della pagina con axe; prima e dopo per Matteo.
 
 **Fine:** pagina uguale alle tavole su telefono e computer; nessuna regressione nelle pagine del cliente.
 
@@ -155,16 +158,22 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 
 **Fine:** Matteo apre un report vero di un suo cliente e lo trova da mandare; revisione di sicurezza dedicata fatta.
 
-## Task S5 · MCP, README, landing, rilascio 0.20.0
+## Task S5 · MCP, README, landing, sezione della guida
 
 **Cosa fa:**
-- Strumento MCP di sola lettura `get_insights` (cliente, periodo) con l'anteprima in chat come gli altri, nell'ambito di lettura che c'è già; nella batteria di `apps/mcp/src/server.int.test.ts` e nello snapshot `tools-list.json`.
+- **Strumenti MCP** (Matteo, 4/12), tutti nell'ambito `read` che c'è già e con gli stessi permessi del pannello (`insights.read`, spazi visibili, 404 con il modulo spento):
+  - `get_insights` (cliente, account facoltativi, periodo libero): numeri, variazione sul periodo prima, serie giornaliere, con l'anteprima in chat come gli altri strumenti;
+  - `get_top_posts` (cliente, periodo, ordine per interazioni, visualizzazioni o copertura, quanti);
+  - `get_post_insights` (post di Feedway o post esterno dell'account);
+  - `refresh_insights` (cliente o post): «Aggiorna ora» con le stesse regole della scelta 13 (5 minuti, 50% dell'uso), che restituisce l'ora in cui si può riprovare;
+  - `export_insights` (cliente, periodo, account, sezioni): il CSV nel risultato e il link del pannello al report PDF (si apre con l'accesso di Feedway).
+  Ognuno nella batteria di `apps/mcp/src/server.int.test.ts`, nello snapshot `tools-list.json` e nell'isolamento; le istruzioni del server MCP dicono che i numeri sono di Meta e possono arrivare con 48 ore di ritardo.
 - `README.md`; in `apps/site/app/features.ts` `reports: true` e il testo delle statistiche; ciò che resta della 1.3 in `docs/dopo-la-1.0.md`.
-- **Rilascio 0.20.0** e la guida della prova reale (`GUIDA-prova-0.20.0.md`): la guida della 0.19.0 più le statistiche (token con i permessi nuovi, controllo del passo 4, numeri da confrontare con l'app di Instagram, report), prima con 1 o 2 profili e poi con tutti.
+- **Sezione delle statistiche per la guida della 0.19.0** (in `handoff/statistiche/NOTE-guida.md`, la usa il thread F): token con i permessi nuovi, controllo del passo 4, pagina delle statistiche, numeri da confrontare con l'app di Instagram, «Aggiorna ora», report PDF e CSV, statistiche nel link del cliente. Il rilascio lo fa il thread F con la 0.19.0.
 
-**Test:** integrazione dello strumento MCP; test `site`.
+**Test:** integrazione dei cinque strumenti MCP: risultati attesi, utente senza `insights.read`, modulo spento (404), cliente o post di un altro spazio o di un'altra agenzia, `refresh_insights` due volte in 5 minuti (ora in cui si può riprovare) e con l'uso sopra il 50% (nessuna chiamata a Meta), `export_insights` con le celle di testo del CSV neutralizzate; snapshot `tools-list.json`; test `site`.
 
-**Fine:** criteri del piano generale §7 per questa parte; voce D-150 aggiornata; tag `v0.20.0`.
+**Fine:** criteri del piano generale §7 per questa parte; voce D-150 aggiornata; sezione della guida pronta.
 
 ## Review Focus
 
@@ -174,6 +183,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 4. **Nessun dato personale:** solo numeri aggregati e anteprime; le anteprime si cancellano con l'account.
 5. **Isolamento:** la raccolta per agenzia nel suo ambito; nessuna statistica o anteprima di un'altra agenzia o di un account fuori dallo spazio con un id indovinato.
 6. **Telefono:** grafici leggibili a 390 px, numeri non tagliati, report scaricabile da iPhone.
+7. **«Aggiorna ora» e MCP:** il limite di 5 minuti sta nel database e vale con più processi; gli strumenti MCP hanno gli stessi permessi e lo stesso isolamento del pannello. `refresh_insights` sta nell'ambito `read` pur consumando uso di Meta e scrivendo nel database (come «Aggiorna ora» con `insights.read`): la revisione di sicurezza lo controlla.
 
 ## Fuori da questa parte (restano nella 1.3, §18.5)
 
