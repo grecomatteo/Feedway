@@ -419,14 +419,36 @@ export const createUploadLinkTool = defineMcpTool({
   },
 })
 
+/** Above this a file goes in pieces: Cloudflare refuses a request above 100 MB (ADR 029). */
+const ONE_REQUEST_MAX_BYTES = 90_000_000
+/** The pieces the command sends: the size the upload page sends too. */
+const PIECE_BYTES = 16 * 1024 * 1024
+
+/**
+ * The command that sends the file: one `PUT`, or above 90 MB a loop of `PUT`s of 16 MiB with
+ * `Content-Range`, each piece read by `dd` (POSIX sh, Linux and macOS). It stops at the first
+ * piece refused; the last answer has the mediaId.
+ */
+export function uploadCommand(url: string, sizeBytes: number): string {
+  if (sizeBytes <= ONE_REQUEST_MAX_BYTES) return `curl -sS -T <file> "${url}"`
+  return [
+    `f=<file>; s=${String(sizeBytes)}; p=${String(PIECE_BYTES)}; i=0;`,
+    'while [ $((i*p)) -lt $s ]; do o=$((i*p)); e=$((o+p)); [ $e -gt $s ] && e=$s;',
+    'dd if="$f" bs=$p skip=$i count=1 2>/dev/null |',
+    'curl -sS --fail-with-body -X PUT -H "Content-Type: application/octet-stream"',
+    `-H "Content-Range: bytes $o-$((e-1))/$s" --data-binary @- "${url}" || break;`,
+    'echo; i=$((i+1)); done',
+  ].join(' ')
+}
+
 export const createUploadUrlTool = defineMcpTool({
   name: 'create_upload_url',
   title: 'Indirizzo per caricare un file',
   description: [
     'Per un agente che ha il file sul disco (Claude Code): dichiara nome, tipo e peso esatto in',
-    'byte del file e ricevi un indirizzo per un solo PUT, valido 15 minuti. Carica con',
-    '`curl -T <file> "<url>"`: la risposta del PUT ha il mediaId. Il file deve avere il peso',
-    'dichiarato. Un indirizzo per file.',
+    'byte del file e ricevi un indirizzo valido 15 minuti. Carica con il comando restituito',
+    '(`curl -T <file> "<url>"`; oltre 90 MB il comando manda il file a pezzi): l\'ultima',
+    'risposta ha il mediaId. Il file deve avere il peso dichiarato. Un indirizzo per file.',
   ].join(' '),
   scope: 'drafts',
   annotations: { readOnly: false, destructive: false, idempotent: false },
@@ -457,7 +479,7 @@ export const createUploadUrlTool = defineMcpTool({
       linkId: link.linkId,
       url: link.url,
       method: 'PUT' as const,
-      command: `curl -sS -T <file> "${link.url}"`,
+      command: uploadCommand(link.url, input.sizeBytes),
       expiresAt: momentOf(link.expiresAt, call.organization.timeZone),
       maxFiles: link.maxFiles,
     }

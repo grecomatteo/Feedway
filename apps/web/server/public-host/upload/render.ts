@@ -45,12 +45,14 @@ const UPLOAD_CSS = `
 
 /**
  * Sends the files one at a time, with the progress of each; the answer of the server says
- * what arrived or why not. No library: XMLHttpRequest gives the upload's progress.
+ * what arrived or why not. No library: XMLHttpRequest gives the upload's progress. A file above
+ * 16 MiB goes in pieces with `Content-Range` (Cloudflare refuses a request above 100 MB, ADR
+ * 029); a piece lost on the way is sent again, from where the server says it stopped.
  */
 export const UPLOAD_SCRIPT = `(function(){
 var main=document.querySelector('[data-upload]');if(!main)return;
 var input=main.querySelector('input[type=file]'),drop=main.querySelector('.drop'),list=main.querySelector('.queue'),count=main.querySelector('[data-count]'),done=main.querySelector('[data-done]');
-var max=+main.getAttribute('data-max'),got=+main.getAttribute('data-received'),waiting=[],busy=false;
+var max=+main.getAttribute('data-max'),got=+main.getAttribute('data-received'),waiting=[],busy=false,PIECE=16777216;
 var target=location.pathname.replace(/\\/+$/,'')+'/file';
 main.querySelector('[data-js]').hidden=false;main.querySelector('[data-nojs]').hidden=true;
 function mb(n){return n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0).replace('.',',')+' MB'}
@@ -58,15 +60,20 @@ function show(){count.textContent=got+' di '+max;done.hidden=got===0}
 function row(f){var li=document.createElement('li'),n=document.createElement('span'),s=document.createElement('span'),m=document.createElement('div'),b=document.createElement('span');
 n.className='fname';n.textContent=f.name;s.className='fstate';s.textContent=mb(f.size)+' · in attesa';m.className='meter';m.appendChild(b);li.appendChild(n);li.appendChild(s);li.appendChild(m);list.appendChild(li);return{li:li,s:s,m:m,b:b}}
 function fail(r,text){r.s.className='fstate ko';r.s.textContent='Non caricato';r.m.remove();var e=document.createElement('p');e.className='ferr';e.textContent=text;r.li.appendChild(e)}
-function next(){if(busy)return;var item=waiting.shift();if(!item)return;busy=true;var f=item.f,r=item.r;
+function next(){if(busy)return;var item=waiting.shift();if(!item)return;busy=true;var f=item.f,r=item.r,big=f.size>PIECE,tries=0;
 if(got>=max){fail(r,'Il link ha già tutti i file che può ricevere.');busy=false;return next()}
-var x=new XMLHttpRequest();x.open('PUT',target);x.setRequestHeader('x-file-name',encodeURIComponent(f.name));
-x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);r.b.style.width=p+'%';r.s.textContent=p+'%'}};
+function end(){busy=false;next()}
+function send(from){var to=Math.min(from+PIECE,f.size),x=new XMLHttpRequest();x.open('PUT',target);x.setRequestHeader('x-file-name',encodeURIComponent(f.name));
+if(big)x.setRequestHeader('content-range','bytes '+from+'-'+(to-1)+'/'+f.size);
+x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round((big?from+e.loaded:e.loaded)/(big?f.size:e.total)*100);r.b.style.width=p+'%';r.s.textContent=p+'%'}};
 x.onload=function(){var body={};try{body=JSON.parse(x.responseText)}catch(e){}
+if(x.status===202&&typeof body.received==='number'){tries=0;return send(body.received)}
+if(x.status===409&&typeof body.received==='number'&&tries<3){tries++;return send(body.received)}
 if(x.status===201){got=body.received||got+1;r.s.className='fstate ok';r.s.textContent='Caricato';r.m.remove();show()}
-else fail(r,body.message||'Non è stato possibile caricarlo. Riprova.');busy=false;next()};
-x.onerror=function(){fail(r,'La connessione si è interrotta. Riprova.');busy=false;next()};
-r.s.textContent='0%';x.send(f)}
+else fail(r,body.message||'Non è stato possibile caricarlo. Riprova.');end()};
+x.onerror=function(){if(big&&tries<3){tries++;setTimeout(function(){send(from)},2000);return}fail(r,'La connessione si è interrotta. Riprova.');end()};
+x.send(big?f.slice(from,to):f)}
+r.s.textContent='0%';send(0)}
 function add(files){for(var i=0;i<files.length;i++){waiting.push({f:files[i],r:row(files[i])})}next()}
 input.addEventListener('change',function(){add(input.files);input.value=''});
 ['dragenter','dragover'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over')})});
