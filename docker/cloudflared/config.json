@@ -1,0 +1,25 @@
+{
+  "tunnel": "@TUNNEL_ID@",
+  "credentials-file": "/run/secrets/cloudflared_credentials",
+  "no-autoupdate": true,
+  "originRequest": { "connectTimeout": "10s", "keepAliveTimeout": "60s" },
+  "ingress": [
+    { "hostname": "@PANEL_HOST@", "service": "http://web:3002" },
+    { "hostname": "@PUBLIC_HOST@", "path": "^/share/", "service": "http://web:3003" },
+    { "hostname": "@PUBLIC_HOST@", "path": "^/carica/", "service": "http://web:3003" },
+    { "hostname": "@PUBLIC_HOST@", "path": "^/robots\\.txt$", "service": "http://web:3003" },
+    { "hostname": "@PUBLIC_HOST@", "path": "^/api/auth/oauth2/", "service": "http://web:3003" },
+    {
+      "hostname": "@PUBLIC_HOST@",
+      "path": "^/\\.well-known/oauth-authorization-server(/.*)?$",
+      "service": "http://web:3003"
+    },
+    { "hostname": "@PUBLIC_HOST@", "path": "^/mcp$", "service": "http://mcp:3101" },
+    {
+      "hostname": "@PUBLIC_HOST@",
+      "path": "^/\\.well-known/oauth-protected-resource(/.*)?$",
+      "service": "http://mcp:3101"
+    },
+    { "service": "http_status:404" }
+  ]
+}

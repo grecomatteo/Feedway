@@ -85,4 +85,9 @@ test('the tab shows the Feedway icon, from the brand kit', async ({ page, reques
     'href',
     '/brand/apple-touch-icon.png',
   )
+  // behind Cloudflare Access the manifest is fetched with the cookies, or the install fails
+  await expect(page.locator('head link[rel="manifest"]')).toHaveAttribute(
+    'crossorigin',
+    'use-credentials',
+  )
 })

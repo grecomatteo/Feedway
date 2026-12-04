@@ -53,6 +53,8 @@ Meta scarica foto e video da un indirizzo pubblico, senza accesso. Per questo Fe
 
 Nella fase iniziale l'host pubblico è un **secondo nodo Tailscale** (`tailscale-public`, di solito `feedway-media`), aperto a internet con **Tailscale Funnel**. Il nodo inoltra alla porta 3001 del web, che serve solo l'host pubblico, i percorsi `/m/`, `/share/`, `/carica/`, `/robots.txt`, `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server`; manda `/mcp` e `/.well-known/oauth-protected-resource` al servizio `mcp` (porta 3100). L'elenco è in `docker/tailscale-public/serve.json`.
 
+**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) Funnel serve solo `/m/` e `/robots.txt` (`serve-media.json`, il suo indirizzo è `MEDIA_URL`): le pagine dei clienti, i link di caricamento e le chat passano da `pub.dominio` con il tunnel di Cloudflare. I link di caricamento mandano i file oltre 16 MiB a pezzi, perché Cloudflare rifiuta le richieste sopra 100 MB.
+
 ## Accenderlo
 
 Prima, nella console di Tailscale:

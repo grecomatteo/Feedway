@@ -37,6 +37,9 @@ export interface RunningWeb {
   url(path: string): string
   /** On the public entry (its own port, plan 04 Task 11); only with PUBLIC_URL. */
   publicUrl(path: string): string
+  /** On the tunnel's entries (ADR 029); only with MEDIA_URL on another name than PUBLIC_URL. */
+  panelTunnelUrl(path: string): string
+  publicTunnelUrl(path: string): string
   /** The server's MEDIA_ROOT: where its stored files land. */
   mediaRoot: string
   /** Everything the server wrote so far (its log lines), also echoed to this process. */
@@ -86,6 +89,13 @@ async function startWebOnce(
   const port = opts.port ?? (await freePort())
   // the public entry listens only with PUBLIC_URL, on a port of its own
   const publicPort = env['PUBLIC_URL'] ? (env['PUBLIC_PORT'] ?? String(await freePort())) : null
+  // the tunnel's entries listen only with a domain's setup (ADR 029)
+  const tunnel =
+    env['PUBLIC_URL'] !== undefined &&
+    env['MEDIA_URL'] !== undefined &&
+    new URL(env['MEDIA_URL']).origin !== new URL(env['PUBLIC_URL']).origin
+  const panelTunnelPort = tunnel ? String(await freePort()) : null
+  const publicTunnelPort = tunnel ? String(await freePort()) : null
   // each server its own folder: /media is the container's volume
   const mediaRoot = mkdtempSync(join(tmpdir(), 'web-media-'))
   const child: ChildProcess = spawn('node', [`${webDir}.output/server/index.mjs`], {
@@ -99,6 +109,8 @@ async function startWebOnce(
       HOST: '127.0.0.1',
       ...env,
       ...(publicPort === null ? {} : { PUBLIC_PORT: publicPort }),
+      ...(panelTunnelPort === null ? {} : { PANEL_TUNNEL_PORT: panelTunnelPort }),
+      ...(publicTunnelPort === null ? {} : { PUBLIC_TUNNEL_PORT: publicTunnelPort }),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -124,6 +136,8 @@ async function startWebOnce(
   }
   const base = `http://127.0.0.1:${String(port)}`
   const publicBase = publicPort === null ? null : `http://127.0.0.1:${publicPort}`
+  const panelTunnelBase = panelTunnelPort === null ? null : `http://127.0.0.1:${panelTunnelPort}`
+  const publicTunnelBase = publicTunnelPort === null ? null : `http://127.0.0.1:${publicTunnelPort}`
   // whoever holds a taken port may accept and never answer
   const answers = (url: string) =>
     fetch(url, { signal: AbortSignal.timeout(2_000) }).then(
@@ -156,7 +170,10 @@ async function startWebOnce(
     (await logged(`Listening on ${base}`)) &&
     (publicBase === null ||
       ((await up(`${publicBase}/robots.txt`)) &&
-        (await logged(`"port":${publicPort ?? ''},"msg":"public host listening"`))))
+        (await logged(`"port":${publicPort ?? ''},"msg":"public host listening"`)))) &&
+    (!tunnel ||
+      ((await logged(`"port":${publicTunnelPort ?? ''},"msg":"public host listening"`)) &&
+        (await logged(`"port":${panelTunnelPort ?? ''},"msg":"panel tunnel listening"`))))
   if (!ready) {
     const portTaken = output.includes('EADDRINUSE')
     const reason = portTaken ? 'a port was taken' : failed() ? 'it exited' : 'no answer in 60 s'
@@ -171,6 +188,14 @@ async function startWebOnce(
       publicUrl(path) {
         if (publicBase === null) throw new Error('started without PUBLIC_URL')
         return `${publicBase}${path}`
+      },
+      panelTunnelUrl(path) {
+        if (panelTunnelBase === null) throw new Error('started without a domain')
+        return `${panelTunnelBase}${path}`
+      },
+      publicTunnelUrl(path) {
+        if (publicTunnelBase === null) throw new Error('started without a domain')
+        return `${publicTunnelBase}${path}`
       },
       mediaRoot,
       output: () => output,

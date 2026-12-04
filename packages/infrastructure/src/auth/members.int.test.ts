@@ -675,7 +675,9 @@ describe('invites by email only', () => {
       'select name from organizations where id = $1',
       [w.orgA],
     )
-    expect(message?.subject).toBe(`Teo ti ha invitato in ${rows[0]?.name ?? ''} su Feedway`)
+    // D-149 point 6: the agency in the sender's name and in the subject
+    expect(message?.subject).toBe(`${rows[0]?.name ?? ''} ti invita su Feedway`)
+    expect(message?.senderName).toBe(`${rows[0]?.name ?? ''} tramite Feedway`)
     expect(message?.text).toMatch(/^Teo ti ha invitato in /)
     expect(message?.text).toContain('Crea il tuo account per entrare')
     const expiry = new Intl.DateTimeFormat('it-IT', {
@@ -732,18 +734,18 @@ describe('invites by email only', () => {
     expect(toExisting?.text).not.toContain('Crea il tuo account')
   })
 
-  test('the subject stays one line whatever an older nickname holds', async () => {
+  test('the subject and the sender stay one line whatever the agency name holds', async () => {
     const w = await world()
-    await admin.query('update users set nickname = $2 where id = $1', [
-      w.owner.id,
-      'Teo\r\nBcc: altri@example.test',
+    await admin.query('update organizations set name = $2 where id = $1', [
+      w.orgA,
+      'Rossi\r\n"Bcc: altri@example.test" <x@y.test>',
     ])
     const owner = await actorOf(w.owner.id, w.orgA)
     const sample = invite(w.w1, 'viewer')
     await inviteUser(inviteDeps, owner, fresh(owner), sample, REQ)
-    const subject = mailer.sent.filter((m) => m.to === sample.email).at(-1)?.subject ?? ''
-    expect(subject).toMatch(/^Teo Bcc: /)
-    expect(subject).not.toMatch(/[\r\n]/)
+    const message = mailer.sent.filter((m) => m.to === sample.email).at(-1)
+    expect(message?.subject).not.toMatch(/[\r\n]/)
+    expect(message?.senderName).toBe('Rossi Bcc: altri example.test x y.test tramite Feedway')
   })
 
   test('without email configured nobody is invited', async () => {

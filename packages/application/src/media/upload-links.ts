@@ -595,6 +595,31 @@ export async function openUploadPage(
   })
 }
 
+/**
+ * Whether a link would take a file of `sizeBytes` now: asked before the first piece of a file
+ * sent in pieces lands on the web's disk (ADR 029, the 100 MB limit of Cloudflare's requests).
+ * The whole check runs again when the last piece arrives.
+ */
+export async function uploadLinkTakes(
+  deps: { uow: UnitOfWork; clock: Clock; tokens: Pick<TokenService, 'hash'>; limits: ImportLimits },
+  token: string,
+  sizeBytes: number,
+): Promise<'yes' | 'gone' | 'too_large' | 'not_declared'> {
+  if (sizeBytes > Math.max(deps.limits.maxImageBytes, deps.limits.maxVideoBytes)) return 'too_large'
+  const location = await linkOfToken(deps, token)
+  if (!location) return 'gone'
+  const { organizationId } = location
+  return deps.uow.run({ organizationId, userId: null }, async (tx) => {
+    const now = deps.clock.now()
+    const link = await tx.uploadLinks.find(organizationId, location.id)
+    if (!link || link.kind === 'url' || uploadLinkState(link, now) !== 'open') return 'gone'
+    if (!(await linkActor(tx, link, now))) return 'gone'
+    if (link.kind === 'put' && readDeclaredUpload(link.declared)?.sizeBytes !== sizeBytes)
+      return 'not_declared'
+    return 'yes'
+  })
+}
+
 export interface ReceivedLinkFile {
   mediaId: string
   name: string
@@ -616,12 +641,17 @@ export async function receiveUploadLinkFile(
     name: string | null
     contentLength: number | null
     body: AsyncIterable<Uint8Array>
+    /**
+     * When the file started arriving, for a file sent in pieces: the link must have been open
+     * then, as for a single request (a long file is not lost to the link's last minute).
+     */
+    startedAt?: Date
   },
 ): Promise<ReceivedLinkFile> {
   const location = await linkOfToken(deps, token)
   if (!location) throw linkGone()
   const { organizationId } = location
-  const now = deps.clock.now()
+  const now = input.startedAt ?? deps.clock.now()
   const opened = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
     const link = await tx.uploadLinks.find(organizationId, location.id, { forUpdate: true })
     if (!link || link.kind === 'url' || uploadLinkState(link, now) !== 'open') return null

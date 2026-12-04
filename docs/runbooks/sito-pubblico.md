@@ -51,9 +51,16 @@ Il modulo manda un'email a te con Cloudflare Email Routing, e Email Routing funz
 5. **Limite di invii:** **Sicurezza → WAF → Regole di limitazione della frequenza → Crea**: se l'URI è `/api/richiesta-demo` e il metodo è `POST`, al massimo 5 richieste ogni 10 minuti per IP, azione «Blocca». Lascia spente le protezioni anti-bot che mettono cookie (Bot Fight Mode, la «sfida» del browser): il sito promette di non usare cookie. **(non verificato: i nomi dei menu)**
 6. **Prova:** compila il modulo dal telefono con i tuoi dati veri. Deve arrivarti un'email «Richiesta di demo: …», e «Rispondi» deve andare all'indirizzo che hai scritto nel modulo.
 
-## 4. Il dominio per il sito (facoltativo)
+## 4. Il dominio per il sito
 
-Con il dominio su Cloudflare: **Workers e Pages → feedway → Domini personalizzati → Configura un dominio** con `tuodominio.it` (e `www.tuodominio.it`, se vuoi). Poi cambia la variabile `SITE_URL` su GitHub e rilancia il workflow, così sitemap e `robots.txt` hanno l'indirizzo giusto. L'indirizzo `pages.dev` resta valido ma dice ai motori di ricerca di non indicizzarlo.
+Con il dominio su Cloudflare (ADR 029, runbook [dominio](dominio.md)):
+
+1. **Workers e Pages → feedway → Domini personalizzati → Configura un dominio** con `tuodominio.it`, poi di nuovo con `www.tuodominio.it`. Cloudflare crea da solo i record DNS e i certificati.
+2. **`www` e `pages.dev` rimandano al dominio:** nel dominio, **Regole → Regole di reindirizzamento → Crea regola** (modello «Reindirizza da WWW a radice», oppure espressione `http.host eq "www.tuodominio.it"`), URL dinamico `concat("https://tuodominio.it", http.request.uri.path)`, codice 301, conserva la stringa di query. Per `feedway.pages.dev`, che non è nella tua zona, usa **Regole in blocco → Reindirizzamenti in blocco** a livello di account: origine `feedway.pages.dev`, destinazione `https://tuodominio.it`, 301, con «Conserva il percorso» e «Includi i sottodomini» spento (le anteprime `pr-N.feedway.pages.dev` restano). **(non verificato: i nomi dei menu)**
+3. Cambia la variabile `SITE_URL` su GitHub in `https://tuodominio.it` e rilancia il workflow: URL canonici, sitemap, `robots.txt` e dati strutturati prendono l'indirizzo giusto.
+4. In `apps/site/app/legal.ts` `privacyEmail` diventa `privacy@tuodominio.it` (Email Routing la gira a te) con `updatedOn` di oggi, e `SITE.signInUrl` diventa `https://app.tuodominio.it/accedi`, così il sito mostra «Accedi». È una PR.
+5. Il limite del modulo (passo 3.5) resta; Bot Fight Mode resta spento per tutta la zona anche per le pagine pubbliche di `pub.tuodominio.it` (runbook [dominio](dominio.md)).
+6. **Prova:** `https://www.tuodominio.it/privacy` e `https://feedway.pages.dev/privacy` portano a `https://tuodominio.it/privacy` con un 301; [securityheaders.com](https://securityheaders.com) dà almeno A su `https://tuodominio.it`.
 
 ## 5. Gli indirizzi per Meta
 

@@ -1,5 +1,4 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { clientIp } from '@app/infrastructure'
 import type { OAuthHttp } from '../utils/deps.js'
 
 /**
@@ -36,7 +35,12 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(chunks)
 }
 
-function toRequest(req: IncomingMessage, origin: string, body: Buffer | null): Request {
+function toRequest(
+  req: IncomingMessage,
+  origin: string,
+  body: Buffer | null,
+  ip: string | null,
+): Request {
   const headers = new Headers()
   for (const [name, value] of Object.entries(req.headers)) {
     if (value === undefined) continue
@@ -45,7 +49,6 @@ function toRequest(req: IncomingMessage, origin: string, body: Buffer | null): R
     if (Array.isArray(value)) for (const v of value) headers.append(name, v)
     else headers.set(name, value)
   }
-  const ip = clientIp(headers, req.socket.remoteAddress)
   if (ip !== null) headers.set('x-app-client-ip', ip)
   // no cookie of the panel exists on this address; one sent anyway is not ours to read
   headers.delete('cookie')
@@ -83,6 +86,7 @@ export async function serveAgentAccess(
   req: IncomingMessage,
   res: ServerResponse,
   path: string,
+  address: string | null,
 ): Promise<void> {
   const method = req.method ?? 'GET'
   const head = method === 'HEAD'
@@ -102,7 +106,7 @@ export async function serveAgentAccess(
       plain(405, 'Method Not Allowed')
       return
     }
-    await send(res, await oauth.metadata(toRequest(req, publicOrigin, null)), head)
+    await send(res, await oauth.metadata(toRequest(req, publicOrigin, null, address)), head)
     return
   }
   const allowed = path.endsWith('/authorize') ? ['GET', 'HEAD'] : ['POST']
@@ -121,5 +125,5 @@ export async function serveAgentAccess(
       return
     }
   }
-  await send(res, await oauth.handler(toRequest(req, publicOrigin, body)), head)
+  await send(res, await oauth.handler(toRequest(req, publicOrigin, body, address)), head)
 }

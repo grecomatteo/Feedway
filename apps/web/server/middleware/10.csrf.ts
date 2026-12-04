@@ -2,7 +2,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /**
  * Requests that change something with the panel's session must come from the panel itself
- * (spec §15.3): same origin, the `X-App-Request: 1` header, which a cross-site form cannot send,
+ * (spec §15.3): same origin (the one of the entry it came in by, ADR 029), the `X-App-Request: 1` header, which a cross-site form cannot send,
  * and, when the browser sends fetch metadata, `Sec-Fetch-Site: same-origin` (a sibling subdomain
  * is `same-site`).
  */
@@ -17,7 +17,7 @@ export default defineEventHandler((event) => {
   const origin = getRequestHeader(event, 'origin')
   const site = getRequestHeader(event, 'sec-fetch-site')
   if (
-    origin === useDeps().config.panelUrl.origin &&
+    origin === panelOriginOf(event) &&
     getRequestHeader(event, 'x-app-request') === '1' &&
     (site === undefined || site === 'same-origin')
   )

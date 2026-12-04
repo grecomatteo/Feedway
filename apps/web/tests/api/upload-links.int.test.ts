@@ -1,5 +1,10 @@
+import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { uploadCommand } from '@app/application'
 import { imageFixture, seed } from '@app/infrastructure/testing'
 import { startApiEnv } from './identity-env.js'
 import type { ApiEnv, Person } from './identity-env.js'
@@ -290,3 +295,162 @@ describe('a declared PUT', () => {
     expect((await rowOf(l.id)).used_at).toBeNull()
   })
 })
+
+// ADR 029: Cloudflare refuses a request above 100 MB, a video may be 300: a file in pieces
+describe('a file in pieces', () => {
+  const piece = (path: string, body: Buffer, start: number, total: number, name = 'pezzi.png') =>
+    put(path, body, {
+      'content-range': `bytes ${String(start)}-${String(start + body.length - 1)}/${String(total)}`,
+      'x-file-name': encodeURIComponent(name),
+    })
+  const thirds = (b: Buffer) => {
+    const a = Math.floor(b.length / 3)
+    return [b.subarray(0, a), b.subarray(a, 2 * a), b.subarray(2 * a)]
+  }
+
+  test('arrives whole in the library, the pieces in order', async () => {
+    const l = await link()
+    const [one, two, three] = thirds(png) as [Buffer, Buffer, Buffer]
+    const first = await piece(l.file, one, 0, png.length)
+    expect(first.status).toBe(202)
+    expect(await first.json()).toEqual({ received: one.length })
+    expect((await piece(l.file, two, one.length, png.length)).status).toBe(202)
+    // nothing in the library before the last piece
+    expect((await rowOf(l.id)).media_ids).toEqual([])
+    const last = await piece(l.file, three, one.length + two.length, png.length)
+    const body = (await last.json()) as { mediaId: string; received: number }
+    expect(last.status, JSON.stringify(body)).toBe(201)
+    expect(await mediaOf(body.mediaId)).toMatchObject({
+      mime: 'image/png',
+      size_bytes: String(png.length),
+      original_name: 'pezzi.png',
+    })
+    expect((await rowOf(l.id)).media_ids).toEqual([body.mediaId])
+  })
+
+  test('a piece out of order is refused with where to start again', async () => {
+    const l = await link()
+    const [one, two, three] = thirds(png) as [Buffer, Buffer, Buffer]
+    expect((await piece(l.file, one, 0, png.length)).status).toBe(202)
+    const skipped = await piece(l.file, three, one.length + two.length, png.length)
+    expect(skipped.status).toBe(409)
+    expect(await skipped.json()).toMatchObject({ code: 'CONFLICT', received: one.length })
+    // the same piece twice: the second is out of order too, the file is not doubled
+    expect((await piece(l.file, one, 0, png.length)).status).toBe(202)
+    expect((await piece(l.file, two, one.length, png.length)).status).toBe(202)
+    const last = await piece(l.file, three, one.length + two.length, png.length)
+    expect(last.status).toBe(201)
+    // a later piece of a file nobody started
+    const other = await link()
+    const lost = await piece(other.file, two, one.length, png.length)
+    expect(lost.status).toBe(409)
+    expect(await lost.json()).toMatchObject({ received: 0 })
+  })
+
+  test('a link that would not take the file refuses its first piece', async () => {
+    const expired = await link({ expiresInMs: -MINUTE })
+    const r = await piece(expired.file, png.subarray(0, 100), 0, png.length)
+    expect(r.status).toBe(404)
+    const declared = await link({
+      kind: 'put',
+      declared: { name: 'dal-disco.png', type: 'image/png', sizeBytes: png.length },
+    })
+    const other = await piece(declared.file, png.subarray(0, 100), 0, png.length + 1)
+    expect(other.status).toBe(422)
+    // the declared size in pieces passes, with the declared name, once
+    const [one, rest] = [png.subarray(0, 100), png.subarray(100)]
+    expect((await piece(declared.file, one, 0, png.length)).status).toBe(202)
+    const done = await piece(declared.file, rest, 100, png.length)
+    const body = (await done.json()) as { mediaId: string }
+    expect(done.status).toBe(201)
+    expect(await mediaOf(body.mediaId)).toMatchObject({ original_name: 'dal-disco.png' })
+    expect((await piece(declared.file, one, 0, png.length)).status).toBe(404)
+  })
+
+  test('a range that says nothing usable, or too much, is refused before any byte lands', async () => {
+    const l = await link()
+    for (const range of [
+      'bytes 0-9/5',
+      'bytes 5-1/10',
+      'byte 0-9/10',
+      `bytes 0-${String(70 * 2 ** 20)}/${String(80 * 2 ** 20)}`,
+    ]) {
+      const r = await put(l.file, png.subarray(0, 10), { 'content-range': range })
+      expect(r.status, range).toBe(400)
+    }
+    const huge = await piece(l.file, png.subarray(0, 10), 0, 400_000_000)
+    expect(huge.status).toBe(413)
+    // a body shorter than its range
+    const short = await put(l.file, png.subarray(0, 10), { 'content-range': 'bytes 0-19/100' })
+    expect(short.status).toBe(400)
+    expect((await rowOf(l.id)).media_ids).toEqual([])
+  })
+
+  test('a video above 100 MB arrives in pieces under 100 MB each', async () => {
+    const l = await link()
+    // an MP4 by its first bytes, padded: the library takes it, the conversion comes later
+    const head = Buffer.from([
+      0,
+      0,
+      0,
+      24,
+      ...Buffer.from('ftypisom'),
+      0,
+      0,
+      2,
+      0,
+      ...Buffer.from('isommp42'),
+    ])
+    const video = Buffer.concat([head, Buffer.alloc(101_000_000 - head.length)])
+    const size = 16 * 2 ** 20
+    let answer: Response | null = null
+    for (let start = 0; start < video.length; start += size) {
+      const body = video.subarray(start, Math.min(start + size, video.length))
+      expect(body.length).toBeLessThan(100_000_000)
+      answer = await piece(l.file, body, start, video.length, 'grande.mp4')
+      if (start + size < video.length) expect(answer.status).toBe(202)
+    }
+    const body = (await answer?.json()) as { mediaId: string }
+    expect(answer?.status, JSON.stringify(body)).toBe(201)
+    expect(await mediaOf(body.mediaId)).toMatchObject({
+      mime: 'video/mp4',
+      size_bytes: String(video.length),
+    })
+  }, 120_000)
+})
+
+test('the command an agent gets for a file above 90 MB sends it in pieces and it arrives', async () => {
+  const head = Buffer.from([
+    0,
+    0,
+    0,
+    24,
+    ...Buffer.from('ftypisom'),
+    0,
+    0,
+    2,
+    0,
+    ...Buffer.from('isommp42'),
+  ])
+  const video = Buffer.concat([head, Buffer.alloc(95_000_000 - head.length, 7)])
+  const dir = mkdtempSync(join(tmpdir(), 'pezzi-'))
+  const path = join(dir, 'reel girato.mp4')
+  writeFileSync(path, video)
+  const l = await link({
+    kind: 'put',
+    declared: { name: 'reel.mp4', type: 'video/mp4', sizeBytes: video.length },
+  })
+  const command = uploadCommand(env.web.publicUrl(l.file), video.length).replace(
+    '<file>',
+    `'${path}'`,
+  )
+  const out = execFileSync('sh', ['-c', command], { encoding: 'utf8' })
+  rmSync(dir, { recursive: true, force: true })
+  const answers = out.trim().split('\n')
+  expect(answers).toHaveLength(Math.ceil(video.length / (16 * 2 ** 20)))
+  const last = JSON.parse(answers.at(-1) ?? '{}') as { mediaId: string }
+  expect(await mediaOf(last.mediaId)).toMatchObject({
+    original_name: 'reel.mp4',
+    size_bytes: String(video.length),
+  })
+}, 120_000)

@@ -194,3 +194,45 @@ ensure_backup_secret() {
     warn "non riesco a dare $file all'utente 10001 del backup: lancia 'sudo chown 10001:10001 $file'."
   fi
 }
+
+# The Cloudflare tunnel of the domain (ADR 029). Its credentials file is a placeholder while
+# there is no domain: Docker wants the file, update.sh wants it not empty.
+TUNNEL_PLACEHOLDER="non-usata"
+ensure_tunnel_secret() {
+  local file="secrets/cloudflared_credentials"
+  [ ! -e "$file" ] || return 0
+  (umask 077 && printf '%s' "$TUNNEL_PLACEHOLDER" >"$file")
+}
+
+# host_of URL: the host of an https address, or nothing.
+host_of() {
+  local rest="${1#https://}"
+  [ "$rest" != "$1" ] || return 0
+  rest="${rest%%/*}"
+  printf '%s' "${rest%%:*}"
+}
+
+# render_tunnel_config: docker/cloudflared/config.json with this installation's names and tunnel,
+# in .state/cloudflared/config.yml, the file cloudflared reads. The rules stay those of the
+# release; only the names change. Readable by cloudflared's user (nothing secret in it).
+render_tunnel_config() {
+  local panel public id out=".state/cloudflared/config.yml" tmp
+  panel="$(host_of "$(env_get PANEL_URL)")"
+  public="$(host_of "$(env_get PUBLIC_URL)")"
+  id="$(env_get CLOUDFLARED_TUNNEL_ID)"
+  [[ "$panel" =~ ^[a-z0-9.-]+$ ]] || die "PANEL_URL in .env non è un indirizzo https del dominio."
+  [[ "$public" =~ ^[a-z0-9.-]+$ ]] || die "PUBLIC_URL in .env non è un indirizzo https del dominio."
+  [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || die "CLOUDFLARED_TUNNEL_ID in .env non è l'id di un tunnel: rilancia install.sh."
+  mkdir -p .state/cloudflared
+  tmp="$(mktemp .state/cloudflared/config.XXXXXX)"
+  sed -e "s/@PANEL_HOST@/$panel/g" -e "s/@PUBLIC_HOST@/$public/g" -e "s/@TUNNEL_ID@/$id/g" \
+    docker/cloudflared/config.json >"$tmp"
+  chmod 644 "$tmp"
+  mv -f "$tmp" "$out"
+}
+
+# check_tunnel_config: cloudflared reads the rules as it will at start; a mistake stops here.
+check_tunnel_config() {
+  dc run --rm --no-deps cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate >/dev/null ||
+    die "cloudflared non accetta le regole in .state/cloudflared/config.yml: lancia 'docker compose run --rm --no-deps cloudflared tunnel --config /etc/cloudflared/config.yml ingress validate' per vedere l'errore."
+}

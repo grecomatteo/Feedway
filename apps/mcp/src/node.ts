@@ -8,9 +8,15 @@ import type { McpApp } from './server.js'
 /**
  * The Node listener of the MCP server. Its port is reached only by the public node (Tailscale
  * Funnel, `docker/tailscale-public/serve.json`), which forwards `/mcp` and the metadata; the
- * address of the client is the last `X-Forwarded-For` entry, the one the proxy wrote.
+ * address of the client is the last `X-Forwarded-For` entry, the one the proxy wrote. With a
+ * domain a second port, MCP_TUNNEL_PORT, is reached only by cloudflared, and there the address
+ * is `CF-Connecting-IP` (`address: 'cloudflare'`, ADR 029).
  */
-export function mcpListener(app: McpApp, deps: { logger: Logger; origin: string }) {
+export function mcpListener(
+  app: McpApp,
+  deps: { logger: Logger; origin: string; address?: 'forwarded' | 'cloudflare' },
+) {
+  const source = deps.address ?? 'forwarded'
   return (req: IncomingMessage, res: ServerResponse): void => {
     const started = Date.now()
     const method = req.method ?? 'GET'
@@ -25,13 +31,19 @@ export function mcpListener(app: McpApp, deps: { logger: Logger; origin: string 
       if (Array.isArray(value)) for (const v of value) headers.append(name, v)
       else headers.set(name, value)
     }
-    const ip = clientIp(headers, req.socket.remoteAddress)
+    const ip = clientIp(headers, req.socket.remoteAddress, source)
     const controller = new AbortController()
     res.once('close', () => {
       if (!res.writableFinished) controller.abort()
       // never the token or the body: the method, the path, the answer, the time
       deps.logger.info(
-        { method, path, status: res.statusCode, durationMs: Date.now() - started, entry: 'mcp' },
+        {
+          method,
+          path,
+          status: res.statusCode,
+          durationMs: Date.now() - started,
+          entry: source === 'cloudflare' ? 'mcp-tunnel' : 'mcp',
+        },
         'request',
       )
     })

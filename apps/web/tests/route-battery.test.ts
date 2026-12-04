@@ -23,6 +23,7 @@ const OUTSIDE_CONTRACTS: Record<string, { test: string; says: string }> = {
     test: 'api/http-layer.int.test.ts',
     says: '/api/__test/orgs/',
   },
+  'routes/__test/client-ip.get.ts': { test: 'api/tunnel.int.test.ts', says: '/__test/client-ip' },
   'routes/__test/fail.get.ts': { test: 'api/http-layer.int.test.ts', says: '/__test/fail' },
   'routes/stampa/[org]/[slug]/index.get.ts': {
     test: 'api/cross-organization.int.test.ts',

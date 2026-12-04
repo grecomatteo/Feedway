@@ -541,3 +541,144 @@ test('the MCP server starts without the encryption key; the web and the worker d
       problem: 'obbligatoria',
     })
 })
+
+// The domain (plan 12 Task 8, ADR 029): pages and panel through the Cloudflare tunnel, the files
+// for Meta on Funnel (MEDIA_URL), Cloudflare Access in front of the panel.
+const domainEnv = {
+  ...validWebEnv,
+  PANEL_URL: 'https://app.esempio.it',
+  PUBLIC_URL: 'https://pub.esempio.it',
+  MEDIA_URL: 'https://feedway-media.tailnet.ts.net',
+  PANEL_SERVICE_URL: 'https://feedway.tailnet.ts.net',
+}
+const AUD = 'a'.repeat(64)
+
+test('without a domain the files are on PUBLIC_URL and nothing comes through the tunnel', () => {
+  const c = loadConfig('web', { ...validWebEnv, PUBLIC_URL: 'https://pubblico.example.it' })
+  expect(c.mediaUrl?.origin).toBe('https://pubblico.example.it')
+  expect(c.tunnel).toBe(false)
+  expect(c.panelAccess).toBeNull()
+  expect(c.panelServiceUrl).toBeNull()
+  expect(loadConfig('web', validWebEnv).mediaUrl).toBeNull()
+})
+
+test('with MEDIA_URL on another host the pages come through the tunnel', () => {
+  const c = loadConfig('web', domainEnv)
+  expect(c.mediaUrl?.origin).toBe('https://feedway-media.tailnet.ts.net')
+  expect(c.publicUrl?.origin).toBe('https://pub.esempio.it')
+  expect(c.panelServiceUrl?.origin).toBe('https://feedway.tailnet.ts.net')
+  expect(c.tunnel).toBe(true)
+  // MEDIA_URL the same as PUBLIC_URL is the setup without a domain
+  const sameOrigin = {
+    ...domainEnv,
+    MEDIA_URL: 'https://pub.esempio.it/',
+    PANEL_SERVICE_URL: undefined,
+  }
+  expect(loadConfig('web', sameOrigin).tunnel).toBe(false)
+})
+
+test('the tunnel ports are 3002, 3003 and 3101 unless set', () => {
+  const c = loadConfig('web', domainEnv)
+  expect([c.panelTunnelPort, c.publicTunnelPort, c.mcpTunnelPort]).toEqual([3002, 3003, 3101])
+  const other = loadConfig('web', {
+    ...domainEnv,
+    PANEL_TUNNEL_PORT: '4002',
+    PUBLIC_TUNNEL_PORT: '4003',
+    MCP_TUNNEL_PORT: '4101',
+  })
+  expect([other.panelTunnelPort, other.publicTunnelPort, other.mcpTunnelPort]).toEqual([
+    4002, 4003, 4101,
+  ])
+  expect(issuesOf({ ...domainEnv, PANEL_TUNNEL_PORT: '0' })).toContainEqual(
+    expect.objectContaining({ variable: 'PANEL_TUNNEL_PORT' }),
+  )
+})
+
+test('MEDIA_URL needs PUBLIC_URL and a host other than the panel', () => {
+  expect(
+    issuesOf({ ...validWebEnv, MEDIA_URL: 'https://feedway-media.tailnet.ts.net' }),
+  ).toContainEqual({ variable: 'MEDIA_URL', problem: 'serve anche PUBLIC_URL' })
+  expect(issuesOf({ ...domainEnv, MEDIA_URL: 'https://app.esempio.it' })).toContainEqual({
+    variable: 'MEDIA_URL',
+    problem: 'deve avere un host diverso da PANEL_URL',
+  })
+})
+
+test('the service door must not share a host with the public pages or the files', () => {
+  for (const url of ['https://pub.esempio.it', 'https://feedway-media.tailnet.ts.net'])
+    expect(issuesOf({ ...domainEnv, PANEL_SERVICE_URL: url })).toContainEqual({
+      variable: 'PANEL_SERVICE_URL',
+      problem: 'deve avere un host diverso da PUBLIC_URL e MEDIA_URL',
+    })
+  expect(
+    issuesOf({ ...domainEnv, NODE_ENV: 'production', PANEL_SERVICE_URL: 'http://x.ts.net' }),
+  ).toContainEqual({
+    variable: 'PANEL_SERVICE_URL',
+    problem: 'in produzione deve usare https (tranne localhost)',
+  })
+})
+
+test('Cloudflare Access reads the team and the application tag', () => {
+  for (const team of [
+    'agenzia',
+    'Agenzia.cloudflareaccess.com',
+    'https://agenzia.cloudflareaccess.com/',
+  ])
+    expect(
+      loadConfig('web', { ...domainEnv, PANEL_ACCESS_TEAM: team, PANEL_ACCESS_AUD: AUD })
+        .panelAccess,
+    ).toEqual({ issuer: 'https://agenzia.cloudflareaccess.com', audience: AUD })
+})
+
+test('Cloudflare Access needs both values, well formed', () => {
+  expect(issuesOf({ ...domainEnv, PANEL_ACCESS_TEAM: 'agenzia' })).toContainEqual({
+    variable: 'PANEL_ACCESS_AUD',
+    problem: 'serve insieme a PANEL_ACCESS_TEAM',
+  })
+  expect(issuesOf({ ...domainEnv, PANEL_ACCESS_AUD: AUD })).toContainEqual({
+    variable: 'PANEL_ACCESS_TEAM',
+    problem: 'serve insieme a PANEL_ACCESS_AUD',
+  })
+  expect(
+    issuesOf({ ...domainEnv, PANEL_ACCESS_TEAM: 'a/b', PANEL_ACCESS_AUD: 'corto' }).map(
+      (i) => i.variable,
+    ),
+  ).toEqual(expect.arrayContaining(['PANEL_ACCESS_TEAM', 'PANEL_ACCESS_AUD']))
+})
+
+test('in production the panel never comes through the tunnel without Cloudflare Access', () => {
+  expect(issuesOf({ ...domainEnv, NODE_ENV: 'production' })).toContainEqual({
+    variable: 'PANEL_ACCESS_TEAM',
+    problem: 'serve con il dominio (MEDIA_URL diverso da PUBLIC_URL), insieme a PANEL_ACCESS_AUD',
+  })
+  expect(
+    loadConfig('web', {
+      ...domainEnv,
+      NODE_ENV: 'production',
+      PANEL_ACCESS_TEAM: 'agenzia',
+      PANEL_ACCESS_AUD: AUD,
+    }).panelAccess,
+  ).not.toBeNull()
+})
+
+test('the service door exists only with the domain', () => {
+  expect(issuesOf({ ...domainEnv, MEDIA_URL: undefined })).toContainEqual({
+    variable: 'PANEL_SERVICE_URL',
+    problem: 'serve solo con il dominio (MEDIA_URL diverso da PUBLIC_URL)',
+  })
+})
+
+test('only the tests may serve the keys of Access themselves', () => {
+  const local = { ...domainEnv, PANEL_ACCESS_TEAM: 'http://127.0.0.1:4555', PANEL_ACCESS_AUD: AUD }
+  expect(loadConfig('web', { ...local, NODE_ENV: 'test' }).panelAccess).toEqual({
+    issuer: 'http://127.0.0.1:4555',
+    audience: AUD,
+  })
+  for (const NODE_ENV of ['development', 'production'])
+    expect(issuesOf({ ...local, NODE_ENV })).toContainEqual(
+      expect.objectContaining({ variable: 'PANEL_ACCESS_TEAM' }),
+    )
+  expect(
+    issuesOf({ ...domainEnv, PANEL_ACCESS_TEAM: 'http://evil.example', PANEL_ACCESS_AUD: AUD }),
+  ).toContainEqual(expect.objectContaining({ variable: 'PANEL_ACCESS_TEAM' }))
+})
