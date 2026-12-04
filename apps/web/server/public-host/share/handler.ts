@@ -7,6 +7,7 @@ import {
   getClientView,
   getClientViewPost,
   readShareFile,
+  readShareInsightsThumbnail,
   readShareLogo,
   recordShareView,
   resolveShareToken,
@@ -31,6 +32,8 @@ const FORM_MAX_BYTES = 2048
 /** What is read of a body too long before the connection is dropped. */
 const DRAIN_MAX_BYTES = 65_536
 const FILE = /^([0-9a-f-]{36})\.(jpg|mp4)$/
+/** The thumbnail of a best post among the statistics (plan 12b). */
+const THUMB = /^([0-9a-f-]{36})\.webp$/
 const LOGOS = { 'agenzia.webp': 'agency', 'cliente.webp': 'client' } as const
 /**
  * Reads at once: a page asks for its thumbnails together, so they wait their turn instead of
@@ -177,7 +180,10 @@ export async function serveShare(
         html(res, 200, renderPasswordForm(paths, null), head)
         return
       }
-      const view = await getClientView(deps, link)
+      // `?statistiche=mese`: the statistics of the month before (plan 12b S4)
+      const month =
+        new URLSearchParams((req.url ?? '').split('?')[1] ?? '').get('statistiche') === 'mese'
+      const view = await getClientView(deps, link, month ? 'last_month' : 'last_28')
       if (!view) {
         gone(res, head)
         return
@@ -223,6 +229,25 @@ export async function serveShare(
       }
       // checked again at every request: a revoked link closes its pictures at once (P2)
       return () => sendMedia(req, res, file, head, 'private, no-cache')
+    }
+    if (rest[0] === 'insights' && rest.length === 2) {
+      const match = THUMB.exec(rest[1] ?? '')
+      const thumb = match && (await readShareInsightsThumbnail(deps, link, match[1] ?? ''))
+      if (!thumb) {
+        text(res, 404, 'Not Found', head)
+        return
+      }
+      res.statusCode = 200
+      res.setHeader('content-type', 'image/webp')
+      res.setHeader('cache-control', 'private, no-cache')
+      res.setHeader('content-length', thumb.size)
+      if (head) {
+        const body = thumb.body as AsyncIterable<Uint8Array> & { destroy?: () => void }
+        body.destroy?.()
+        res.end()
+        return
+      }
+      return () => pipeline(Readable.from(thumb.body), res)
     }
     const which =
       rest[0] === 'logo' && rest.length === 2 ? LOGOS[rest[1] as keyof typeof LOGOS] : undefined

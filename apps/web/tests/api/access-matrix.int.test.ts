@@ -122,6 +122,18 @@ type Prepare = (
   headers?: Record<string, string>
 }>
 
+/** The case's post statistics with a thumbnail kept: the stored preview of the case's video. */
+async function withThumbnail(ids: SampleIds) {
+  const { pool } = fx.env.admin
+  await pool.query(
+    `update post_stats set thumbnail_key = (
+       select storage_key from media_variants where media_id = $2 and purpose = 'preview')
+     where id = $1`,
+    [ids.postStats, ids.media],
+  )
+  return {}
+}
+
 /** A reel of the case ready to go out: its file read by the worker, its account checked. */
 async function schedulable(ids: SampleIds, status: 'draft' | 'scheduled' = 'draft') {
   const { pool } = fx.env.admin
@@ -770,6 +782,35 @@ const RULES: Record<string, readonly Rule[]> = {
   'DELETE /api/v1/orgs/{org}/workspaces/{id}/share-links/{linkId}': [
     { permission: 'share_link.manage', level: 'workspace' },
   ],
+  // the statistics (plan 12b): who sees the client reads them and asks «Aggiorna»; the report's
+  // choices are the Manager's and the Publisher's, the link's whoever manages the links
+  'GET /api/v1/orgs/{org}/workspaces/{id}/insights': [
+    { permission: 'insights.read', level: 'workspace' },
+  ],
+  'POST /api/v1/orgs/{org}/workspaces/{id}/insights/refresh': [
+    { permission: 'insights.read', level: 'workspace' },
+  ],
+  'POST /api/v1/orgs/{org}/workspaces/{id}/insights/posts/{statsId}/refresh': [
+    { permission: 'insights.read', level: 'workspace' },
+  ],
+  'GET /api/v1/orgs/{org}/workspaces/{id}/insights/posts/{statsId}/thumbnail': [
+    { permission: 'insights.read', level: 'workspace', prepare: (ids) => withThumbnail(ids) },
+  ],
+  'GET /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/insights': [
+    { permission: 'insights.read', level: 'workspace' },
+  ],
+  'GET /api/v1/orgs/{org}/workspaces/{id}/insights/settings': [
+    { permission: 'insights.read', level: 'workspace' },
+  ],
+  'PUT /api/v1/orgs/{org}/workspaces/{id}/insights/settings': [
+    { permission: 'insights.report.manage', level: 'workspace' },
+  ],
+  'PUT /api/v1/orgs/{org}/workspaces/{id}/insights/link': [
+    { permission: 'share_link.manage', level: 'workspace' },
+  ],
+  'GET /api/v1/orgs/{org}/workspaces/{id}/insights/export.csv': [
+    { permission: 'insights.read', level: 'workspace' },
+  ],
   // the agents (plan 10 Task M2): every member sees their own, who manages the users sees and
   // revokes everyone's (another's is not found for the others), only the Owner sets the rules
   'GET /api/v1/orgs/{org}/agents': [{ permission: 'workspace.view', level: 'organization' }],
@@ -1190,6 +1231,7 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   'share_link.updated': ['fields[]'],
   'share_link.password_changed': ['removed'],
   'share_link.revoked': [],
+  'insights.link_changed': ['enabled', 'accounts', 'sections[]'],
   // the agents (plan 10 Task M2): the client's name and address, never a token
   'agent.connected': ['client', 'host', 'scopes[]', 'again'],
   'agent.revoked': ['client', 'userId', 'reason'],
@@ -1380,6 +1422,12 @@ async function produceEveryAction() {
   const link = JSON.parse(await ok('POST', links, { label: 'Per il registro' })) as { id: string }
   await ok('PATCH', `${links}/${link.id}`, { label: 'Per Marco', password: 'una password' })
   await ok('DELETE', `${links}/${link.id}`)
+  // the statistics in the client's link (plan 12b): turned on, by profile and section
+  await ok('PUT', `${org}/workspaces/${ids.workspace}/insights/link`, {
+    enabled: true,
+    accounts: [],
+    sections: ['numbers', 'best'],
+  })
   // the agents (plan 10 Task M2): the rules changed, the case's agent revoked
   await ok('PATCH', `${org}/agents/settings`, {
     enabled: true,

@@ -42,7 +42,7 @@ export interface MyOrganization {
   /** IANA, the agency's zone (D-58), read by every member (D-78) */
   timezone: string
   /** The modules the agency uses (plan 09 P2): the menu shows only theirs */
-  modules: { plan: boolean }
+  modules: { plan: boolean; insights: boolean }
 }
 
 /** The agencies where the person has an active membership (spec §6.5, switcher). */
@@ -64,7 +64,10 @@ export async function listMyOrganizations(
         status: m.organizationStatus,
         logoUrl: logoUrl(m.slug, m.logoKey),
         timezone: storedTimeZone({ timezone: m.timezone }),
-        modules: { plan: isModuleEnabled({ modules: m.modules }, 'plan') },
+        modules: {
+          plan: isModuleEnabled({ modules: m.modules }, 'plan'),
+          insights: isModuleEnabled({ modules: m.modules }, 'insights'),
+        },
       }))
   })
 }

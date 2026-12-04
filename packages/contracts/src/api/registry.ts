@@ -8,6 +8,7 @@ import { auditRoutes } from './audit.js'
 import { avatarRoutes } from './avatar.js'
 import { bulkRoutes } from './bulk.js'
 import { authRoutes } from './auth.js'
+import { insightsRoutes } from './insights.js'
 import { integrationRoutes } from './integrations.js'
 import { linkRoutes } from './links.js'
 import { meRoutes } from './me.js'
@@ -58,6 +59,7 @@ export const apiRoutes: readonly ApiContract[] = [
   ...userRoutes,
   ...workspaceRoutes,
   ...mediaRoutes,
+  ...insightsRoutes,
   ...uploadRoutes,
   ...rulesRoutes,
   ...postRoutes,

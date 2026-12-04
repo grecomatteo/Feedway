@@ -72,6 +72,11 @@ export interface SampleIds {
    * 10): only who started it reads it
    */
   bulkImport: string
+  /**
+   * the statistics of a post of an account of `workspace` (plan 12b): its own account, so
+   * `account` stays in no workspace; no thumbnail kept
+   */
+  postStats: string
 }
 
 /** The file of every upload route: a small logo, which the Owner's upload accepts. */
@@ -123,6 +128,17 @@ const SAMPLE_BODIES: Record<string, (ids: SampleIds) => unknown> = {
     b: { postId: ids.post, version: 1 },
   }),
   'POST /api/v1/auth/reauth': () => ({ password: PASSWORD }),
+  // the statistics' choices (plan 12b): every section, no account named
+  'PUT /api/v1/orgs/{org}/workspaces/{id}/insights/settings': () => ({
+    accounts: [],
+    sections: ['numbers', 'best'],
+    note: 'Commento della batteria',
+  }),
+  'PUT /api/v1/orgs/{org}/workspaces/{id}/insights/link': () => ({
+    enabled: true,
+    accounts: [],
+    sections: ['numbers'],
+  }),
   'POST /api/v1/links/{token}/activate': () => ({ name: 'Persona Nuova', password: null }),
   'POST /api/v1/security/lock': () => ({ token: 'link-non-valido' }),
   'POST /api/v1/email-change/confirm': () => ({ token: 'link-non-valido' }),
@@ -389,6 +405,7 @@ export const PLACEHOLDER_IDS: SampleIds = {
   shareLink: randomUUID(),
   agent: randomUUID(),
   bulkImport: randomUUID(),
+  postStats: randomUUID(),
 }
 
 /**
@@ -423,6 +440,7 @@ export const ID_KINDS = [
   'shareLink',
   'agent',
   'bulkImport',
+  'postStats',
 ] as const
 export type IdKind = (typeof ID_KINDS)[number]
 
@@ -496,6 +514,7 @@ export const pathValues = (ids: SampleIds): Record<string, string> => ({
   agentId: ids.agent,
   tokenId: ids.agent,
   importId: ids.bulkImport,
+  statsId: ids.postStats,
   bot: 'platform',
   n: '1',
   size: '256',
@@ -563,6 +582,9 @@ const SNAPSHOT_QUERIES: Record<string, string> = {
   time_slots: 'select * from time_slots',
   bulk_imports: 'select * from bulk_imports',
   share_links: 'select * from share_links',
+  post_stats: 'select * from post_stats',
+  insights_report_settings: 'select * from insights_report_settings',
+  insights_account_state: 'select * from insights_account_state',
 }
 
 export async function startIsolationFixture(name: string): Promise<IsolationFixture> {
@@ -805,6 +827,26 @@ export async function startIsolationFixture(name: string): Promise<IsolationFixt
     return { label, template, group, note, planItem, shareLink, agent }
   }
 
+  /** A post's statistics of a fresh account of the client's (plan 12b), written directly. */
+  async function postStatsRow(organizationId: string, workspaceId: string, connectionId: string) {
+    const account = await socialAccount(organizationId, connectionId)
+    const id = randomUUID()
+    const { pool } = env.admin
+    await pool.query(
+      `insert into workspace_accounts (organization_id, workspace_id, account_id)
+       values ($1, $2, $3)`,
+      [organizationId, workspaceId, account],
+    )
+    await pool.query(
+      `insert into post_stats (id, organization_id, social_account_id, external_media_id,
+                               media_type, published_at, permalink, metrics, fetched_at)
+       values ($1, $2, $3, $4, 'reel', now() - interval '2 days',
+               'https://www.instagram.com/reel/batteria/', '{"views":120}', now() - interval '1 day')`,
+      [id, organizationId, account, `1790${randomUUID().slice(0, 8)}`],
+    )
+    return id
+  }
+
   /** A fresh imported account of the connection, written directly: no Meta call per case. */
   async function socialAccount(organizationId: string, connectionId: string) {
     const id = randomUUID()
@@ -870,6 +912,7 @@ export async function startIsolationFixture(name: string): Promise<IsolationFixt
           ids.workspace,
           agency === 'a' ? people.owner.userId : ownerOfB.userId,
         ),
+        postStats: await postStatsRow(organizationId, ids.workspace, connectionOf[agency]),
       }
     },
     async refreshReauth() {
@@ -911,6 +954,7 @@ export async function startIsolationFixture(name: string): Promise<IsolationFixt
           post,
           ...(await contentRows(agency.id, ids.workspace, post, account, ids.target)),
           bulkImport: await doneImport(agency.id, ids.workspace, owner.userId),
+          postStats: await postStatsRow(agency.id, ids.workspace, connection),
         },
       }
     },

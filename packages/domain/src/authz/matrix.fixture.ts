@@ -78,6 +78,24 @@ export const MATRIX: Record<Permission, Record<MatrixRole, Cell>> = {
     editor: true,
     viewer: false,
   },
+  // plan 12b, scelte 4 and 5: who sees the client sees its statistics; the report's choices
+  // and note are written by Manager and Publisher
+  'insights.read': {
+    owner: true,
+    admin: true,
+    manager: true,
+    publisher: true,
+    editor: true,
+    viewer: true,
+  },
+  'insights.report.manage': {
+    owner: true,
+    admin: true,
+    manager: true,
+    publisher: true,
+    editor: false,
+    viewer: false,
+  },
   'workspace.content_settings.manage': {
     owner: true,
     admin: true,

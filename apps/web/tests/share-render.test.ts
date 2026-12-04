@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import type { ClientView, ClientViewPost } from '@app/application'
-import { clientViewToday } from '@app/domain'
+import { clientViewToday, summarizeAccount } from '@app/domain'
+import type { LinkInsights } from '@app/application'
 import { FEEDWAY_MARK_SVG } from '../server/public-host/share/feedway-mark.js'
 import * as render from '../server/public-host/share/render.js'
 
@@ -60,6 +61,7 @@ const view = (posts: ClientViewPost[] = [post()]): ClientView => ({
       ],
     },
   ],
+  insights: null,
 })
 
 /** The hash of a text the page is built from, never of the page itself. */
@@ -340,5 +342,122 @@ describe('the print from the panel', () => {
   test('the plan prints its months whole, days before today too', () => {
     const plan: ClientView = { ...view([]), today: '2026-12-20' }
     expect(render.renderPlanPrint(plan, sources).html).toContain('Natale &lt;in forno&gt;')
+  })
+})
+
+// The statistics in the link (plan 12b, scelta 2): only what the view brings, escaped, the
+// charts as SVG without style attributes, their CSS allowed by its hash.
+describe('the statistics in the link', () => {
+  const span = { from: '2026-11-03', to: '2026-11-30' }
+  const previousSpan = { from: '2026-10-06', to: '2026-11-02' }
+  const summary = summarizeAccount({
+    platform: 'instagram',
+    span,
+    previousSpan,
+    days: [
+      { day: '2026-10-20', followers: 90, metrics: { views: 10, total_interactions: 1 } },
+      {
+        day: '2026-11-10',
+        followers: 100,
+        metrics: { views: 30, total_interactions: 3, likes: 2 },
+      },
+      { day: '2026-11-20', followers: 104, metrics: { views: 20, total_interactions: 2 } },
+    ],
+    totals: { reach: 40 },
+    previousTotals: { reach: 50 },
+    posts: [],
+    previousPosts: [],
+  })
+  const insights = (over: Partial<LinkInsights> = {}): LinkInsights => ({
+    kind: 'last_28',
+    timeZone: 'Europe/Rome',
+    period: span,
+    previous: previousSpan,
+    sections: ['numbers', 'followers', 'views', 'best'],
+    accounts: [
+      {
+        id: '0193a1b2-0000-7000-8000-0000000000c1',
+        platform: 'instagram',
+        name: 'Forno <script>',
+        username: null,
+        ready: true,
+        summary,
+      },
+    ],
+    topPosts: [
+      {
+        id: '0193a1b2-0000-7000-8000-0000000000d1',
+        accountId: '0193a1b2-0000-7000-8000-0000000000c1',
+        platform: 'instagram',
+        kind: 'reel',
+        publishedAt: '2026-11-10T09:00:00.000Z',
+        permalink: 'https://www.instagram.com/reel/abc/',
+        thumbnail: true,
+        interactions: 42,
+        views: 900,
+      },
+    ],
+    platformDays: false,
+    ...over,
+  })
+
+  test('off: no section, no statistics CSS', () => {
+    const page = render.renderClientCalendar(view(), paths)
+    expect(page.html).not.toContain('Statistiche')
+    expect(page.html).not.toContain('--chart-1')
+  })
+
+  test('on: numbers, charts and best posts, escaped, the thumbnail under the link', () => {
+    const page = render.renderClientCalendar({ ...view(), insights: insights() }, paths)
+    const start = page.html.indexOf('<section class="stats"')
+    const section = page.html.slice(start, page.html.indexOf('</section>', start))
+    expect(section).toContain('<h2 id="stats-h">Statistiche</h2>')
+    expect(section).toContain('Ultimi 28 giorni')
+    expect(section).toContain('Visualizzazioni')
+    expect(section).toContain('Forno &lt;script&gt;')
+    expect(section).not.toContain('<script>')
+    expect(section).toContain('class="fw-chart"')
+    expect(section).toContain(`${paths.base}/insights/0193a1b2-0000-7000-8000-0000000000d1.webp`)
+    expect(section).toContain('href="https://www.instagram.com/reel/abc/"')
+    expect(section).not.toMatch(/ style="/)
+    // a fall is grey, never red
+    expect(section).toMatch(/<span class="d">↘ −20%<\/span>/)
+    const styles = [...page.html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '')
+    for (const css of styles) expect(page.csp).toContain(hashOf(css))
+  })
+
+  test('only the sections chosen; a profile not read says so', () => {
+    const page = render.renderClientCalendar(
+      {
+        ...view(),
+        insights: insights({
+          sections: ['numbers'],
+          accounts: insights().accounts.map((a) => ({ ...a, ready: false })),
+        }),
+      },
+      paths,
+    ).html
+    expect(page).toContain('non sono ancora disponibili')
+    expect(page).not.toContain('class="fw-chart"')
+    expect(page).not.toContain('I post migliori')
+  })
+
+  test('the month before: its name, and the way back to the 28 days', () => {
+    const page = render.renderClientCalendar(
+      {
+        ...view(),
+        insights: insights({
+          kind: 'last_month',
+          period: { from: '2026-11-01', to: '2026-11-30' },
+          previous: { from: '2026-10-02', to: '2026-10-31' },
+        }),
+      },
+      paths,
+    ).html
+    expect(page).toContain('Novembre 2026')
+    expect(page).toContain('confronto con il mese prima')
+    expect(page).toContain(`<a href="${paths.base}">Ultimi 28 giorni</a>`)
+    const days = render.renderClientCalendar({ ...view(), insights: insights() }, paths).html
+    expect(days).toContain(`<a href="${paths.base}?statistiche=mese">Il mese scorso</a>`)
   })
 })

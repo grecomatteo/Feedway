@@ -23,6 +23,7 @@ export {
   checkShareAccess,
   getClientViewPost,
   readShareFile,
+  readShareInsightsThumbnail,
   readShareLogo,
   unlockShareLink,
 } from './access.js'

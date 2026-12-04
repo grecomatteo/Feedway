@@ -463,6 +463,12 @@ export type {
 export type {
   InsightsAccountState,
   InsightsAccountStatePatch,
+  AccountDayRecord,
+  AccountPeriodRecord,
+  InsightsPostOrigin,
+  InsightsReadRepository,
+  InsightsReportSettingsPatch,
+  InsightsReportSettingsRecord,
   InsightsRepository,
   NewPostStats,
   PostStatsRecord,

@@ -57,7 +57,7 @@ export interface NewPostStats {
   nextFetchAt: Date | null
 }
 
-export interface InsightsRepository {
+export interface InsightsRepository extends InsightsReadRepository {
   /** The account's state, or the empty one when nothing was collected yet. */
   state(organizationId: string, accountId: string): Promise<InsightsAccountState>
   saveState(
@@ -122,4 +122,87 @@ export interface InsightsRepository {
   ): Promise<{ previous: string | null } | null>
   /** The thumbnails' keys these accounts' posts still name (the night's clean-up). */
   thumbnailKeysOf(organizationId: string, accountIds: readonly string[]): Promise<string[]>
+}
+
+/** A day of an account, for the pages (plan 12b, Task S3). */
+export interface AccountDayRecord {
+  accountId: string
+  day: string
+  followers: number | null
+  metrics: MetricValues
+  fetchedAt: Date
+}
+
+/** Meta's totals of a period of an account. */
+export interface AccountPeriodRecord {
+  accountId: string
+  fromDay: string
+  toDay: string
+  metrics: MetricValues
+  fetchedAt: Date
+}
+
+/** A post of Feedway behind a row of `post_stats`, when it is the client's. */
+export interface InsightsPostOrigin {
+  postTargetId: string
+  postId: string
+  workspaceId: string
+  caption: string
+}
+
+/** A client's report and link choices (`insights_report_settings`, scelte 1, 2, 5). */
+export interface InsightsReportSettingsRecord {
+  reportAccounts: string[] | null
+  reportSections: string[] | null
+  note: string
+  shareInLink: boolean
+  linkAccounts: string[] | null
+  linkSections: string[] | null
+  updatedAt: Date | null
+}
+
+export type InsightsReportSettingsPatch = Partial<Omit<InsightsReportSettingsRecord, 'updatedAt'>>
+
+/** The readings of the pages, the report and the client's link (Task S3). */
+export interface InsightsReadRepository {
+  /** The days of these accounts from `fromDay` to `toDay`, both included. */
+  days(
+    organizationId: string,
+    accountIds: readonly string[],
+    fromDay: string,
+    toDay: string,
+  ): Promise<AccountDayRecord[]>
+  /** Meta's totals kept for exactly these days, of any period. */
+  periodTotals(
+    organizationId: string,
+    accountIds: readonly string[],
+    spans: readonly { fromDay: string; toDay: string }[],
+  ): Promise<AccountPeriodRecord[]>
+  /** The posts published in `[from, to)`, newest first, at most `limit`. */
+  postsPublished(
+    organizationId: string,
+    accountIds: readonly string[],
+    from: Date,
+    to: Date,
+    limit: number,
+  ): Promise<PostStatsRecord[]>
+  /** The states of these accounts (the empty one for an account never collected). */
+  states(
+    organizationId: string,
+    accountIds: readonly string[],
+  ): Promise<Map<string, InsightsAccountState>>
+  /** The first day kept of any of these accounts, or null. */
+  firstDay(organizationId: string, accountIds: readonly string[]): Promise<string | null>
+  /** The rows of these destinations of Feedway. */
+  postsOfTargets(organizationId: string, targetIds: readonly string[]): Promise<PostStatsRecord[]>
+  reportSettings(
+    organizationId: string,
+    workspaceId: string,
+  ): Promise<InsightsReportSettingsRecord | null>
+  saveReportSettings(
+    organizationId: string,
+    workspaceId: string,
+    patch: InsightsReportSettingsPatch,
+    userId: string,
+  ): Promise<InsightsReportSettingsRecord>
 }

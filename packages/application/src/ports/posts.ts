@@ -1,3 +1,4 @@
+import type { InsightsPostOrigin } from './insights.js'
 import type {
   MediaUse,
   Post,
@@ -128,6 +129,14 @@ export interface CalendarPostQuery {
 }
 
 export interface PostRepository {
+  /**
+   * The posts behind these destinations, with their client and caption: the statistics' best
+   * posts (plan 12b, Task S3) show the caption only to the post's own client.
+   */
+  originsOfTargets(
+    organizationId: string,
+    targetIds: readonly string[],
+  ): Promise<InsightsPostOrigin[]>
   /** The new post's id. */
   insert(post: NewPost): Promise<string>
   find(scope: PostScope, postId: string): Promise<PostRecord | null>

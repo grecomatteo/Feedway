@@ -91,6 +91,8 @@ export const AUDIT_ACTIONS = [
   'share_link.updated',
   'share_link.password_changed',
   'share_link.revoked',
+  // the statistics in the client's links (plan 12b, scelta 2): what they show
+  'insights.link_changed',
   // agents (plan 10 Task M2): a consent given or renewed, a connection ended, the Owner's rules
   'agent.connected',
   'agent.revoked',

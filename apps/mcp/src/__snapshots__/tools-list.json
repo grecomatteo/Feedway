@@ -9933,6 +9933,7 @@
             "share_link.updated",
             "share_link.password_changed",
             "share_link.revoked",
+            "insights.link_changed",
             "agent.connected",
             "agent.revoked",
             "organization.agents_changed",

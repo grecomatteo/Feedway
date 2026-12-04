@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import type {
   InsightsAccountState,
+  InsightsReportSettingsRecord,
   InsightsRepository,
   MetricValues,
   PostStatsRecord,
@@ -12,6 +13,7 @@ import {
   accountStatsDaily,
   accountStatsPeriod,
   insightsAccountState,
+  insightsReportSettings,
   postStats,
 } from './schema.js'
 
@@ -65,6 +67,54 @@ const toPost = (r: PostRow): PostStatsRecord => ({
   ...r,
   mediaType: r.mediaType as InsightsMediaKindName,
   metrics: metricsOf(r.metrics),
+})
+
+const stateColumns = {
+  lastRoundAt: insightsAccountState.lastRoundAt,
+  lastStatus: insightsAccountState.lastStatus,
+  historyBefore: insightsAccountState.historyBefore,
+  historyDone: insightsAccountState.historyDone,
+  mediaCursor: insightsAccountState.mediaCursor,
+  mediaDone: insightsAccountState.mediaDone,
+  historyDay: insightsAccountState.historyDay,
+  historyCalls: insightsAccountState.historyCalls,
+  refreshedAt: insightsAccountState.refreshedAt,
+  listedUntil: insightsAccountState.listedUntil,
+  daysUntil: insightsAccountState.daysUntil,
+}
+
+/** A list of ids kept in `jsonb`: only strings, null when it is not a list. */
+function idsOf(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null
+  return value.filter((v): v is string => typeof v === 'string')
+}
+
+const settingsColumns = {
+  reportAccounts: insightsReportSettings.reportAccounts,
+  reportSections: insightsReportSettings.reportSections,
+  note: insightsReportSettings.note,
+  shareInLink: insightsReportSettings.shareInLink,
+  linkAccounts: insightsReportSettings.linkAccounts,
+  linkSections: insightsReportSettings.linkSections,
+  updatedAt: insightsReportSettings.updatedAt,
+}
+
+const toSettings = (r: {
+  reportAccounts: unknown
+  reportSections: unknown
+  note: string
+  shareInLink: boolean
+  linkAccounts: unknown
+  linkSections: unknown
+  updatedAt: Date | null
+}): InsightsReportSettingsRecord => ({
+  reportAccounts: idsOf(r.reportAccounts),
+  reportSections: idsOf(r.reportSections),
+  note: r.note,
+  shareInLink: r.shareInLink,
+  linkAccounts: idsOf(r.linkAccounts),
+  linkSections: idsOf(r.linkSections),
+  updatedAt: r.updatedAt,
 })
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -283,6 +333,147 @@ export function drizzleInsights(db: DbExecutor): InsightsRepository {
       if (!before) return null
       await db.update(postStats).set({ thumbnailKey: key }).where(postOf(organizationId, id))
       return { previous: before.key }
+    },
+
+    async days(organizationId, accountIds, fromDay, toDay) {
+      if (accountIds.length === 0) return []
+      const rows = await db
+        .select({
+          accountId: accountStatsDaily.socialAccountId,
+          day: accountStatsDaily.day,
+          followers: accountStatsDaily.followers,
+          metrics: accountStatsDaily.metrics,
+          fetchedAt: accountStatsDaily.fetchedAt,
+        })
+        .from(accountStatsDaily)
+        .where(
+          and(
+            eq(accountStatsDaily.organizationId, organizationId),
+            inArray(accountStatsDaily.socialAccountId, [...accountIds]),
+            gte(accountStatsDaily.day, fromDay),
+            lte(accountStatsDaily.day, toDay),
+          ),
+        )
+        .orderBy(asc(accountStatsDaily.day))
+      return rows.map((r) => ({ ...r, metrics: metricsOf(r.metrics) }))
+    },
+
+    async periodTotals(organizationId, accountIds, spans) {
+      if (accountIds.length === 0 || spans.length === 0) return []
+      const rows = await db
+        .select({
+          accountId: accountStatsPeriod.socialAccountId,
+          fromDay: accountStatsPeriod.fromDay,
+          toDay: accountStatsPeriod.toDay,
+          metrics: accountStatsPeriod.metrics,
+          fetchedAt: accountStatsPeriod.fetchedAt,
+        })
+        .from(accountStatsPeriod)
+        .where(
+          and(
+            eq(accountStatsPeriod.organizationId, organizationId),
+            inArray(accountStatsPeriod.socialAccountId, [...accountIds]),
+            or(
+              ...spans.map((p) =>
+                and(
+                  eq(accountStatsPeriod.fromDay, p.fromDay),
+                  eq(accountStatsPeriod.toDay, p.toDay),
+                ),
+              ),
+            ),
+          ),
+        )
+        // the latest reading first, whichever period kind saved it
+        .orderBy(desc(accountStatsPeriod.fetchedAt))
+      return rows.map((r) => ({ ...r, metrics: metricsOf(r.metrics) }))
+    },
+
+    async postsPublished(organizationId, accountIds, from, to, limit) {
+      if (accountIds.length === 0) return []
+      const rows = await db
+        .select(postColumns)
+        .from(postStats)
+        .where(
+          and(
+            eq(postStats.organizationId, organizationId),
+            inArray(postStats.socialAccountId, [...accountIds]),
+            gte(postStats.publishedAt, from),
+            lt(postStats.publishedAt, to),
+          ),
+        )
+        .orderBy(desc(postStats.publishedAt), desc(postStats.id))
+        .limit(limit)
+      return rows.map(toPost)
+    },
+
+    async states(organizationId, accountIds) {
+      const out = new Map<string, InsightsAccountState>()
+      if (accountIds.length === 0) return out
+      const rows = await db
+        .select({ accountId: insightsAccountState.socialAccountId, ...stateColumns })
+        .from(insightsAccountState)
+        .where(
+          and(
+            eq(insightsAccountState.organizationId, organizationId),
+            inArray(insightsAccountState.socialAccountId, [...accountIds]),
+          ),
+        )
+      for (const id of accountIds) out.set(id, { ...EMPTY_STATE })
+      for (const { accountId, ...state } of rows) out.set(accountId, state)
+      return out
+    },
+
+    async firstDay(organizationId, accountIds) {
+      if (accountIds.length === 0) return null
+      const [row] = await db
+        .select({ day: sql<string | null>`min(${accountStatsDaily.day})::text` })
+        .from(accountStatsDaily)
+        .where(
+          and(
+            eq(accountStatsDaily.organizationId, organizationId),
+            inArray(accountStatsDaily.socialAccountId, [...accountIds]),
+          ),
+        )
+      return row?.day ?? null
+    },
+
+    async postsOfTargets(organizationId, targetIds) {
+      const ids = targetIds.filter((id) => UUID.test(id))
+      if (ids.length === 0) return []
+      const rows = await db
+        .select(postColumns)
+        .from(postStats)
+        .where(
+          and(eq(postStats.organizationId, organizationId), inArray(postStats.postTargetId, ids)),
+        )
+      return rows.map(toPost)
+    },
+
+    async reportSettings(organizationId, workspaceId) {
+      const [row] = await db
+        .select(settingsColumns)
+        .from(insightsReportSettings)
+        .where(
+          and(
+            eq(insightsReportSettings.organizationId, organizationId),
+            eq(insightsReportSettings.workspaceId, workspaceId),
+          ),
+        )
+      return row ? toSettings(row) : null
+    },
+
+    async saveReportSettings(organizationId, workspaceId, patch, userId) {
+      const values = { ...patch, updatedBy: userId }
+      const [row] = await db
+        .insert(insightsReportSettings)
+        .values({ organizationId, workspaceId, ...values })
+        .onConflictDoUpdate({
+          target: [insightsReportSettings.organizationId, insightsReportSettings.workspaceId],
+          set: { ...values, updatedAt: sql`now()` },
+        })
+        .returning(settingsColumns)
+      if (!row) throw new Error('insights_report_settings: nothing saved')
+      return toSettings(row)
     },
 
     async thumbnailKeysOf(organizationId, accountIds) {

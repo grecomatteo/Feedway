@@ -1,0 +1,252 @@
+import { randomUUID } from 'node:crypto'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
+import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+
+// The client's «Statistiche» (plan 12b, S3 and S4): the numbers of a profile with their charts
+// and best posts, «Tutti» with a row a profile, the numbers still arriving, the export dialog;
+// every view without axe violations and without a horizontal scroll.
+
+test.use({ baseURL: process.env.E2E_BASE_URL })
+
+test.beforeEach(async ({ baseURL, page, isMobile }) => {
+  test.skip(!baseURL || !process.env.E2E_DATABASE_URL, 'e2e server not available')
+  await ownAddress(page)
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
+})
+
+const axe = (page: Page) =>
+  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+const shots = process.env.E2E_SCREENSHOTS
+const shot = (page: Page, name: string, isMobile: boolean) =>
+  shots
+    ? page.screenshot({
+        path: `${shots}/${name}${isMobile ? '-telefono' : ''}.png`,
+        fullPage: true,
+      })
+    : Promise.resolve()
+
+/** The agency's day (Rome) as `YYYY-MM-DD`, `days` from today. */
+function romeDay(days = 0): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date())
+  const date = new Date(`${today}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+/** 120 days of numbers of an account, as the collection keeps them, and the totals of 28 days. */
+async function history(organizationId: string, accountId: string, platform: string) {
+  for (let n = 1; n <= 120; n++) {
+    const wave = Math.round(40 * Math.sin(n / 4))
+    const metrics =
+      platform === 'instagram'
+        ? {
+            views: 420 + wave + (n % 7) * 15,
+            reach: 260 + Math.round(wave / 2) + (n % 7) * 9,
+            total_interactions: 38 + (n % 5) * 3,
+            profile_views: 21 + (n % 3),
+            profile_links_taps: 4 + (n % 2),
+            likes: 26 + (n % 4),
+            comments: 6,
+            shares: 3,
+            saves: 3,
+          }
+        : {
+            page_media_view: 210 + wave,
+            page_total_media_view_unique: 150 + Math.round(wave / 2),
+            page_post_engagements: 14 + (n % 4),
+          }
+    await adminQuery(
+      `insert into account_stats_daily (organization_id, social_account_id, day, followers,
+                                        metrics, fetched_at)
+       values ($1, $2, $3, $4, $5, now() - interval '1 hour')`,
+      [organizationId, accountId, romeDay(-n), 2400 - n * 3, JSON.stringify(metrics)],
+    )
+  }
+  for (const [period, from, to, reach] of [
+    ['last_28', -28, -1, 5120],
+    ['custom', -56, -29, 4710],
+  ] as const)
+    await adminQuery(
+      `insert into account_stats_period (organization_id, social_account_id, period, from_day,
+                                         to_day, metrics, fetched_at)
+       values ($1, $2, $3, $4, $5, $6, now() - interval '1 hour')`,
+      [
+        organizationId,
+        accountId,
+        period,
+        romeDay(from),
+        romeDay(to),
+        JSON.stringify(
+          platform === 'instagram' ? { reach } : { page_total_media_view_unique: reach },
+        ),
+      ],
+    )
+  await adminQuery(
+    `insert into insights_account_state (organization_id, social_account_id, last_round_at,
+                                         last_status, history_done, media_done)
+     values ($1, $2, now() - interval '1 hour', 'ok', true, true)`,
+    [organizationId, accountId],
+  )
+}
+
+/** Five published posts of the account, with their numbers. */
+async function posts(organizationId: string, accountId: string) {
+  const kinds = ['reel', 'carousel', 'image', 'reel', 'story']
+  for (const [i, kind] of kinds.entries())
+    await adminQuery(
+      `insert into post_stats (id, organization_id, social_account_id, external_media_id,
+                               media_type, published_at, permalink, metrics, fetched_at)
+       values ($1, $2, $3, $4, $5, now() - ($6::int * interval '1 day'),
+               'https://www.instagram.com/p/forno/', $7, now() - interval '1 hour')`,
+      [
+        randomUUID(),
+        organizationId,
+        accountId,
+        `1790${String(i)}${randomUUID().slice(0, 6)}`,
+        kind,
+        3 + i * 4,
+        JSON.stringify({
+          views: 1800 - i * 260,
+          reach: 1300 - i * 180,
+          total_interactions: 140 - i * 22,
+          likes: 98 - i * 15,
+          comments: 12 - i,
+          shares: 9 - i,
+          saved: 21 - i * 3,
+        }),
+      ],
+    )
+}
+
+async function client(page: Page, opts: { data: boolean }) {
+  const owner = await newPerson('Sara Statistiche', 'owner')
+  await signInWithTotp(page.request, owner)
+  const org = owner.organizationSlug
+  await connectedAgency(page.request, org)
+  const ws = await newWorkspace(page.request, org, 'Forno Luce')
+  const [{ id: organizationId } = { id: '' }] = await adminQuery<{ id: string }>(
+    'select id from organizations where slug = $1',
+    [org],
+  )
+  const accounts = await adminQuery<{ id: string; platform: string }>(
+    `select id, platform from social_accounts where organization_id = $1 order by platform desc`,
+    [organizationId],
+  )
+  const ig = accounts.find((a) => a.platform === 'instagram')
+  const fb = accounts.find((a) => a.platform === 'facebook')
+  if (!ig || !fb) throw new Error('the mock gives an Instagram account and a Page')
+  for (const a of [ig, fb]) await assignAccount(page.request, org, ws.id, a.id)
+  if (opts.data) {
+    await history(organizationId, ig.id, 'instagram')
+    await history(organizationId, fb.id, 'facebook')
+    await posts(organizationId, ig.id)
+  }
+  return { url: `/${org}/spazi/${ws.slug}/statistiche`, org, workspaceId: ws.id, ig, fb }
+}
+
+async function checked(page: Page, isMobile: boolean) {
+  expect((await axe(page)).violations).toEqual([])
+  const width = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(width).toBeLessThanOrEqual(isMobile ? 412 : 1440)
+}
+
+test('a profile: numbers, charts and the best posts; «Tutti»: a row a profile', async ({
+  page,
+  isMobile,
+}) => {
+  const { url, ig } = await client(page, { data: true })
+  await page.goto(`${url}?account=${ig.id}`)
+  await expect(page.locator('[data-ready]')).toBeAttached()
+  const tiles = page.locator('[data-insights-tiles]')
+  await expect(tiles).toContainText('Visualizzazioni')
+  await expect(tiles).toContainText('Copertura')
+  await expect(tiles).toContainText('5.120')
+  await expect(page.locator('[data-insights-best]').first()).toBeVisible()
+  await checked(page, isMobile)
+  await shot(page, 'statistiche-profilo', isMobile)
+
+  await page.goto(url)
+  await expect(page.locator('[data-ready]')).toBeAttached()
+  await expect(page.locator('[data-insights-profile-row]')).toHaveCount(2)
+  await checked(page, isMobile)
+  await shot(page, 'statistiche-tutti', isMobile)
+
+  await page.locator('[data-insights-export]').click()
+  const dialog = page.locator('[data-insights-export-dialog]')
+  await expect(dialog).toBeVisible()
+  await expect(page.locator('[data-insights-csv]')).toBeVisible()
+  // the dialog's opening, ended: its colours are measured as they stay
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+  )
+  await checked(page, isMobile)
+  await shot(page, 'statistiche-esporta', isMobile)
+})
+
+test('numbers still arriving: the page says so, without empty charts', async ({
+  page,
+  isMobile,
+}) => {
+  const { url } = await client(page, { data: false })
+  await page.goto(url)
+  await expect(page.locator('[data-insights-arriving]')).toBeVisible()
+  await checked(page, isMobile)
+  await shot(page, 'statistiche-in-arrivo', isMobile)
+})
+
+test('the statistics in the client’s link, when the agency turns them on', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!process.env.E2E_PUBLIC_URL, 'public entry not available')
+  const { org, workspaceId, ig } = await client(page, { data: true })
+  const api = `/api/v1/orgs/${org}/workspaces/${workspaceId}`
+  await send(page.request, 'PUT', `${api}/insights/link`, {
+    enabled: true,
+    accounts: [ig.id],
+    sections: ['numbers', 'followers', 'views', 'best'],
+  })
+  const link = (await send(page.request, 'POST', `${api}/share-links`, {
+    label: 'Per il forno',
+  })) as {
+    url: string
+  }
+  await page.goto(link.url)
+  const section = page.locator('section.stats')
+  await expect(section).toContainText('Statistiche')
+  await expect(section).toContainText('5.120')
+  await checked(page, isMobile)
+  await shot(page, 'statistiche-link', isMobile)
+})
+
+test('the report: A4 pages with the chosen sections, readable, and a PDF from Chromium', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'the report is printed from a computer')
+  const { url } = await client(page, { data: true })
+  const [, org, , slug] = url.split('/')
+  const report = (sections: string) =>
+    `/stampa/${org ?? ''}/${slug ?? ''}/report?periodo=last_28&sezioni=${sections}`
+  await page.goto(report('numbers,followers,views,interactions,types,best'))
+  await expect(page.locator('.sheet').first()).toBeVisible()
+  const full = await page.locator('.sheet').count()
+  expect(full).toBeGreaterThanOrEqual(2)
+  expect((await axe(page)).violations).toEqual([])
+  // every picture the sheets ask for is there (logos, marks, thumbnails)
+  const broken = await page.evaluate(() =>
+    [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src),
+  )
+  expect(broken).toEqual([])
+  await shot(page, 'statistiche-report', false)
+  const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })
+  const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  expect(pages).toBe(full)
+
+  // fewer sections, fewer pages
+  await page.goto(report('numbers'))
+  await expect(page.locator('.sheet').first()).toBeVisible()
+  expect(await page.locator('.sheet').count()).toBeLessThan(full)
+})

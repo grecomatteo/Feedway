@@ -83,6 +83,8 @@ async function printOf(
       timeZone,
       today,
       months,
+      // the panel's print of the calendar: the statistics have their own report
+      insights: null,
     },
     workspaceId: workspace.id,
     clientLogoAccountId: logo?.accountId ?? null,

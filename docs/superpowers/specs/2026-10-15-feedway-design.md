@@ -745,6 +745,8 @@ Un utente può avere ruoli diversi in spazi diversi e in organizzazioni diverse.
 | Programmare e pubblicare, anche in blocco | ✓ | ✓ | ✓ | ✓ | | |
 | Pianificare contenuti nel piano editoriale: creare, spostare, togliere (`plan.edit`, §11.12) | ✓ | ✓ | ✓ | ✓ | | |
 | Preparare un post da un contenuto pianificato (`plan.prepare`) | ✓ | ✓ | ✓ | ✓ | ✓ | |
+| Vedere le statistiche del cliente e dei suoi post, esportarle, «Aggiorna» (`insights.read`, piano 12b) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Scelte del report e commento dell'agenzia (`insights.report.manage`, piano 12b) | ✓ | ✓ | ✓ | ✓ | | |
 | Modificare/annullare post di altri | ✓ | ✓ | ✓ | | | |
 | Riprovare pubblicazioni fallite | ✓ | ✓ | ✓ | solo propri | | |
 | Gestire etichette, modelli, fasce orarie, gruppi di account | ✓ | ✓ | ✓ | | | |

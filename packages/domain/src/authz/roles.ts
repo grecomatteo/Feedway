@@ -42,6 +42,8 @@ export const WORKSPACE_ROLE_PERMISSIONS: Record<WorkspaceRole, ReadonlyMap<Permi
     'plan.view',
     'plan.edit',
     'plan.prepare',
+    'insights.read',
+    'insights.report.manage',
   ]),
   publisher: new Map<Permission, Grant>([
     ['workspace.view', 'all'],
@@ -52,6 +54,8 @@ export const WORKSPACE_ROLE_PERMISSIONS: Record<WorkspaceRole, ReadonlyMap<Permi
     ['plan.view', 'all'],
     ['plan.edit', 'all'],
     ['plan.prepare', 'all'],
+    ['insights.read', 'all'],
+    ['insights.report.manage', 'all'],
   ]),
   editor: new Map<Permission, Grant>([
     ['workspace.view', 'all'],
@@ -59,6 +63,7 @@ export const WORKSPACE_ROLE_PERMISSIONS: Record<WorkspaceRole, ReadonlyMap<Permi
     ['post.draft', 'own'],
     ['plan.view', 'all'],
     ['plan.prepare', 'all'],
+    ['insights.read', 'all'],
   ]),
-  viewer: all(['workspace.view', 'plan.view']),
+  viewer: all(['workspace.view', 'plan.view', 'insights.read']),
 }
