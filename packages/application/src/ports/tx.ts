@@ -16,6 +16,7 @@ import type { MaintenanceRunsRepository } from './maintenance-runs.js'
 import type { IntegrationsRepository } from './integration-store.js'
 import type { MediaRepository } from './media.js'
 import type { ContentSettingsRepository } from './content-settings.js'
+import type { InsightsRepository } from './insights.js'
 import type { PlanRepository } from './plan.js'
 import type { PostRepository } from './posts.js'
 import type { ShareLinksRepository } from './share-links.js'
@@ -78,6 +79,7 @@ export interface Tx {
   uploads: UploadSessionsRepository
   posts: PostRepository
   plan: PlanRepository
+  insights: InsightsRepository
   shareLinks: ShareLinksRepository
   uploadLinks: UploadLinksRepository
   agentConnections: AgentConnectionsRepository

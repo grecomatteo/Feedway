@@ -18,6 +18,7 @@ const IG_ACCOUNT = new Set([
   'saves',
   'replies',
   'reposts',
+  'profile_views',
   'profile_links_taps',
   'follows_and_unfollows',
 ])

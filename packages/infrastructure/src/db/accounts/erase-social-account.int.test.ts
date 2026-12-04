@@ -146,6 +146,27 @@ describe('erase-social-account.sql', () => {
     const [before] = await query<{ version: number }>('select version from posts where id = $1', [
       onlyIg,
     ])
+    // the statistics of the account (plan 12b): a day, a reading of the followers and a post
+    for (const [org, account] of [
+      [w.orgA, w.igA],
+      [w.orgB, w.igB],
+    ] as const) {
+      await query(
+        `insert into account_stats_daily (organization_id, social_account_id, day, followers, fetched_at)
+         values ($1, $2, '2026-12-01', 100, now())`,
+        [org, account],
+      )
+      await query(
+        `insert into account_followers (organization_id, social_account_id, read_at, followers)
+         values ($1, $2, now(), 100)`,
+        [org, account],
+      )
+      await query(
+        `insert into post_stats (id, organization_id, social_account_id, external_media_id, media_type)
+         values ($1, $2, $3, '1790000000000001', 'image')`,
+        [randomUUID(), org, account],
+      )
+    }
     const otherAgency = await snapshot(w.orgB)
 
     const run = erase({ org: w.orgA, account: w.igA, confirm: 'yes' })
@@ -153,6 +174,15 @@ describe('erase-social-account.sql', () => {
     expect(run.status, run.out).toBe(0)
     expect(run.out).toContain('COMMIT')
     expect(run.out).toContain(`org/${w.orgA}/accounts/${w.igA}/`)
+    expect(run.out).toContain(`org/${w.orgA}/insights/${w.igA}/`)
+    for (const table of ['account_stats_daily', 'account_followers', 'post_stats'])
+      expect(
+        await count(`select count(*) as n from ${table} where social_account_id = $1`, [w.igA]),
+      ).toBe(0)
+    // the other agency's statistics stay
+    expect(
+      await count('select count(*) as n from post_stats where social_account_id = $1', [w.igB]),
+    ).toBe(1)
     expect(await count('select count(*) as n from social_accounts where id = $1', [w.igA])).toBe(0)
     expect(
       await count('select count(*) as n from workspace_accounts where account_id = $1', [w.igA]),

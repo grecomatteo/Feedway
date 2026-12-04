@@ -278,7 +278,12 @@ test('cli set-modules turns the plan off and on; the other settings stay (plan 0
   expect((await organization('agenzia-moduli'))?.settings).toMatchObject({
     modules: { plan: true },
   })
-  for (const bad of [['--plan', 'forse'], ['--plan'], [], ['--altro', 'on']])
+  const insights = await runCliCaptured(['set-modules', 'agenzia-moduli', '--insights', 'off'])
+  expect(insights.stdout).toMatch(/statistiche spente/)
+  expect((await organization('agenzia-moduli'))?.settings).toMatchObject({
+    modules: { plan: true, insights: false },
+  })
+  for (const bad of [['--plan', 'forse'], ['--insights', 'si'], ['--plan'], [], ['--altro', 'on']])
     expect((await runCliCaptured(['set-modules', 'agenzia-moduli', ...bad])).exitCode).toBe(64)
 })
 

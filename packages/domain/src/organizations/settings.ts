@@ -22,7 +22,7 @@ export interface OrganizationSettings {
  * The modules an agency can do without (§7.3, plan 09 P2): every one is on until the
  * platform's CLI turns it off (`set-modules`); the others are always on.
  */
-export const TOGGLEABLE_MODULES = ['plan'] as const
+export const TOGGLEABLE_MODULES = ['plan', 'insights'] as const
 export type ToggleableModule = (typeof TOGGLEABLE_MODULES)[number]
 
 const isToggleable = (name: string): name is ToggleableModule =>

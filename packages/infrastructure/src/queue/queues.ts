@@ -246,6 +246,35 @@ const REGISTRY: { [N in QueueName]: Omit<QueueDefinition<N>, 'name'> } = {
     scope: 'system',
     retention: { retentionSeconds: 86_400, deleteAfterSeconds: 7 * 86_400 },
   },
+  // every 6 hours (plan 12b, Task S2), one run at a time: it only queues the accounts, whose state
+  // is in insights_account_state, so a round missed is the next one's
+  'insights.collect': {
+    policy: 'singleton',
+    scope: 'system',
+    retention: { retentionSeconds: 3600, deleteAfterSeconds: 86_400 },
+  },
+  // every 15 minutes, one run at a time: the posts due are on their rows (`next_fetch_at`)
+  'insights.scan': {
+    policy: 'singleton',
+    scope: 'system',
+    retention: { retentionSeconds: 300, deleteAfterSeconds: 3600 },
+  },
+  // ids only; per account (singletonKey) one running and one waiting, so a round, the stories and
+  // «Aggiorna ora» never read the same account at once; one that waited 6 hours is the next round's
+  'insights.account': {
+    policy: 'stately',
+    scope: 'organization',
+    retention: { retentionSeconds: 6 * 3600, deleteAfterSeconds: 86_400 },
+    // the round's calls (history capped) and its thumbnails (at most 50) fit well within it
+    expireInSeconds: 1800,
+  },
+  // ids only; per post (singletonKey) one running and one waiting; the row says when it is due,
+  // so a job lost is queued again by the next scan
+  'insights.post': {
+    policy: 'stately',
+    scope: 'organization',
+    retention: { retentionSeconds: 3600, deleteAfterSeconds: 86_400 },
+  },
 }
 
 export const QUEUES: readonly QueueDefinition[] = (Object.keys(REGISTRY) as QueueName[]).map(

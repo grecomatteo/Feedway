@@ -33,6 +33,7 @@ import { drizzleUploadSessions } from './media/upload-sessions.js'
 import { drizzleContentSettings } from './posts/content-settings.js'
 import { drizzleBulkImports } from './posts/bulk-imports.js'
 import { drizzleTimeSlots } from './posts/time-slots.js'
+import { drizzleInsights } from './insights/repositories.js'
 import { drizzlePlan } from './plan/repositories.js'
 import { drizzleShareLinks } from './sharing/repositories.js'
 import { drizzleUploadLinks } from './media/upload-links.js'
@@ -99,6 +100,7 @@ function buildTx(db: DbExecutor, ids: IdGenerator, ctx: TxContext, marks?: TxMar
     uploads: drizzleUploadSessions(db),
     posts: drizzlePosts(db, ids),
     plan: drizzlePlan(db),
+    insights: drizzleInsights(db),
     shareLinks: drizzleShareLinks(db),
     uploadLinks: drizzleUploadLinks(db),
     agentConnections: drizzleAgentConnections(db),

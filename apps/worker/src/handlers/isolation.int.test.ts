@@ -33,6 +33,7 @@ import { postsCollaboratorsRefresh } from './posts-collaborators.js'
 import { postsDraftsCleanup } from './posts-drafts-cleanup.js'
 import { maintenanceCleanup } from './maintenance-cleanup.js'
 import { reportDaily, reportDigest } from './report.js'
+import { insightsAccount, insightsCollect, insightsPost, insightsScan } from './insights.js'
 import { targetPrepare, targetPublish, targetReconcile, targetVerify } from './target-steps.js'
 import {
   postsDeps,
@@ -116,6 +117,38 @@ async function picturesWorld(): Promise<World> {
     b,
     ofA: { organizationId: a.organizationId, accountId: ofA.accounts[ig] },
     crossing: { organizationId: a.organizationId, accountId: ofB.accounts[ig] },
+  }
+}
+
+/** The statistics of an account (plan 12b, Task S2): a round of Forno Luce's Instagram. */
+async function insightsWorld(): Promise<World> {
+  const world = await picturesWorld()
+  return {
+    ...world,
+    ofA: { ...world.ofA, mode: 'round' },
+    crossing: { ...world.crossing, mode: 'round' },
+  }
+}
+
+/** A post of the statistics due now in each agency: a post of the mock's grid. */
+async function insightsPostWorld(): Promise<World> {
+  const world = await picturesWorld()
+  const post = async (organizationId: unknown, accountId: unknown) => {
+    const id = randomUUID()
+    await admin.query(
+      `insert into post_stats (id, organization_id, social_account_id, external_media_id, media_type,
+         published_at, next_fetch_at)
+       values ($1, $2, $3, '1790000000000001', 'image', now() - interval '2 days', now())`,
+      [id, organizationId, accountId],
+    )
+    return id
+  }
+  const ofA = await post(world.a.organizationId, world.ofA.accountId)
+  const ofB = await post(world.b.organizationId, world.crossing.accountId)
+  return {
+    ...world,
+    ofA: { organizationId: world.a.organizationId, postStatsId: ofA },
+    crossing: { organizationId: world.a.organizationId, postStatsId: ofB },
   }
 }
 
@@ -462,6 +495,8 @@ const CASES: { [N in OrganizationQueue]: IsolationCase<N> } = {
   'notify.deliver': { handler: notifyDeliver, world: deliveriesWorld },
   'bulk.import': { handler: bulkImport, world: bulkWorld },
   'posts.collaborators_refresh': { handler: postsCollaboratorsRefresh, world: collaboratorsWorld },
+  'insights.account': { handler: insightsAccount, world: insightsWorld },
+  'insights.post': { handler: insightsPost, world: insightsPostWorld },
 }
 
 // every row an agency's job could touch, by agency
@@ -480,6 +515,11 @@ const SNAPSHOT_QUERIES = [
   'select * from notification_deliveries where organization_id = $1 order by id',
   'select * from bulk_imports where organization_id = $1 order by id',
   'select * from upload_links where organization_id = $1 order by id',
+  'select * from insights_account_state where organization_id = $1 order by social_account_id',
+  'select * from account_stats_daily where organization_id = $1 order by social_account_id, day',
+  'select * from account_followers where organization_id = $1 order by social_account_id, read_at',
+  'select * from account_stats_period where organization_id = $1 order by social_account_id, period',
+  'select * from post_stats where organization_id = $1 order by id',
 ]
 
 async function snapshot(of: Agency): Promise<unknown[]> {
@@ -862,6 +902,45 @@ async function maintenanceCleanupCase(): Promise<void> {
   }
 }
 
+/**
+ * The statistics' rounds and scan (plan 12b, Task S2): each agency's jobs carry its own id and
+ * name its own accounts and posts only; an agency with the module off gets none.
+ */
+async function insightsQueueCase(scan: boolean): Promise<void> {
+  const worlds = [await insightsPostWorld(), await insightsPostWorld()]
+  const off = await agency(tdb, runtime)
+  await connection(runtime, off, { accounts: FORNO_LUCE })
+  await admin.query(
+    `update organizations set settings = '{"modules":{"insights":false}}' where id = $1`,
+    [off.organizationId],
+  )
+  const queue = recordingQueue()
+  // the half hour of the next hour: the posts are due, and the stories are read too
+  const at = new Date()
+  at.setUTCHours(at.getUTCHours() + 1, 35, 0, 0)
+  const deps = { ...handlerDeps(runtime, queue), clock: { now: () => at } }
+  await (scan ? insightsScan : insightsCollect)({ id: 'lavoro', data: {} }, deps)
+  const of = (organizationId: unknown) =>
+    queue.sent.filter(
+      (j) => (j.data as { organizationId: string }).organizationId === organizationId,
+    )
+  expect(of(off.organizationId)).toEqual([])
+  for (const world of worlds) {
+    const own = of(world.a.organizationId)
+    expect(own.length).toBeGreaterThan(0)
+    const { rows } = await admin.query<{ id: string }>(
+      'select id from social_accounts where organization_id = $1',
+      [world.a.organizationId],
+    )
+    const accounts = rows.map((r) => r.id)
+    for (const job of own) {
+      const data = job.data as { accountId?: string; postStatsId?: string }
+      if (data.accountId !== undefined) expect(accounts).toContain(data.accountId)
+      else expect(data.postStatsId).toBe(world.ofA.postStatsId)
+    }
+  }
+}
+
 /** The external watch, now the web's round (R4), reads and writes the platform's row only. */
 async function externalWatchCase(): Promise<void> {
   const a = await agency(tdb, runtime)
@@ -895,6 +974,8 @@ const SYSTEM_CASES: Partial<Record<SystemQueue, () => Promise<void>>> = {
   'plan.due_scan': planScanCase,
   'posts.drafts_cleanup': draftsCleanupCase,
   'maintenance.cleanup': maintenanceCleanupCase,
+  'insights.collect': () => insightsQueueCase(false),
+  'insights.scan': () => insightsQueueCase(true),
 }
 const USER_CASES: Partial<Record<UserQueue, () => Promise<void>>> = {
   'report.digest': digestCase,

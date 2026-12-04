@@ -52,6 +52,26 @@ interface JobDefinitions {
   'bulk.import': { scope: 'organization'; data: BulkImportJobData }
   'posts.collaborators_refresh': { scope: 'organization'; data: CollaboratorsRefreshJobData }
   'maintenance.cleanup': { scope: 'system'; data: object }
+  'insights.collect': { scope: 'system'; data: object }
+  'insights.scan': { scope: 'system'; data: object }
+  'insights.account': { scope: 'organization'; data: InsightsAccountJobData }
+  'insights.post': { scope: 'organization'; data: InsightsPostJobData }
+}
+
+/**
+ * One account's statistics (plan 12b, Task S2): `round` the 6-hourly round (followers, last
+ * days, periods, new posts, a piece of the history), `stories` the stories up now (every hour),
+ * `refresh` «Aggiorna ora» (the round without the history).
+ */
+export interface InsightsAccountJobData {
+  accountId: string
+  mode: 'round' | 'stories' | 'refresh'
+}
+
+/** One post's statistics: its `post_stats` id; `force` reads it before its time («Aggiorna ora»). */
+export interface InsightsPostJobData {
+  postStatsId: string
+  force?: boolean
 }
 
 /** The answers of a post's Instagram collaborators to read again (plan 09 Task 15): its id only. */

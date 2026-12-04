@@ -81,12 +81,14 @@ export type OrphanCandidate =
   | { kind: 'media'; organizationId: string; mediaId: string }
   | { kind: 'account_avatar'; organizationId: string; accountId: string }
   | { kind: 'logo'; organizationId: string }
+  | { kind: 'insights_thumbnail'; organizationId: string; accountId: string }
   | { kind: 'user_avatar'; userId: string }
 
 const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const FILE = '[^/]+'
 const MEDIA = new RegExp(`^org/(${ID})/media/(${ID})/${FILE}$`)
 const ACCOUNT_AVATAR = new RegExp(`^org/(${ID})/accounts/(${ID})/avatar/${FILE}$`)
+const INSIGHTS_THUMBNAIL = new RegExp(`^org/(${ID})/insights/(${ID})/${FILE}$`)
 const LOGO = new RegExp(`^org/(${ID})/logo/${FILE}$`)
 const USER_AVATAR = new RegExp(`^users/(${ID})/avatar/${FILE}$`)
 
@@ -96,6 +98,8 @@ export function orphanCandidate(key: string): OrphanCandidate | null {
   if (m) return { kind: 'media', organizationId: m[1] ?? '', mediaId: m[2] ?? '' }
   m = ACCOUNT_AVATAR.exec(key)
   if (m) return { kind: 'account_avatar', organizationId: m[1] ?? '', accountId: m[2] ?? '' }
+  m = INSIGHTS_THUMBNAIL.exec(key)
+  if (m) return { kind: 'insights_thumbnail', organizationId: m[1] ?? '', accountId: m[2] ?? '' }
   m = LOGO.exec(key)
   if (m) return { kind: 'logo', organizationId: m[1] ?? '' }
   m = USER_AVATAR.exec(key)

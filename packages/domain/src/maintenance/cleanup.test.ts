@@ -32,7 +32,12 @@ describe('maintenanceCutoffs', () => {
 })
 
 describe('orphanCandidate', () => {
-  test('the four folders of the closed list', () => {
+  test('the five folders of the closed list', () => {
+    expect(orphanCandidate(`org/${ORG}/insights/${ID}/${ID}.webp`)).toEqual({
+      kind: 'insights_thumbnail',
+      organizationId: ORG,
+      accountId: ID,
+    })
     expect(orphanCandidate(`org/${ORG}/media/${ID}/original.jpg`)).toEqual({
       kind: 'media',
       organizationId: ORG,
@@ -61,6 +66,8 @@ describe('orphanCandidate', () => {
     `org/${ORG}/media/${ID}/sub/original.jpg`,
     `org/${ORG}/media/not-an-id/original.jpg`,
     `org/${ORG}/uploads/${ID}`,
+    `org/${ORG}/insights/${ID}/sub/abc.webp`,
+    `org/${ORG}/insights/not-an-id/abc.webp`,
     'elsewhere/file',
   ])('%s is not in the list', (key) => {
     expect(orphanCandidate(key)).toBeNull()

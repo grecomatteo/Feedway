@@ -7,6 +7,8 @@
 /**
  * An Instagram profile's totals over a range (`metric_type=total_value`, `period=day`).
  * `impressions` was removed on 21/4/2025; `follows_and_unfollows` needs 100 followers.
+ * `profile_views` (the panel's «Visite al profilo») is in Meta's list, not verified on v25.0: if
+ * Meta refuses it, it becomes «not available» and the rest is read.
  */
 export const IG_ACCOUNT_METRICS = [
   'views',
@@ -19,6 +21,7 @@ export const IG_ACCOUNT_METRICS = [
   'saves',
   'replies',
   'reposts',
+  'profile_views',
   'profile_links_taps',
   'follows_and_unfollows',
 ] as const

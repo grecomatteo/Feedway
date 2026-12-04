@@ -40,6 +40,10 @@ test('every registered queue declares a scope', () => {
     ['bulk.import', 'organization'],
     ['posts.collaborators_refresh', 'organization'],
     ['maintenance.cleanup', 'system'],
+    ['insights.collect', 'system'],
+    ['insights.scan', 'system'],
+    ['insights.account', 'organization'],
+    ['insights.post', 'organization'],
   ])
   expect(QUEUE_NAMES).toEqual([
     'system.selftest',
@@ -78,6 +82,10 @@ test('every registered queue declares a scope', () => {
     'bulk.import',
     'posts.collaborators_refresh',
     'maintenance.cleanup',
+    'insights.collect',
+    'insights.scan',
+    'insights.account',
+    'insights.post',
   ])
 })
 
@@ -95,7 +103,13 @@ test('a step of the publishing is aborted before its preparation claim expires',
 })
 
 test('the jobs of one connection, or of one account, wait for each other, one waiting at most', () => {
-  for (const name of ['accounts.sync', 'accounts.health', 'accounts.avatar'])
+  for (const name of [
+    'accounts.sync',
+    'accounts.health',
+    'accounts.avatar',
+    'insights.account',
+    'insights.post',
+  ])
     expect(QUEUES.find((q) => q.name === name)?.policy).toBe('stately')
 })
 

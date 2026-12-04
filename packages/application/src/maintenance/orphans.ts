@@ -1,6 +1,7 @@
 import { orphanCandidate, type OrphanCandidate } from '@app/domain'
 import { accountAvatarFilesInUse } from '../accounts/index.js'
 import { userAvatarFilesInUse } from '../identity/index.js'
+import { insightsThumbnailFilesInUse } from '../insights/index.js'
 import { mediaKeysInUse } from '../media/index.js'
 import { logoFilesInUse } from '../organizations/index.js'
 import type { Logger } from '../ports/logger.js'
@@ -75,8 +76,13 @@ export async function removeOrphanFiles(
                 organizationId,
                 distinct(files, (c) => c.kind === 'account_avatar' && c.accountId),
               )
+              const thumbnails = await insightsThumbnailFilesInUse(
+                tx,
+                organizationId,
+                distinct(files, (c) => c.kind === 'insights_thumbnail' && c.accountId),
+              )
               const logo = await logoFilesInUse(tx, organizationId)
-              return new Set([...media, ...avatars, ...logo])
+              return new Set([...media, ...avatars, ...thumbnails, ...logo])
             })
     } catch (err) {
       // one agency's rows that cannot be read never make its files look orphaned

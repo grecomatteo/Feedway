@@ -85,6 +85,20 @@ I periodi di conservazione sono quelli che il codice applica (`RETENTION` in `pa
 | Copie di sicurezza | Ogni notte, cifrate file per file con `age` in `BACKUP_DIR/library` (tutti i file: originali, copie, loghi, foto delle persone e degli account); un file tolto dalla libreria resta nella copia 30 giorni (§7) |
 | Chi la vede | Le persone dell'agenzia con accesso allo spazio del cliente; Meta, per le copie pubblicate |
 
+### 4 quater. Statistiche dei profili dei clienti
+
+| | |
+|---|---|
+| Finalità | Mostrare all'agenzia e, se lo decide, al cliente come vanno i profili Instagram e le Pagine Facebook dei clienti, e farne il report (piano 12b) |
+| Ruolo | Come per il materiale della libreria (4 ter): Feedway tratta questi numeri per conto dell'agenzia ✎ |
+| Base giuridica | Contratto con il cliente (art. 6.1.b) e legittimo interesse dell'agenzia a misurare il proprio lavoro (art. 6.1.f) |
+| Interessati | I clienti dell'agenzia: per lo più aziende; il profilo di una persona fisica, se è il cliente |
+| Dati | Solo **numeri aggregati** come Meta li dà: follower, visualizzazioni, copertura, interazioni, visite e clic del profilo, per giorno e per periodo; per ogni post o storia i suoi numeri, il tipo, la data, l'indirizzo pubblico e un'anteprima (WebP 256 px senza metadati). **Mai** chi segue, chi ha visto o chi ha interagito, mai dati demografici (specifica §15.7, scelta 6) |
+| Origine | Meta (Graph API, permessi `instagram_manage_insights` e `read_insights`): ogni 6 ore per l'account, poi i post a 1 ora, ogni 6 ore nella prima settimana, a 14 e 28 giorni e una volta al mese fino a 2 anni; le storie a 20 e 23 ore. Il primo giro legge anche lo storico che Meta dà (fino a 2 anni) |
+| Conservazione | Finché l'account resta nell'agenzia: lo storico non scade (Matteo, 4/12). Si cancella con l'account (`erase-social-account.sql`, [cancellazione-dati.md](../runbooks/cancellazione-dati.md)); le anteprime che restano senza riga le toglie la pulizia notturna. Si cancellerà con l'agenzia (la cancellazione dell'agenzia non c'è ancora) |
+| Copie di sicurezza | Nel backup del database e, per le anteprime, nella copia della libreria (§7) |
+| Chi le vede | Chi vede il cliente nel pannello; il cliente nel suo link di sola visione solo se l'agenzia accende le statistiche per quel link (spente di serie) |
+
 ### 5. Registro attività
 
 | | |

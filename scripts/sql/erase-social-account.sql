@@ -141,7 +141,15 @@ create temp table erase_groups on commit drop as
   )
   select id from changed;
 
--- the account, and its place in the clients (workspace_accounts, cascade)
+-- the statistics of the account (plan 12b): its days, followers, periods, posts and state go with
+-- it (cascade); counted here to be shown
+create temp table erase_stats on commit drop as
+  select (select count(*) from account_stats_daily d, erase_args a
+            where d.organization_id = a.org and d.social_account_id = a.account) as days,
+         (select count(*) from post_stats p, erase_args a
+            where p.organization_id = a.org and p.social_account_id = a.account) as posts;
+
+-- the account, its place in the clients (workspace_accounts) and its statistics (cascade)
 create temp table erase_gone on commit drop as
   with gone as (
     delete from social_accounts s using erase_args a
@@ -168,13 +176,19 @@ select (select count(*) from erase_gone) as "account cancellati",
        (select count(*) from erase_states where status = 'draft') as "post in bozza, senza destinazioni",
        (select count(*) from erase_states where status <> 'draft') as "post con altre destinazioni",
        (select count(*) from erase_groups) as "gruppi di account cambiati",
+       (select days from erase_stats) as "giorni di statistiche cancellati",
+       (select posts from erase_stats) as "post delle statistiche cancellati",
        (select count(*) from erase_connections) as "collegamenti cancellati";
 \x off
 \pset title
 
--- the profile picture is a file: it goes after the COMMIT, with the runbook's command
-select format('org/%s/accounts/%s/', org, account) as "cartella da togliere dopo il COMMIT"
-  from erase_args where exists (select 1 from erase_gone);
+-- the profile picture and the posts' thumbnails are files: they go after the COMMIT, with the
+-- runbook's command (the night's clean-up would remove them a day later anyway)
+select folder as "cartelle da togliere dopo il COMMIT"
+  from erase_args,
+       lateral (values (format('org/%s/accounts/%s/', org, account)),
+                       (format('org/%s/insights/%s/', org, account))) as f(folder)
+  where exists (select 1 from erase_gone);
 
 -- only the exact word: psql would take t, 1, on or y as true too
 \if :{?confirm}
