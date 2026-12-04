@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.19.0](https://github.com/grecomatteo/Feedway/compare/v0.18.0...v0.19.0) (2026-12-04)
+
+
+### Novità
+
+* **insights:** lettore delle statistiche di Meta e permessi facoltativi ([#455](https://github.com/grecomatteo/Feedway/issues/455)) ([b49418b](https://github.com/grecomatteo/Feedway/commit/b49418b357388557df06e1c083550f5294f070b4))
+* **insights:** pagine delle statistiche, report PDF e CSV ([#460](https://github.com/grecomatteo/Feedway/issues/460)) ([a456f91](https://github.com/grecomatteo/Feedway/commit/a456f91a6d52494edd1f32b163d8d573e2c6c689))
+* **insights:** raccolta delle statistiche ogni 6 ore, tabelle e privacy ([#459](https://github.com/grecomatteo/Feedway/issues/459)) ([d8a1887](https://github.com/grecomatteo/Feedway/commit/d8a18879efc615f43567bd852655d37969f1efd0))
+* **insights:** statistiche negli strumenti MCP, landing e informativa ([#461](https://github.com/grecomatteo/Feedway/issues/461)) ([33437c3](https://github.com/grecomatteo/Feedway/commit/33437c3d097151d9a722df652f0a5b05e87aa2be))
+* **web:** Feedway sul dominio, tunnel di Cloudflare e Access davanti al pannello ([#458](https://github.com/grecomatteo/Feedway/issues/458)) ([e226132](https://github.com/grecomatteo/Feedway/commit/e2261325792eef212a886d31b0ab10d736e2530d))
+
+
+### Correzioni
+
+* **insights:** storico che non si blocca, 90 giorni per Instagram e «aggiornate» onesto ([#462](https://github.com/grecomatteo/Feedway/issues/462)) ([5b05ed8](https://github.com/grecomatteo/Feedway/commit/5b05ed8d7fb1bb2db9befb45f504583289dff32e))
+
+
+### Documentazione
+
+* **design:** tavole delle statistiche e del report PDF ([#456](https://github.com/grecomatteo/Feedway/issues/456)) ([48c4fe5](https://github.com/grecomatteo/Feedway/commit/48c4fe55bc2682151a38504ecc6d0e7af2046b2d))
+* **ops:** dominio prima della 1.0 nel piano della tappa 12 ([#450](https://github.com/grecomatteo/Feedway/issues/450)) ([d682ecd](https://github.com/grecomatteo/Feedway/commit/d682ecde5d707d5b59356c70176f2804f11db6be))
+* **ops:** piano delle statistiche e report prima della 1.0 ([#451](https://github.com/grecomatteo/Feedway/issues/451)) ([bb04c97](https://github.com/grecomatteo/Feedway/commit/bb04c9793b0342813db8aa4d3ad91cf1bcd2f5f4))
+* **ops:** rilascio della 0.19.0, guida della prova e informativa rivista ([#463](https://github.com/grecomatteo/Feedway/issues/463)) ([ec0841f](https://github.com/grecomatteo/Feedway/commit/ec0841fe97221817bdf711c1616dabf3dc9a9fc5))
+* **ops:** scelte di Matteo sulle statistiche e su D-149 ([#453](https://github.com/grecomatteo/Feedway/issues/453)) ([6e15df5](https://github.com/grecomatteo/Feedway/commit/6e15df545faab45fd26c6037dda9d8fe73ac754f))
+* **ops:** statistiche e dominio nella 0.19.0 della prova reale ([#457](https://github.com/grecomatteo/Feedway/issues/457)) ([5637ac1](https://github.com/grecomatteo/Feedway/commit/5637ac19d695ec6a79568d431c33e0127b1f7f06))
+
 ## [0.18.0](https://github.com/grecomatteo/Feedway/compare/v0.17.0...v0.18.0) (2026-12-03)
 
 
