@@ -35,6 +35,7 @@ export default defineNitroPlugin((nitroApp) => {
       db: runtime.db,
       config: {
         panelUrl: config.panelUrl.toString(),
+        serviceUrl: config.panelServiceUrl?.toString() ?? null,
         productName: PRODUCT_NAME,
         secret: config.betterAuth.secret,
         secrets: config.betterAuth.secrets,

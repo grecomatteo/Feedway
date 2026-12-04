@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { UPLOAD_LINK_PATH, openUploadPage, receiveUploadLinkFile } from '@app/application'
 import { DomainError } from '@app/domain'
-import { clientIp, newSha256 } from '@app/infrastructure'
+import { newSha256 } from '@app/infrastructure'
 import { ERROR_STATUS } from '../../utils/http-errors.js'
 import type { Deps } from '../../utils/deps.js'
 import { text } from '../respond.js'
@@ -48,23 +48,10 @@ function allow(res: ServerResponse, methods: string, head: boolean) {
   text(res, 405, 'Method Not Allowed', head)
 }
 
-function addressOf(req: IncomingMessage): string {
-  return (
-    clientIp(
-      new Headers(
-        Object.entries(req.headers).flatMap(([k, v]) =>
-          typeof v === 'string' ? [[k, v] as [string, string]] : [],
-        ),
-      ),
-      req.socket.remoteAddress,
-    ) ?? 'unknown'
-  )
-}
-
-async function limited(deps: Deps, req: IncomingMessage, kind: 'put' | 'page') {
+async function limited(deps: Deps, address: string | null, kind: 'put' | 'page') {
   const rule = kind === 'put' ? PUT_LIMIT : PAGE_LIMIT
   const hit = await deps.rateLimiter.hit(
-    `upload-link:${kind}:${addressOf(req)}`,
+    `upload-link:${kind}:${address ?? 'unknown'}`,
     rule.limit,
     rule.windowMs,
   )
@@ -94,7 +81,7 @@ export async function serveUpload(
   req: IncomingMessage,
   res: ServerResponse,
   deps: Deps,
-  input: { path: string; method: string },
+  input: { path: string; method: string; address: string | null },
 ): Promise<void> {
   const { method } = input
   const head = method === 'HEAD'
@@ -108,7 +95,7 @@ export async function serveUpload(
       allow(res, 'GET, HEAD', head)
       return
     }
-    const wait = await limited(deps, req, 'page')
+    const wait = await limited(deps, input.address, 'page')
     if (wait !== null) {
       res.setHeader('retry-after', String(wait))
       text(res, 429, 'Too Many Requests', head)
@@ -140,7 +127,7 @@ export async function serveUpload(
     allow(res, 'PUT', head)
     return
   }
-  const wait = await limited(deps, req, 'put')
+  const wait = await limited(deps, input.address, 'put')
   if (wait !== null) {
     res.setHeader('retry-after', String(wait))
     json(res, 429, {

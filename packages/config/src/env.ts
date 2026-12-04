@@ -84,6 +84,13 @@ const RESOLVABLE = [
   'PUBLIC_URL',
   'PUBLIC_PORT',
   'MCP_PORT',
+  'MEDIA_URL',
+  'PANEL_SERVICE_URL',
+  'PANEL_ACCESS_TEAM',
+  'PANEL_ACCESS_AUD',
+  'PANEL_TUNNEL_PORT',
+  'PUBLIC_TUNNEL_PORT',
+  'MCP_TUNNEL_PORT',
   'META_GRAPH_VERSION',
   'META_GRAPH_VERSION_SUNSET',
   'META_MODE',
@@ -134,6 +141,15 @@ const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess(emptyToUndefined, schema.optional())
 const withDefault = <V extends string | number>(schema: z.ZodType<V>, value: V) =>
   z.preprocess(emptyToUndefined, schema.default(value))
+
+const port = (fallback: number) =>
+  withDefault(positiveInt.max(65_535, { error: 'deve essere una porta tra 1 e 65535' }), fallback)
+
+/** `agenzia`, `agenzia.cloudflareaccess.com` or its address: the team's own name. */
+const ACCESS_TEAM =
+  /^(?:https:\/\/)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.cloudflareaccess\.com)?\/?$/i
+/** Only with NODE_ENV=test: the tests' own server of the keys. */
+const LOCAL_ISSUER = /^http:\/\/127\.0\.0\.1:\d{1,5}$/
 
 const absolutePath = z.string().regex(/^\/[^\0]*$/, { error: 'deve essere un percorso assoluto' })
 const positiveInt = z.coerce
@@ -221,15 +237,27 @@ const appSchema = z
     PANEL_URL: z.string({ error: 'obbligatoria' }).pipe(url),
     PUBLIC_URL: optional(url),
     // the web's own entry for the public host (plan 04 Task 11); fixed in the compose file
-    PUBLIC_PORT: withDefault(
-      positiveInt.max(65_535, { error: 'deve essere una porta tra 1 e 65535' }),
-      3001,
-    ),
+    PUBLIC_PORT: port(3001),
     // the MCP server's own port (plan 10 Task M3), reached only by the public node
-    MCP_PORT: withDefault(
-      positiveInt.max(65_535, { error: 'deve essere una porta tra 1 e 65535' }),
-      3100,
+    MCP_PORT: port(3100),
+    // the domain (ADR 029): the files for Meta stay on Funnel, the pages come through the tunnel
+    MEDIA_URL: optional(url),
+    // the panel's service door on the tailnet, beside PANEL_URL on the domain
+    PANEL_SERVICE_URL: optional(url),
+    PANEL_ACCESS_TEAM: optional(
+      z.string().refine((v) => ACCESS_TEAM.test(v) || LOCAL_ISSUER.test(v), {
+        error: 'deve essere il nome del team di Cloudflare Access',
+      }),
     ),
+    PANEL_ACCESS_AUD: optional(
+      z.string().regex(/^[a-f0-9]{64}$/i, {
+        error: 'deve essere il tag dell’applicazione (AUD) di Cloudflare Access',
+      }),
+    ),
+    // the entries only cloudflared reaches (ADR 029); fixed in the compose file
+    PANEL_TUNNEL_PORT: port(3002),
+    PUBLIC_TUNNEL_PORT: port(3003),
+    MCP_TUNNEL_PORT: port(3101),
     META_GRAPH_VERSION: withDefault(
       z.string().regex(/^v\d+\.\d+$/, { error: 'deve avere la forma v25.0' }),
       'v25.0',
@@ -324,6 +352,31 @@ const appSchema = z
         path: ['PUBLIC_URL'],
         message: 'deve avere un host diverso da PANEL_URL',
       })
+    const { MEDIA_URL, PANEL_SERVICE_URL, PANEL_ACCESS_TEAM, PANEL_ACCESS_AUD } = ctx.value
+    const hostOf = (v: string | undefined) =>
+      v !== undefined && URL.canParse(v) ? new URL(v).hostname : null
+    const issue = (variable: string, message: string) =>
+      ctx.issues.push({ code: 'custom', input: undefined, path: [variable], message })
+    if (MEDIA_URL !== undefined && PUBLIC_URL === undefined)
+      issue('MEDIA_URL', 'serve anche PUBLIC_URL')
+    if (MEDIA_URL !== undefined && hostOf(MEDIA_URL) === hostOf(PANEL_URL))
+      issue('MEDIA_URL', 'deve avere un host diverso da PANEL_URL')
+    // the service door holds the panel's cookies: never on a name of the public entries
+    const service = hostOf(PANEL_SERVICE_URL)
+    if (service !== null && (service === hostOf(PUBLIC_URL) || service === hostOf(MEDIA_URL)))
+      issue('PANEL_SERVICE_URL', 'deve avere un host diverso da PUBLIC_URL e MEDIA_URL')
+    // the tests serve the team's keys themselves, on this machine
+    if (
+      PANEL_ACCESS_TEAM !== undefined &&
+      LOCAL_ISSUER.test(PANEL_ACCESS_TEAM) &&
+      NODE_ENV !== 'test'
+    )
+      issue('PANEL_ACCESS_TEAM', 'deve essere il nome del team di Cloudflare Access')
+    if ((PANEL_ACCESS_TEAM === undefined) !== (PANEL_ACCESS_AUD === undefined)) {
+      if (PANEL_ACCESS_TEAM === undefined)
+        issue('PANEL_ACCESS_TEAM', 'serve insieme a PANEL_ACCESS_AUD')
+      else issue('PANEL_ACCESS_AUD', 'serve insieme a PANEL_ACCESS_TEAM')
+    }
     // routes that fail on purpose or expose internals: never outside the automated tests
     if (APP_TEST_ROUTES === '1' && NODE_ENV !== 'test')
       ctx.issues.push({
@@ -333,14 +386,13 @@ const appSchema = z
         message: 'ammessa solo con NODE_ENV=test',
       })
     if (NODE_ENV !== 'production') return
-    const parsed = URL.canParse(PANEL_URL) ? new URL(PANEL_URL) : null
-    if (parsed && parsed.protocol !== 'https:' && !isLocalHost(parsed)) {
-      ctx.issues.push({
-        code: 'custom',
-        input: PANEL_URL,
-        path: ['PANEL_URL'],
-        message: 'in produzione deve usare https (tranne localhost)',
-      })
+    for (const [variable, value] of [
+      ['PANEL_URL', PANEL_URL],
+      ['PANEL_SERVICE_URL', PANEL_SERVICE_URL],
+    ] as const) {
+      const parsed = value !== undefined && URL.canParse(value) ? new URL(value) : null
+      if (parsed && parsed.protocol !== 'https:' && !isLocalHost(parsed))
+        issue(variable, 'in produzione deve usare https (tranne localhost)')
     }
   })
 
@@ -375,6 +427,30 @@ export interface AppConfig {
   publicPort: number
   /** The port of the MCP server (`apps/mcp`); its `/mcp` answers at `<PUBLIC_URL>/mcp`. */
   mcpPort: number
+  /**
+   * Where Meta downloads the files (`/m/*`): MEDIA_URL, else PUBLIC_URL; null without either.
+   * With a domain it is the Funnel name, while the pages are on PUBLIC_URL (ADR 029).
+   */
+  mediaUrl: URL | null
+  /**
+   * The domain's setup (ADR 029): MEDIA_URL on another host than PUBLIC_URL. Then the pages and
+   * the panel come through the Cloudflare tunnel, on ports of their own where the address is
+   * `CF-Connecting-IP`, and the Funnel entry serves only `/m/*`.
+   */
+  tunnel: boolean
+  /** The panel from the tunnel (`app.<dominio>`, behind Cloudflare Access): only cloudflared. */
+  panelTunnelPort: number
+  /** The public pages from the tunnel (`pub.<dominio>`): only cloudflared. */
+  publicTunnelPort: number
+  /** The MCP server from the tunnel: only cloudflared. */
+  mcpTunnelPort: number
+  /**
+   * The panel's service door on the tailnet when PANEL_URL is on the domain: a second origin the
+   * sign-in trusts, without Access (ADR 029). Null: the panel has one name.
+   */
+  panelServiceUrl: URL | null
+  /** Cloudflare Access in front of the panel's tunnel port; null: its token is not checked. */
+  panelAccess: { issuer: string; audience: string } | null
   metaGraphVersion: string
   /** Retirement date of `metaGraphVersion` (YYYY-MM-DD): the panel warns 90 days before. */
   metaGraphVersionSunset: string
@@ -468,6 +544,22 @@ function storageOf(v: z.infer<typeof appSchema>): StorageConfig {
     region: v.S3_REGION,
     credentials: { accessKeyId, secretAccessKey: secret },
     forcePathStyle: v.S3_FORCE_PATH_STYLE === '1',
+  }
+}
+
+function mediaUrlOf(v: z.infer<typeof appSchema>): URL | null {
+  const value = v.MEDIA_URL ?? v.PUBLIC_URL
+  return value === undefined ? null : new URL(value)
+}
+
+function accessOf(team: string | undefined, audience: string | undefined) {
+  if (team === undefined || audience === undefined) return null
+  if (LOCAL_ISSUER.test(team)) return { issuer: team, audience: audience.toLowerCase() }
+  const name = ACCESS_TEAM.exec(team)?.[1]
+  if (name === undefined) return null
+  return {
+    issuer: `https://${name.toLowerCase()}.cloudflareaccess.com`,
+    audience: audience.toLowerCase(),
   }
 }
 
@@ -602,6 +694,16 @@ export function loadConfig(
     publicHost: v.PUBLIC_URL ? new URL(v.PUBLIC_URL).hostname : null,
     publicPort: v.PUBLIC_PORT,
     mcpPort: v.MCP_PORT,
+    mediaUrl: mediaUrlOf(v),
+    tunnel:
+      v.MEDIA_URL !== undefined &&
+      v.PUBLIC_URL !== undefined &&
+      new URL(v.MEDIA_URL).origin !== new URL(v.PUBLIC_URL).origin,
+    panelTunnelPort: v.PANEL_TUNNEL_PORT,
+    publicTunnelPort: v.PUBLIC_TUNNEL_PORT,
+    mcpTunnelPort: v.MCP_TUNNEL_PORT,
+    panelServiceUrl: v.PANEL_SERVICE_URL ? new URL(v.PANEL_SERVICE_URL) : null,
+    panelAccess: accessOf(v.PANEL_ACCESS_TEAM, v.PANEL_ACCESS_AUD),
     metaGraphVersion: v.META_GRAPH_VERSION,
     metaGraphVersionSunset,
     metaMode: v.META_MODE,

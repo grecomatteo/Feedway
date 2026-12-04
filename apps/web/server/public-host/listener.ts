@@ -48,13 +48,30 @@ function baseHeaders(res: ServerResponse, hsts: boolean) {
 /** What browsers and crawlers ask for by themselves: a 404 there is no guess. */
 const BROWSER_OWN_PATH = /^\/(?:robots\.txt|favicon\.ico|apple-touch-icon[\w-]*\.png)$/
 
-/** The address the request comes from: the last hop Funnel (or the tunnel) added. */
-function addressOf(req: IncomingMessage): string | null {
+/**
+ * Which entry a listener is (ADR 029). Without a domain, Funnel serves everything (`all`); with
+ * one, Funnel serves only the files Meta downloads (`media`) and the tunnel everything else
+ * (`pages`), so a path answers on one name only.
+ */
+export interface PublicEntry {
+  serves: 'all' | 'media' | 'pages'
+  /**
+   * Where the client's address is: the last `X-Forwarded-For` entry Funnel wrote, or
+   * `CF-Connecting-IP` on the tunnel's port, which only cloudflared reaches.
+   */
+  address: 'forwarded' | 'cloudflare'
+}
+
+export const FUNNEL_ENTRY: PublicEntry = { serves: 'all', address: 'forwarded' }
+
+/** The address the request comes from, as the entry's proxy says it. */
+function addressOf(req: IncomingMessage, entry: PublicEntry): string | null {
+  const headers = new Headers()
   const forwarded = req.headers['x-forwarded-for']
-  return clientIp(
-    new Headers(typeof forwarded === 'string' ? { 'x-forwarded-for': forwarded } : {}),
-    req.socket.remoteAddress,
-  )
+  const edge = req.headers['cf-connecting-ip']
+  if (typeof forwarded === 'string') headers.set('x-forwarded-for', forwarded)
+  if (typeof edge === 'string') headers.set('cf-connecting-ip', edge)
+  return clientIp(headers, req.socket.remoteAddress, entry.address)
 }
 
 function busy(res: ServerResponse, head: boolean) {
@@ -63,14 +80,19 @@ function busy(res: ServerResponse, head: boolean) {
 }
 
 /** Who a media lookup is for: the address's key, or null when it is unknown. */
-function mediaClient(req: IncomingMessage): string | null {
-  const address = addressOf(req)
+function mediaClient(req: IncomingMessage, entry: PublicEntry): string | null {
+  const address = addressOf(req, entry)
   return address === null ? null : addressKey(address)
 }
 
-/** The request listener of the public entry. */
-export function publicHostListener(deps: Deps, limits: AddressLimits = createAddressLimits()) {
-  const hsts = deps.config.publicUrl?.protocol === 'https:'
+/** The request listener of a public entry. */
+export function publicHostListener(
+  deps: Deps,
+  limits: AddressLimits = createAddressLimits(),
+  entry: PublicEntry = FUNNEL_ENTRY,
+) {
+  const own = entry.serves === 'media' ? deps.config.mediaUrl : deps.config.publicUrl
+  const hsts = own?.protocol === 'https:'
   const publicOrigin = deps.config.publicUrl?.origin ?? 'http://localhost'
   let lookups = 0
   /** Addresses with a lookup in progress, by `addressKey`, and the lookups waiting after it. */
@@ -99,7 +121,8 @@ export function publicHostListener(deps: Deps, limits: AddressLimits = createAdd
     const method = req.method ?? 'GET'
     const head = method === 'HEAD'
     const path = (req.url ?? '/').split('?')[0] ?? '/'
-    const media = MEDIA_PATH.exec(path)
+    // the files for Meta answer only on the Funnel entry (ADR 029)
+    const media = entry.serves === 'pages' ? null : MEDIA_PATH.exec(path)
     // never the token in the log: whoever reads the log could fetch the file
     const logged = pathForLog(req.url ?? '/')
     res.once('close', () => {
@@ -110,13 +133,13 @@ export function publicHostListener(deps: Deps, limits: AddressLimits = createAdd
           path: logged,
           status: res.statusCode,
           durationMs: Date.now() - started,
-          entry: 'public',
+          entry: entry.serves === 'pages' ? 'public-tunnel' : 'public',
         },
         'request',
       )
     })
     // the media stay out of the limits: Meta fetches them for every agency (`AddressLimits`)
-    const address = media ? null : addressOf(req)
+    const address = media ? null : addressOf(req, entry)
     // a name that leads nowhere counts against the address, except what browsers ask on their own
     res.once('finish', () => {
       if (res.statusCode === 404 && !BROWSER_OWN_PATH.test(path)) limits.miss(address, Date.now())
@@ -140,7 +163,7 @@ export function publicHostListener(deps: Deps, limits: AddressLimits = createAdd
         }
         const name = media[1] ?? ''
         const valid = isPublicMediaName(name)
-        const from = valid ? mediaClient(req) : null
+        const from = valid ? mediaClient(req, entry) : null
         if (from !== null && !(await turnOf(from))) {
           busy(res, head)
           return
@@ -169,17 +192,19 @@ export function publicHostListener(deps: Deps, limits: AddressLimits = createAdd
         await sendMedia(req, res, file, head)
         return
       }
-      if (path.startsWith(SHARE_PREFIX)) {
-        await serveShare(req, res, deps, { path, method, secure: hsts })
+      // with a domain the pages are on the tunnel's name only (ADR 029)
+      const pages = entry.serves !== 'media'
+      if (pages && path.startsWith(SHARE_PREFIX)) {
+        await serveShare(req, res, deps, { path, method, secure: hsts, address })
         return
       }
-      if (path.startsWith(UPLOAD_PREFIX)) {
-        await serveUpload(req, res, deps, { path, method })
+      if (pages && path.startsWith(UPLOAD_PREFIX)) {
+        await serveUpload(req, res, deps, { path, method, address })
         return
       }
       // the agents' authorization server (plan 10 Task M2)
-      if (isAgentAccessPath(path)) {
-        await serveAgentAccess(deps.oauth, publicOrigin, req, res, path)
+      if (pages && isAgentAccessPath(path)) {
+        await serveAgentAccess(deps.oauth, publicOrigin, req, res, path, address)
         return
       }
       // anything else, the panel's paths included, is not here
