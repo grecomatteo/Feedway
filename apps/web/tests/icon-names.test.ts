@@ -5,8 +5,8 @@ import { expect, test } from 'vitest'
 
 // The icons are drawn from the client bundle only (`icon.provider: 'none'` in nuxt.config.ts),
 // and the bundle holds the names its scan finds as written in `app/**`. A name built at run time,
-// written only outside `app/`, or not in the Lucide set has no drawing: on a page it is a square
-// of the text colour (plan 12 Task 1, hypothesis 1 of the black icons, D-148 I).
+// written only outside `app/`, or not in the Lucide set has no drawing: on a page it is an empty
+// space where the icon should be (plan 12 Task 1, hypothesis 1, D-148 I).
 
 const ROOT = new URL('../../../', import.meta.url).pathname
 const APP = join(ROOT, 'apps/web/app')
