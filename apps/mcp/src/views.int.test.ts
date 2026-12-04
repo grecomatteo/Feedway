@@ -46,6 +46,7 @@ describe('the previews (MCP Apps)', () => {
       ['ui://feedway/calendar.html', VIEW_MIME_TYPE],
       ['ui://feedway/bulk.html', VIEW_MIME_TYPE],
       ['ui://feedway/upload.html', VIEW_MIME_TYPE],
+      ['ui://feedway/insights.html', VIEW_MIME_TYPE],
     ])
     const read = await client.readResource({ uri: 'ui://feedway/post.html' })
     const [page] = read.contents

@@ -98,6 +98,19 @@ Diventano lavoro di qui se Matteo sceglie l'opzione proposta nella voce D-149 di
 | Notifiche push sul telefono | D-130 (landing) | Push della PWA | «In arrivo» sulla landing |
 | `draftIds` nella conferma in blocco degli agenti | D-146 punto 1 | Riusare le bozze già create invece di crearne di nuove | Se le chat continuano a fare doppioni |
 
+## Statistiche e report (resto della 1.3)
+
+La 0.19.0 porta le statistiche per cliente, il report PDF e CSV, i numeri nel link del cliente e gli strumenti MCP (piano 12b). Resta per la 1.3 (specifica §18.5):
+
+| Cosa | Origine | Proposta | Perché dopo |
+|---|---|---|---|
+| Modelli di report salvati con nome e invio automatico al cliente | Piano 12b «Fuori da questa parte», specifica §18.5 | Un modello per cliente (periodo, account, sezioni, commento) e l'invio il primo del mese per email, con il PDF allegato o il link | La 0.19.0 ricorda le ultime scelte del report: basta per la prova |
+| Orario migliore per pubblicare | Piano 12b, specifica §18.5 | Dai post salvati: interazioni per giorno e ora di uscita, su almeno 90 giorni; proposta nelle fasce orarie | Servono mesi di storico raccolto |
+| Analisi dei concorrenti | Piano 12b, specifica §18.5 | Solo se Business Discovery di Meta basta (numeri pubblici di account altrui) | Va provato sulle API reali |
+| Dati demografici dei follower | Piano 12b | Età, città e genere aggregati (`follower_demographics`), se Matteo li vuole | Altri dati da spiegare nell'informativa; Meta li dà solo sopra i 100 follower |
+| Copertura di 90 giorni | Piano 12b, D-150 | Chiederla a pezzi non si può (la copertura non si somma): resta «non disponibile» oltre i 30 giorni su Instagram e i 93 su una Pagina, salvo un'API nuova di Meta | Limite di Meta |
+| Grafici nell'anteprima di `get_top_posts` | Task S5 | Un'anteprima con le miniature dei post migliori, come il calendario | `get_insights` ha già la sua anteprima |
+
 ## Agenti e MCP
 
 | Cosa | Origine | Proposta | Perché dopo |

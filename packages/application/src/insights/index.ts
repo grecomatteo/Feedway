@@ -1,4 +1,5 @@
 export { insightsModule } from './module.js'
+export { META_NUMBERS_NOTE, insightsTools } from './tools.js'
 export { collectsInsights, openInsightsTarget, recordInsightsLoad } from './access.js'
 export type { InsightsJobDeps, InsightsSkip, InsightsTarget } from './access.js'
 export { collectAccountInsights } from './account.js'
@@ -20,6 +21,7 @@ export {
   TOP_POSTS_MAX,
   getClientInsights,
   getPostInsights,
+  getStatsPostInsights,
   openInsights,
   periodSpan,
   readClientInsights,
@@ -33,6 +35,7 @@ export type {
   InsightsPeriodInput,
   InsightsReadDeps,
   PostInsightsTargetView,
+  StatsPostView,
   TopPostView,
 } from './read.js'
 export {

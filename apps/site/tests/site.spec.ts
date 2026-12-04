@@ -156,7 +156,24 @@ test('planned features carry the «In arrivo» mark, shipped ones do not', async
   await expect(page.getByRole('heading', { name: /lo sai subito/ })).not.toContainText('In arrivo')
   await expect(page.getByRole('tabpanel').locator('.soon-mark')).toHaveCount(1)
   await page.getByRole('tab', { name: 'Misura' }).click()
-  await expect(page.getByRole('heading', { name: /Il report del mese/ })).toContainText('In arrivo')
+  await expect(page.getByRole('heading', { name: /Il report del mese/ })).not.toContainText(
+    'In arrivo',
+  )
+  // the statistics and the report have shipped (0.19.0), the best time to post has not
+  const misura = page.getByRole('tabpanel')
+  await expect(misura.locator('.soon-mark')).toHaveCount(1)
+  await expect(misura.getByRole('listitem').filter({ hasText: 'Orario migliore' })).toContainText(
+    'In arrivo',
+  )
+})
+
+test('the privacy notice names the statistics’ permissions and what Feedway keeps of them', async ({
+  page,
+}) => {
+  await page.goto('/privacy/')
+  await expect(page.getByText('instagram_manage_insights', { exact: true })).toBeVisible()
+  await expect(page.getByText('read_insights', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Statistiche e anteprime dei post/)).toBeVisible()
 })
 
 test('the plan and the calendar have shipped, the calendar on Google or Apple has not', async ({

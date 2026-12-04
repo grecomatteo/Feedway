@@ -487,3 +487,74 @@ test('the upload link stops asking once the files are ready, and «Aggiorna» as
   await expect(refresh).toBeVisible()
   expect(await calls()).toBe(10)
 })
+
+test('the statistics of a client: six numbers with their change, the views as a line', async ({
+  page,
+}) => {
+  const n = (value: number | null, change: { kind: string; value: number } | null = null) => ({
+    value,
+    previous: null,
+    change,
+  })
+  const days = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06']
+  const view = await host(page, 'insights', {
+    structuredContent: {
+      client: { clientId: 'c-1', name: 'Forno Luce' },
+      period: { from: '2026-11-01', to: '2026-11-30' },
+      previous: { from: '2026-10-02', to: '2026-10-31' },
+      firstDay: '2026-06-01',
+      accounts: [
+        {
+          accountId: 'a-1',
+          platform: 'instagram',
+          name: 'Forno Luce',
+          username: 'fornoluce',
+          status: 'ok',
+          statusText: 'Numeri letti.',
+          readAt: null,
+          refreshAfter: null,
+          fewFollowers: false,
+          numbers: {
+            followers: n(1240, { kind: 'count', value: 38 }),
+            views: n(18400, { kind: 'percent', value: 12 }),
+            reach: n(null),
+            interactions: n(930, { kind: 'percent', value: -4 }),
+            profileVisits: n(210),
+            linkClicks: n(14),
+          },
+          series: { days, followers: [], views: [400, 520, null, 610, 580, 700], reach: [] },
+        },
+        {
+          accountId: 'a-2',
+          platform: 'facebook',
+          name: MALICIOUS,
+          username: null,
+          status: 'permission_missing',
+          statusText: 'Il collegamento non ha il permesso per le statistiche.',
+          numbers: {},
+          series: { days, followers: [], views: [], reach: [] },
+        },
+      ],
+      notes: ['I numeri sono quelli di Meta.'],
+      panelUrl: `${PANEL}/spazi/forno-luce/statistiche`,
+    },
+  })
+  await expect(view.getByRole('heading', { name: /Forno Luce · 1 nov 2026/ })).toBeVisible()
+  await expect(view.getByText('+38 sul periodo prima')).toBeVisible()
+  await expect(view.getByText('−4% sul periodo prima')).toBeVisible()
+  await expect(view.getByText('Non disponibile')).toBeVisible()
+  await expect(
+    view.getByText('Il collegamento non ha il permesso per le statistiche.'),
+  ).toBeVisible()
+  await expect(view.getByRole('img', { name: /Visualizzazioni giorno per giorno/ })).toBeVisible()
+  await expect(view.getByRole('heading', { name: /Il panettone è tornato <img/ })).toBeVisible()
+  expect(
+    await page.evaluate(() => (window as unknown as { hacked?: number }).hacked),
+  ).toBeUndefined()
+  expect((await axe(page)).violations).toEqual([])
+  await shot(page, 'mcp-view-insights')
+  await view.getByRole('button', { name: 'Apri le statistiche' }).click()
+  await expect
+    .poll(async () => (await logOf(page)).links)
+    .toEqual([`${PANEL}/spazi/forno-luce/statistiche`])
+})

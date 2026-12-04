@@ -72,6 +72,11 @@ async function main(): Promise<void> {
       storage: runtime.storage,
       tokens: runtime.tokens,
       translate: createTranslate(it),
+      insights: {
+        readers: runtime.insightsReaders,
+        connectors: runtime.connectors,
+        tokens: runtime.connectionTokens,
+      },
     },
     logger,
     version: process.env['APP_VERSION'] ?? 'dev',

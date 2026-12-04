@@ -48,5 +48,14 @@ export function testServices(
     storage: createLocalDiskStorage({ root: opts.mediaRoot }),
     tokens: createTokenService(),
     translate: createTranslate(it),
+    // no reader: a period's totals are never asked to Meta in these tests
+    insights: {
+      readers: {},
+      connectors: {},
+      tokens: {
+        seal: () => Promise.reject(new Error('no tokens in these tests')),
+        open: () => Promise.reject(new Error('no tokens in these tests')),
+      },
+    },
   }
 }
