@@ -8,11 +8,11 @@
 
 **Dove sta nel percorso verso la 1.0** (piano della tappa 12, `12-produzione.md`):
 
-1. **0.19.0** · dominio (Task 8). Se la raccolta dei dati (Task S2) è già fusa, entra qui. Matteo passa al dominio e collega **1 o 2 profili** (3/12: «inizialmente proverò solo con 1/2»): la raccolta parte e accumula lo storico.
-2. **0.20.0** · pagine e report (S3–S5). Su questa si fa la **prova reale**: prima con quei 1 o 2 profili, poi, se va bene, con tutti.
+1. **0.19.0** · dominio (Task 8) e raccolta (S1–S2): la versione esce quando sono fusi tutti e due. Su questa si fa la **prova reale completa**: Matteo passa al dominio e collega i clienti veri, prima **1 o 2 profili** (3/12) e poi tutti. La raccolta parte con il primo profilo collegato e accumula lo storico.
+2. **0.20.0** · pagine e report (S3–S5), con alcune settimane di dati veri, più le correzioni della prova: una prova breve, solo delle statistiche.
 3. **1.0.0** · solo le correzioni della prova e i documenti.
 
-**La raccolta (S1 e S2) va fusa il prima possibile**, anche prima delle pagine: Meta dà poco storico dei numeri del profilo (vedi «Meta»), quindi ogni giorno senza raccolta è un giorno che il primo report non avrà.
+**La raccolta (S1 e S2) va fusa il prima possibile**, anche prima delle pagine, e la 0.19.0 la aspetta: Meta dà poco storico dei numeri del profilo (vedi «Meta»), quindi ogni giorno senza raccolta è un giorno che il primo report non avrà.
 
 ## Meta: cosa si può leggere oggi
 
@@ -86,7 +86,7 @@ Dalla documentazione di Meta letta il 3/12/2026, scritta per la Graph API v27.0:
 | S-A · Design | S0 · Tavole su `design/feedway-ui-v2.pen` | `design/` | subito | una (solo design) |
 | S-B · Dati | S1 · Lettore Meta e permessi; S2 · Raccolta, tabelle, privacy | `platforms/meta`, `tools/meta-mock`, `application/src/insights`, code, worker, migrazione, `docs/privacy`, runbook | subito, in parallelo a S0 | due: S1 prima |
 | S-C · Pagine | S3 · Statistiche nel pannello | `apps/web` (pagine di `[org]/spazi/[slug]/`, esito del post, rotte), `apps/web/shared/charts/` | dopo S0 approvato e S2 fuso | una |
-| S-D · Report e rilascio | S4 · Report PDF; S5 · MCP, README, landing, rilascio 0.20.0 e guida della prova | `apps/web/server/routes/stampa/`, `apps/web/server/public-host/share/`, `packages/application/src/sharing/`, `apps/mcp`, `README.md`, `apps/site/app/features.ts`, release-please, guida | dopo S3 e dopo il Task 8 | una più quella di release-please |
+| S-D · Report e rilascio | S4 · Report PDF; S5 · MCP, README, landing, rilascio 0.20.0 e guida breve | `apps/web/server/routes/stampa/`, `apps/web/server/public-host/share/`, `packages/application/src/sharing/`, `apps/mcp`, `README.md`, `apps/site/app/features.ts`, release-please, guida | dopo S3 e dopo il Task 8 | una più quella di release-please |
 
 Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/web/server/public-host/`) e `apps/site`; S-B e S-C no. S-D tocca `public-host/share/`, `README.md`, `features.ts`, release-please e la guida della prova **dopo** il thread F, uno alla volta (tabella delle sovrapposizioni di `12-produzione.md`).
 
@@ -125,7 +125,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 
 **Test:** unitari del calendario delle riletture, delle storie (20 e 23 ore), del tetto e della soglia; integrazione con il finto Graph API: raccolta ripetuta senza doppioni, ultimi 3 giorni riletti e corretti, storia esterna vista da `/stories` e letta prima delle 24 ore, storico distribuito su più notti, lettura ferma con l'uso al 50% mentre la pubblicazione passa, account senza permesso, modulo spento, anteprima salvata e tolta, post di Feedway cancellato (riga che resta con `post_target_id` vuoto), isolamento tra due agenzie (`isolation.int.test.ts`), lavori nella lista dei lavori di sistema, cancellazione di un account che toglie righe e file.
 
-**Fine:** fuso e sulla VPS il prima possibile (con la 0.19.0 se è pronto); revisione di sicurezza dedicata fatta.
+**Fine:** fuso prima della 0.19.0, che lo aspetta; revisione di sicurezza dedicata fatta.
 
 ## Task S3 · Statistiche nel pannello
 
@@ -160,7 +160,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 **Cosa fa:**
 - Strumento MCP di sola lettura `get_insights` (cliente, periodo) con l'anteprima in chat come gli altri, nell'ambito di lettura che c'è già; nella batteria di `apps/mcp/src/server.int.test.ts` e nello snapshot `tools-list.json`.
 - `README.md`; in `apps/site/app/features.ts` `reports: true` e il testo delle statistiche; ciò che resta della 1.3 in `docs/dopo-la-1.0.md`.
-- **Rilascio 0.20.0** e la guida della prova reale (`GUIDA-prova-0.20.0.md`): la guida della 0.19.0 più le statistiche (token con i permessi nuovi, controllo del passo 4, numeri da confrontare con l'app di Instagram, report), prima con 1 o 2 profili e poi con tutti.
+- **Rilascio 0.20.0** e la guida breve delle statistiche (`GUIDA-prova-0.20.0.md`): aggiornamento, pagina delle statistiche, numeri da confrontare con l'app di Instagram, report PDF e CSV, statistiche nel link del cliente, più le correzioni della prova reale «non verificate».
 
 **Test:** integrazione dello strumento MCP; test `site`.
 
