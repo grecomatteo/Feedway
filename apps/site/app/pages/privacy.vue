@@ -62,9 +62,9 @@ const PERMISSIONS = [
       </li>
       <li>
         per i contenuti e i profili che un’agenzia gestisce in Feedway per i suoi clienti (post,
-        foto e video, Pagine e account collegati) il titolare è l’<strong>agenzia</strong>, e noi li
-        trattiamo per suo conto come <strong>responsabile</strong> (art. 28 del GDPR), secondo
-        l’accordo che firmiamo con lei.
+        foto e video, Pagine e account collegati, statistiche e report) il titolare è
+        l’<strong>agenzia</strong>, e noi li trattiamo per suo conto come
+        <strong>responsabile</strong> (art. 28 del GDPR), secondo l’accordo che firmiamo con lei.
       </li>
     </ul>
     <p>
@@ -115,6 +115,19 @@ const PERMISSIONS = [
       account e i dati dei clienti, per esempio bloccando un accesso sospetto (nostro legittimo
       interesse, art. 6.1.f). Senza email e credenziali non si può accedere. Ogni persona può
       scaricare i propri dati e chiedere la chiusura del proprio account.
+    </p>
+    <p>
+      Prima della pagina di accesso di Feedway, il pannello è protetto da Cloudflare Access: per
+      farti entrare Cloudflare controlla che la tua email sia tra quelle ammesse dall’agenzia, con
+      l’accesso di Google o con un codice mandato per email, e registra email, indirizzo IP e ora di
+      ogni accesso, per il nostro legittimo interesse a tenere il pannello al sicuro (art. 6.1.f).
+      Cloudflare conserva questi registri secondo le proprie condizioni.
+    </p>
+    <p>
+      Il pannello usa solo cookie tecnici, necessari per entrare e restare collegati: quello della
+      sessione di Feedway e quello di Cloudflare Access. Non usa cookie di statistica, di
+      profilazione o di altri siti, quindi non serve un consenso (art. 122 del Codice privacy,
+      D.Lgs. 196/2003, e linee guida del Garante del 10 giugno 2021).
     </p>
 
     <h2 id="meta">I dati di Facebook e Instagram</h2>
@@ -177,12 +190,25 @@ const PERMISSIONS = [
       che seguono le Pagine e gli account, e non chiede i loro dati demografici. Non vende i dati,
       non li usa per pubblicità o profilazione, non li usa per addestrare modelli di intelligenza
       artificiale e non li condivide con altri, se non con Meta stessa per pubblicare i contenuti
-      che l’agenzia ha preparato. Nessuna decisione che ti riguarda viene presa in modo automatico.
+      che l’agenzia ha preparato e con le chat che l’agenzia collega a Feedway, solo su sua
+      richiesta (vedi sotto). Nessuna decisione che ti riguarda viene presa in modo automatico.
     </p>
     <p>
       Le foto e i video da pubblicare li carica l’agenzia. Per farli scaricare a Meta, Feedway ne
       prepara una copia, la espone per il tempo necessario a un indirizzo casuale, non elencato e
       non indicizzato dai motori di ricerca, e ne toglie la posizione e i dati della fotocamera.
+    </p>
+
+    <h2 id="chat">Le chat collegate a Feedway</h2>
+    <p>
+      Una persona dell’agenzia può collegare a Feedway una chat di intelligenza artificiale che
+      scelgono lei e l’agenzia (per esempio Claude o ChatGPT), per chiederle di preparare post o di
+      leggere calendario e statistiche. Feedway manda alla chat solo i dati che la persona chiede,
+      con i permessi che ha nel pannello, e solo mentre il collegamento è attivo; la persona lo può
+      togliere in qualsiasi momento. Quella chat la sceglie l’agenzia, che la usa secondo le
+      condizioni del suo fornitore: noi non le diamo dati di nostra iniziativa e non la usiamo per
+      altri scopi. Di ogni collegamento Feedway tiene il nome della chat, l’ultimo uso e l’indirizzo
+      IP, per mostrarli alla persona e chiudere un collegamento sospetto.
     </p>
 
     <h2 id="fornitori">Fornitori e trasferimenti</h2>
@@ -205,9 +231,10 @@ const PERMISSIONS = [
         <LegalValue :value="LEGAL.backupProvider" fallback="uno spazio di archiviazione" />;
       </li>
       <li>
-        Cloudflare, che ospita questo sito, consegna le richieste del modulo e porta al server le
-        richieste del pannello e delle pagine condivise con i clienti, controllando chi entra nel
-        pannello;
+        Cloudflare, che ospita questo sito, consegna le richieste del modulo, inoltra le email
+        scritte agli indirizzi del nostro dominio e porta al server le richieste del pannello e
+        delle pagine condivise con i clienti, controllando chi entra nel pannello (Cloudflare
+        Access);
       </li>
       <li>
         la casella che riceve le richieste di demo e le email sulla privacy:
