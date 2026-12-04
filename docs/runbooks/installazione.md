@@ -25,7 +25,7 @@ git checkout vX.Y.Z                      # quella stampata sopra, o la versione 
 ./scripts/install.sh
 ```
 
-Le domande sono quattro: il nome host Tailscale (di solito `pannello`), la chiave di autenticazione Tailscale (non viene mostrata), l'email dell'Owner e il nome della tua agenzia. Poi lo script chiede se attivare l'host pubblico dei media: serve dalla tappa 4 per pubblicare su Meta, e si può accendere anche dopo, rilanciando lo script ([media](media.md)). Il primo accesso è spiegato in [primo accesso e nuova agenzia](primo-accesso-e-nuova-agenzia.md). Alla fine lo script stampa l'indirizzo del pannello, del tipo `https://pannello.<rete>.ts.net`, raggiungibile solo dai dispositivi della tua rete Tailscale.
+Le domande sono quattro: il nome host Tailscale (di solito `pannello`), la chiave di autenticazione Tailscale (non viene mostrata), l'email dell'Owner e il nome della tua agenzia. Poi lo script chiede se attivare l'host pubblico dei media: serve dalla tappa 4 per pubblicare su Meta, e si può accendere anche dopo, rilanciando lo script ([media](media.md)). Con l'host pubblico acceso chiede anche il dominio (`-` per nessuno): con il dominio servono il file delle credenziali del tunnel, il nome del team e il tag (AUD) di Cloudflare Access, come spiega il runbook [dominio](dominio.md). Il primo accesso è spiegato in [primo accesso e nuova agenzia](primo-accesso-e-nuova-agenzia.md). Alla fine lo script stampa l'indirizzo del pannello, del tipo `https://pannello.<rete>.ts.net`, raggiungibile solo dai dispositivi della tua rete Tailscale.
 
 Lo script mostra **una sola volta** la chiave privata dei backup. Salvala subito nel gestore di password: senza di lei i backup non si possono aprire. Non viene scritta da nessuna parte sul server.
 
