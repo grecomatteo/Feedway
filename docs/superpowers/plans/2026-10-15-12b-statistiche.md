@@ -68,6 +68,7 @@ Dalla documentazione di Meta letta il 3/12/2026, scritta per la Graph API v27.0:
 10. **Anteprime dei post:** il lavoro che legge il post scarica l'anteprima (gli URL di Meta scadono), la riduce e la salva in `insights/<org>/<account>/<media>.jpg`; la pulizia notturna la conta tra i file in uso (`mediaKeysInUse`, `orphanCandidate`) e la toglie con la riga.
 11. **Report:** rotta di stampa (S-P4); «Scarica PDF» apre la stampa del browser con il nome del file già pronto.
 12. **Copertura su un periodo libero:** non si somma (vedi «Meta»). Per un periodo che non è tra quelli salvati, Feedway chiede a Meta il totale di quel periodo quando la pagina o il report lo chiedono, se rientra nella lunghezza massima di Meta (misurata in S1) e se c'è uso libero sotto il 50%, e lo salva in `account_stats_period` (`period = custom`). Altrimenti la copertura dice «non disponibile per questo periodo» e il resto si mostra.
+13. **«Aggiorna ora»** nelle statistiche del cliente e del post (tavole, PR 456): legge subito da Meta gli account del cliente o il post, al massimo una volta ogni 5 minuti per cliente e per post (oltre, il pulsante dice quando si può di nuovo), solo con l'uso dell'account sotto il 50%; la pagina mostra «aggiornato alle…» con l'ora dell'ultima lettura (`fetched_at`). Permesso `insights.read`.
 
 ## Tabelle
 
@@ -104,6 +105,7 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 
 **Cosa fa:**
 - Porta `InsightsReader` (`packages/application/src/ports/insights-reader.ts`): `accountDaily(account, fromDay, toDay)`, `accountPeriodTotals(account, from, to)`, `accountFollowers(account)`, `recentMedia(account, since)`, `activeStories(account)`, `mediaInsights(account, media)`; implementazione in `platforms/meta` con le metriche per tipo di post e piattaforma.
+- Le letture si usano anche su richiesta («Aggiorna ora», scelta 13), con lo stesso controllo dell'uso.
 - Errori di Meta classificati in errori di dominio: permesso mancante, metrica non disponibile, storia scaduta, meno di 5 spettatori (codice 10), sotto i 100 follower, intervallo troppo lungo.
 - Permessi facoltativi `META_INSIGHTS_PERMISSIONS` e `hasInsightsPermissions` in `packages/domain/src/platforms/meta/permissions.ts`, controllati in `infrastructure/src/platforms/meta/system-user-connector.ts` come quelli delle copertine; **mai** in `META_REQUIRED_PERMISSIONS`, che bloccherebbe la pubblicazione. Il controllo del passo 4 della prima configurazione li mostra come «servono per le statistiche».
 - **Prima chiamata vera** con Matteo sulla `META_GRAPH_VERSION` della VPS (un profilo Instagram del Business, se c'è uno collegato con l'accesso di Instagram, una Pagina, un post, una storia, un reel): nomi delle metriche, lunghezza massima di `since`/`until`, taglio dei giorni, permessi del profilo con l'accesso di Instagram. Risposte registrate e ripulite in `tools/meta-mock`.
@@ -134,9 +136,10 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 **Cosa fa:**
 - Casi d'uso `getClientInsights(tx, actor, { workspaceId, accountIds?, from, to })` (numeri, serie giornaliere, totali del periodo, confronto col periodo prima, post migliori) e `getPostInsights(tx, actor, { workspaceId, postId })`.
 - Rotte (OpenAPI): `apps/web/server/api/v1/orgs/[org]/workspaces/[id]/insights/index.get.ts` e `…/posts/[postId]/insights.get.ts`; 404 con il modulo spento.
+- «Aggiorna ora» (scelta 13): `…/workspaces/[id]/insights/refresh.post.ts` e `…/posts/[postId]/insights/refresh.post.ts`, con il limite di 5 minuti salvato nel database (vale anche con più processi web) e la risposta 429 con l'ora in cui si può riprovare; «aggiornato alle…» sulla pagina.
 - Pagina `apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue` (voce nel menu del cliente), statistiche nella pagina dell'esito del post, modulo dei grafici `apps/web/shared/charts/`; testi in `it.json`.
 
-**Test:** unitari del dominio (variazioni, periodi, totali non sommabili, post migliori, metriche mancanti) e del modulo dei grafici (SVG atteso, escape delle etichette); integrazione delle rotte, matrice degli accessi e isolamento; E2E della pagina con axe; prima e dopo per Matteo.
+**Test:** unitari del dominio (variazioni, periodi, totali non sommabili, post migliori, metriche mancanti) e del modulo dei grafici (SVG atteso, escape delle etichette); integrazione delle rotte, matrice degli accessi e isolamento; «Aggiorna ora» due volte in 5 minuti (429), con l'uso sopra il 50% (nessuna chiamata a Meta), su un post di un altro spazio (404); E2E della pagina con axe; prima e dopo per Matteo.
 
 **Fine:** pagina uguale alle tavole su telefono e computer; nessuna regressione nelle pagine del cliente.
 
