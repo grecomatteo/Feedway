@@ -20,7 +20,7 @@ async function start(address: 'forwarded' | 'cloudflare') {
     fetch: (_request: Request, ip: string | null) => Promise.resolve(Response.json({ ip })),
   } as unknown as McpApp
   const s = createServer(
-    mcpListener(app, { logger: silent as never, origin: 'https://pub.esempio.it', address }),
+    mcpListener(app, { logger: silent, origin: 'https://pub.esempio.it', address }),
   )
   server = s
   await new Promise<void>((resolve) => s.listen(0, '127.0.0.1', resolve))

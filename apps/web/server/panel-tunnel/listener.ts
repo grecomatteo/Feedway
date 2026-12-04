@@ -30,14 +30,14 @@ export function panelTunnelListener(
 ): RequestListener {
   return (req: IncomingMessage, res: ServerResponse) => {
     if (check === null) {
-      void panel(req, res)
+      panel(req, res)
       return
     }
     const header = req.headers['cf-access-jwt-assertion']
     check(typeof header === 'string' ? header : undefined).then(
       (ok) => {
         if (ok) {
-          void panel(req, res)
+          panel(req, res)
           return
         }
         // never the token: only that one was missing or wrong, and where
