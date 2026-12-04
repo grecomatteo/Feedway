@@ -13,8 +13,8 @@ export const SHIPPED = {
   chats: true, // 0.16.0: Claude, ChatGPT and Claude Code through MCP
   clientApproval: false, // version 1.1
   clientUploads: false,
-  stats: false, // version 1.3
-  reports: false, // monthly report with the agency's logo
+  stats: true, // 0.19.0
+  reports: true, // 0.19.0: PDF report with the agency's logo, and the CSV
   bestTime: false,
   costs: false, // hours, contracts and margin per client
   tasks: false, // version 1.5

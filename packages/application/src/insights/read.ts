@@ -441,3 +441,55 @@ export async function getPostInsights(
     },
   )
 }
+
+/** One post of the client's accounts by its row of statistics: of Feedway or published elsewhere. */
+export interface StatsPostView extends PostInsightsTargetView {
+  publishedAt: string | null
+  permalink: string | null
+  /** the first line of the caption, for a post of Feedway of this client */
+  title: string | null
+  /** the post of Feedway of this client, for its page */
+  postId: string | null
+}
+
+/** The statistics of one post of the client's accounts (MCP `get_post_insights`, Task S5). */
+export async function getStatsPostInsights(
+  deps: InsightsReadDeps,
+  actor: OrgActor,
+  input: { workspaceId: string; statsId: string },
+): Promise<StatsPostView> {
+  const now = deps.clock.now()
+  return deps.uow.run(
+    { organizationId: actor.organizationId, userId: actor.userId },
+    async (tx) => {
+      const scope = await openInsights(tx, actor, input.workspaceId, now)
+      const row = isUuid(input.statsId)
+        ? await tx.insights.findPost(scope.organizationId, input.statsId)
+        : null
+      const account = row ? scope.accounts.find((a) => a.id === row.socialAccountId) : undefined
+      if (!row || !account) throw new DomainError('NOT_FOUND', 'Post non trovato')
+      const platform = platformOf(account)
+      const origin = row.postTargetId
+        ? (await tx.posts.originsOfTargets(scope.organizationId, [row.postTargetId])).find(
+            (o) => o.workspaceId === scope.workspaceId,
+          )
+        : undefined
+      const after = row.fetchedAt
+        ? new Date(row.fetchedAt.getTime() + INSIGHTS_REFRESH_EVERY_MINUTES * MINUTE_MS)
+        : null
+      return {
+        id: row.id,
+        accountId: row.socialAccountId,
+        platform,
+        kind: row.mediaType,
+        readAt: row.fetchedAt?.toISOString() ?? null,
+        refreshAfter: after && after > now ? after.toISOString() : null,
+        numbers: postNumbers(platform, row.metrics),
+        publishedAt: row.publishedAt?.toISOString() ?? null,
+        permalink: safePermalink(platform, row.permalink),
+        title: origin ? firstLine(origin.caption) || null : null,
+        postId: origin?.postId ?? null,
+      }
+    },
+  )
+}

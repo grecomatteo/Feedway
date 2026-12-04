@@ -137,7 +137,7 @@
         "misura": {
           "label": "Misura",
           "title": "Il report del mese, pronto da mandare",
-          "text": "Per ogni cliente i post pubblicati, le persone raggiunte, le interazioni e i post andati meglio. Lo scarichi con il tuo logo.",
+          "text": "Per ogni cliente follower, visualizzazioni, persone raggiunte, interazioni e i post andati meglio, confrontati con il periodo prima. Il report in PDF con il tuo logo, il CSV per i fogli di calcolo e i numeri anche nel link del cliente.",
           "alt": "Le statistiche di novembre per Forno Luce.",
           "items": [
             "Statistiche per cliente",
@@ -196,10 +196,10 @@
     },
     "chats": {
       "title": "Feedway anche dalle chat.",
-      "lead": "Collega Claude o ChatGPT e chiedi in parole tue: «cosa esce domani?», «prepara il carosello delle brioche per venerdì alle 8», «trasforma questo calendario nel piano di dicembre». Prima di programmare vedi l’anteprima del post nella chat.",
+      "lead": "Collega Claude o ChatGPT e chiedi in parole tue: «cosa esce domani?», «prepara il carosello delle brioche per venerdì alle 8», «trasforma questo calendario nel piano di dicembre», «com’è andato Forno Luce a novembre?». Prima di programmare vedi l’anteprima del post nella chat.",
       "checks": [
         "Claude, ChatGPT e Claude Code, con la guida per collegarli",
-        "Post, piano editoriale e programmazione in blocco dalla chat",
+        "Post, piano editoriale, programmazione in blocco e statistiche dalla chat",
         "Con il tuo ruolo e i permessi che scegli; ogni azione è segnata nel pannello",
         "Token personali e API per n8n e gli script"
       ],
@@ -306,7 +306,7 @@
         },
         {
           "q": "Posso usarlo da Claude o da ChatGPT?",
-          "a": "Sì. Feedway si collega a Claude, a ChatGPT e a Claude Code: dalla chat leggi il calendario, prepari e programmi i post e carichi il piano editoriale, con i permessi che scegli tu. Ogni azione resta nel registro attività."
+          "a": "Sì. Feedway si collega a Claude, a ChatGPT e a Claude Code: dalla chat leggi il calendario e le statistiche, prepari e programmi i post e carichi il piano editoriale, con i permessi che scegli tu. Ogni azione resta nel registro attività."
         },
         {
           "q": "Funziona con TikTok e LinkedIn?",

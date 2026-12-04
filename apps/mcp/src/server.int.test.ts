@@ -657,6 +657,16 @@ describe('the tools of the modules', () => {
           'get_activity',
         ].map((name) => [name, 'read-tools.int.test.ts']),
       ),
+      // plan 12b Task S5: probed in insights-tools.int.test.ts
+      ...Object.fromEntries(
+        [
+          'get_insights',
+          'get_top_posts',
+          'get_post_insights',
+          'refresh_insights',
+          'export_insights',
+        ].map((name) => [name, 'insights-tools.int.test.ts']),
+      ),
       // plan 10 Task M5: probed in media-tools.int.test.ts
       ...Object.fromEntries(
         [

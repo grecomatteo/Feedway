@@ -44,7 +44,7 @@ export async function exportInsightsCsv(
   deps: InsightsReadDeps,
   actor: OrgActor,
   input: { workspaceId: string; period: InsightsPeriodInput; accountIds?: readonly string[] },
-): Promise<{ csv: string; fileName: string }> {
+): Promise<{ csv: string; fileName: string; accountIds: string[] }> {
   const now = deps.clock.now()
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -94,6 +94,7 @@ export async function exportInsightsCsv(
       return {
         csv: `﻿${lines.join('\r\n')}\r\n`,
         fileName: `Statistiche-${slug || 'cliente'}-${span.from}-${span.to}.csv`,
+        accountIds: accounts.map((a) => a.id),
       }
     },
   )

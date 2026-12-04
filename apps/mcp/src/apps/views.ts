@@ -78,4 +78,5 @@ const VIEW_TITLES: Readonly<Record<McpAppView, string>> = {
   calendar: 'Il calendario del cliente',
   bulk: 'La programmazione in blocco',
   upload: 'Il caricamento dei file',
+  insights: 'Le statistiche del cliente',
 }

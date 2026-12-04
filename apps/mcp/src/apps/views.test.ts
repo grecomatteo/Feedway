@@ -19,7 +19,7 @@ describe('the page of the views', () => {
 
 describe('the tools with a view', () => {
   const tools = mcpToolsOf(MODULES)
-  test('are the post, the calendar, the bulk preview and the upload link', () => {
+  test('are the post, the calendar, the bulk preview, the upload link and the statistics', () => {
     const withViews = Object.fromEntries(
       tools.flatMap((t) => (t.view ? [[t.name, t.view.app]] : [])),
     )
@@ -32,6 +32,7 @@ describe('the tools with a view', () => {
       get_calendar: 'calendar',
       preview_bulk_schedule: 'bulk',
       create_upload_link: 'upload',
+      get_insights: 'insights',
     })
   })
 

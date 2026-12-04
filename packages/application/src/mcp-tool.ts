@@ -2,6 +2,9 @@ import type { AgentScope, OrgActor } from '@app/domain'
 import type { z } from 'zod'
 import type { OutboxEventType, Platform, PlatformRules } from '@app/domain'
 import type { CalendarModule } from './calendar-entry.js'
+import type { ConnectionTokens } from './ports/connection-tokens.js'
+import type { InsightsReaders } from './ports/insights-reader.js'
+import type { PlatformConnectors } from './ports/platform-connector.js'
 import type { NotificationKind } from './notifications/message.js'
 import type { PublishingHistory } from './ports/publishing-history.js'
 import type { Translate } from './ports/translator.js'
@@ -93,6 +96,11 @@ export interface McpServices {
   tokens: Pick<TokenService, 'generate'>
   /** The panel's texts: the notifications read as the panel words them. */
   translate: Translate
+  /**
+   * What reads Meta's totals of a period Feedway lacks (plan 12b, scelta 12), as the panel's
+   * statistics page does: `get_insights` and `export_insights` show the same reach.
+   */
+  insights: { readers: InsightsReaders; connectors: PlatformConnectors; tokens: ConnectionTokens }
 }
 
 export interface McpToolContext {
@@ -122,7 +130,7 @@ export interface McpToolAnnotations {
  * The previews a chat with MCP Apps draws next to an answer (plan 10 Task M11): the post as it will
  * look, a client's month, the table of a bulk preview, an upload link with what arrived.
  */
-export const MCP_APP_VIEWS = ['post', 'calendar', 'bulk', 'upload'] as const
+export const MCP_APP_VIEWS = ['post', 'calendar', 'bulk', 'upload', 'insights'] as const
 export type McpAppView = (typeof MCP_APP_VIEWS)[number]
 
 /** What the preview shows beyond the answer: names, thumbnails, what the person may do. */

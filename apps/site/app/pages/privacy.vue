@@ -27,6 +27,14 @@ const PERMISSIONS = [
     'pages_read_user_content',
     'facoltativo: caricare su Facebook la copertina scelta per un reel (Meta lo chiede insieme al precedente).',
   ],
+  [
+    'instagram_manage_insights',
+    'facoltativo: leggere le statistiche dell’account Instagram e dei suoi post, per i numeri e i report dei clienti.',
+  ],
+  [
+    'read_insights',
+    'facoltativo: leggere le statistiche della Pagina Facebook e dei suoi post, per i numeri e i report dei clienti.',
+  ],
 ] as const
 </script>
 
@@ -141,7 +149,14 @@ const PERMISSIONS = [
       </li>
       <li>
         la <strong>scadenza del codice</strong> e i <strong>limiti di pubblicazione</strong> che
-        Meta indica, per avvisare quando un account va ricollegato o è vicino al limite.
+        Meta indica, per avvisare quando un account va ricollegato o è vicino al limite;
+      </li>
+      <li>
+        se chi collega concede i permessi delle statistiche, i <strong>numeri aggregati</strong>
+        che Meta dà per la Pagina o l’account (follower, visualizzazioni, copertura, interazioni,
+        visite al profilo, clic sul link) e per i suoi post e storie (con identificativo, tipo,
+        data, link e una piccola anteprima), per mostrarli all’agenzia e al cliente nei report. Sono
+        solo totali: nessun dato delle singole persone che seguono o interagiscono.
       </li>
     </ul>
     <p>
@@ -158,11 +173,11 @@ const PERMISSIONS = [
       </div>
     </dl>
     <p>
-      Feedway non legge messaggi, commenti, follower, statistiche o dati delle persone che seguono
-      le Pagine e gli account. Non vende i dati, non li usa per pubblicità o profilazione, non li
-      usa per addestrare modelli di intelligenza artificiale e non li condivide con altri, se non
-      con Meta stessa per pubblicare i contenuti che l’agenzia ha preparato. Nessuna decisione che
-      ti riguarda viene presa in modo automatico.
+      Feedway non legge messaggi, il testo dei commenti, l’elenco dei follower o dati delle persone
+      che seguono le Pagine e gli account, e non chiede i loro dati demografici. Non vende i dati,
+      non li usa per pubblicità o profilazione, non li usa per addestrare modelli di intelligenza
+      artificiale e non li condivide con altri, se non con Meta stessa per pubblicare i contenuti
+      che l’agenzia ha preparato. Nessuna decisione che ti riguarda viene presa in modo automatico.
     </p>
     <p>
       Le foto e i video da pubblicare li carica l’agenzia. Per farli scaricare a Meta, Feedway ne
@@ -229,6 +244,10 @@ const PERMISSIONS = [
       <li>
         Identificativi e stato dei post pubblicati: finché l’agenzia usa Feedway, come storico del
         lavoro svolto.
+      </li>
+      <li>
+        Statistiche e anteprime dei post: finché l’account resta in Feedway, per confrontare i
+        periodi; si cancellano con l’account.
       </li>
       <li>
         Account delle persone: finché non vengono eliminati. Con «Elimina il mio account», o su
