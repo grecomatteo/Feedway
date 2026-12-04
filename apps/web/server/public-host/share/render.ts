@@ -7,6 +7,7 @@ import type {
   ClientViewPost,
 } from '@app/application'
 import { themes, tokenNames } from '@app/ui'
+import { LINK_INSIGHTS_CSS, renderLinkInsights } from './insights.js'
 
 // The client's page (plan 10 Task 5, P1, ADR 024): HTML written by the server, no framework, the
 // tokens' CSS inline and one script (the «Stampa» button), both allowed by their hash in the
@@ -242,14 +243,20 @@ const fileUrl = (paths: SharePaths, mediaId: string, ext: 'jpg' | 'mp4') =>
 const postUrl = (paths: SharePaths, postId: string) => `${paths.base}/post/${postId}`
 const safeLink = (url: string) => /^https:\/\//i.test(url) && URL.canParse(url)
 
-function page(input: { title: string; body: string; brand?: ShareBrand | null }): SharePage {
+function page(input: {
+  title: string
+  body: string
+  brand?: ShareBrand | null
+  /** the styles of a section only some pages have (the statistics) */
+  extraCss?: string | null
+}): SharePage {
   const { brand } = input
   // a colour from the database, checked again: it goes into a style
   const brandCss =
     brand && HEX.test(brand.background) && HEX.test(brand.text)
       ? `:root{--agency:${brand.background};--on-agency:${brand.text}}`
       : null
-  const styles = brandCss ? [SHARE_CSS, brandCss] : [SHARE_CSS]
+  const styles = [SHARE_CSS, input.extraCss, brandCss].filter((css): css is string => !!css)
   const html = `<!doctype html>
 <html lang="it">
 <head>
@@ -399,12 +406,20 @@ export function renderClientCalendar(view: ClientView, paths: SharePaths): Share
             )}</h2>${grid(m, view, paths)}${list(m, view, paths) || '<p class="empty days-empty">Nessun contenuto in questo mese.</p>'}</section>`,
         )
         .join('')
+  const stats = view.insights
+    ? renderLinkInsights(view.insights, (id) => `${paths.base}/insights/${id}.webp`)
+    : ''
   const body = `${header(view, paths, true)}
 <main class="wrap screen"><section class="intro">${clientLogo}<div><h1>${esc(view.clientName)}</h1><p class="muted">Calendario dei contenuti condiviso da ${esc(
     view.agencyName,
-  )}</p></div></section>${months}</main>
+  )}</p></div></section>${stats}${months}</main>
 ${printSheets(view, linkSources(view, paths), 'calendar')}`
-  return page({ title: `${view.clientName} · Calendario`, body, brand: view.brand })
+  return page({
+    title: `${view.clientName} · Calendario`,
+    body,
+    brand: view.brand,
+    extraCss: stats ? LINK_INSIGHTS_CSS : null,
+  })
 }
 
 // ---------------------------------------------------------------- the print (plan 10 Task 7)

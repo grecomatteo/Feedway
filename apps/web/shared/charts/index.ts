@@ -176,5 +176,5 @@ export function lineChart(o: LineOptions): string {
           `<text x="${txt(r1(s.end.x + 9))}" y="${txt(r1(s.end.y + 4))}" class="end">${esc(s.end.label)}</text>`,
     )
     .join('')
-  return `<svg viewBox="0 0 ${txt(m.width)} ${txt(m.height)}" width="${txt(m.width)}" height="${txt(m.height)}" role="img" aria-label="${esc(m.title)}" class="fw-chart" data-chart>${txt(grid)}${txt(xl)}${txt(lines)}</svg>`
+  return `<svg viewBox="0 0 ${txt(m.width)} ${txt(m.height)}" width="${txt(m.width)}" height="${txt(m.height)}" role="img" aria-label="${esc(m.title)}" class="fw-chart" data-chart>${grid}${xl}${lines}</svg>`
 }

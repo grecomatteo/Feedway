@@ -13,6 +13,7 @@ import {
   type ShareLinkOptions,
 } from '@app/domain'
 import { getClientLogoKey } from '../accounts/index.js'
+import { readLinkInsights, type LinkInsights } from '../insights/index.js'
 import { getBranding } from '../organizations/index.js'
 import { clientPlanEntries, type ClientPlanEntry } from '../plan/index.js'
 import type { Clock } from '../ports/clock.js'
@@ -88,6 +89,8 @@ export interface ClientView {
   /** the agency's day at the read */
   today: string
   months: ClientViewMonth[]
+  /** the statistics the agency chose for the link (plan 12b); null: switched off */
+  insights: LinkInsights | null
 }
 
 /** A post of the client as the link shows it, with the options of the link; null: not shown. */
@@ -172,6 +175,18 @@ export async function getClientView(
       timeZone,
       today,
       months,
+      insights: await readLinkInsights(
+        tx,
+        {
+          organizationId,
+          workspaceId,
+          workspaceName: workspace.name,
+          organizationSettings: organization.settings,
+          timeZone,
+          today,
+        },
+        now,
+      ),
     }
   })
 }

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { assignAccount, connectedAgency, newWorkspace } from './support/meta.ts'
+import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 
 // The client's «Statistiche» (plan 12b, S3 and S4): the numbers of a profile with their charts
@@ -143,7 +143,7 @@ async function client(page: Page, opts: { data: boolean }) {
     await history(organizationId, fb.id, 'facebook')
     await posts(organizationId, ig.id)
   }
-  return { url: `/${org}/spazi/${ws.slug}/statistiche`, ig, fb }
+  return { url: `/${org}/spazi/${ws.slug}/statistiche`, org, workspaceId: ws.id, ig, fb }
 }
 
 async function checked(page: Page, isMobile: boolean) {
@@ -194,4 +194,29 @@ test('numbers still arriving: the page says so, without empty charts', async ({
   await expect(page.locator('[data-insights-arriving]')).toBeVisible()
   await checked(page, isMobile)
   await shot(page, 'statistiche-in-arrivo', isMobile)
+})
+
+test('the statistics in the client’s link, when the agency turns them on', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!process.env.E2E_PUBLIC_URL, 'public entry not available')
+  const { org, workspaceId, ig } = await client(page, { data: true })
+  const api = `/api/v1/orgs/${org}/workspaces/${workspaceId}`
+  await send(page.request, 'PUT', `${api}/insights/link`, {
+    enabled: true,
+    accounts: [ig.id],
+    sections: ['numbers', 'followers', 'views', 'best'],
+  })
+  const link = (await send(page.request, 'POST', `${api}/share-links`, {
+    label: 'Per il forno',
+  })) as {
+    url: string
+  }
+  await page.goto(link.url)
+  const section = page.locator('section.stats')
+  await expect(section).toContainText('Statistiche')
+  await expect(section).toContainText('5.120')
+  await checked(page, isMobile)
+  await shot(page, 'statistiche-link', isMobile)
 })

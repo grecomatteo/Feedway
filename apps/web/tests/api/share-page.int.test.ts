@@ -397,6 +397,128 @@ describe('a link with a password', () => {
   })
 })
 
+// The statistics in the link (plan 12b, scelta 2): only with the client's switch on, only the
+// accounts chosen for the link, never the report's note; the thumbnails of the best posts under
+// the token, checked at every request like the files.
+describe('the statistics in the link', () => {
+  let ig: string, other: string, inGino: string
+  let shown: string, hidden: string, ofGino: string
+  const NOTE = 'Commento interno da non mostrare'
+  // an address of its own: its 404s do not count against the other tests' limits
+  const own = (path: string) => pub(path, { headers: { 'x-forwarded-for': '203.0.113.77' } })
+
+  async function stats(accountId: string) {
+    const id = randomUUID()
+    const key = `org/${org.id}/insights/${accountId}/${id}.webp`
+    await createLocalDiskStorage({ root: env.web.mediaRoot }).put(key, BYTES, {
+      contentType: 'image/webp',
+    })
+    await env.admin.pool.query(
+      `insert into post_stats (id, organization_id, social_account_id, external_media_id,
+                               media_type, published_at, permalink, thumbnail_key, metrics,
+                               fetched_at)
+       values ($1, $2, $3, $4, 'reel', now() - interval '3 days',
+               'https://www.instagram.com/reel/forno/', $5, '{"views":500,"total_interactions":40}',
+               now() - interval '1 hour')`,
+      [id, org.id, accountId, `1790${id.slice(0, 8)}`, key],
+    )
+    return id
+  }
+
+  const settings = (body: Record<string, unknown>, path: 'link' | 'settings' = 'link') =>
+    env.call('PUT', `/api/v1/orgs/${org.slug}/workspaces/${forno}/insights/${path}`, body, {
+      cookie,
+    })
+
+  beforeAll(async () => {
+    ;({ ig, other, inGino } = await seed(env.tdb.runtimeUrl, async (s) => ({
+      ig: await s.account(org.id, { platform: 'instagram', workspaceIds: [forno] }),
+      other: await s.account(org.id, { platform: 'instagram', workspaceIds: [forno] }),
+      inGino: await s.account(org.id, { platform: 'instagram', workspaceIds: [gino] }),
+    })))
+    await env.admin.pool.query(
+      `update social_accounts set name = 'Profilo del link' where id = $1`,
+      [ig],
+    )
+    await env.admin.pool.query(
+      `update social_accounts set name = 'Profilo escluso' where id = $1`,
+      [other],
+    )
+    for (const id of [ig, other])
+      await env.admin.pool.query(
+        `insert into insights_account_state (organization_id, social_account_id, last_round_at,
+                                             last_status)
+         values ($1, $2, now(), 'ok')`,
+        [org.id, id],
+      )
+    shown = await stats(ig)
+    hidden = await stats(other)
+    ofGino = await stats(inGino)
+    const note = await settings(
+      { accounts: [ig, other], sections: ['numbers'], note: NOTE },
+      'settings',
+    )
+    expect(note.status, await note.text()).toBe(200)
+  })
+
+  test('off by default: no numbers, no thumbnail', async () => {
+    const link = await newLink()
+    const page = await (await own(link.path)).text()
+    expect(page).not.toContain('Statistiche')
+    expect((await own(`${link.path}/insights/${shown}.webp`)).status).toBe(404)
+  })
+
+  test('on: the accounts and sections chosen, never the note; only their thumbnails', async () => {
+    const on = await settings({ enabled: true, accounts: [ig], sections: ['numbers', 'best'] })
+    expect(on.status, await on.text()).toBe(200)
+    const link = await newLink()
+    const r = await own(link.path)
+    const page = await r.text()
+    expect(page).toContain('<h2 id="stats-h">Statistiche</h2>')
+    expect(page).toContain('Profilo del link')
+    expect(page).not.toContain('Profilo escluso')
+    expect(page).not.toContain(NOTE)
+    expect(page).toContain(`${link.path}/insights/${shown}.webp`)
+    const thumb = await own(`${link.path}/insights/${shown}.webp`)
+    expect(thumb.status).toBe(200)
+    expect(thumb.headers.get('content-type')).toBe('image/webp')
+    for (const id of [hidden, ofGino, 'nonsense']) {
+      const no = await own(`${link.path}/insights/${id}.webp`)
+      expect(no.status, id).toBe(404)
+    }
+    // a revoked link closes them at once
+    await env.call(
+      'DELETE',
+      `/api/v1/orgs/${org.slug}/workspaces/${forno}/share-links/${link.id}`,
+      undefined,
+      { cookie },
+    )
+    expect((await own(`${link.path}/insights/${shown}.webp`)).status).toBe(404)
+  })
+
+  test('turned off again, and with the module off, nothing shows', async () => {
+    const link = await newLink()
+    expect((await settings({ enabled: false, accounts: [ig], sections: ['numbers'] })).status).toBe(
+      200,
+    )
+    expect(await (await own(link.path)).text()).not.toContain('Statistiche')
+    await settings({ enabled: true, accounts: [ig], sections: ['numbers', 'best'] })
+    await env.admin.pool.query(
+      `update organizations set settings = settings || '{"modules":{"insights":false}}' where id = $1`,
+      [org.id],
+    )
+    try {
+      expect(await (await own(link.path)).text()).not.toContain('Statistiche')
+      expect((await own(`${link.path}/insights/${shown}.webp`)).status).toBe(404)
+    } finally {
+      await env.admin.pool.query(
+        `update organizations set settings = settings - 'modules' where id = $1`,
+        [org.id],
+      )
+    }
+  })
+})
+
 describe('a suspended agency', () => {
   test('answers the same page as a revoked link', async () => {
     const link = await newLink()

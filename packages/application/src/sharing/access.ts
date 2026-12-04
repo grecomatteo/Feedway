@@ -8,6 +8,7 @@ import {
 } from '@app/domain'
 import { getClientLogoKey } from '../accounts/index.js'
 import { isUuid } from '../identity/index.js'
+import { linkInsightsThumbnailKey } from '../insights/index.js'
 import { getMediaForPosts, readCopy } from '../media/index.js'
 import type { ByteRange, MediaFile } from '../media/index.js'
 import type { Clock } from '../ports/clock.js'
@@ -222,4 +223,36 @@ export async function readShareLogo(
   if (key === null) return null
   const object = await deps.storage.get(`${key}.webp`)
   return object ? { object, hash: key.slice(key.lastIndexOf('/') + 1) } : null
+}
+
+/**
+ * The thumbnail of a best post among the link's statistics (plan 12b): only with the client's
+ * switch on, of an account the link shows; null otherwise, the same for every case.
+ */
+export async function readShareInsightsThumbnail(
+  deps: ShareFileDeps,
+  link: ResolvedShareLink,
+  statsId: string,
+): Promise<StoredObject | null> {
+  if (link.state !== 'active') return null
+  const { organizationId, workspaceId } = link
+  const key = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
+    const now = deps.clock.now()
+    const active = await activeShareLink(tx, link, now)
+    if (!active) return null
+    const timeZone = storedTimeZone(active.organization.settings)
+    return linkInsightsThumbnailKey(
+      tx,
+      {
+        organizationId,
+        workspaceId,
+        workspaceName: active.workspace.name,
+        organizationSettings: active.organization.settings,
+        timeZone,
+        today: instantToZoned(now, timeZone).localDate,
+      },
+      statsId,
+    )
+  })
+  return key === null ? null : deps.storage.get(key)
 }
