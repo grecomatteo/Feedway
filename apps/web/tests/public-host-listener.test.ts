@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, expect, test } from 'vitest'
 import { createAddressLimits } from '../server/public-host/address-limits.ts'
-import { publicHostListener } from '../server/public-host/listener.ts'
+import { publicHostListener, type PublicEntry } from '../server/public-host/listener.ts'
 import type { Deps } from '../server/utils/deps.ts'
 
 // The public host and the database it shares with the panel (revisione tappa 4, P3): at most
@@ -20,12 +20,18 @@ afterEach(async () => {
 const silent = { debug() {}, info() {}, warn() {}, error() {}, child: () => silent }
 
 /** A host whose lookups wait for `open`. */
-async function hostWithSlowLookups(limits = createAddressLimits()) {
+async function hostWithSlowLookups(
+  limits = createAddressLimits(),
+  entry: PublicEntry = { serves: 'all', address: 'forwarded' },
+) {
   let open: () => void = () => undefined
   const opened = new Promise<void>((resolve) => (open = resolve))
   let lookups = 0
   const deps = {
-    config: { publicUrl: new URL('https://media.example.ts.net') },
+    config: {
+      publicUrl: new URL('https://media.example.ts.net'),
+      mediaUrl: new URL('https://media.example.ts.net'),
+    },
     ids: { newId: () => '00000000-0000-7000-8000-000000000000' },
     logger: silent,
     storage: {},
@@ -37,7 +43,7 @@ async function hostWithSlowLookups(limits = createAddressLimits()) {
       },
     },
   } as unknown as Deps
-  const s = createServer(publicHostListener(deps, limits))
+  const s = createServer(publicHostListener(deps, limits, entry))
   server = s
   await new Promise<void>((resolve) => s.listen(0, '127.0.0.1', resolve))
   const url = `http://127.0.0.1:${String((s.address() as AddressInfo).port)}`
@@ -125,4 +131,64 @@ test("Meta's fetches of a carousel from one address all answer, one after the ot
     [1, 2, 3, 4, 5, 6].map((n) => fetch(`${host.url}/m/${token(n)}`, from('198.51.100.20'))),
   )
   expect(carousel.map((r) => r.status)).toEqual([404, 404, 404, 404, 404, 404])
+})
+
+// ADR 029: with a domain, Funnel serves only the files for Meta and the tunnel only the pages
+const strict = () =>
+  createAddressLimits({ requestsPerMinute: 100, missesPer10Minutes: 2, maxAddresses: 10 })
+
+test('the Funnel entry of a domain answers only /m/* and robots.txt', async () => {
+  const host = await hostWithSlowLookups(createAddressLimits(), {
+    serves: 'media',
+    address: 'forwarded',
+  })
+  host.open()
+  expect((await fetch(`${host.url}/robots.txt`)).status).toBe(200)
+  expect((await fetch(`${host.url}/m/${token(1)}`)).status).toBe(404)
+  expect(host.lookups()).toBe(1)
+  for (const path of [
+    `/share/${'a'.repeat(43)}`,
+    `/carica/${'a'.repeat(43)}`,
+    '/.well-known/oauth-authorization-server',
+    '/api/auth/oauth2/token',
+  ])
+    expect((await fetch(`${host.url}${path}`)).status).toBe(404)
+  // nothing but the lookup of the file reached the database
+  expect(host.lookups()).toBe(1)
+})
+
+test('the tunnel entry never serves the files for Meta', async () => {
+  const host = await hostWithSlowLookups(createAddressLimits(), {
+    serves: 'pages',
+    address: 'cloudflare',
+  })
+  host.open()
+  expect((await fetch(`${host.url}/m/${token(1)}`)).status).toBe(404)
+  expect(host.lookups()).toBe(0)
+  expect((await fetch(`${host.url}/robots.txt`)).status).toBe(200)
+})
+
+test('on the tunnel the address is CF-Connecting-IP: a forged X-Forwarded-For changes nothing', async () => {
+  const host = await hostWithSlowLookups(strict(), { serves: 'pages', address: 'cloudflare' })
+  host.open()
+  const as = (forwarded: string) => ({
+    headers: { 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': forwarded },
+  })
+  expect((await fetch(`${host.url}/nulla`, as('203.0.113.1'))).status).toBe(404)
+  expect((await fetch(`${host.url}/nulla`, as('203.0.113.2'))).status).toBe(404)
+  expect((await fetch(`${host.url}/nulla`, as('203.0.113.3'))).status).toBe(429)
+  // another address for Cloudflare is another client
+  const other = { headers: { 'cf-connecting-ip': '198.51.100.10' } }
+  expect((await fetch(`${host.url}/nulla`, other)).status).toBe(404)
+})
+
+test('on Funnel a forged CF-Connecting-IP changes nothing', async () => {
+  const host = await hostWithSlowLookups(strict())
+  host.open()
+  const as = (edge: string) => ({
+    headers: { 'cf-connecting-ip': edge, 'x-forwarded-for': '203.0.113.50' },
+  })
+  expect((await fetch(`${host.url}/nulla`, as('198.51.100.1'))).status).toBe(404)
+  expect((await fetch(`${host.url}/nulla`, as('198.51.100.2'))).status).toBe(404)
+  expect((await fetch(`${host.url}/nulla`, as('198.51.100.3'))).status).toBe(429)
 })

@@ -20,7 +20,7 @@ export const LEGAL = {
   /** Courts for disputes in the terms, with the preposition, e.g. «di Bologna». */
   court: 'di Salerno',
   /** Date of the last change of the notice, ISO. */
-  updatedOn: '2026-12-01',
+  updatedOn: '2026-12-04',
 } as const
 
 export const PLACEHOLDER = 'DA COMPLETARE'

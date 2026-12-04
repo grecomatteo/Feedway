@@ -1,12 +1,26 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { UPLOAD_LINK_PATH, openUploadPage, receiveUploadLinkFile } from '@app/application'
+import { createReadStream } from 'node:fs'
+import { join } from 'node:path'
+import {
+  UPLOAD_LINK_PATH,
+  openUploadPage,
+  receiveUploadLinkFile,
+  uploadLinkTakes,
+} from '@app/application'
 import { DomainError } from '@app/domain'
-import { clientIp, newSha256 } from '@app/infrastructure'
+import { newSha256 } from '@app/infrastructure'
 import { ERROR_STATUS } from '../../utils/http-errors.js'
 import type { Deps } from '../../utils/deps.js'
 import { text } from '../respond.js'
 import type { SharePage } from '../share/render.js'
 import { renderUploadGone, renderUploadPage } from './render.js'
+import {
+  createLinkPieces,
+  parsePieceRange,
+  parseUploadId,
+  type LinkPieces,
+  type PieceRange,
+} from './pieces.js'
 
 // `/carica/*` on the public entry (plan 10 Task M5): the page of an upload link and the `PUT` of
 // its files. The token is the only key, checked again at every request; whatever is not open
@@ -17,6 +31,15 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/
 /** A person sends a few dozen files; a script trying tokens is cut early. */
 const PUT_LIMIT = { limit: 120, windowMs: 10 * 60_000 }
 const PAGE_LIMIT = { limit: 300, windowMs: 10 * 60_000 }
+/** The pieces after the first of a file sent in pieces: 20 files of 300 MB in 16 MiB pieces. */
+const PIECE_LIMIT = { limit: 600, windowMs: 10 * 60_000 }
+
+/** The files arriving in pieces (ADR 029), on the web's disk under MEDIA_UPLOAD_DIR. */
+let pieces: { dir: string; store: LinkPieces } | null = null
+function piecesIn(dir: string): LinkPieces {
+  if (pieces?.dir !== dir) pieces = { dir, store: createLinkPieces(dir) }
+  return pieces.store
+}
 /**
  * The links with a file arriving now (one web process): one at a time per link, as the page sends
  * them, so parallel requests cannot fill the disk before the link's count refuses them.
@@ -48,23 +71,10 @@ function allow(res: ServerResponse, methods: string, head: boolean) {
   text(res, 405, 'Method Not Allowed', head)
 }
 
-function addressOf(req: IncomingMessage): string {
-  return (
-    clientIp(
-      new Headers(
-        Object.entries(req.headers).flatMap(([k, v]) =>
-          typeof v === 'string' ? [[k, v] as [string, string]] : [],
-        ),
-      ),
-      req.socket.remoteAddress,
-    ) ?? 'unknown'
-  )
-}
-
-async function limited(deps: Deps, req: IncomingMessage, kind: 'put' | 'page') {
-  const rule = kind === 'put' ? PUT_LIMIT : PAGE_LIMIT
+async function limited(deps: Deps, address: string | null, kind: 'put' | 'page' | 'piece') {
+  const rule = kind === 'put' ? PUT_LIMIT : kind === 'piece' ? PIECE_LIMIT : PAGE_LIMIT
   const hit = await deps.rateLimiter.hit(
-    `upload-link:${kind}:${addressOf(req)}`,
+    `upload-link:${kind}:${address ?? 'unknown'}`,
     rule.limit,
     rule.windowMs,
   )
@@ -94,7 +104,7 @@ export async function serveUpload(
   req: IncomingMessage,
   res: ServerResponse,
   deps: Deps,
-  input: { path: string; method: string },
+  input: { path: string; method: string; address: string | null },
 ): Promise<void> {
   const { method } = input
   const head = method === 'HEAD'
@@ -108,7 +118,7 @@ export async function serveUpload(
       allow(res, 'GET, HEAD', head)
       return
     }
-    const wait = await limited(deps, req, 'page')
+    const wait = await limited(deps, input.address, 'page')
     if (wait !== null) {
       res.setHeader('retry-after', String(wait))
       text(res, 429, 'Too Many Requests', head)
@@ -140,7 +150,16 @@ export async function serveUpload(
     allow(res, 'PUT', head)
     return
   }
-  const wait = await limited(deps, req, 'put')
+  const range = parsePieceRange(req.headers['content-range'])
+  if (range === 'invalid') {
+    json(res, 400, {
+      code: 'VALIDATION',
+      message: 'Content-Range deve essere «bytes inizio-fine/totale», con pezzi fino a 64 MiB.',
+    })
+    return
+  }
+  // a piece after the first counts in its own, larger budget
+  const wait = await limited(deps, input.address, range && range.start > 0 ? 'piece' : 'put')
   if (wait !== null) {
     res.setHeader('retry-after', String(wait))
     json(res, 429, {
@@ -160,7 +179,12 @@ export async function serveUpload(
     return
   }
   arriving.add(token)
+  let piece: { path: string; startedAt: Date; done: () => Promise<void> } | null = null
   try {
+    if (range) {
+      piece = await receivePiece(req, res, deps, token, range)
+      if (!piece) return
+    }
     const received = await receiveUploadLinkFile(
       {
         uow: deps.uow,
@@ -179,7 +203,14 @@ export async function serveUpload(
         },
       },
       TOKEN.test(token) ? token : '',
-      { name: nameOf(req), contentLength: lengthOf(req), body: req },
+      piece
+        ? {
+            name: nameOf(req),
+            contentLength: range?.total ?? null,
+            body: createReadStream(piece.path),
+            startedAt: piece.startedAt,
+          }
+        : { name: nameOf(req), contentLength: lengthOf(req), body: req },
     )
     json(res, 201, {
       mediaId: received.mediaId,
@@ -197,5 +228,94 @@ export async function serveUpload(
     })
   } finally {
     arriving.delete(token)
+    await piece?.done()
+  }
+}
+
+/**
+ * One piece of a file sent in pieces: null when the answer is already given (a piece that is
+ * not the last, or refused); the whole file on disk when this was the last.
+ */
+async function receivePiece(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: Deps,
+  token: string,
+  range: PieceRange,
+): Promise<{ path: string; startedAt: Date; done: () => Promise<void> } | null> {
+  const length = lengthOf(req)
+  if (length !== range.end - range.start + 1) {
+    json(res, 400, { code: 'VALIDATION', message: 'Content-Length non è quello del pezzo.' })
+    return null
+  }
+  const media = deps.config.media
+  const limits = {
+    maxImageBytes: media.maxImageBytes,
+    maxVideoBytes: media.maxVideoBytes,
+    workspaceMaxBytes: media.workspaceMaxBytes,
+  }
+  const store = piecesIn(join(media.uploadDir, 'link-pieces'))
+  const uploadId = parseUploadId(req.headers['x-upload-id'])
+  const outcome = await store.receive(
+    TOKEN.test(token) ? token : '',
+    uploadId,
+    range,
+    req,
+    async (total) => {
+      const takes = await uploadLinkTakes(
+        { uow: deps.uow, clock: deps.clock, tokens: deps.tokens, limits },
+        TOKEN.test(token) ? token : '',
+        total,
+      )
+      return takes === 'yes' ? null : takes
+    },
+  )
+  switch (outcome.kind) {
+    case 'complete':
+      return outcome
+    case 'partial':
+      json(res, 202, { received: outcome.received })
+      return null
+    case 'out_of_order':
+      json(res, 409, {
+        code: 'CONFLICT',
+        message: 'Non è il pezzo atteso: riprendi dal byte indicato.',
+        received: outcome.received,
+      })
+      return null
+    case 'wrong_length':
+      json(res, 400, { code: 'VALIDATION', message: 'Il pezzo non ha la lunghezza dichiarata.' })
+      return null
+    case 'in_use':
+      json(res, 429, {
+        code: 'RATE_LIMITED',
+        message: 'Un altro file sta arrivando su questo link: riprova quando ha finito.',
+      })
+      return null
+    case 'busy':
+      res.setHeader('retry-after', '60')
+      json(res, 503, {
+        code: 'RATE_LIMITED',
+        message: 'Troppi file grandi in arrivo: riprova tra qualche minuto.',
+        retryAfterSeconds: 60,
+      })
+      return null
+    case 'refused': {
+      const max = Math.max(media.maxImageBytes, media.maxVideoBytes)
+      if (outcome.reason === 'too_large')
+        json(res, 413, {
+          code: 'FILE_TOO_LARGE',
+          message: `Il file può pesare al massimo ${String(Math.floor(max / 1_000_000))} MB`,
+          limit: max,
+        })
+      else if (outcome.reason === 'not_declared')
+        json(res, 422, { code: 'VALIDATION', message: 'Il file non ha il peso dichiarato' })
+      else
+        json(res, 404, {
+          code: 'NOT_FOUND',
+          message: 'Questo link di caricamento non è più attivo',
+        })
+      return null
+    }
   }
 }

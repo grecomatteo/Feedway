@@ -13,7 +13,6 @@ import {
   unlockShareLink,
 } from '@app/application'
 import type { ResolvedShareLink } from '@app/application'
-import { clientIp } from '@app/infrastructure'
 import { parseByteRange } from '../../utils/byte-range.js'
 import type { Deps } from '../../utils/deps.js'
 import { sendMedia, text } from '../respond.js'
@@ -114,7 +113,7 @@ export async function serveShare(
   req: IncomingMessage,
   res: ServerResponse,
   deps: Deps,
-  input: { path: string; method: string; secure: boolean },
+  input: { path: string; method: string; secure: boolean; address: string | null },
 ): Promise<void> {
   const { method } = input
   const head = method === 'HEAD'
@@ -160,7 +159,12 @@ export async function serveShare(
       return
     }
     if (password !== undefined) {
-      await unlock(req, res, deps, link, { password, base, secure: input.secure })
+      await unlock(req, res, deps, link, {
+        password,
+        base,
+        secure: input.secure,
+        address: input.address,
+      })
       return
     }
     const access = await checkShareAccess(deps, link, cookieOf(req))
@@ -256,17 +260,9 @@ async function unlock(
   res: ServerResponse,
   deps: Deps,
   link: ResolvedShareLink,
-  input: { password: string; base: string; secure: boolean },
+  input: { password: string; base: string; secure: boolean; address: string | null },
 ): Promise<void> {
-  const { password } = input
-  const address = clientIp(
-    new Headers(
-      Object.entries(req.headers).flatMap(([k, v]) =>
-        typeof v === 'string' ? [[k, v] as [string, string]] : [],
-      ),
-    ),
-    req.socket.remoteAddress,
-  )
+  const { password, address } = input
   const result = await unlockShareLink(deps, link, { password, address })
   const paths = { base: input.base }
   if (result.kind === 'gone') {

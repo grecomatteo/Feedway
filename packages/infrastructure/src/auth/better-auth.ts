@@ -31,6 +31,12 @@ import {
 
 export interface BetterAuthConfig {
   panelUrl: string
+  /**
+   * The panel's service door on the tailnet when PANEL_URL is on the domain (ADR 029): its
+   * origin is trusted too. Passkeys stay bound to PANEL_URL's name, so there one signs in with
+   * the password and the second factor.
+   */
+  serviceUrl?: string | null
   productName: string
   secret: string
   secrets: { version: number; value: string }[]
@@ -140,7 +146,10 @@ export function createBetterAuth(deps: BetterAuthDeps) {
     basePath: '/api/auth',
     secret: deps.config.secret,
     secrets: deps.config.secrets,
-    trustedOrigins: [origin],
+    trustedOrigins: [
+      origin,
+      ...(deps.config.serviceUrl ? [new URL(deps.config.serviceUrl).origin] : []),
+    ],
     telemetry: { enabled: false },
     logger: { level: 'warn', log: libraryLog(deps.logger) },
     disabledPaths: ['/sign-up/email', '/update-user', '/delete-user'],

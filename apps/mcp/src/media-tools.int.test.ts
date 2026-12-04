@@ -233,6 +233,19 @@ describe('files into the library', () => {
     expect(ok.isError, ok.text).toBe(false)
     expect(ok.body['url']).toMatch(/\/carica\/[A-Za-z0-9_-]{43}\/file$/)
     expect(ok.body['command']).toContain(`curl -sS -T <file> "${String(ok.body['url'])}"`)
+    // above Cloudflare's 100 MB a request, the command sends the file in pieces (ADR 029)
+    const big = await call(client, 'create_upload_url', {
+      clientId: a.workspaceId,
+      name: 'reel.mp4',
+      type: 'video/mp4',
+      sizeBytes: 250_000_000,
+    })
+    expect(big.isError, big.text).toBe(false)
+    const command = String(big.body['command'])
+    expect(command).toContain('Content-Range: bytes')
+    expect(command).toContain('s=250000000')
+    expect(command).toContain(`"${String(big.body['url'])}"`)
+    expect(command).not.toContain('-T <file>')
     const script = await call(client, 'create_upload_url', {
       clientId: a.workspaceId,
       name: 'x.html',

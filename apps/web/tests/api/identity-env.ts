@@ -69,7 +69,7 @@ export interface ApiEnv {
 
 export async function startApiEnv(
   name: string,
-  options: { publicUrl?: string } = {},
+  options: { publicUrl?: string; env?: Record<string, string> } = {},
 ): Promise<ApiEnv> {
   const tdb = await startTestDatabase()
   const admin = createDb(tdb.adminUrl, { max: 2, applicationName: `${name}-web-test` })
@@ -92,6 +92,7 @@ export async function startApiEnv(
     META_MOCK_URL: meta.url,
     TELEGRAM_API_URL: telegram.url,
     ...(options.publicUrl === undefined ? {} : { PUBLIC_URL: options.publicUrl }),
+    ...options.env,
   })
   const panel = panelClient(web, PANEL)
   const hasher = createPasswordHasher()

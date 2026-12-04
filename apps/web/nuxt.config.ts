@@ -16,7 +16,9 @@ export default defineNuxtConfig({
         { rel: 'icon', href: '/brand/favicon.ico', sizes: '16x16 32x32 48x48' },
         { rel: 'icon', href: '/brand/favicon.svg', type: 'image/svg+xml' },
         { rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
-        { rel: 'manifest', href: '/manifest.webmanifest' },
+        // with the cookies: behind Cloudflare Access a request without them is stopped, and the
+        // app could not be installed (ADR 029)
+        { rel: 'manifest', href: '/manifest.webmanifest', crossorigin: 'use-credentials' },
       ],
       meta: [{ name: 'theme-color', content: '#FF762E' }],
     },

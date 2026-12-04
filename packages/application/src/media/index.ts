@@ -85,6 +85,7 @@ export {
   importMediaFromUrl,
   openUploadPage,
   receiveUploadLinkFile,
+  uploadLinkTakes,
   runUrlImport,
 } from './upload-links.js'
 export type {
@@ -102,6 +103,6 @@ export type {
   UploadLinkStatus,
   UploadPageView,
 } from './upload-links.js'
-export { AGENT_FILE_LIMIT, mediaTools } from './tools.js'
+export { AGENT_FILE_LIMIT, mediaTools, uploadCommand } from './tools.js'
 export { VIEW_THUMBNAIL_MAX_BYTES, viewThumbnails } from './view-thumbnails.js'
 export { mediaKeysInUse, purgeExpiredUploadLinks } from './purge.js'

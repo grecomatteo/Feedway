@@ -21,6 +21,11 @@ export interface MailMessage {
   html: string
   /** A single plain address for replies (an invite: whoever invites). */
   replyTo?: string
+  /**
+   * The name shown beside the platform's address («Agenzia Rossi tramite Feedway», D-149 point
+   * 6); unset: the product's name. Never an address: the sender stays the platform's.
+   */
+  senderName?: string
   /** Images besides Feedway's logo, attached when the HTML shows them (the agency's logo). */
   images?: readonly MailImage[]
 }

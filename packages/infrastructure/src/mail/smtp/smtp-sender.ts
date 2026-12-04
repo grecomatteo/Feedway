@@ -8,6 +8,21 @@ import { isMailAddress, parseSmtpConfig } from './smtp-config.js'
 import { safeResponse, SmtpSendError } from './smtp-error.js'
 import type { SmtpFailureKind } from './smtp-error.js'
 
+/**
+ * The name beside the platform's address: one line, without what a mail client could read as
+ * another address or a quoted part, at most 100 characters; the product's name when nothing is
+ * left. nodemailer encodes it.
+ */
+function displayNameOf(name: string | undefined): string {
+  const clean = (name ?? '')
+    .replace(/[\p{Cc}"<>@\\]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100)
+    .trim()
+  return clean === '' ? PRODUCT_NAME : clean
+}
+
 export interface SmtpTimeouts {
   dnsMs: number
   /** Until the TCP (and, on 465, TLS) connection is open. */
@@ -134,7 +149,7 @@ export function createSmtpSender(opts: SmtpSenderOptions = {}): SmtpSender {
         throw new SmtpSendError('invalid_config')
       // every email leaves in the product's name (ADR 017); structured, so nodemailer quotes
       // and encodes the name and nothing is concatenated by hand
-      const from = { name: PRODUCT_NAME, address: config.from }
+      const from = { name: displayNameOf(message.senderName), address: config.from }
       const target = await destination(config)
       const credentials = { username: config.username, secret }
       const transport = createTransport({
