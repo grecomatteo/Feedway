@@ -1,0 +1,1117 @@
+diff --git a/apps/web/app/components/post/PostOutcome.vue b/apps/web/app/components/post/PostOutcome.vue
+index a07b9d2..29907a5 100644
+--- a/apps/web/app/components/post/PostOutcome.vue
++++ b/apps/web/app/components/post/PostOutcome.vue
+@@ -668,6 +668,61 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
+             </ul>
+           </section>
+ 
++          <!-- PROTOTYPE (Task S0, statistiche): the post's numbers, made up -->
++          <section
++            v-if="rows.some((r) => r.permalink)"
++            aria-labelledby="post-insights-heading"
++            class="flex flex-col gap-3"
++            data-outcome-insights
++          >
++            <div class="flex items-baseline justify-between gap-3">
++              <h2 id="post-insights-heading" class="font-semibold">Statistiche</h2>
++              <span class="text-detail text-(--app-text-muted)">Lette 1 giorno dopo</span>
++            </div>
++            <div
++              v-for="row in rows.filter((r) => r.permalink)"
++              :key="`ins-${row.accountId}`"
++              class="rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3.5"
++            >
++              <div class="mb-3 flex items-center gap-2">
++                <PlatformIcons :platforms="[row.platform]" />
++                <span class="min-w-0 truncate font-medium">{{ row.name }}</span>
++              </div>
++              <dl class="grid grid-cols-3 gap-x-4 gap-y-3">
++                <div
++                  v-for="[k, v] in row.platform === 'instagram'
++                    ? [
++                        ['Visualizzazioni', '6.120'],
++                        ['Copertura', '4.870'],
++                        ['Interazioni', '412'],
++                        ['Mi piace', '318'],
++                        ['Commenti', '27'],
++                        ['Condivisioni', '22'],
++                        ['Salvataggi', '45'],
++                        ['Visite al profilo', '64'],
++                        ['Nuovi follower', '9'],
++                      ]
++                    : [
++                        ['Visualizzazioni', '2.210'],
++                        ['Copertura', '1.480'],
++                        ['Reazioni', '131'],
++                        ['Commenti', '18'],
++                        ['Condivisioni', '25'],
++                        ['Clic', '41'],
++                      ]"
++                  :key="k"
++                  class="flex flex-col"
++                >
++                  <dt class="text-detail text-(--app-text-muted)">{{ k }}</dt>
++                  <dd class="font-semibold tabular-nums">{{ v }}</dd>
++                </div>
++              </dl>
++            </div>
++            <p class="text-detail text-(--app-text-muted)">
++              Si aggiornano dopo 7 e 28 giorni, poi restano così.
++            </p>
++          </section>
++
+           <!-- «Attività», from the log and from the calls -->
+           <section
+             v-if="activity.length > 0"
+diff --git a/apps/web/app/pages/[org]/spazi/[slug].vue b/apps/web/app/pages/[org]/spazi/[slug].vue
+index 66e87fd..a4f3ca4 100644
+--- a/apps/web/app/pages/[org]/spazi/[slug].vue
++++ b/apps/web/app/pages/[org]/spazi/[slug].vue
+@@ -49,6 +49,8 @@ const tabs = computed(() => [
+   ...(client.value && usesLibrary(client.value)
+     ? [{ key: 'library', to: `${base.value}/libreria`, label: t('client.tabs.library') }]
+     : []),
++  // PROTOTYPE (Task S0): the statistics' tab
++  { key: 'insights', to: `${base.value}/statistiche`, label: 'Statistiche' },
+   { key: 'people', to: `${base.value}/membri`, label: t('client.tabs.people') },
+   // labels, templates, groups and the default time: who manages the client (plan 06 Task 7)
+   ...(client.value && ['owner', 'admin', 'manager'].includes(client.value.myRole)
+@@ -57,6 +59,7 @@ const tabs = computed(() => [
+ ])
+ const current = (to: string) => route.path === to || route.path === `${to}/`
+ const TAB_ICONS: Record<string, string> = {
++  insights: 'i-lucide-chart-line',
+   people: 'i-lucide-users',
+   content: 'i-lucide-file-text',
+ }
+diff --git a/apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue b/apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue
+new file mode 100644
+index 0000000..6a71888
+--- /dev/null
++++ b/apps/web/app/pages/[org]/spazi/[slug]/statistiche.vue
+@@ -0,0 +1,689 @@
++<script setup lang="ts">
++// PROTOTYPE (Task S0, statistiche): the «Statistiche» tab with numbers made up, to draw the boards.
++// Not the code of Task S3: no fetch, no tests. ?profilo=tutti|ig|fb|bistrot, ?stato=arrivo|pochi|
++// vuoto|errore|caricamento, ?menu=periodo|intervallo, ?esporta=1.
++import { lineChart, compact } from '#shared/charts'
++import { DIALOG_UI } from '~/utils/dialog-ui'
++
++definePageMeta({ layout: 'agency' })
++
++const route = useRoute()
++const q = (k: string) => (typeof route.query[k] === 'string' ? (route.query[k] as string) : '')
++const state = computed(() => q('stato'))
++const who = ref(q('profilo') || 'ig')
++const exportOpen = ref(q('esporta') === '1')
++const rangeOpen = ref(q('menu') === 'intervallo')
++const periodOpen = ref(q('menu') === 'periodo')
++
++// 28 days, 22 Oct – 18 Nov 2026 (the sample's «today» is 19 Nov)
++const DAYS = Array.from({ length: 28 }, (_, i) => {
++  const d = new Date(Date.UTC(2026, 9, 22 + i))
++  return d
++})
++const short = (d: Date) =>
++  new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d)
++const labels = DAYS.map(short)
++const wave = (base: number, amp: number, seed: number, trend = 0) =>
++  DAYS.map((_, i) =>
++    Math.round(
++      base +
++        trend * i +
++        amp * Math.sin(i * 0.9 + seed) +
++        amp * 0.6 * Math.sin(i * 2.3 + seed * 2) +
++        (i % 7 === 5 ? amp * 1.4 : 0),
++    ),
++  )
++const igFollowers = DAYS.map((_, i) => Math.round(4902 + i * 11.56 + 6 * Math.sin(i * 1.1) - (i === 27 ? 6 * Math.sin(27 * 1.1) : 0)))
++const fbFollowers = DAYS.map((_, i) => Math.round(1271 + i * 1.37 + (i === 27 ? 0 : 2 * Math.sin(i * 1.3))))
++const igViews = wave(1720, 520, 1)
++const igReach = wave(640, 160, 1.4)
++
++const width = ref(560)
++const box = ref<HTMLElement | null>(null)
++onMounted(() => {
++  const measure = () => {
++    const holder = box.value?.querySelector<HTMLElement>('[data-chart-holder]')
++    if (holder) width.value = Math.max(260, holder.clientWidth - (holder.clientWidth < 400 ? 24 : 32))
++  }
++  measure()
++  window.addEventListener('resize', measure)
++})
++const phone = computed(() => width.value < 400)
++watch(who, () => nextTick(() => window.dispatchEvent(new Event('resize'))))
++
++const gained = (v: number[]) => v.map((x) => x - (v[0] ?? 0))
++const followersChart = computed(() =>
++  lineChart({
++    title: who.value === 'tutti' ? 'Follower guadagnati nel periodo' : 'Follower, giorno per giorno',
++    labels,
++    series:
++      who.value === 'tutti'
++        ? [
++            { name: '@fornoluce', values: gained(igFollowers), slot: 1 },
++            { name: 'Forno Luce', values: gained(fbFollowers), slot: 2 },
++          ]
++        : [{ name: 'Follower', values: igFollowers, slot: 1 }],
++    width: width.value,
++    height: phone.value ? 180 : 220,
++    fromMin: who.value !== 'tutti',
++    xLabels: phone.value ? 3 : 5,
++  }),
++)
++const viewsChart = computed(() =>
++  lineChart({
++    title: 'Visualizzazioni e copertura, giorno per giorno',
++    labels,
++    series: [
++      { name: 'Visualizzazioni', values: igViews, slot: 1 },
++      { name: 'Copertura', values: igReach, slot: 2 },
++    ],
++    width: width.value,
++    height: phone.value ? 180 : 220,
++    xLabels: phone.value ? 3 : 5,
++  }),
++)
++
++interface Tile {
++  label: string
++  value: string
++  delta: string
++  up: boolean | null
++  note?: string
++}
++const tilesOne: Tile[] = [
++  { label: 'Follower', value: '5.214', delta: '+312', up: true },
++  { label: 'Visualizzazioni', value: '48.120', delta: '+18%', up: true },
++  { label: 'Copertura', value: '12.430', delta: '+9%', up: true },
++  { label: 'Interazioni', value: '1.982', delta: '+11%', up: true },
++  { label: 'Visite al profilo', value: '640', delta: '−4%', up: false },
++  { label: 'Clic sul link', value: '86', delta: '+12%', up: true },
++]
++const tilesAll: Tile[] = [
++  { label: 'Follower', value: '6.522', delta: '+349', up: true },
++  { label: 'Interazioni', value: '2.406', delta: '+9%', up: true },
++  { label: 'Post pubblicati', value: '24', delta: '+5', up: true },
++]
++const tiles = computed(() => {
++  if (state.value === 'arrivo')
++    return tilesOne.map((t) => ({ ...t, value: '—', delta: '', up: null }))
++  return who.value === 'tutti' ? tilesAll : tilesOne
++})
++
++const interactions = [
++  { label: 'Mi piace', value: 1412, delta: '+9%', up: true },
++  { label: 'Salvataggi', value: 242, delta: '+31%', up: true },
++  { label: 'Commenti', value: 186, delta: '−6%', up: false },
++  { label: 'Condivisioni', value: 142, delta: '+22%', up: true },
++]
++const maxInteraction = Math.max(...interactions.map((i) => i.value))
++
++const byType = [
++  { type: 'Reel', icon: 'i-lucide-clapperboard', posts: 4, views: '4.870', inter: '182' },
++  { type: 'Carosello', icon: 'i-lucide-gallery-horizontal-end', posts: 6, views: '2.940', inter: '121' },
++  { type: 'Foto', icon: 'i-lucide-image', posts: 5, views: '1.610', inter: '64' },
++  { type: 'Storie', icon: 'i-lucide-circle-dashed', posts: 12, views: '410', inter: '—' },
++]
++
++const P = '/__proto/'
++const best = [
++  { img: 'adbaa4719c5d6833.jpg', pos: '50% 50%', title: 'Il pane del lunedì è appena uscito dal forno', kind: 'Carosello', when: 'lun 16 nov', plat: 'instagram', views: '6.120', reach: '4.870', inter: '412' },
++  { img: '47a5e2c5a89af42c.jpg', pos: '50% 50%', title: 'Dietro il banco: come nasce la sfoglia', kind: 'Reel', when: 'mer 11 nov', plat: 'instagram', views: '9.840', reach: '6.210', inter: '388' },
++  { img: '85eaab7ce7e4bb91.jpg', pos: '40% 30%', title: 'Grazie per i 5.000 follower', kind: 'Foto', when: 'mer 18 nov', plat: 'instagram', views: '3.940', reach: '3.020', inter: '301' },
++  { img: 'adbaa4719c5d6833.jpg', pos: '50% 70%', title: 'Pane di segale, solo il mercoledì', kind: 'Foto', when: 'mar 17 nov', plat: 'facebook', views: '2.210', reach: '1.480', inter: '174' },
++  { img: '85eaab7ce7e4bb91.jpg', pos: '50% 80%', title: 'Sabato siamo aperti fino alle 20', kind: 'Carosello', when: 'sab 7 nov', plat: 'instagram', views: '2.870', reach: '2.110', inter: '149' },
++]
++
++const profiles = [
++  { value: 'tutti', label: 'Tutti' },
++  { value: 'ig', label: '@fornoluce', icon: 'i-lucide-instagram' },
++  { value: 'fb', label: 'Forno Luce', icon: 'i-lucide-facebook' },
++  { value: 'bistrot', label: 'Forno Luce Bistrot', icon: 'i-lucide-facebook' },
++]
++const perProfile = [
++  { icon: 'i-lucide-instagram', name: '@fornoluce', followers: '5.214', delta: '+312', views: '48.120', reach: '12.430', inter: '1.982', posts: '15 · 12 storie' },
++  { icon: 'i-lucide-facebook', name: 'Forno Luce', followers: '1.308', delta: '+37', views: '9.460', reach: '3.910', inter: '424', posts: '9' },
++  { icon: 'i-lucide-facebook', name: 'Forno Luce Bistrot', followers: null, delta: '', views: '', reach: '', inter: '', posts: '' },
++]
++
++const periodItems = [
++  [
++    { label: 'Ultimi 7 giorni' },
++    { label: 'Ultimi 28 giorni', icon: 'i-lucide-check' },
++    { label: 'Ultimi 90 giorni' },
++  ],
++  [{ label: 'Questo mese' }, { label: 'Ottobre 2026' }, { label: 'Quest’anno' }],
++  [{ label: 'Da… a…', icon: 'i-lucide-calendar-range', onSelect: () => (rangeOpen.value = true) }],
++]
++const from = ref('2026-10-22')
++const to = ref('2026-11-18')
++
++const sections = reactive([
++  { key: 'numbers', label: 'Numeri principali', on: true },
++  { key: 'followers', label: 'Follower', on: true },
++  { key: 'views', label: 'Visualizzazioni e copertura', on: true },
++  { key: 'inter', label: 'Interazioni per tipo', on: true },
++  { key: 'types', label: 'Per tipo di post', on: false },
++  { key: 'best', label: 'Post migliori', on: true },
++])
++const accounts = reactive([
++  { label: '@fornoluce', icon: 'i-lucide-instagram', on: true, note: '' },
++  { label: 'Forno Luce', icon: 'i-lucide-facebook', on: true, note: '' },
++  { label: 'Forno Luce Bistrot', icon: 'i-lucide-facebook', on: false, note: 'Manca il permesso' },
++])
++const note = ref(
++  'Novembre è partito bene: il reel sulla sfoglia è il post più visto dell’anno. A dicembre puntiamo sui caroselli dei dolci di Natale.',
++)
++const inLink = ref(q('link') === '1')
++const linkOpen = ref(q('link') === '1')
++const linkSections = reactive([
++  { key: 'numbers', label: 'Numeri principali', on: true },
++  { key: 'followers', label: 'Follower', on: true },
++  { key: 'views', label: 'Visualizzazioni e copertura', on: false },
++  { key: 'inter', label: 'Interazioni per tipo', on: false },
++  { key: 'types', label: 'Per tipo di post', on: false },
++  { key: 'best', label: 'Post migliori', on: true },
++])
++const moreItems = [
++  [{ label: 'Statistiche nel link del cliente', icon: 'i-lucide-link', onSelect: () => (linkOpen.value = true) }],
++]
++const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
++</script>
++
++<template>
++  <div ref="box" class="flex flex-col gap-section" data-ready>
++    <!-- the line of the tools: period, profiles, when, export -->
++    <div class="flex flex-wrap items-center gap-3" data-insights-tools>
++      <UDropdownMenu v-model:open="periodOpen" :items="periodItems" :content="{ align: 'start' }">
++        <UButton
++          color="neutral"
++          variant="outline"
++          icon="i-lucide-calendar"
++          trailing-icon="i-lucide-chevron-down"
++          class="max-md:flex-1"
++        >
++          <span>Ultimi 28 giorni</span>
++          <span class="font-normal text-(--app-text-muted) max-md:hidden">22 ott – 18 nov</span>
++        </UButton>
++      </UDropdownMenu>
++      <SegmentedFilter
++        v-model="who"
++        label="Profilo"
++        :options="profiles"
++        class="max-md:order-last max-md:w-full"
++      />
++      <span class="flex-1 max-md:hidden" />
++      <span class="text-detail text-(--app-text-muted) max-lg:hidden">Aggiornate oggi alle 5:00</span>
++      <UButton
++        color="neutral"
++        variant="outline"
++        icon="i-lucide-download"
++        :aria-label="phone ? 'Esporta' : undefined"
++        @click="exportOpen = true"
++        ><span class="max-md:hidden">Esporta</span></UButton
++      >
++      <!-- only for who manages the client (manager and up) -->
++      <UDropdownMenu :items="moreItems" :content="{ align: 'end' }">
++        <UButton color="neutral" variant="outline" icon="i-lucide-ellipsis" aria-label="Altro" />
++      </UDropdownMenu>
++    </div>
++
++    <!-- states that replace the page -->
++    <LoadFailed v-if="state === 'errore'" text="Le statistiche non si sono caricate." />
++    <template v-else-if="state === 'caricamento'">
++      <div class="grid grid-cols-6 gap-3 max-lg:grid-cols-3 max-md:grid-cols-2">
++        <div
++          v-for="i in 6"
++          :key="i"
++          class="h-[92px] animate-pulse rounded-card bg-(--app-surface-sunken)"
++        />
++      </div>
++      <div class="h-64 animate-pulse rounded-card bg-(--app-surface-sunken)" />
++    </template>
++    <div
++      v-else-if="who === 'bistrot'"
++      class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3"
++      data-insights-permission
++    >
++      <StatusDot tone="warning" label="" />
++      <div class="min-w-0 flex-1">
++        <p class="font-medium">Manca il permesso di Meta per le statistiche di questa Pagina</p>
++        <p class="text-detail text-(--app-text-muted)">
++          La pubblicazione funziona lo stesso. Ricollegala dando il permesso «Statistiche».
++        </p>
++      </div>
++      <UButton color="neutral" variant="outline" size="sm">Ricollega</UButton>
++    </div>
++
++    <template v-else>
++      <p
++        v-if="state === 'arrivo'"
++        class="flex min-h-row items-center gap-3 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3"
++        data-insights-arriving
++      >
++        <UIcon name="i-lucide-hourglass" class="size-4 shrink-0 text-(--app-text-muted)" />
++        <span class="min-w-0">
++          <span class="block font-medium">I primi numeri arrivano domani mattina</span>
++          <span class="block text-detail text-(--app-text-muted)"
++            >Meta li dà con un ritardo fino a 2 giorni. Lo storico dei post arriva in qualche
++            notte.</span
++          >
++        </span>
++      </p>
++
++      <!-- the numbers -->
++      <section aria-label="Numeri principali">
++        <div
++          class="grid gap-3 max-md:grid-cols-2"
++          :class="who === 'tutti' ? 'grid-cols-3' : 'grid-cols-6 max-xl:grid-cols-3'"
++          data-insights-tiles
++        >
++          <div
++            v-for="t in tiles"
++            :key="t.label"
++            class="flex flex-col gap-1 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3.5"
++          >
++            <span class="text-detail text-(--app-text-muted)">{{ t.label }}</span>
++            <span class="text-[26px] leading-8 font-semibold tracking-[-0.01em]">{{
++              t.value
++            }}</span>
++            <span
++              v-if="t.delta"
++              class="inline-flex items-center gap-1 text-detail"
++              :class="t.up ? 'text-(--app-success)' : 'text-(--app-text-muted)'"
++            >
++              <UIcon
++                :name="t.up ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-right'"
++                class="size-3.5"
++              />{{ t.delta }}
++            </span>
++            <span v-else class="text-detail text-(--app-text-muted)">&nbsp;</span>
++          </div>
++        </div>
++        <p v-if="state !== 'arrivo'" class="mt-2 text-detail text-(--app-text-muted)">
++          Confronto con i 28 giorni prima (24 set – 21 ott).
++          <template v-if="who === 'tutti'"
++            >Visualizzazioni e copertura non si sommano tra profili: sono nella tabella.</template
++          >
++          <template v-if="state === 'pochi'"
++            >Sotto i 100 follower Meta non dice quanti hanno smesso di seguire.</template
++          >
++        </p>
++      </section>
++
++      <!-- per profile, only with «Tutti» -->
++      <section v-if="who === 'tutti'" aria-label="Per profilo">
++        <SectionHead title="Per profilo" />
++        <ListSurface
++          columns="minmax(0,1fr) 120px 120px 120px 110px 130px"
++          :head="['Profilo', 'Follower', 'Visualizzazioni', 'Copertura', 'Interazioni', 'Post']"
++          label="Per profilo"
++        >
++          <ListRow v-for="p in perProfile" :key="p.name">
++            <span class="flex min-w-0 items-center gap-2.5"
++              ><UIcon :name="p.icon" class="size-4 shrink-0" /><b class="truncate font-medium">{{
++                p.name
++              }}</b></span
++            >
++            <template v-if="p.followers">
++              <span class="tabular-nums"
++                >{{ p.followers }}
++                <span class="text-detail text-(--app-success)">{{ p.delta }}</span></span
++              >
++              <span class="tabular-nums max-md:hidden">{{ p.views }}</span>
++              <span class="tabular-nums max-md:hidden">{{ p.reach }}</span>
++              <span class="tabular-nums max-md:hidden">{{ p.inter }}</span>
++              <span class="tabular-nums max-md:hidden">{{ p.posts }}</span>
++            </template>
++            <span v-else class="col-span-5 max-md:col-span-1"
++              ><StatusDot tone="warning" label="Manca il permesso" /></span>
++          </ListRow>
++        </ListSurface>
++      </section>
++
++      <!-- charts -->
++      <div class="grid items-start gap-8 max-md:gap-7 min-[1280px]:grid-cols-2">
++        <section aria-labelledby="ch-followers">
++          <SectionHead :title="who === 'tutti' ? 'Follower guadagnati' : 'Follower'" />
++          <div data-chart-holder class="rounded-card border border-(--app-border) bg-(--app-surface) p-4 max-md:p-3">
++            <p v-if="who !== 'tutti' && state !== 'arrivo'" class="mb-2 text-detail text-(--app-text-muted)">
++              Da 4.902 a 5.214 in 28 giorni
++            </p>
++            <div v-if="who === 'tutti'" class="mb-2 flex gap-4 text-detail" aria-hidden="true">
++              <span class="inline-flex items-center gap-1.5"
++                ><i class="h-0.5 w-3.5 rounded bg-(--chart-1)" />@fornoluce</span
++              >
++              <span class="inline-flex items-center gap-1.5"
++                ><i class="h-0.5 w-3.5 rounded bg-(--chart-2)" />Forno Luce</span
++              >
++            </div>
++            <p v-if="state === 'arrivo'" class="py-16 text-center text-(--app-text-muted)">
++              Il grafico parte dal primo giorno raccolto.
++            </p>
++            <!-- eslint-disable-next-line vue/no-v-html -- PROTOTYPE: escaped SVG from the chart module -->
++            <div v-else class="fw-chart-box" v-html="followersChart" />
++          </div>
++        </section>
++        <section v-if="who !== 'tutti'" aria-labelledby="ch-views">
++          <SectionHead :title="'Visualizzazioni e copertura'" />
++          <div data-chart-holder class="rounded-card border border-(--app-border) bg-(--app-surface) p-4 max-md:p-3">
++            <div class="mb-2 flex gap-4 text-detail" aria-hidden="true">
++              <span class="inline-flex items-center gap-1.5"
++                ><i class="h-0.5 w-3.5 rounded bg-(--chart-1)" />Visualizzazioni</span
++              >
++              <span class="inline-flex items-center gap-1.5"
++                ><i class="h-0.5 w-3.5 rounded bg-(--chart-2)" />Copertura</span
++              >
++            </div>
++            <p v-if="state === 'arrivo'" class="py-16 text-center text-(--app-text-muted)">
++              Il grafico parte dal primo giorno raccolto.
++            </p>
++            <!-- eslint-disable-next-line vue/no-v-html -- PROTOTYPE -->
++            <div v-else class="fw-chart-box" v-html="viewsChart" />
++          </div>
++        </section>
++        <section v-else aria-label="Interazioni per tipo">
++          <SectionHead title="Interazioni per tipo" />
++          <div
++            class="flex flex-col gap-3 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
++          >
++            <div
++              v-for="i in interactions"
++              :key="i.label"
++              class="grid grid-cols-[110px_minmax(0,1fr)_56px] items-center gap-3"
++            >
++              <span>{{ i.label }}</span>
++              <span class="flex items-center gap-2">
++                <i
++                  class="h-3 rounded-e-[4px] bg-(--chart-1)"
++                  :style="{ width: `${(i.value / maxInteraction) * 100}%` }"
++                />
++                <span class="text-detail font-medium tabular-nums">{{ compact(i.value) }}</span>
++              </span>
++              <span
++                class="text-end text-detail"
++                :class="i.up ? 'text-(--app-success)' : 'text-(--app-text-muted)'"
++                >{{ i.delta }}</span
++              >
++            </div>
++          </div>
++        </section>
++      </div>
++
++      <div
++        v-if="who !== 'tutti' && state !== 'arrivo'"
++        class="grid items-start gap-8 max-md:gap-7 min-[1280px]:grid-cols-2"
++      >
++        <section aria-label="Interazioni per tipo">
++          <SectionHead title="Interazioni per tipo" />
++          <div
++            class="flex flex-col gap-3.5 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
++          >
++            <div
++              v-for="i in interactions"
++              :key="i.label"
++              class="grid grid-cols-[100px_minmax(0,1fr)_48px] items-center gap-3"
++            >
++              <span>{{ i.label }}</span>
++              <span class="flex items-center gap-2">
++                <i
++                  class="h-3 rounded-e-[4px] bg-(--chart-1)"
++                  :style="{ width: `${(i.value / maxInteraction) * 82}%` }"
++                />
++                <span class="text-detail font-medium tabular-nums">{{ compact(i.value) }}</span>
++              </span>
++              <span
++                class="text-end text-detail tabular-nums"
++                :class="i.up ? 'text-(--app-success)' : 'text-(--app-text-muted)'"
++                >{{ i.delta }}</span
++              >
++            </div>
++          </div>
++        </section>
++        <section aria-label="Per tipo di post">
++          <SectionHead title="Per tipo di post" />
++          <ListSurface
++            columns="minmax(0,1fr) 56px 120px 110px"
++            :head="['Tipo', 'Post', 'Visual. medie', 'Interaz. medie']"
++            label="Per tipo di post"
++          >
++            <ListRow
++              v-for="r in byType"
++              :key="r.type"
++              class="max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:gap-x-4"
++            >
++              <span class="flex items-center gap-2.5"
++                ><UIcon :name="r.icon" class="size-4 text-(--app-text-muted)" />{{ r.type }}</span
++              >
++              <span class="tabular-nums">{{ r.posts }}</span>
++              <span class="tabular-nums">{{ r.views }}</span>
++              <span class="tabular-nums max-md:hidden">{{ r.inter }}</span>
++            </ListRow>
++          </ListSurface>
++        </section>
++      </div>
++
++      <!-- best posts -->
++      <section v-if="state !== 'arrivo'" aria-label="Post migliori">
++        <SectionHead title="Post migliori">
++          <UButton
++            color="neutral"
++            variant="ghost"
++            size="sm"
++            trailing-icon="i-lucide-chevron-down"
++            class="text-detail"
++            >Per interazioni</UButton
++          >
++        </SectionHead>
++        <EmptyState
++          v-if="state === 'vuoto'"
++          icon="i-lucide-image-off"
++          title="Nessun post pubblicato in questo periodo"
++          text="Prova un periodo più lungo."
++        />
++        <ListSurface
++          v-else
++          columns="minmax(0,1fr) 120px 120px 110px"
++          :head="['Post', 'Visualizzazioni', 'Copertura', 'Interazioni']"
++          label="Post migliori"
++        >
++          <ListRow
++            v-for="(b, i) in who === 'tutti' ? best : best.filter((x) => x.plat === 'instagram')"
++            :key="i"
++            class="max-md:grid-cols-[minmax(0,1fr)_auto]"
++          >
++            <span class="flex min-w-0 items-center gap-3">
++              <span
++                class="size-10 shrink-0 overflow-hidden rounded-thumb outline outline-1 -outline-offset-1 outline-(--app-img-outline)"
++                ><img
++                  :src="P + b.img"
++                  alt=""
++                  class="size-full object-cover"
++                  :style="{ objectPosition: b.pos }"
++              /></span>
++              <span class="min-w-0">
++                <a href="#" class="block truncate font-medium underline-offset-3 hover:underline">{{
++                  b.title
++                }}</a>
++                <span class="flex items-center gap-1.5 truncate text-detail text-(--app-text-muted)"
++                  ><UIcon
++                    v-if="who === 'tutti'"
++                    :name="b.plat === 'instagram' ? 'i-lucide-instagram' : 'i-lucide-facebook'"
++                    class="size-3.5"
++                  />{{ b.kind }} · {{ b.when }}</span
++                >
++              </span>
++            </span>
++            <span class="tabular-nums max-md:hidden">{{ b.views }}</span>
++            <span class="tabular-nums max-md:hidden">{{ b.reach }}</span>
++            <span class="tabular-nums max-md:text-end"
++              >{{ b.inter }}<span class="text-detail text-(--app-text-muted) md:hidden">
++                interazioni</span
++              ></span
++            >
++          </ListRow>
++        </ListSurface>
++        <p class="mt-2 text-detail text-(--app-text-muted)">
++          Anche i post usciti fuori da Feedway. Le storie restano 24 ore: i loro numeri sono quelli
++          dell’ultima lettura.
++        </p>
++      </section>
++    </template>
++
++    <!-- «Da… a…» -->
++    <UModal v-model:open="rangeOpen" title="Scegli il periodo" :ui="DIALOG_UI">
++      <template #body>
++        <div class="flex flex-col gap-4">
++          <div class="grid grid-cols-2 gap-3 max-md:grid-cols-1">
++            <UFormField label="Dal"><DayField v-model="from" label="Dal" today="2026-11-19" /></UFormField>
++            <UFormField label="Al"><DayField v-model="to" label="Al" today="2026-11-19" /></UFormField>
++          </div>
++          <p class="text-detail text-(--app-text-muted)">
++            I numeri ci sono dal 3 marzo 2025, il primo giorno raccolto.
++          </p>
++        </div>
++      </template>
++      <template #footer>
++        <UButton color="neutral" variant="outline" @click="rangeOpen = false">Annulla</UButton>
++        <UButton @click="rangeOpen = false">Mostra</UButton>
++      </template>
++    </UModal>
++
++    <!-- the client's link: apart from the report, manager and up -->
++    <UModal v-model:open="linkOpen" title="Statistiche nel link del cliente" :ui="DIALOG_UI">
++      <template #body>
++        <div class="flex flex-col gap-5">
++          <USwitch
++            v-model="inLink"
++            label="Mostra le statistiche nel link"
++            description="Il cliente vede gli ultimi 28 giorni e il mese prima. Il commento del report non compare."
++            :ui="SWITCH_UI"
++          />
++          <div class="flex flex-col gap-2" :class="inLink ? '' : 'opacity-50'">
++            <span class="font-medium">Profili</span>
++            <div class="flex flex-col gap-2.5">
++              <div v-for="a in accounts" :key="a.label" class="flex items-center gap-2.5">
++                <UCheckbox v-model="a.on" :disabled="!inLink || !!a.note" />
++                <UIcon :name="a.icon" class="size-4" />
++                <span :class="a.note ? 'text-(--app-text-muted)' : ''">{{ a.label }}</span>
++                <StatusDot v-if="a.note" tone="warning" :label="a.note" class="text-detail" />
++              </div>
++            </div>
++          </div>
++          <div class="flex flex-col gap-2" :class="inLink ? '' : 'opacity-50'">
++            <span class="font-medium">Sezioni</span>
++            <div class="grid grid-cols-2 gap-x-4 gap-y-2.5 max-md:grid-cols-1">
++              <UCheckbox
++                v-for="s in linkSections"
++                :key="s.key"
++                v-model="s.on"
++                :label="s.label"
++                :disabled="!inLink"
++              />
++            </div>
++          </div>
++          <p class="text-detail text-(--app-text-muted)">
++            Vale per tutti i link di Forno Luce. Le scelte dell’esportazione non lo cambiano.
++          </p>
++        </div>
++      </template>
++      <template #footer>
++        <UButton color="neutral" variant="outline" class="max-md:flex-1 max-md:justify-center" @click="linkOpen = false">Annulla</UButton>
++        <UButton class="max-md:flex-1 max-md:justify-center" @click="linkOpen = false">Salva</UButton>
++      </template>
++    </UModal>
++
++    <!-- «Esporta» -->
++    <UModal v-model:open="exportOpen" title="Esporta le statistiche" :ui="DIALOG_UI">
++      <template #body>
++        <div class="flex flex-col gap-6">
++          <div class="flex flex-col gap-2">
++            <span class="font-medium">Periodo</span>
++            <div class="flex items-center gap-3">
++              <span>Ultimi 28 giorni · 22 ott – 18 nov 2026</span><span class="flex-1" />
++              <UButton color="neutral" variant="outline" size="sm">Cambia</UButton>
++            </div>
++          </div>
++          <div class="flex flex-col gap-2">
++            <span class="font-medium">Profili</span>
++            <div class="flex flex-col gap-2.5">
++              <div v-for="a in accounts" :key="a.label" class="flex items-center gap-2.5">
++                <UCheckbox v-model="a.on" :disabled="!!a.note" />
++                <UIcon :name="a.icon" class="size-4" />
++                <span :class="a.note ? 'text-(--app-text-muted)' : ''">{{ a.label }}</span>
++                <StatusDot v-if="a.note" tone="warning" :label="a.note" class="text-detail" />
++              </div>
++            </div>
++          </div>
++          <div class="flex flex-col gap-2">
++            <span class="font-medium">Sezioni</span>
++            <div class="grid grid-cols-2 gap-x-4 gap-y-2.5 max-md:grid-cols-1">
++              <UCheckbox v-for="s in sections" :key="s.key" v-model="s.on" :label="s.label" />
++            </div>
++          </div>
++          <UFormField label="Commento" hint="Facoltativo" help="Apre il report, sotto i loghi.">
++            <UTextarea v-model="note" :rows="3" class="w-full" :maxlength="1000" />
++          </UFormField>
++          <div class="flex flex-col gap-2">
++            <span class="font-medium">Loghi</span>
++            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-detail">
++              <span class="inline-flex items-center gap-2"
++                ><span
++                  class="flex size-7 items-center justify-center rounded-[6px] bg-[#242321] text-[11px] font-semibold text-white"
++                  >SR</span
++                >Studio Riva</span
++              >
++              <span class="inline-flex items-center gap-2"
++                ><img
++                  src="/__proto/adbaa4719c5d6833.jpg"
++                  alt=""
++                  class="size-7 rounded-[6px] object-cover"
++                />Forno Luce</span
++              >
++              <span class="text-(--app-text-muted)">Feedway, piccolo, in fondo</span>
++            </div>
++            <p class="text-detail text-(--app-text-muted)">
++              Il logo dell’agenzia si cambia in Impostazioni → Generali, quello del cliente è la sua
++              foto.
++            </p>
++          </div>
++        </div>
++      </template>
++      <template #footer>
++        <UButton color="neutral" variant="outline" icon="i-lucide-sheet" class="max-md:flex-1 max-md:justify-center"
++          >Scarica CSV</UButton
++        >
++        <UButton icon="i-lucide-file-text" class="max-md:flex-1 max-md:justify-center"
++          >Apri il PDF</UButton
++        >
++      </template>
++    </UModal>
++  </div>
++</template>
++
++<style>
++:root {
++  --chart-1: #257de0;
++  --chart-2: #f47230;
++  --chart-grid: var(--app-border);
++  --chart-surface: var(--app-surface);
++}
++.dark {
++  --chart-1: #338ced;
++  --chart-2: #e76624;
++}
++.fw-chart-box .fw-chart {
++  display: block;
++  overflow: visible;
++}
++.fw-chart .tick {
++  font-size: 11px;
++  fill: var(--app-text-muted);
++  font-variant-numeric: tabular-nums;
++}
++.fw-chart .end {
++  font-size: 12px;
++  font-weight: 600;
++  fill: var(--app-text);
++  font-variant-numeric: tabular-nums;
++}
++</style>
+diff --git a/apps/web/shared/charts/index.ts b/apps/web/shared/charts/index.ts
+new file mode 100644
+index 0000000..de124fd
+--- /dev/null
++++ b/apps/web/shared/charts/index.ts
+@@ -0,0 +1,107 @@
++// PROTOTYPE (Task S0, statistiche): the charts of the panel and of the report as SVG text, from the
++// numbers alone. No HTML comes in: every label is escaped. Colours are CSS variables
++// (--chart-1, --chart-2, --chart-grid, --chart-text), so the same SVG follows the theme in the
++// panel and stays light on paper. Rules: skill dataviz (2 px lines, hairline grid, end label,
++// one axis, legend from two series up).
++
++export interface Series {
++  name: string
++  values: (number | null)[]
++  /** 1 or 2: the slot of the palette, fixed to the entity, never to its rank */
++  slot: 1 | 2
++}
++
++const esc = (s: string) =>
++  s.replace(
++    /[&<>"']/g,
++    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
++  )
++
++/** 1.234 · 12,9K · 1,2 Mln: the Italian way, compact from 10.000 */
++export function compact(n: number): string {
++  if (Math.abs(n) >= 1_000_000)
++    return `${(n / 1_000_000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} Mln`
++  if (Math.abs(n) >= 10_000)
++    return `${(n / 1_000).toLocaleString('it-IT', { maximumFractionDigits: 1 })}K`
++  return n.toLocaleString('it-IT', { useGrouping: 'always' } as Intl.NumberFormatOptions)
++}
++
++/** Clean ticks from 0 (or from near the minimum when `fromMin`) to above the maximum. */
++function ticks(min: number, max: number, count = 4): number[] {
++  const span = Math.max(1, max - min)
++  const raw = span / count
++  const pow = 10 ** Math.floor(Math.log10(raw))
++  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? raw
++  const lo = Math.floor(min / step) * step
++  const out: number[] = []
++  for (let v = lo; v <= max + step * 0.999; v += step) out.push(Math.round(v))
++  return out
++}
++
++export interface LineOptions {
++  title: string
++  labels: string[]
++  series: Series[]
++  width: number
++  height: number
++  /** the y axis starts near the minimum (followers), not at 0 */
++  fromMin?: boolean
++  /** how many x labels at most */
++  xLabels?: number
++}
++
++/** A line chart: one or two series on one axis, the last value written at the end. */
++export function lineChart(o: LineOptions): string {
++  const left = 44
++  const right = 64
++  const top = 12
++  const bottom = 26
++  const w = o.width - left - right
++  const h = o.height - top - bottom
++  const all = o.series.flatMap((s) => s.values.filter((v): v is number => v !== null))
++  const max = Math.max(...all)
++  const min = o.fromMin ? Math.min(...all) : 0
++  const t = ticks(o.fromMin ? min - (max - min) * 0.15 : 0, max)
++  const y0 = t[0] ?? 0
++  const y1 = t.at(-1) ?? 1
++  const n = o.labels.length
++  const x = (i: number) => left + (n <= 1 ? w / 2 : (i / (n - 1)) * w)
++  const y = (v: number) => top + h - ((v - y0) / (y1 - y0 || 1)) * h
++  const grid = t
++    .map(
++      (v) =>
++        `<line x1="${left}" x2="${left + w}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--chart-grid)" stroke-width="1"/>` +
++        `<text x="${left - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="tick">${esc(compact(v))}</text>`,
++    )
++    .join('')
++  const every = Math.max(1, Math.ceil(n / (o.xLabels ?? 6)))
++  // every `every` days and always the last; a regular label too near the last one gives way
++  const shown = o.labels.map((_, i) => i === n - 1 || (i % every === 0 && n - 1 - i >= every * 0.6))
++  const xl = o.labels
++    .map((l, i) =>
++      shown[i]
++        ? `<text x="${x(i).toFixed(1)}" y="${o.height - 6}" text-anchor="middle" class="tick">${esc(l)}</text>`
++        : '',
++    )
++    .join('')
++  const lines = o.series
++    .map((s) => {
++      const pts = s.values
++        .map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`))
++        .filter(Boolean)
++      const lastI = s.values.findLastIndex((v) => v !== null)
++      const last = s.values[lastI] ?? 0
++      const area =
++        o.series.length === 1
++          ? `<polygon points="${x(0).toFixed(1)},${y(y0).toFixed(1)} ${pts.join(' ')} ${x(lastI).toFixed(1)},${y(y0).toFixed(1)}" fill="var(--chart-${s.slot})" opacity="0.1"/>`
++          : ''
++      return (
++        area +
++        `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--chart-${s.slot})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
++        `<circle cx="${x(lastI).toFixed(1)}" cy="${y(last).toFixed(1)}" r="4" fill="var(--chart-${s.slot})" stroke="var(--chart-surface)" stroke-width="2"/>` +
++        `<text x="${(x(lastI) + 9).toFixed(1)}" y="${(y(last) + 4).toFixed(1)}" class="end">${esc(compact(last))}</text>`
++      )
++    })
++    .join('')
++  return `<svg viewBox="0 0 ${o.width} ${o.height}" width="${o.width}" height="${o.height}" role="img" aria-label="${esc(o.title)}" class="fw-chart">${grid}${xl}${lines}</svg>`
++}
+diff --git a/apps/web/tests/design/insights.spec.ts b/apps/web/tests/design/insights.spec.ts
+new file mode 100644
+index 0000000..d9f8481
+--- /dev/null
++++ b/apps/web/tests/design/insights.spec.ts
+@@ -0,0 +1,203 @@
++// PROTOTYPE (Task S0, statistiche): the boards of the statistics on the sample agency.
++// pnpm exec playwright test -c tests/design/playwright.config.ts insights.spec.ts
++import { mkdir, readFile, writeFile } from 'node:fs/promises'
++import { test, type Page } from '@playwright/test'
++import { designSample, DESIGN_NOW } from '../e2e/support/design-sample.ts'
++import { adminQuery, ownAddress } from '../e2e/support/people.ts'
++
++test.use({ baseURL: process.env.E2E_BASE_URL })
++const OUT = process.env.INSIGHTS_OUT ?? '/tmp/tavole'
++const repo = new URL('../../../../', import.meta.url)
++const ASSETS = new URL('design/feedway-ui-assets/', repo)
++const EXPLORE = new URL('design/esplorazioni/2026-12-04-statistiche/', repo)
++
++const still = async (page: Page) => {
++  await page.waitForLoadState('networkidle')
++  await page.evaluate(() => document.fonts.ready)
++  await page.addStyleTag({
++    content:
++      '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}',
++  })
++  await page.mouse.move(0, 0)
++  await page.waitForTimeout(500)
++}
++
++test('statistiche', async ({ browser }) => {
++  await mkdir(OUT, { recursive: true })
++  const computer = await browser.newContext({
++    viewport: { width: 1440, height: 900 },
++    deviceScaleFactor: 2,
++    locale: 'it-IT',
++    timezoneId: 'Europe/Rome',
++    bypassCSP: true,
++  })
++  const first = await computer.newPage()
++  await ownAddress(first)
++  const s = await designSample(first)
++  const phone = await browser.newContext({
++    viewport: { width: 390, height: 844 },
++    deviceScaleFactor: 2,
++    isMobile: true,
++    hasTouch: true,
++    locale: 'it-IT',
++    timezoneId: 'Europe/Rome',
++    bypassCSP: true,
++  })
++  await phone.addCookies(await computer.cookies())
++  const mobile = await phone.newPage()
++  // the dialogs and menus on a phone: without the mobile viewport, whose zoom moves when a sheet opens
++  const flat = await browser.newContext({
++    viewport: { width: 390, height: 844 },
++    deviceScaleFactor: 2,
++    locale: 'it-IT',
++    timezoneId: 'Europe/Rome',
++  })
++  await flat.addCookies(await computer.cookies())
++  const sheet = await flat.newPage()
++  await ownAddress(sheet)
++  await sheet.clock.setFixedTime(DESIGN_NOW)
++  await ownAddress(mobile)
++  for (const p of [first, mobile]) await p.clock.setFixedTime(DESIGN_NOW)
++
++  const forno = s.clients['Forno Luce'] ?? { id: '', slug: '' }
++  const base = `/${s.org}/spazi/${forno.slug}/statistiche`
++
++  // a published post with its two destinations, for the outcome page
++  const postId = s.posts['Il pane del lunedì è appena uscito dal forno'] ?? ''
++  await adminQuery(
++    "update posts set status = 'published', scheduled_at = '2026-11-16T07:00:00Z' where id = $1",
++    [postId],
++  )
++  await adminQuery(
++    "update post_targets set status = 'confirmed', permalink = 'https://www.instagram.com/p/example/', external_post_id = '1', published_at = '2026-11-16T07:00:20Z', verified_at = '2026-11-16T07:01:00Z' where post_id = $1",
++    [postId],
++  )
++
++  const shot = async (
++    page: Page,
++    name: string,
++    path: string,
++    full = true,
++    height?: number,
++    act?: (p: Page) => Promise<void>,
++  ) => {
++    if (height) await page.setViewportSize({ width: page.viewportSize()?.width ?? 1440, height })
++    await page.goto(path)
++    await page.waitForLoadState('networkidle')
++    if (act) {
++      await page.waitForTimeout(800)
++      await act(page)
++      await page.waitForTimeout(600)
++    }
++    await still(page)
++    await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full })
++    if (height)
++      await page.setViewportSize({
++        width: page.viewportSize()?.width ?? 1440,
++        height: (page.viewportSize()?.width ?? 1440) < 500 ? 844 : 900,
++      })
++  }
++
++  const openExport = (p: Page) =>
++    p.locator('[data-insights-tools] > button').nth(1).click()
++  const openPeriod = (p: Page) =>
++    p.getByRole('button', { name: /Ultimi 28 giorni/ }).locator('visible=true').first().click()
++  const openRange = async (p: Page) => {
++    await openPeriod(p)
++    await p.getByRole('menuitem', { name: /Da… a…/ }).click()
++  }
++  const openLink = async (p: Page) => {
++    await p.locator('[data-insights-tools] > button').last().click()
++    await p.getByRole('menuitem', { name: /link del cliente/ }).click()
++  }
++  for (const theme of ['light', 'dark'] as const) {
++    await adminQuery('update users set theme = $2 where id = $1', [s.owner.userId, theme])
++    const t = theme === 'light' ? 'chiaro' : 'scuro'
++    for (const c of [computer, phone, flat]) {
++      await c.addCookies([{ name: 'theme', value: theme, url: process.env.E2E_BASE_URL ?? '' }])
++    }
++    for (const p of [first, mobile, sheet]) await p.emulateMedia({ colorScheme: theme })
++    await shot(first, `01-statistiche-profilo-computer-${t}`, base)
++    await shot(mobile, `01-statistiche-profilo-telefono-${t}`, base)
++    await shot(first, `02-statistiche-tutti-computer-${t}`, `${base}?profilo=tutti`)
++    await shot(mobile, `02-statistiche-tutti-telefono-${t}`, `${base}?profilo=tutti`)
++    await shot(first, `05-esporta-computer-${t}`, base, false, 1100, openExport)
++    await shot(sheet, `05-esporta-telefono-${t}`, base, false, undefined, openExport)
++    if (theme === 'dark') continue
++    await shot(first, '09-link-interruttore-computer-chiaro', base, false, undefined, openLink)
++    await shot(sheet, '09-link-interruttore-telefono-chiaro', base, false, undefined, async (p) => {
++      await openLink(p)
++      await p.waitForTimeout(500)
++      await p.getByRole('switch').click()
++    })
++    await shot(first, '03-periodo-menu-computer-chiaro', base, false, undefined, openPeriod)
++    await shot(sheet, '03-periodo-menu-telefono-chiaro', base, false, undefined, openPeriod)
++    await shot(first, '04-periodo-da-a-computer-chiaro', base, false, undefined, openRange)
++    await shot(sheet, '04-periodo-da-a-telefono-chiaro', base, false, undefined, openRange)
++    for (const st of ['arrivo', 'pochi', 'vuoto', 'errore', 'caricamento'])
++      await shot(first, `06-stato-${st}-computer-chiaro`, `${base}?stato=${st}`, false)
++    await shot(first, '06-stato-permesso-computer-chiaro', `${base}?profilo=bistrot`, false)
++    await shot(mobile, '06-stato-arrivo-telefono-chiaro', `${base}?stato=arrivo`, false)
++    await shot(first, '07-post-esito-computer-chiaro', `/${s.org}/spazi/${forno.slug}/post/${postId}`)
++    await shot(mobile, '07-post-esito-telefono-chiaro', `/${s.org}/spazi/${forno.slug}/post/${postId}`)
++  }
++  await adminQuery('update users set theme = $2 where id = $1', [s.owner.userId, 'light'])
++
++  // the client's link with the statistics' section (the switch on), injected into the real page
++  const link = await first.evaluate(
++    async ([org, id]) => {
++      const r = await fetch(`/api/v1/orgs/${org}/workspaces/${id}/share-links`, {
++        method: 'POST',
++        headers: { 'content-type': 'application/json', 'x-app-request': '1' },
++        body: JSON.stringify({ label: 'Forno Luce' }),
++      })
++      return ((await r.json()) as { url: string }).url
++    },
++    [s.org, forno.id] as const,
++  )
++  let section = await readFile(new URL('link-section.html', EXPLORE), 'utf8')
++  for (const f of ['adbaa4719c5d6833.jpg', '47a5e2c5a89af42c.jpg', '85eaab7ce7e4bb91.jpg'])
++    section = section.replaceAll(
++      `/share/_/proto/${f}`,
++      `data:image/jpeg;base64,${(await readFile(new URL(f, ASSETS))).toString('base64')}`,
++    )
++  const css = `.fw-stats{display:flex;flex-direction:column;gap:12px;margin:8px 0 32px}
++.fw-stats h2{font-size:19px}.fw-sub{color:var(--text-muted);margin:0}.fw-sub a{color:inherit}
++.fw-plat{font-size:15px;font-weight:600;margin:8px 0 0}
++.fw-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
++.fw-tile{display:flex;flex-direction:column;gap:2px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px 14px}
++.fw-tile span{font-size:13px;color:var(--text-muted)}.fw-tile b{font-size:22px;font-weight:600}.fw-tile em{font-style:normal;font-size:13px;color:var(--success)}
++.fw-chart-card{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px}
++.fw-chart-card h4,.fw-h4{font-size:14px;font-weight:600;margin:0 0 8px}
++.fw-chart-card svg{width:100%;height:auto;overflow:visible}.fw-chart .tick{font-size:11px;fill:var(--text-muted)}.fw-chart .end{font-size:12px;font-weight:600;fill:var(--text)}
++:root{--chart-1:#257de0;--chart-2:#f47230;--chart-grid:var(--border);--chart-surface:var(--surface)}
++.fw-best{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
++.fw-best li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--border)}.fw-best li:first-child{border-top:0}
++.fw-best img{width:44px;height:44px;border-radius:6px;object-fit:cover;flex:none}
++.fw-best b{display:block;font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fw-best small{color:var(--text-muted);font-size:13px}
++.fw-best span{min-width:0}`
++  for (const [ctx, name] of [
++    [phone, 'telefono'],
++    [computer, 'computer'],
++  ] as const) {
++    const p = await ctx.newPage()
++    await p.goto(link)
++    await p.waitForLoadState('networkidle')
++    await p.evaluate(
++      ([html, style]) => {
++        const st = document.createElement('style')
++        st.textContent = style
++        document.head.append(st)
++        const holder = document.createElement('div')
++        holder.innerHTML = html
++        const intro = document.querySelector('main section.intro')
++        intro?.after(holder.firstElementChild!)
++      },
++      [section, css] as const,
++    )
++    await still(p)
++    await p.screenshot({ path: `${OUT}/08-link-cliente-${name}-chiaro.png`, fullPage: true })
++    await p.close()
++  }
++  await writeFile(`${OUT}/.done`, 'ok')
++})
+diff --git a/apps/web/tests/design/playwright.config.ts b/apps/web/tests/design/playwright.config.ts
+index 7be2971..fdb831f 100644
+--- a/apps/web/tests/design/playwright.config.ts
++++ b/apps/web/tests/design/playwright.config.ts
+@@ -6,7 +6,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH
+ 
+ export default defineConfig({
+   testDir: '.',
+-  testMatch: /(shots|states)\.spec\.ts/,
++  testMatch: /(shots|states|insights)\.spec\.ts/,
+   globalSetup: '../e2e/global-setup.ts',
+   workers: 1,
+   timeout: 1_200_000,
