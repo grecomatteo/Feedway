@@ -161,7 +161,13 @@ Il dominio (Task 8 della tappa 12) tocca `docker/`, l'ingresso pubblico (`apps/w
 ## Task S5 · MCP, README, landing, sezione della guida
 
 **Cosa fa:**
-- Strumento MCP di sola lettura `get_insights` (cliente, periodo) con l'anteprima in chat come gli altri, nell'ambito di lettura che c'è già; nella batteria di `apps/mcp/src/server.int.test.ts` e nello snapshot `tools-list.json`.
+- **Strumenti MCP** (Matteo, 4/12), tutti nell'ambito `read` che c'è già e con gli stessi permessi del pannello (`insights.read`, spazi visibili, 404 con il modulo spento):
+  - `get_insights` (cliente, account facoltativi, periodo libero): numeri, variazione sul periodo prima, serie giornaliere, con l'anteprima in chat come gli altri strumenti;
+  - `get_top_posts` (cliente, periodo, ordine per interazioni, visualizzazioni o copertura, quanti);
+  - `get_post_insights` (post di Feedway o post esterno dell'account);
+  - `refresh_insights` (cliente o post): «Aggiorna ora» con le stesse regole della scelta 13 (5 minuti, 50% dell'uso), che restituisce l'ora in cui si può riprovare;
+  - `export_insights` (cliente, periodo, account, sezioni): il CSV nel risultato e il link del pannello al report PDF (si apre con l'accesso di Feedway).
+  Ognuno nella batteria di `apps/mcp/src/server.int.test.ts`, nello snapshot `tools-list.json` e nell'isolamento; le istruzioni del server MCP dicono che i numeri sono di Meta e possono arrivare con 48 ore di ritardo.
 - `README.md`; in `apps/site/app/features.ts` `reports: true` e il testo delle statistiche; ciò che resta della 1.3 in `docs/dopo-la-1.0.md`.
 - **Sezione delle statistiche per la guida della 0.19.0** (in `handoff/statistiche/NOTE-guida.md`, la usa il thread F): token con i permessi nuovi, controllo del passo 4, pagina delle statistiche, numeri da confrontare con l'app di Instagram, «Aggiorna ora», report PDF e CSV, statistiche nel link del cliente. Il rilascio lo fa il thread F con la 0.19.0.
 
