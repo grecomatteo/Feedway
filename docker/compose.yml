@@ -75,6 +75,16 @@ services:
         PUBLIC_URL: ${PUBLIC_URL:-}
         # the web's public entry, the only port tailscale-public reaches (plan 04 Task 11)
         PUBLIC_PORT: 3001
+        # the domain (ADR 029): the files for Meta stay on Funnel, at MEDIA_URL; the pages and the
+        # panel come through the Cloudflare tunnel, on ports only cloudflared reaches
+        MEDIA_URL: ${MEDIA_URL:-}
+        PANEL_SERVICE_URL: ${PANEL_SERVICE_URL:-}
+        PANEL_TUNNEL_PORT: 3002
+        PUBLIC_TUNNEL_PORT: 3003
+        MCP_TUNNEL_PORT: 3101
+        # Cloudflare Access in front of app.<dominio>; empty: its token is not checked
+        PANEL_ACCESS_TEAM: ${PANEL_ACCESS_TEAM:-}
+        PANEL_ACCESS_AUD: ${PANEL_ACCESS_AUD:-}
         META_MODE: ${META_MODE:-live}
         META_GRAPH_VERSION: ${META_GRAPH_VERSION:-v25.0}
         META_GRAPH_VERSION_SUNSET: ${META_GRAPH_VERSION_SUNSET:-}
@@ -123,8 +133,8 @@ services:
       retries: 6
       start_period: 20s
     # egress: the web sends the worker's alarm itself, by email and Telegram, when the worker is
-    # the one that stopped (plan 08 Scelta 10, spec §6.1)
-    networks: [internal, edge, public, egress]
+    # the one that stopped (plan 08 Scelta 10, spec §6.1), and reads the keys of Cloudflare Access
+    networks: [internal, edge, public, egress, tunnel]
     # spec §16.6: above the spec's 768 MB because the profile photo and the logo (HEIC up to
     # 40 MP) are decoded here (#117, ADR 021)
     mem_limit: 1536m
@@ -188,7 +198,7 @@ services:
       timeout: 5s
       retries: 4
       start_period: 20s
-    networks: [internal, agents]
+    networks: [internal, agents, tunnel]
     mem_limit: 384m
     cpus: 0.5
     pids_limit: 200
@@ -272,7 +282,8 @@ services:
       TS_HOSTNAME: ${TS_PUBLIC_HOSTNAME:-feedway-media}
       TS_AUTHKEY: file:/run/secrets/ts_public_authkey
       TS_STATE_DIR: /var/lib/tailscale
-      TS_SERVE_CONFIG: /config/serve.json
+      # with a domain only /m/ (serve-media.json, ADR 029); install.sh writes TS_PUBLIC_SERVE
+      TS_SERVE_CONFIG: /config/${TS_PUBLIC_SERVE:-serve.json}
       TS_USERSPACE: 'true'
     secrets: [ts_public_authkey]
     volumes:
@@ -294,6 +305,29 @@ services:
     restart: unless-stopped
     mem_limit: 256m
 
+  # The Cloudflare tunnel (ADR 029): `app.<dominio>` and `pub.<dominio>` without an open port on
+  # the host. It reaches the web and the MCP server only on the `tunnel` network, and only on the
+  # ports its rules name (docker/cloudflared/config.json, rendered by install.sh in .state/), where
+  # the panel checks the token of Cloudflare Access. Its own network goes out to Cloudflare and
+  # nowhere else of ours. Off unless COMPOSE_PROFILES has `tunnel` (install.sh asks for a domain).
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    profiles: [tunnel]
+    command: [tunnel, --config, /etc/cloudflared/config.yml, run]
+    secrets: [cloudflared_credentials]
+    volumes:
+      - ./.state/cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+    networks: [tunnel, tunnel-egress]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+
 networks:
   internal:
     internal: true
@@ -304,6 +338,11 @@ networks:
   # the public host's node and the MCP server only, without internet (plan 10 Task M3)
   agents:
     internal: true
+  # cloudflared, the web and the MCP server, without internet (ADR 029)
+  tunnel:
+    internal: true
+  # cloudflared's way out to Cloudflare, shared with nothing of ours
+  tunnel-egress: {}
 
 volumes:
   pgdata: {}
@@ -340,3 +379,6 @@ secrets:
     file: ./secrets/ts_authkey
   ts_public_authkey:
     file: ./secrets/ts_public_authkey
+  # the tunnel's credentials (`cloudflared tunnel create`, ADR 029): a placeholder without a domain
+  cloudflared_credentials:
+    file: ./secrets/cloudflared_credentials

@@ -293,3 +293,112 @@ run_install_public() {
   [ "$status" -ne 0 ]
   [[ "$output" == *"è un collegamento"* ]]
 }
+
+# The domain (plan 12 Task 8, ADR 029)
+TUNNEL_ID="6ff42ae2-765d-4adf-8112-31c55c1551ef"
+AUD="$(printf 'a%.0s' {1..64})"
+
+prepare_tunnel_credentials() {
+  printf '{"AccountTag":"acct","TunnelSecret":"segreto-del-tunnel-non-vero","TunnelID":"%s"}' \
+    "$TUNNEL_ID" >"$work/../tunnel-$$.json"
+}
+
+run_install_domain() {
+  INSTALL_PUBLIC=1 INSTALL_TS_PUBLIC_AUTHKEY_FILE="$work/../public-authkey-$$" \
+    INSTALL_DOMAIN="${1:-esempio.it}" \
+    INSTALL_TUNNEL_CREDENTIALS_FILE="${INSTALL_TUNNEL_CREDENTIALS_FILE-$work/../tunnel-$$.json}" \
+    INSTALL_ACCESS_TEAM="${INSTALL_ACCESS_TEAM-agenzia}" INSTALL_ACCESS_AUD="${INSTALL_ACCESS_AUD-$AUD}" \
+    run_install_noninteractive
+}
+
+@test "without a domain the tunnel's credentials are a placeholder and the tunnel never starts" {
+  run_install_noninteractive
+  [ "$(cat secrets/cloudflared_credentials)" = "non-usata" ]
+  ! grep -q 'cloudflared' "$STUB_LOG" || false
+  ! grep -q '^FEEDWAY_DOMAIN=.' .env || false
+}
+
+@test "with a domain the panel and the pages are on it, the files for Meta stay on Funnel" {
+  prepare_public_authkey
+  prepare_tunnel_credentials
+  run_install_domain
+  grep -q '^FEEDWAY_DOMAIN=esempio.it$' .env
+  grep -q '^PANEL_URL=https://app.esempio.it$' .env
+  grep -q '^PANEL_SERVICE_URL=https://pannello.tail1234.ts.net$' .env
+  grep -q '^PUBLIC_URL=https://pub.esempio.it$' .env
+  grep -q '^MEDIA_URL=https://feedway-media.tail1234.ts.net$' .env
+  grep -q '^COMPOSE_PROFILES=public,tunnel$' .env
+  grep -q '^TS_PUBLIC_SERVE=serve-media.json$' .env
+  grep -q '^REQUIRE_2FA=all$' .env
+  grep -q "^CLOUDFLARED_TUNNEL_ID=$TUNNEL_ID$" .env
+  grep -q '^PANEL_ACCESS_TEAM=agenzia$' .env
+  grep -q "^PANEL_ACCESS_AUD=$AUD$" .env
+  # the tunnel's secret only in secrets/, as given
+  cmp secrets/cloudflared_credentials "$work/../tunnel-$$.json"
+  [ "$(stat -c %a secrets/cloudflared_credentials)" = "600" ]
+  ! grep -rq 'segreto-del-tunnel' .env .state || false
+  # the rules of the release with this installation's names, readable by cloudflared
+  config=.state/cloudflared/config.yml
+  [ "$(stat -c %a "$config")" = "644" ]
+  grep -q '"hostname": "app.esempio.it", "service": "http://web:3002"' "$config"
+  grep -q '"hostname": "pub.esempio.it", "path": "^/share/"' "$config"
+  grep -q "\"tunnel\": \"$TUNNEL_ID\"" "$config"
+  ! grep -q '@' "$config" || false
+  # checked by cloudflared before it starts, after the web
+  check="$(grep -n 'ingress validate' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  start="$(grep -n 'up -d --wait mcp cloudflared' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  web="$(grep -n 'up -d --wait web worker' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  [ "$web" -lt "$check" ] && [ "$check" -lt "$start" ]
+}
+
+@test "a rerun with the domain keeps the tunnel's credentials when no file is given" {
+  prepare_public_authkey
+  prepare_tunnel_credentials
+  run_install_domain
+  INSTALL_TUNNEL_CREDENTIALS_FILE="" run_install_domain
+  cmp secrets/cloudflared_credentials "$work/../tunnel-$$.json"
+  grep -q "^CLOUDFLARED_TUNNEL_ID=$TUNNEL_ID$" .env
+}
+
+@test "the domain needs the public host, the tunnel's credentials and the values of Access" {
+  prepare_public_authkey
+  prepare_tunnel_credentials
+  INSTALL_DOMAIN=esempio.it run run_install_noninteractive
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"host pubblico"* ]]
+  INSTALL_TUNNEL_CREDENTIALS_FILE="" run run_install_domain
+  [ "$status" -ne 0 ]
+  printf '{"AccountTag":"acct"}' >"$work/../tunnel-$$.json"
+  run run_install_domain
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"TunnelID"* ]]
+  prepare_tunnel_credentials
+  INSTALL_ACCESS_AUD=corto run run_install_domain
+  [ "$status" -ne 0 ]
+  INSTALL_ACCESS_TEAM="" run run_install_domain
+  [ "$status" -ne 0 ]
+  run run_install_domain "https://esempio.it"
+  [ "$status" -ne 0 ]
+  ! grep -q '^FEEDWAY_DOMAIN=.' .env || false
+}
+
+@test "the team of Access is read also as its address" {
+  prepare_public_authkey
+  prepare_tunnel_credentials
+  INSTALL_ACCESS_TEAM="https://Agenzia.cloudflareaccess.com/" run_install_domain
+  grep -q '^PANEL_ACCESS_TEAM=agenzia$' .env
+}
+
+@test "the domain can be turned off: everything goes back to Funnel" {
+  prepare_public_authkey
+  prepare_tunnel_credentials
+  run_install_domain
+  INSTALL_DOMAIN="" run_install_noninteractive
+  grep -q '^COMPOSE_PROFILES=public$' .env
+  grep -q '^PANEL_URL=https://pannello.tail1234.ts.net$' .env
+  grep -q '^PUBLIC_URL=https://feedway-media.tail1234.ts.net$' .env
+  for key in FEEDWAY_DOMAIN MEDIA_URL PANEL_SERVICE_URL TS_PUBLIC_SERVE PANEL_ACCESS_AUD; do
+    grep -q "^$key=$" .env
+  done
+  grep -q 'rm -s -f cloudflared' "$STUB_LOG"
+}

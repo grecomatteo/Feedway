@@ -309,3 +309,28 @@ attested_release() {
   grep -q -- "--user $(id -u):$(id -g) .*-v $DOCKER_CONFIG/config.json:/docker-config/config.json:ro" "$STUB_LOG"
   rm -rf "$DOCKER_CONFIG"
 }
+
+@test "an installation without a domain gets the tunnel's placeholder and no tunnel" {
+  rm secrets/cloudflared_credentials
+  ./scripts/update.sh v0.2.0 >/dev/null
+  [ "$(cat secrets/cloudflared_credentials)" = "non-usata" ]
+  ! grep -q 'ingress validate' "$STUB_LOG" || false
+  [ ! -e .state/cloudflared/config.yml ]
+}
+
+@test "with a domain the update writes the release's tunnel rules and checks them first" {
+  printf 'FEEDWAY_DOMAIN=esempio.it\nPANEL_URL=https://app.esempio.it\nPUBLIC_URL=https://pub.esempio.it\nCLOUDFLARED_TUNNEL_ID=6ff42ae2-765d-4adf-8112-31c55c1551ef\n' >>.env
+  ./scripts/update.sh v0.2.0 >/dev/null
+  grep -q '"hostname": "app.esempio.it"' .state/cloudflared/config.yml
+  check="$(grep -n 'ingress validate' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  migrate="$(grep -n 'run --rm --no-deps migrate' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  [ -n "$check" ] && [ "$check" -lt "$migrate" ]
+}
+
+@test "with a domain and a broken tunnel id the update changes nothing" {
+  printf 'FEEDWAY_DOMAIN=esempio.it\nPANEL_URL=https://app.esempio.it\nPUBLIC_URL=https://pub.esempio.it\nCLOUDFLARED_TUNNEL_ID=x\n' >>.env
+  run ./scripts/update.sh v0.2.0
+  [ "$status" -ne 0 ]
+  grep -q '^IMAGE_TAG=v0.1.0$' .env
+  ! grep -q 'pull' "$STUB_LOG" || false
+}

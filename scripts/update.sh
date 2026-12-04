@@ -46,6 +46,10 @@ required="$(printf '%s\n' "$compose" | grep -oE '\./secrets/[A-Za-z0-9_.-]+' | s
 if [ ! -e secrets/ts_public_authkey ]; then
   (umask 077 && printf 'non-usata' >secrets/ts_public_authkey)
 fi
+# The Cloudflare tunnel's credentials (0.19.0, ADR 029): a placeholder until there is a domain.
+if printf '%s\n' "$required" | grep -qx './secrets/cloudflared_credentials'; then
+  ensure_tunnel_secret
+fi
 # The nightly backup's own secret (0.17.0, plan 11), for the installations made before it.
 if printf '%s\n' "$required" | grep -qx './secrets/database_backup_url'; then
   ensure_backup_secret
@@ -123,6 +127,10 @@ put_back() {
   else
     rm -f "$state_file"
   fi
+  # the tunnel's rules as the version in use has them
+  if [ -n "${domain:-}" ] && [ -f docker/cloudflared/config.json ]; then
+    (render_tunnel_config) || warn "Non riesco a riscrivere .state/cloudflared/config.yml: rilancia install.sh."
+  fi
   warn "Resta in funzione $current: i servizi non sono stati toccati."
   exit 1
 }
@@ -133,6 +141,14 @@ if printf '%s\n' "$compose" | grep -q '^  backup:'; then
   prepare_backup_dir
 fi
 
+# With a domain (ADR 029): the tunnel's rules of the new version, with this installation's names.
+domain="$(env_get FEEDWAY_DOMAIN)"
+if [ -n "$domain" ]; then
+  [ -f docker/cloudflared/config.json ] ||
+    { warn "La versione $target non conosce il dominio: torna a Funnel con install.sh prima di scendere sotto la 0.19.0."; put_back; }
+  (render_tunnel_config) || put_back
+fi
+
 log "Scarico le immagini di $target…"
 dc pull || put_back
 if [ -n "$verified" ] && ! pulled_digest_is "$image:$target" "$verified"; then
@@ -140,6 +156,10 @@ if [ -n "$verified" ] && ! pulled_digest_is "$image:$target" "$verified"; then
   put_back
 fi
 # The migration runs alone first: if it fails, the running web and worker are left untouched.
+if [ -n "$domain" ]; then
+  log "Controllo delle regole del tunnel…"
+  (check_tunnel_config) || put_back
+fi
 log "Migrazione del database…"
 dc run --rm --no-deps migrate || put_back
 log "Riavvio dei servizi…"

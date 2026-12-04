@@ -9,7 +9,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 compose="${1:-$repo/docker/compose.yml}"
 
 # the variables compose requires, with made-up values: only the structure is read here
-config="$(PANEL_URL=http://localhost BACKUP_DIR=/tmp BACKUP_AGE_RECIPIENT=age1x COMPOSE_PROFILES=public \
+config="$(PANEL_URL=http://localhost BACKUP_DIR=/tmp BACKUP_AGE_RECIPIENT=age1x COMPOSE_PROFILES=public,tunnel \
   docker compose --project-directory "$repo" -f "$compose" config --format json)"
 
 failed=0
@@ -43,6 +43,19 @@ mcp_secrets="$(jq -r '[.services.mcp.secrets[].source] | sort | join(",")' <<<"$
 [ "$mcp_secrets" = database_url ] || fail "mcp: secrets are [$mcp_secrets], only database_url"
 jq -e '.services.mcp.environment | (.APP_ENCRYPTION_KEY_FILE // "") == "" and (.APP_ENCRYPTION_KEYS_FILE // "") == ""' \
   <<<"$config" >/dev/null || fail "mcp: points at an encryption key file"
+
+# the Cloudflare tunnel (ADR 029): it shares a network with the web and the MCP server only, one
+# without internet, and goes out on a network of its own; it holds no secret but its credentials
+cf_networks="$(jq -r '[.services.cloudflared.networks | keys[]] | sort | join(",")' <<<"$config")"
+[ "$cf_networks" = "tunnel,tunnel-egress" ] || fail "cloudflared: networks are [$cf_networks]"
+jq -e '.networks.tunnel.internal == true' <<<"$config" >/dev/null || fail "tunnel: not internal"
+for svc in $(jq -r '.services | keys[]' <<<"$config"); do
+  case "$svc" in web | mcp | cloudflared) continue ;; esac
+  jq -e --arg s "$svc" '.services[$s].networks | has("tunnel") or has("tunnel-egress") | not' \
+    <<<"$config" >/dev/null || fail "$svc: on the tunnel's networks"
+done
+cf_secrets="$(jq -r '[.services.cloudflared.secrets[].source] | join(",")' <<<"$config")"
+[ "$cf_secrets" = cloudflared_credentials ] || fail "cloudflared: secrets are [$cf_secrets]"
 
 [ "$failed" -eq 0 ] && echo "PASS compose policy"
 exit "$failed"
