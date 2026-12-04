@@ -102,6 +102,42 @@ describe('reading', () => {
     expect(r.topPosts.map((p) => p.id)).toEqual([fornoPost])
   })
 
+  test('«aggiornate alle…» is the last round that went well; one that failed after is told', async () => {
+    type Times = { accounts: { status: string; readAt: string | null; failedAt: string | null }[] }
+    const at = async (status: string) => {
+      await env.admin.pool.query(
+        `insert into insights_account_state (organization_id, social_account_id, last_round_at,
+                                             last_status)
+         values ($1, $2, now(), $3)
+         on conflict (organization_id, social_account_id) do update
+           set last_round_at = excluded.last_round_at, last_status = excluded.last_status`,
+        [org.id, ig, status],
+      )
+      const [state] = (
+        await env.admin.pool.query<{ last_round_at: Date }>(
+          'select last_round_at from insights_account_state where social_account_id = $1',
+          [ig],
+        )
+      ).rows
+      const r = await json<Times>(call('viewer', 'GET', `${ws()}/insights?period=last_28`))
+      return { round: state?.last_round_at.toISOString(), account: r.accounts[0] }
+    }
+    try {
+      const failed = await at('unavailable')
+      expect(failed.account?.status).toBe('ok')
+      expect(failed.account?.readAt).not.toBe(failed.round)
+      expect(failed.account?.failedAt).toBe(failed.round)
+      const good = await at('ok')
+      expect(good.account?.readAt).toBe(good.round)
+      expect(good.account?.failedAt).toBeNull()
+    } finally {
+      await env.admin.pool.query(
+        'delete from insights_account_state where social_account_id = $1',
+        [ig],
+      )
+    }
+  })
+
   test('an account of another client named in the query is ignored', async () => {
     const r = await json<Insights>(call('viewer', 'GET', `${ws()}/insights?accounts=${inGino}`))
     expect(r.accounts).toEqual([])

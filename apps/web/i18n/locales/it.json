@@ -4573,6 +4573,7 @@
     "platformDays": "I giorni delle Pagine Facebook sono quelli di Meta (ora del Pacifico, fino a 9 ore di differenza).",
     "readAt": "Aggiornate {when}",
     "readNever": "Non ancora lette",
+    "readFailed": "ultima lettura non riuscita {when}",
     "againFrom": "di nuovo dalle {time}",
     "refresh": "Aggiorna",
     "refreshing": "Chiesto a Meta: i numeri nuovi arrivano tra poco.",

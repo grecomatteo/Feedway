@@ -185,6 +185,35 @@ test('a profile: numbers, charts and the best posts; «Tutti»: a row a profile'
   await shot(page, 'statistiche-esporta', isMobile)
 })
 
+test('a round that failed after the last good one is told next to «Aggiornate»', async ({
+  page,
+  isMobile,
+}) => {
+  const { url, ig, fb } = await client(page, { data: true })
+  const round = (status: string) =>
+    adminQuery(
+      `insert into insights_account_state (organization_id, social_account_id, last_round_at,
+                                           last_status)
+       select organization_id, id, now(), $2 from social_accounts where id = any($1::uuid[])
+       on conflict (organization_id, social_account_id) do update
+         set last_round_at = excluded.last_round_at, last_status = excluded.last_status`,
+      [[ig.id, fb.id], status],
+    )
+  const line = page.locator('[data-insights-refresh]')
+  await round('ok')
+  await page.goto(`${url}?account=${ig.id}`)
+  await expect(page.locator('[data-ready]')).toBeAttached()
+  await expect(line).toContainText('Aggiornate oggi')
+  await expect(line).not.toContainText('non riuscita')
+
+  await round('unavailable')
+  await page.reload()
+  await expect(page.locator('[data-ready]')).toBeAttached()
+  await expect(line).toContainText('ultima lettura non riuscita oggi')
+  await checked(page, isMobile)
+  await shot(page, 'statistiche-lettura-non-riuscita', isMobile)
+})
+
 test('numbers still arriving: the page says so, without empty charts', async ({
   page,
   isMobile,

@@ -21,7 +21,7 @@ export type InsightsPostOutcome =
   | { outcome: 'read' | 'gone' | InsightsFailure }
 
 const MINUTE_MS = 60_000
-/** A reading that may pass (Meta down, limits) is tried again after this. */
+/** A reading stopped by Meta's limits is tried again after this. */
 const RETRY_MINUTES = 60
 /** With the usage at 50% or more the post waits this long. */
 const WAIT_MINUTES = 30
@@ -93,9 +93,11 @@ export async function collectPostInsights(
       ? { metrics: null, at: now, nextFetchAt: null }
       : read.reason === 'not_enough_viewers'
         ? { metrics: null, at: now, nextFetchAt: byRule }
-        : read.reason === 'unavailable' || read.reason === 'rate_limited'
+        : read.reason === 'rate_limited'
           ? { metrics: null, at: null, nextFetchAt: later(RETRY_MINUTES) }
-          : // the permission or the token: the next time of the rule, the account says why
+          : // the permission or the token (the account says why), or a post Meta does not give
+            // (published before the account was professional, or Meta down): the next time of
+            // its rule, never every hour for ever (review of the 0.19.0, point 1)
             { metrics: null, at: null, nextFetchAt: byRule }
   await savePost(async (tx) => {
     await tx.insights.savePostReading(organizationId, post.id, reading)

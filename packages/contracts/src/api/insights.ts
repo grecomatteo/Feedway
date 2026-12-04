@@ -86,7 +86,10 @@ export const InsightsAccount = z.object({
    * `unavailable`: the last reading failed
    */
   status: z.enum(['ok', 'arriving', 'permission_missing', 'rejected', 'waiting', 'unavailable']),
+  /** the last round that went well, or the last day read */
   readAt: Timestamp.nullable(),
+  /** a round that failed after `readAt`, when `status` does not say it already */
+  failedAt: Timestamp.nullable(),
   /** «Aggiorna» can be used again from here; null: now */
   refreshAfter: Timestamp.nullable(),
   fewFollowers: z.boolean(),

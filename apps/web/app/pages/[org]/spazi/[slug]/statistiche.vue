@@ -252,6 +252,12 @@ const readAt = computed(() => {
   const list = accounts.value.map((a) => a.readAt).filter((v): v is string => v !== null)
   return list.sort().at(-1) ?? null
 })
+// a round that failed after the last good reading: said, so old numbers do not look fresh
+const failedAt = computed(() => {
+  const list = accounts.value.map((a) => a.failedAt).filter((v): v is string => v !== null)
+  const last = list.sort().at(-1) ?? null
+  return last !== null && (readAt.value === null || last > readAt.value) ? last : null
+})
 const timeOf = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', {
     hour: '2-digit',
@@ -688,13 +694,15 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
           <p class="text-detail text-(--app-text-muted)">{{ tilesNote }}</p>
           <!-- «Aggiorna»: asks Meta now, once every 5 minutes for the client (scelta 13) -->
           <span
-            class="-my-1 flex shrink-0 items-center gap-1 text-detail text-(--app-text-muted)"
+            class="-my-1 flex min-w-0 items-center gap-1 text-detail text-(--app-text-muted)"
             data-insights-refresh
           >
             <span aria-live="polite"
               >{{
                 readAt ? t('insights.readAt', { when: whenText(readAt) }) : t('insights.readNever')
-              }}<template v-if="refreshAfter">
+              }}<template v-if="failedAt">
+                · {{ t('insights.readFailed', { when: whenText(failedAt) }) }}</template
+              ><template v-if="refreshAfter">
                 · {{ t('insights.againFrom', { time: timeOf(refreshAfter) }) }}</template
               ></span
             >

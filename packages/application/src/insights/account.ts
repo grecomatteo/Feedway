@@ -1,5 +1,6 @@
 import {
   addDays,
+  dailyHistoryDays,
   dayBounds,
   daysBetween,
   INSIGHTS_HISTORY_CALLS_PER_DAY,
@@ -335,17 +336,29 @@ async function historySteps(
           kind: post.mediaType,
         }),
       )
-      if (!read.ok && read.reason !== 'gone' && read.reason !== 'not_enough_viewers')
+      // the permission, the token or the limits stop the round; any other refusal is the
+      // post's own and must not hold the history (review of the 0.19.0, point 1)
+      if (
+        !read.ok &&
+        read.reason !== 'gone' &&
+        read.reason !== 'not_enough_viewers' &&
+        read.reason !== 'unavailable'
+      )
         throw new Stop(read.reason)
       // without its date a post's age is not known: read once
       const again =
-        (read.ok || read.reason === 'not_enough_viewers') && post.publishedAt !== null
-          ? nextPostFetchAt(post.mediaType, post.publishedAt, round.now)
+        read.ok || read.reason !== 'gone'
+          ? post.publishedAt === null
+            ? null
+            : nextPostFetchAt(post.mediaType, post.publishedAt, round.now)
           : null
+      // a post Meta did not give (one published before the account was professional) is tried
+      // again at its rule's next time; with none left it counts as read, without numbers
+      const failed = !read.ok && read.reason === 'unavailable' && again !== null
       await save(round, (tx) =>
         tx.insights.savePostReading(organizationId, post.id, {
           metrics: read.ok ? read.value : null,
-          at: round.now,
+          at: failed ? null : round.now,
           nextFetchAt: again,
         }),
       )
@@ -360,10 +373,26 @@ async function historySteps(
       round.today,
       historyBefore ?? addDays(round.today, -INSIGHTS_REREAD_DAYS),
       Math.min(MAX_DAILY_DAYS, left()),
+      dailyHistoryDays(round.target.platform),
     )
     if (piece === null) historyDone = true
     else {
-      const days = await readDays(round, piece.fromDay, piece.toDay)
+      let days
+      try {
+        days = await readDays(round, piece.fromDay, piece.toDay)
+      } catch (err) {
+        // Meta refused older days twice in a row (the last round stopped too): it keeps no more,
+        // the history is complete instead of asking them at every round
+        if (!(
+          err instanceof Stop &&
+          err.status === 'unavailable' &&
+          state.lastStatus === err.status
+        ))
+          throw err
+        historyDone = true
+        await patch({ historyDone })
+        break
+      }
       historyBefore = piece.fromDay
       // Meta gives nothing older: the history is complete
       if (days.every((d) => Object.keys(d.metrics).length === 0)) historyDone = true

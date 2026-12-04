@@ -136,6 +136,8 @@ export interface InsightsAccountView {
   status: InsightsAccountStatus
   /** the last time Meta's numbers of the account were read */
   readAt: string | null
+  /** a round that failed after `readAt` (Meta down, a refusal), when the status does not say it */
+  failedAt: string | null
   /** «Aggiorna ora» can be used again from here; null: now */
   refreshAfter: string | null
   /** under 100 followers Meta does not give the follows and unfollows */
@@ -287,6 +289,15 @@ export async function readClientInsights(
             ? 'unavailable'
             : 'arriving'
           : 'ok'
+    const lastRound = state?.lastRoundAt ?? null
+    const lastGood = state?.lastStatus === 'ok' ? lastRound : null
+    const failedAt =
+      status === 'ok' &&
+      lastRound !== null &&
+      state?.lastStatus !== 'ok' &&
+      (readAt === null || lastRound > readAt)
+        ? lastRound
+        : null
     const followers = summary.numbers.followers.value
     return {
       id: a.id,
@@ -295,11 +306,11 @@ export async function readClientInsights(
       username: a.username,
       avatarKey: a.avatarKey,
       status,
+      // only a round that went well updates the numbers (review of the 0.19.0, point 7)
       readAt:
-        (state?.lastRoundAt && (readAt === null || state.lastRoundAt > readAt)
-          ? state.lastRoundAt
-          : readAt
-        )?.toISOString() ?? null,
+        (lastGood && (readAt === null || lastGood > readAt) ? lastGood : readAt)?.toISOString() ??
+        null,
+      failedAt: failedAt?.toISOString() ?? null,
       refreshAfter: refreshAfter?.toISOString() ?? null,
       fewFollowers: platform === 'instagram' && followers !== null && followers < 100,
       summary,

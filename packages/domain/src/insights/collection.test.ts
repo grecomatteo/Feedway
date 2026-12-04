@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   INSIGHTS_HISTORY_DAYS,
+  dailyHistoryDays,
   insightsReadAllowed,
   nextHistoryDays,
   nextPostFetchAt,
@@ -104,5 +105,15 @@ describe('the history, a piece at a time', () => {
       toDay: '2024-12-05',
     })
     expect(nextHistoryDays('2026-12-04', '2024-12-04', 30)).toBeNull()
+  })
+
+  test("an Instagram profile's days go back 90 days, a Page's 2 years (Meta keeps no more)", () => {
+    expect(dailyHistoryDays('instagram')).toBe(90)
+    expect(dailyHistoryDays('facebook')).toBe(INSIGHTS_HISTORY_DAYS)
+    expect(nextHistoryDays('2026-12-04', '2026-09-10', 30, 90)).toEqual({
+      fromDay: '2026-09-05',
+      toDay: '2026-09-09',
+    })
+    expect(nextHistoryDays('2026-12-04', '2026-09-05', 30, 90)).toBeNull()
   })
 })
