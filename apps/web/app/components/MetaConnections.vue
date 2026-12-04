@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { META_COVER_PERMISSIONS } from '@app/domain/platforms/meta'
+import { META_COVER_PERMISSIONS, META_INSIGHTS_PERMISSIONS } from '@app/domain/platforms/meta'
 
 /**
  * The connections of Meta in Impostazioni → Integrazioni → Meta (spec §8.3, plan 04 Task 6c):
@@ -132,7 +132,12 @@ const connections = computed(() =>
       c.kind !== 'meta_system_user' || broken(c.status)
         ? []
         : META_COVER_PERMISSIONS.filter((p) => !(c.scopes ?? []).includes(p))
-    return { ...c, accounts: mine.length - inactive, inactive, coverMissing }
+    // the statistics' two (plan 12b): optional too, publishing works without them
+    const insightsMissing =
+      c.kind !== 'meta_system_user' || broken(c.status)
+        ? []
+        : META_INSIGHTS_PERMISSIONS.filter((p) => !(c.scopes ?? []).includes(p))
+    return { ...c, accounts: mine.length - inactive, inactive, coverMissing, insightsMissing }
   }),
 )
 
@@ -163,6 +168,10 @@ const saysState = (a: AccountItem) => stateOf(a).key !== 'ok'
 const brokenCount = computed(() => connections.value.filter((c) => broken(c.status)).length)
 /** The permissions the cover needs and some system user lacks, for «Dettagli tecnici». */
 const coverMissing = computed(() => [...new Set(connections.value.flatMap((c) => c.coverMissing))])
+/** The statistics' permissions some system user lacks, for «Dettagli tecnici». */
+const insightsMissing = computed(() => [
+  ...new Set(connections.value.flatMap((c) => c.insightsMissing)),
+])
 const connectionHead = computed(() => [
   t('socialAccounts.col.connection'),
   t('socialAccounts.col.profiles'),
@@ -411,6 +420,15 @@ watch(
               <span class="min-w-0">{{ $t('socialAccounts.coverPermissions') }}</span>
             </span>
             <span
+              v-if="c.insightsMissing.length > 0"
+              role="cell"
+              class="col-span-full flex gap-2 pb-3 text-detail text-(--app-text-muted)"
+              data-insights-permissions
+            >
+              <UIcon name="i-lucide-info" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+              <span class="min-w-0">{{ $t('socialAccounts.insightsPermissions') }}</span>
+            </span>
+            <span
               v-if="outcomes[c.id] || waiting(c.id)"
               role="cell"
               class="col-span-full -mt-2 pb-3 text-detail"
@@ -435,7 +453,7 @@ watch(
       </div>
     </SettingsGroup>
 
-    <slot :cover-missing="coverMissing" />
+    <slot :cover-missing="coverMissing" :insights-missing="insightsMissing" />
 
     <!-- the profiles the connections bring, with their clients and state -->
     <SettingsGroup :title="$t('socialAccounts.list')" bare>

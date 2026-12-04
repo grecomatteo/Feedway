@@ -145,6 +145,26 @@ export interface MetaFacebookStory {
   permalink: string | null
 }
 
+/** One statistic as Meta gives it: null when the value is not a number (a breakdown). */
+export interface MetaInsightValue {
+  name: string
+  value: number | null
+}
+
+/** A Page metric day by day: `endTime` is the end of Meta's day (Pacific time). */
+export interface MetaInsightSeries {
+  name: string
+  values: { value: number | null; endTime: Date | null }[]
+}
+
+/** A Page post for the statistics, with its picture on Meta's CDN (never leaves the server). */
+export interface MetaPagePost {
+  id: string
+  createdAt: Date | null
+  permalink: string | null
+  pictureUrl: string | null
+}
+
 export interface MetaGraphClient {
   loginDialogUrl(input: {
     appId: string
@@ -250,7 +270,7 @@ export interface MetaGraphClient {
   getPageAccessToken(
     credentials: MetaTokenCredentials,
     pageId: string,
-    signal: AbortSignal,
+    signal?: AbortSignal,
   ): Promise<MetaResult<{ accessToken: string | null }>>
   /**
    * `POST /{page}/photos`. With `published=false` the photo waits for a post (and the call
@@ -339,6 +359,68 @@ export interface MetaGraphClient {
     limit: number,
     signal: AbortSignal,
   ): Promise<MetaResult<MetaFacebookStory[]>>
+  /**
+   * An Instagram profile's totals over `since`–`until` (`metric_type=total_value`, plan 12b):
+   * one value per metric. A metric Meta does not know fails the whole call (code 100).
+   */
+  getInstagramAccountInsights(
+    credentials: MetaTokenCredentials,
+    igUserId: string,
+    input: { metrics: readonly string[]; since: Date; until: Date },
+    signal?: AbortSignal,
+  ): Promise<MetaResult<MetaInsightValue[]>>
+  /** `followers_count` of a profile or a Page: Meta keeps no history of it. */
+  getFollowersCount(
+    credentials: MetaTokenCredentials,
+    objectId: string,
+    signal?: AbortSignal,
+  ): Promise<MetaResult<{ followers: number | null }>>
+  /** One page of the profile's posts (`media`) or stories, newest first, with their pictures. */
+  listInstagramMediaPage(
+    credentials: MetaTokenCredentials,
+    igUserId: string,
+    input: { edge: 'media' | 'stories'; limit: number; after?: string },
+    signal?: AbortSignal,
+  ): Promise<MetaResult<MetaPage<MetaGridMedia>>>
+  /** `GET /{ig-media}/insights`: lifetime numbers of one post or story. */
+  getInstagramMediaInsights(
+    credentials: MetaTokenCredentials,
+    mediaId: string,
+    metrics: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<MetaResult<MetaInsightValue[]>>
+  /** `GET /{page}/insights`, with the Page's token: day by day, or one total for the range. */
+  getPageInsights(
+    credentials: MetaTokenCredentials,
+    pageId: string,
+    input: {
+      metrics: readonly string[]
+      period: 'day' | 'total_over_range'
+      since: Date
+      until: Date
+    },
+    signal?: AbortSignal,
+  ): Promise<MetaResult<MetaInsightSeries[]>>
+  /** One page of the Page's posts (`published_posts`) from `since` on, newest first. */
+  listPagePostsSince(
+    credentials: MetaTokenCredentials,
+    pageId: string,
+    input: { since: Date; limit: number; after?: string },
+    signal?: AbortSignal,
+  ): Promise<MetaResult<MetaPage<MetaPagePost>>>
+  /** A Page post's reactions, comments and shares, from its own fields. */
+  getPagePostCounts(
+    credentials: MetaTokenCredentials,
+    postId: string,
+    signal?: AbortSignal,
+  ): Promise<MetaResult<MetaInsightValue[]>>
+  /** `GET /{post}/insights` (`period=lifetime`), with the Page's token. */
+  getPagePostInsights(
+    credentials: MetaTokenCredentials,
+    postId: string,
+    metrics: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<MetaResult<MetaInsightValue[]>>
   /** `DELETE /{object}`: an unpublished photo or video thrown away (plan 07, P2). */
   deleteObject(
     credentials: MetaTokenCredentials,
@@ -520,6 +602,46 @@ const fbStorySchema = z.object({
   media_type: z.string().optional(),
   url: z.string().optional(),
 })
+
+/** A statistic's value: a number, or an object (a breakdown) that Feedway does not keep. */
+const insightNumber = z.unknown().transform((v) => (typeof v === 'number' ? v : null))
+
+const insightsSchema = z.object({
+  data: z.array(
+    z.object({
+      name: z.string().max(100),
+      total_value: z.object({ value: insightNumber }).optional(),
+      values: z
+        .array(z.object({ value: insightNumber, end_time: z.string().optional() }))
+        .max(400)
+        .optional(),
+    }),
+  ),
+})
+
+/** A total (`total_value`) or the only value of a lifetime metric. */
+const insightValues = (data: z.infer<typeof insightsSchema>['data']): MetaInsightValue[] =>
+  data.map((m) => ({ name: m.name, value: m.total_value?.value ?? m.values?.[0]?.value ?? null }))
+
+const fbPagePostSchema = z.object({
+  id: postId,
+  created_time: z.string().optional(),
+  permalink_url: z.string().optional(),
+  full_picture: z.string().optional(),
+})
+
+const countSummary = z
+  .object({ summary: z.object({ total_count: z.number().optional() }).optional() })
+  .optional()
+
+const fbPostCountsSchema = z.object({
+  reactions: countSummary,
+  comments: countSummary,
+  shares: z.object({ count: z.number().optional() }).optional(),
+})
+
+/** Meta's `since` and `until`: Unix seconds. */
+const unixSeconds = (date: Date) => String(Math.floor(date.getTime() / 1000))
 
 /**
  * A story's `creation_time`: real Meta sends Unix seconds as a string of digits («1795276588»,
@@ -1473,6 +1595,173 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
         })),
         usage: result.usage,
       }
+    },
+
+    async getInstagramAccountInsights(credentials, igUserId, input, signal) {
+      const result = await call(
+        {
+          name: 'ig_user/insights',
+          path: `/${encodeURIComponent(igUserId)}/insights`,
+          params: {
+            metric: input.metrics.join(','),
+            metric_type: 'total_value',
+            period: 'day',
+            since: unixSeconds(input.since),
+            until: unixSeconds(input.until),
+          },
+          credentials,
+          signal,
+        },
+        insightsSchema,
+      )
+      return { data: insightValues(result.data.data), usage: result.usage }
+    },
+
+    async getFollowersCount(credentials, id, signal) {
+      const result = await call(
+        {
+          name: 'followers_count',
+          path: `/${encodeURIComponent(id)}`,
+          params: { fields: 'followers_count' },
+          credentials,
+          signal,
+        },
+        z.object({ followers_count: z.number().int().nonnegative().optional() }),
+      )
+      return { data: { followers: result.data.followers_count ?? null }, usage: result.usage }
+    },
+
+    async listInstagramMediaPage(credentials, igUserId, { edge, limit, after }, signal) {
+      const result = await call(
+        {
+          name: `ig_user/${edge}_insights`,
+          path: `/${encodeURIComponent(igUserId)}/${edge}`,
+          params: { fields: igGridFields, ...paging({ limit, ...(after && { after }) }) },
+          credentials,
+          signal,
+        },
+        listSchema(z.unknown()),
+      )
+      // one odd item is left out: it must not stop the reading of the others
+      const page = toMetaPage(result.data, (item) => {
+        const parsed = igGridSchema.safeParse(item)
+        return parsed.success ? toGridMedia(parsed.data) : null
+      })
+      return {
+        data: { ...page, items: page.items.filter((m) => m !== null) },
+        usage: result.usage,
+      }
+    },
+
+    async getInstagramMediaInsights(credentials, mediaId, metrics, signal) {
+      const result = await call(
+        {
+          name: 'ig_media/insights',
+          path: `/${encodeURIComponent(mediaId)}/insights`,
+          params: { metric: metrics.join(',') },
+          credentials,
+          signal,
+        },
+        insightsSchema,
+      )
+      return { data: insightValues(result.data.data), usage: result.usage }
+    },
+
+    async getPageInsights(credentials, pageId, input, signal) {
+      const result = await call(
+        {
+          name: 'page/insights',
+          path: `/${encodeURIComponent(pageId)}/insights`,
+          params: {
+            metric: input.metrics.join(','),
+            period: input.period,
+            since: unixSeconds(input.since),
+            until: unixSeconds(input.until),
+          },
+          credentials,
+          signal,
+        },
+        insightsSchema,
+      )
+      return {
+        data: result.data.data.map((m) => ({
+          name: m.name,
+          values: (m.values ?? []).map((v) => ({ value: v.value, endTime: metaDate(v.end_time) })),
+        })),
+        usage: result.usage,
+      }
+    },
+
+    async listPagePostsSince(credentials, pageId, { since, limit, after }, signal) {
+      const result = await call(
+        {
+          name: 'page/published_posts_insights',
+          path: `/${encodeURIComponent(pageId)}/published_posts`,
+          params: {
+            fields: 'id,created_time,permalink_url,full_picture',
+            since: unixSeconds(since),
+            ...paging({ limit, ...(after && { after }) }),
+          },
+          credentials,
+          signal,
+        },
+        listSchema(z.unknown()),
+      )
+      const page = toMetaPage(result.data, (item) => {
+        const parsed = fbPagePostSchema.safeParse(item)
+        return parsed.success
+          ? {
+              id: parsed.data.id,
+              createdAt: metaDate(parsed.data.created_time),
+              permalink: parsed.data.permalink_url ?? null,
+              pictureUrl: parsed.data.full_picture ?? null,
+            }
+          : null
+      })
+      return {
+        data: { ...page, items: page.items.filter((p) => p !== null) },
+        usage: result.usage,
+      }
+    },
+
+    async getPagePostCounts(credentials, id, signal) {
+      const result = await call(
+        {
+          name: 'page_post/counts',
+          path: `/${encodeURIComponent(id)}`,
+          params: {
+            fields:
+              'reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares',
+          },
+          credentials,
+          signal,
+        },
+        fbPostCountsSchema,
+      )
+      const d = result.data
+      return {
+        data: [
+          { name: 'reactions', value: d.reactions?.summary?.total_count ?? null },
+          { name: 'comments', value: d.comments?.summary?.total_count ?? null },
+          // Meta leaves `shares` out of a post nobody shared
+          { name: 'shares', value: d.shares?.count ?? 0 },
+        ],
+        usage: result.usage,
+      }
+    },
+
+    async getPagePostInsights(credentials, id, metrics, signal) {
+      const result = await call(
+        {
+          name: 'page_post/insights',
+          path: `/${encodeURIComponent(id)}/insights`,
+          params: { metric: metrics.join(','), period: 'lifetime' },
+          credentials,
+          signal,
+        },
+        insightsSchema,
+      )
+      return { data: insightValues(result.data.data), usage: result.usage }
     },
 
     async deleteObject(credentials, objectId, signal) {

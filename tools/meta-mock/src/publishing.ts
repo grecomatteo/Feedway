@@ -54,6 +54,8 @@ export interface PublishedMedia {
 export interface Publishing {
   /** The Instagram account a container or a published media belongs to; undefined: not ours. */
   ownerOf(id: string): string | undefined
+  /** A media out on an Instagram account (fixtures or published), for the statistics. */
+  media(id: string): PublishedMedia | undefined
   /** Posts published on the account through the API, for `content_publishing_limit`. */
   publishedCount(igUserId: string): number
   /** null: not a publishing call, the generic Graph API answers it. */
@@ -346,6 +348,7 @@ export function createPublishing(deps: Deps): Publishing {
 
   return {
     ownerOf: (id) => containers.get(id)?.igUserId ?? media.get(id)?.igUserId,
+    media: (id) => media.get(id),
     publishedCount: (igUserId) => published.get(igUserId) ?? 0,
     async handle({ method, id, edge, params }) {
       if (deps.isInstagramAccount(id)) {

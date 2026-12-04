@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImportableAccount, MetaIntegration } from '@app/contracts'
-import { META_REQUIRED_PERMISSIONS } from '@app/domain/platforms/meta'
+import { META_INSIGHTS_PERMISSIONS, META_REQUIRED_PERMISSIONS } from '@app/domain/platforms/meta'
 import type { TokenSaved } from '~/components/SystemUserTokenDialog.vue'
 
 definePageMeta({ layout: 'agency' })
@@ -267,6 +267,12 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           <p>{{ $t('firstSetup.step4.explain') }}</p>
           <ul class="space-y-1" :aria-label="$t('metaToken.permissions')">
             <li v-for="p in META_REQUIRED_PERMISSIONS" :key="p" class="text-detail">
+              <code>{{ p }}</code>
+            </li>
+          </ul>
+          <p>{{ $t('firstSetup.step4.insights') }}</p>
+          <ul class="space-y-1" :aria-label="$t('metaIntegration.technical.insightsMissing')">
+            <li v-for="p in META_INSIGHTS_PERMISSIONS" :key="p" class="text-detail">
               <code>{{ p }}</code>
             </li>
           </ul>

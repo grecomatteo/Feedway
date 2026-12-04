@@ -1276,6 +1276,7 @@
       "what": "Nomi dei permessi e note per sviluppatori",
       "permissions": "Permessi del token dell'utente di sistema",
       "coverMissing": "Permessi che mancano per la copertina dei reel su Facebook",
+      "insightsMissing": "Permessi che mancano per le statistiche",
       "notes": "Note"
     }
   },
@@ -1302,6 +1303,7 @@
     "syncTooSoon": "Hai già sincronizzato questo collegamento da poco.",
     "replaceToken": "Sostituisci token",
     "coverPermissions": "La copertina scelta per i reel non va su Facebook: all'utente di sistema mancano dei permessi (in «Dettagli tecnici»). Aggiungili su Meta, poi «Sostituisci token». Il resto della pubblicazione non cambia.",
+    "insightsPermissions": "Le statistiche dei profili non si possono raccogliere: all'utente di sistema mancano dei permessi (in «Dettagli tecnici»). Aggiungili su Meta, poi «Sostituisci token». La pubblicazione non cambia.",
     "reconnect": "Ricollega",
     "tokenDone": {
       "replaced": "Token sostituito: il collegamento funziona di nuovo.",
@@ -1430,6 +1432,7 @@
       "title": "Genera e incolla il token",
       "explain": "Nell'utente di sistema premi «Genera token», scegli l'app Meta, la scadenza «Mai» e spunta questi permessi:",
       "checked": "Lo verifichiamo con Meta prima di salvarlo: i permessi che mancano si vedono in rosso.",
+      "insights": "Per le statistiche dei profili spunta anche questi due. Sono facoltativi: senza, Feedway pubblica lo stesso.",
       "paste": "Incolla il token"
     },
     "step5": {

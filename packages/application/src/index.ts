@@ -444,6 +444,20 @@ export type {
 } from './ports/accounts.js'
 export type { ConnectionTokens } from './ports/connection-tokens.js'
 export type { GridPicture, GridPictureScope, GridPictureTokens } from './ports/grid-pictures.js'
+export { MAX_DAILY_DAYS } from './ports/insights-reader.js'
+export type {
+  DailyMetrics,
+  DayRange,
+  InsightsAccount,
+  InsightsFailure,
+  InsightsMedia,
+  InsightsMediaKind,
+  InsightsRead,
+  InsightsReader,
+  InsightsReaders,
+  InsightsSession,
+  MetricValues,
+} from './ports/insights-reader.js'
 export { PublishError, sentCollaboratorsOf } from './ports/platform-publisher.js'
 export type {
   CollaboratorsRead,

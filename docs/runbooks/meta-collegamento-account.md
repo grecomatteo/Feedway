@@ -59,6 +59,7 @@ Nel Business Manager dell'agenzia, **Impostazioni del business → Utenti → Ut
 3. Sempre da «Assegna risorse», assegnagli le **Pagine** e gli **account Instagram** che Feedway deve gestire (passo 4).
 4. Premi **«Genera token»**, scegli l'app, la scadenza **«Mai»** e spunta questi sei permessi:
    `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`.
+   Per le **statistiche** spunta anche `instagram_manage_insights` e `read_insights`. Sono facoltativi: senza, Feedway pubblica lo stesso, e in Integrazioni → Meta dice che le statistiche non si possono raccogliere. Se il token c'è già, aggiungili rigenerandolo e premi «Sostituisci token».
    Se Meta avvisa che alcune autorizzazioni «non sono aggiunte alla tua app», premi **Continua**: le aggiunge lui.
 5. Copia il token e **incollalo solo nel pannello**: Impostazioni → Integrazioni → Meta → Aggiungi account, rispondi alla domanda («Sì, è nel Business Manager dell'agenzia» oppure «No, è di un cliente…») e premi «Collega l'utente di sistema». Oppure usa il passo 4 della prima configurazione. Mai in una chat, un'email o un file.
 
