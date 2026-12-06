@@ -8,7 +8,7 @@ export const LEGAL = {
   /** Tax number or address, if Matteo wants it shown. Empty: not shown. */
   controllerDetails: '',
   /** The address that receives privacy and deletion requests. */
-  privacyEmail: 'matteogr03@gmail.com',
+  privacyEmail: 'privacy@feedway.it',
   /** Who runs the server of the panel and where, e.g. «Hetzner Online GmbH, Germania». */
   hostingProvider: 'Oracle Cloud Infrastructure (Oracle)',
   /** The mailbox that receives the demo requests and the privacy email. */
@@ -20,7 +20,7 @@ export const LEGAL = {
   /** Courts for disputes in the terms, with the preposition, e.g. «di Bologna». */
   court: 'di Salerno',
   /** Date of the last change of the notice, ISO. */
-  updatedOn: '2026-12-04',
+  updatedOn: '2026-12-06',
 } as const
 
 export const PLACEHOLDER = 'DA COMPLETARE'
