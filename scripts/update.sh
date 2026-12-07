@@ -160,6 +160,10 @@ if [ -n "$domain" ]; then
   log "Controllo delle regole del tunnel…"
   (check_tunnel_config) || put_back
 fi
+# After a `down` the database is stopped and the migration could not reach it; a running one is
+# left as it is (the services are recreated below).
+log "Avvio del database…"
+dc up -d --wait --no-recreate postgres || put_back
 log "Migrazione del database…"
 dc run --rm --no-deps migrate || put_back
 log "Riavvio dei servizi…"

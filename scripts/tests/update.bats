@@ -36,8 +36,22 @@ teardown() {
 @test "migration runs before the services are recreated" {
   ./scripts/update.sh v0.2.0 >/dev/null
   migrate="$(grep -n 'run --rm --no-deps migrate' "$STUB_LOG" | head -1 | cut -d: -f1)"
-  up="$(grep -n 'up -d --wait' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  up="$(grep -n 'up -d --wait$' "$STUB_LOG" | head -1 | cut -d: -f1)"
   [ "$migrate" -lt "$up" ]
+}
+
+@test "the database is started before the migration, also after a down" {
+  ./scripts/update.sh v0.2.0 >/dev/null
+  postgres="$(grep -n 'up -d --wait --no-recreate postgres$' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  migrate="$(grep -n 'run --rm --no-deps migrate' "$STUB_LOG" | head -1 | cut -d: -f1)"
+  [ -n "$postgres" ] && [ "$postgres" -lt "$migrate" ]
+}
+
+@test "a database that does not start puts the old version back" {
+  STUB_POSTGRES_UP_FAILS=1 run ./scripts/update.sh v0.2.0
+  [ "$status" -ne 0 ]
+  grep -q '^IMAGE_TAG=v0.1.0$' .env
+  ! grep -q 'run --rm --no-deps migrate' "$STUB_LOG"
 }
 
 @test "update refuses a dirty working tree" {
@@ -61,7 +75,8 @@ teardown() {
     grep -q '^IMAGE_TAG=v0.1.0$' .env
     [ "$(git describe --tags --exact-match)" = "v0.1.0" ]
     [ ! -e .state/previous_tag ]
-    run grep -q 'up -d --wait' "$STUB_LOG"
+    # only the database may have been started (left as it was if running), nothing recreated
+    run grep -E 'up -d --wait( --force-recreate.*)?$' "$STUB_LOG"
     [ "$status" -ne 0 ]
   done
   ./scripts/update.sh v0.2.0 >/dev/null
