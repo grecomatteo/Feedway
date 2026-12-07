@@ -8,7 +8,7 @@ import { readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
 const out = new URL('../.output/public/', import.meta.url).pathname
-const siteUrl = (process.env.SITE_URL ?? 'https://feedway.pages.dev').replace(/\/$/, '')
+const siteUrl = (process.env.SITE_URL ?? 'https://feedway.it').replace(/\/$/, '')
 
 async function htmlFiles(dir) {
   const entries = await readdir(dir, { withFileTypes: true })

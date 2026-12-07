@@ -1,6 +1,6 @@
 // The public site (ADR 013): pages generated at build time, no server, no cookies, no third-party
 // requests. It imports only @app/ui (tokens) and @app/config (product name).
-const siteUrl = (process.env.SITE_URL ?? 'https://feedway.pages.dev').replace(/\/$/, '')
+const siteUrl = (process.env.SITE_URL ?? 'https://feedway.it').replace(/\/$/, '')
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-10-01',
