@@ -186,18 +186,25 @@ test('dragging a tile of a carousel by its picture reorders it, with no file add
   await expect(page.getByTestId('uploads-dock')).toHaveCount(0)
   expect(await inLibrary()).toBe(2)
 
-  // a drop that brings no file (a link, a picture of another page) adds nothing either
+  // a picture of the page (the preview's) dropped on the zone carries a file in Chromium: it is
+  // no upload
   const zone = page.locator('[data-drop]')
-  const link = await page.evaluateHandle(() => {
+  const shown = page.locator('[data-preview-file] img').first()
+  await shown.dispatchEvent('dragstart')
+  const picture = await page.evaluateHandle(() => {
     const data = new DataTransfer()
-    data.setData('text/uri-list', 'https://example.com/foto.jpg')
+    data.items.add(new File([new Uint8Array(64)], 'image.jpg', { type: 'image/jpeg' }))
     return data
   })
-  await zone.dispatchEvent('drop', { dataTransfer: link })
+  await zone.dispatchEvent('drop', { dataTransfer: picture })
   await expect(tiles).toHaveCount(2)
+  await expect(page.getByTestId('uploads-dock')).toHaveCount(0)
+  expect(await inLibrary()).toBe(2)
+  await shown.dispatchEvent('dragend')
+
   // a click on a tile is still a click: it gives the focus and its buttons, it moves nothing
-  await tiles.last().click()
-  await expect(page.getByRole('button', { name: 'Sposta prima pane.jpg' })).toBeVisible()
+  await tiles.first().click()
+  await expect(page.getByRole('button', { name: 'Sposta dopo focaccia.jpg' })).toBeVisible()
   await expect(tiles.first()).toHaveAccessibleName(/File 1: focaccia\.jpg/)
 })
 

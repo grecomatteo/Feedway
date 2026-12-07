@@ -59,14 +59,32 @@ function picked(event: Event) {
   else void e.addFiles(list)
   replacing.value = false
 }
-/** Only a drag that brings files from outside: a picture or a link of a page brings none. */
-const bringsFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
+/**
+ * Only a drag that brings files from outside the page. A link brings none; a picture of this page
+ * (the preview, a cover) does in Chromium, so a drag that started here is never an upload.
+ */
+let fromPage = false
+// a drag cancelled at its start (the tiles') has no end to wait for
+const startedHere = (event: DragEvent) => (fromPage = !event.defaultPrevented)
+const endedHere = () => (fromPage = false)
+onMounted(() => {
+  document.addEventListener('dragstart', startedHere)
+  document.addEventListener('dragend', endedHere)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('dragstart', startedHere)
+  document.removeEventListener('dragend', endedHere)
+})
+const bringsFiles = (event: DragEvent) =>
+  !fromPage && (event.dataTransfer?.types.includes('Files') ?? false)
 function draggedOver(event: DragEvent) {
   dragOver.value = bringsFiles(event)
 }
 function dropped(event: DragEvent) {
   dragOver.value = false
-  if (!bringsFiles(event)) return
+  const files = bringsFiles(event)
+  fromPage = false
+  if (!files) return
   const list = Array.from(event.dataTransfer?.files ?? [])
   if (list.length > 0) void e.addFiles(list)
 }
