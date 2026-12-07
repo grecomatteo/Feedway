@@ -36,12 +36,15 @@ const form = reactive({
   contactEmail: '',
   extraText: '',
 })
+/** «Una cartella per ogni post», apart from `data`: switching it never resets the forms. */
+const postFoldersOn = ref(false)
 /** The group just saved: the answer refreshes only its fields, the other keeps what is written. */
 let savedGroup: Group | null = null
 watch(
   data,
   (s) => {
     if (!s) return
+    postFoldersOn.value = s.postFolders
     if (savedGroup !== 'privacy') {
       form.name = s.name
       form.require2fa = s.require2fa ?? s.platformRequire2fa
@@ -154,18 +157,17 @@ const groupError = (group: Group) => {
  */
 const postFolders = reactive({ sending: false, problem: null as string | null })
 async function savePostFolders(on: boolean) {
-  if (!data.value) return
-  const before = data.value.postFolders
-  data.value = { ...data.value, postFolders: on }
+  const before = postFoldersOn.value
+  postFoldersOn.value = on
   Object.assign(postFolders, { sending: true, problem: null })
   try {
     await withReauth(async () => {
       const saved = await call<Settings>('PATCH', org.api('/settings'), { postFolders: on })
-      // only this switch: a field being written above keeps what is written
-      if (data.value) data.value = { ...data.value, postFolders: saved.postFolders }
+      // only the switch: `data` is left alone, so a field being written above keeps its text
+      postFoldersOn.value = saved.postFolders
     })
   } catch (e) {
-    if (data.value) data.value = { ...data.value, postFolders: before }
+    postFoldersOn.value = before
     if (!(e instanceof ReauthCancelled)) postFolders.problem = failure(e).message
   } finally {
     postFolders.sending = false
@@ -368,7 +370,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         hint-id="org-post-folders-hint"
       >
         <USwitch
-          :model-value="data.postFolders"
+          :model-value="postFoldersOn"
           :disabled="!org.may.value.editSettings || postFolders.sending"
           :loading="postFolders.sending"
           :aria-label="$t('orgSettings.library.postFolders')"

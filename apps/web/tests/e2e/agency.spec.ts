@@ -519,10 +519,13 @@ test('settings: «Una cartella per ogni post» is off, and saves as soon as it i
   const toggle = page.getByRole('switch', { name: 'Una cartella per ogni post' })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
   await expect(toggle).toHaveAccessibleDescription(/Quando un post esce/)
+  // a name being written above is not lost when the switch saves
+  await page.getByLabel("Nome dell'agenzia").fill('Studio in corso')
   await toggle.click()
   await confirmWithPassword(page)
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
   await expect(toggle).toBeEnabled()
+  await expect(page.getByLabel("Nome dell'agenzia")).toHaveValue('Studio in corso')
   expect((await axe(page)).violations).toEqual([])
   await page.reload()
   await expect(page.getByRole('switch', { name: 'Una cartella per ogni post' })).toHaveAttribute(

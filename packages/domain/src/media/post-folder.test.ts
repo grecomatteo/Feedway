@@ -86,3 +86,15 @@ test('a name already taken beside it gets the first free number, whatever the ca
     nextFreeFolderName('2026-12-07 Storia', ['2026-12-07 Storia', '2026-12-07 Storia (2)']),
   ).toBe('2026-12-07 Storia (3)')
 })
+
+test('emoji count as `folderName` counts them: the name is still one it accepts', () => {
+  const name = postFolderName({
+    publishedAt: at('2026-12-07T10:00:00Z'),
+    timeZone: 'Europe/Rome',
+    type: 'photo',
+    caption: '🎄'.repeat(40),
+  })
+  expect(folderName(name)).toBe(name)
+  expect(name.length).toBeLessThanOrEqual(FOLDER_NAME_MAX_LENGTH - 4)
+  expect(name).toBe(`2026-12-07 Foto – ${'🎄'.repeat(20)}…`)
+})

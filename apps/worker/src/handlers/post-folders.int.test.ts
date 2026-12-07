@@ -60,7 +60,12 @@ async function turnOn(world: PublishingWorld) {
 }
 
 /** A post with these files, out at once on both accounts. */
-async function publishedPost(world: PublishingWorld, mediaIds: string[], caption: string) {
+async function publishedPost(
+  world: PublishingWorld,
+  mediaIds: string[],
+  caption: string,
+  together = false,
+) {
   const now = new Date()
   const panel = { ...postsDeps(runtime), clock: testClock(now) }
   const draft = await createPost(
@@ -86,13 +91,16 @@ async function publishedPost(world: PublishingWorld, mediaIds: string[], caption
     { ip: null },
   )
   const deps = workerDeps(runtime, testClock(now), host.url)
-  for (const step of [prepareTarget, publishTarget])
-    for (const t of await targetsOf(admin, draft.id))
-      await step(deps, {
-        organizationId: world.organizationId,
-        targetId: t.id,
-        generation: t.generation,
-      })
+  for (const step of [prepareTarget, publishTarget]) {
+    const jobs = (await targetsOf(admin, draft.id)).map((t) => ({
+      organizationId: world.organizationId,
+      targetId: t.id,
+      generation: t.generation,
+    }))
+    // both destinations out at the same moment: the filing of each runs side by side
+    if (together && step === publishTarget) await Promise.all(jobs.map((j) => step(deps, j)))
+    else for (const j of jobs) await step(deps, j)
+  }
   expect(await postStatusOf(admin, draft.id)).toBe('published')
   return { postId: draft.id, day: instantToZoned(now, 'Europe/Rome').localDate }
 }
@@ -179,4 +187,16 @@ test('the same name on the same day gets a number', async () => {
     `${day} Foto – Pane caldo adesso`,
     `${day} Foto – Pane caldo adesso (2)`,
   ])
+})
+
+test('two destinations out at the same moment make one folder with every file', async () => {
+  const world = await publishingWorld(tdb, runtime)
+  await turnOn(world)
+  const first = await readyPhoto(tdb, runtime, admin, world)
+  const second = await readyPhoto(tdb, runtime, admin, world)
+  const { day } = await publishedPost(world, [first, second], 'Insieme', true)
+  const folders = await foldersOf(world)
+  expect(folders.map((f) => f.name)).toEqual([`${day} Carosello – Insieme`])
+  expect(await folderOf(first)).toBe(folders[0]?.id)
+  expect(await folderOf(second)).toBe(folders[0]?.id)
 })

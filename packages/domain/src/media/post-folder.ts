@@ -36,14 +36,19 @@ function firstWords(caption: string): string {
   return ''
 }
 
-/** At most `POST_FOLDER_WORDS_MAX_LENGTH` characters, cut on a word, «…» when cut. */
+/**
+ * At most `POST_FOLDER_WORDS_MAX_LENGTH` UTF-16 units (what `folderName` counts, an emoji is
+ * two), cut on a word or else between characters, «…» when cut.
+ */
 function cut(words: string): string {
-  const chars = Array.from(words)
-  if (chars.length <= POST_FOLDER_WORDS_MAX_LENGTH) return words
-  const head = chars.slice(0, POST_FOLDER_WORDS_MAX_LENGTH + 1).join('')
-  const space = head.lastIndexOf(' ')
-  const kept =
-    space > 0 ? head.slice(0, space) : chars.slice(0, POST_FOLDER_WORDS_MAX_LENGTH).join('')
+  if (words.length <= POST_FOLDER_WORDS_MAX_LENGTH) return words
+  let head = ''
+  for (const char of words) {
+    if (head.length + char.length > POST_FOLDER_WORDS_MAX_LENGTH) break
+    head += char
+  }
+  const space = words[head.length] === ' ' ? head.length : head.lastIndexOf(' ')
+  const kept = space > 0 ? head.slice(0, space) : head
   return `${kept.replace(TRAILING, '')}…`
 }
 
