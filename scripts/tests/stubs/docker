@@ -41,7 +41,12 @@ case "$1" in
     while [ "${1:-}" = "--project-directory" ] || [ "${1:-}" = "-f" ] || [ "${1:-}" = "-p" ]; do shift 2; done
     case "$1" in
       version) echo "v${STUB_COMPOSE_VERSION:-2.29.1}" ;;
-      up) [ -z "${STUB_COMPOSE_UP_FAILS:-}" ] || exit 1 ;;
+      up)
+        case "$*" in
+          *" postgres") [ -z "${STUB_POSTGRES_UP_FAILS:-}" ] || exit 1 ;;
+          *) [ -z "${STUB_COMPOSE_UP_FAILS:-}" ] || exit 1 ;;
+        esac
+        ;;
       pull) [ -z "${STUB_PULL_FAILS:-}" ] || exit 1 ;;
       run)
         case "$*" in

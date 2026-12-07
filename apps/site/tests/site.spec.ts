@@ -99,6 +99,25 @@ test('the privacy notice says how to request deletion and which Meta data Feedwa
   await expect(page.getByRole('heading', { name: '2. Chiedi la cancellazione' })).toBeVisible()
 })
 
+test('«Accedi» leads to the panel on the domain, also from a missing page', async ({ page }) => {
+  for (const path of ['/', '/pagina-che-non-esiste/']) {
+    await page.goto(path)
+    const signIn = page.getByRole('link', { name: 'Accedi' }).first()
+    await expect(signIn).toBeVisible()
+    await expect(signIn).toHaveAttribute('href', 'https://app.feedway.it/accedi')
+  }
+})
+
+test('the header fits a 320 px phone without scrolling sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const path of ['/', '/privacy/']) {
+    await page.goto(path)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true)
+  }
+})
+
 test('every «Richiedi una demo» leads to the form, and nothing offers to sign up or buy', async ({
   page,
 }) => {

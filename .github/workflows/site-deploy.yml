@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 15
     # the Cloudflare secrets stay out of the job env: install and build scripts never see them
     env:
-      SITE_URL: ${{ vars.SITE_URL || 'https://feedway.pages.dev' }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://feedway.it' }}
       SITE_PROJECT: ${{ vars.SITE_PROJECT || 'feedway' }}
     steps:
       - id: secrets

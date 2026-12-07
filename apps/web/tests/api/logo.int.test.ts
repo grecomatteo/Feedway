@@ -123,6 +123,10 @@ test('wrong type is 415, a huge png is 422, a thin logo passes', async () => {
   expect(gif.status).toBe(415)
   const huge = await upload(cookies.owner, await pngOfSize(8000, 6000))
   expect(huge.status).toBe(422)
+  // the reason the panel shows, not «unreadable» (prova 0.19.0)
+  expect(((await huge.json()) as { error: { message: string } }).error.message).toBe(
+    'La foto è troppo grande: al massimo 40 megapixel',
+  )
   const thin = await upload(cookies.owner, await transparentLogoPng(600, 40))
   expect(thin.status, await thin.clone().text()).toBe(200)
   expect(await thin.json()).toMatchObject({ width: 600, height: 40 })

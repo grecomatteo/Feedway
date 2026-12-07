@@ -49,7 +49,9 @@ async function sourceOf(bytes: Buffer): Promise<Sharp> {
   const options = { limitInputPixels: AVATAR_MAX_PIXELS, failOn: 'error', pages: 1 } as const
   let meta: Metadata
   try {
-    meta = await sharp(bytes, options).metadata()
+    // the header only, without the limit: with it, a photo over 40 MP would be «unreadable»
+    // instead of «too large» (prova 0.19.0); the decoding below keeps the limit
+    meta = await sharp(bytes, { ...options, limitInputPixels: false }).metadata()
   } catch {
     throw unreadable()
   }
