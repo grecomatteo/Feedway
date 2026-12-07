@@ -98,3 +98,15 @@ test('emoji count as `folderName` counts them: the name is still one it accepts'
   expect(name.length).toBeLessThanOrEqual(FOLDER_NAME_MAX_LENGTH - 4)
   expect(name).toBe(`2026-12-07 Foto – ${'🎄'.repeat(20)}…`)
 })
+
+test('a text made to be slow is read in linear time', () => {
+  const started = Date.now()
+  const name = postFolderName({
+    publishedAt: at('2026-12-07T10:00:00Z'),
+    timeZone: 'Europe/Rome',
+    type: 'photo',
+    caption: `Pane${'\t'.repeat(100_000)}x${' .'.repeat(50_000)}`,
+  })
+  expect(name).toBe('2026-12-07 Foto – Pane x')
+  expect(Date.now() - started).toBeLessThan(1000)
+})

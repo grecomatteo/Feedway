@@ -14,12 +14,18 @@ const TYPE_LABELS: Record<PostType, string> = {
   story: 'Storia',
 }
 
-// eslint-disable-next-line no-control-regex -- control characters are what it drops
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g
 /** hashtags, mentions and links say little in a folder's name */
 const NOISE = /^(?:[#@]\S*|https?:\/\/\S*|www\.\S*)$/i
 /** what a cut sentence should not end with */
-const TRAILING = /[\s.,;:!?…–—-]+$/u
+const TRAILING = new Set([' ', '.', ',', ';', ':', '!', '?', '…', '–', '—', '-'])
+
+/** Without the trailing spaces and punctuation; a loop, not a regex that backtracks (CodeQL). */
+function trimTrailing(text: string): string {
+  let end = text.length
+  while (end > 0 && (TRAILING.has(text.charAt(end - 1)) || /\s/.test(text.charAt(end - 1)))) end--
+  return text.slice(0, end)
+}
 
 /** The first line of the text that has words, cleaned for a folder's name; '' when none. */
 function firstWords(caption: string): string {
@@ -30,8 +36,8 @@ function firstWords(caption: string): string {
       .filter((w) => w !== '' && !NOISE.test(w))
       .join(' ')
       .replace(/[/\\]/g, '-')
-      .replace(TRAILING, '')
-    if (words !== '') return cut(words)
+    const trimmed = trimTrailing(words)
+    if (trimmed !== '') return cut(trimmed)
   }
   return ''
 }
@@ -49,7 +55,7 @@ function cut(words: string): string {
   }
   const space = words[head.length] === ' ' ? head.length : head.lastIndexOf(' ')
   const kept = space > 0 ? head.slice(0, space) : head
-  return `${kept.replace(TRAILING, '')}…`
+  return `${trimTrailing(kept)}…`
 }
 
 /**
