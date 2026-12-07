@@ -875,9 +875,7 @@ test('more files chosen at once are moved into a folder and deleted', async ({ p
   await page.getByRole('button', { name: 'Seleziona', exact: true }).click()
   const bar = page.getByRole('toolbar', { name: 'Nessun file selezionato' })
   await expect(bar).toBeVisible()
-  await tile(page, 'pane-01.jpg')
-    .getByRole('button', { name: /pane-01\.jpg/ })
-    .click()
+  await tile(page, 'pane-01.jpg').locator('button[title="pane-01.jpg"]').click()
   await tile(page, 'cornetti.jpg').getByRole('checkbox', { name: 'Seleziona cornetti.jpg' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const chosen = page.getByRole('toolbar', { name: '2 file selezionati' })
@@ -925,9 +923,7 @@ test('a long press on a file starts the choice on a phone', async ({ page }) => 
   await expect(page.getByRole('toolbar', { name: '1 file selezionato' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // a tap now ticks another file
-  await tile(page, 'pane-01.jpg')
-    .getByRole('button', { name: /pane-01\.jpg/ })
-    .tap()
+  await tile(page, 'pane-01.jpg').locator('button[title="pane-01.jpg"]').tap()
   await expect(page.getByRole('toolbar', { name: '2 file selezionati' })).toBeVisible()
 })
 

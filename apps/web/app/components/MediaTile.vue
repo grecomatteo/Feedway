@@ -182,6 +182,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
         class="truncate text-left text-[0.8125rem] leading-[1.125rem] font-medium select-none after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
         :title="file.originalName"
         :tabindex="selecting ? -1 : undefined"
+        :aria-hidden="selecting || undefined"
         @click="press"
       >
         <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span>{{
@@ -300,6 +301,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
           class="line-clamp-2 w-full text-left text-sm font-semibold select-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
           :title="file.originalName"
           :tabindex="selecting ? -1 : undefined"
+          :aria-hidden="selecting || undefined"
           @click="press"
         >
           <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span>{{

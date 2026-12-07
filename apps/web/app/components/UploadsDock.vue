@@ -78,6 +78,14 @@ watch(
   },
 )
 onBeforeUnmount(() => clearTimeout(closing))
+// a dock that goes under the pointer or with the focus in it hears no leave: the next one starts
+// clean
+watch(
+  () => visible.value.length === 0,
+  (gone) => {
+    if (gone) hovered.value = focused.value = touched.value = false
+  },
+)
 function pointerDown(event: PointerEvent) {
   if (event.pointerType !== 'mouse') touched.value = true
 }
