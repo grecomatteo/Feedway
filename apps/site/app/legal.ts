@@ -26,6 +26,6 @@ export const LEGAL = {
 export const PLACEHOLDER = 'DA COMPLETARE'
 
 export const SITE = {
-  /** The panel's sign-in page. Empty: «Accedi» is not shown (the panel lives inside Tailscale). */
-  signInUrl: '',
+  /** The panel's sign-in page. Empty: «Accedi» is not shown. */
+  signInUrl: 'https://app.feedway.it/accedi',
 } as const

@@ -99,6 +99,14 @@ test('the privacy notice says how to request deletion and which Meta data Feedwa
   await expect(page.getByRole('heading', { name: '2. Chiedi la cancellazione' })).toBeVisible()
 })
 
+test('«Accedi» leads to the panel on the domain', async ({ page }) => {
+  await gotoHome(page)
+  await expect(page.getByRole('link', { name: 'Accedi' }).first()).toHaveAttribute(
+    'href',
+    'https://app.feedway.it/accedi',
+  )
+})
+
 test('every «Richiedi una demo» leads to the form, and nothing offers to sign up or buy', async ({
   page,
 }) => {
