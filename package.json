@@ -2,7 +2,7 @@
   "name": "feedway",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24.11 <25"
   },
@@ -27,15 +27,15 @@
     "*.{ts,mts,cjs,mjs,json,yml,yaml}": "prettier --write"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@types/node": "^24.19.2",
     "dependency-cruiser": "18.9.0",
     "eslint": "^10.12.0",
     "eslint-plugin-security": "4.2.1",
     "husky": "9.1.7",
-    "lint-staged": "17.6.2",
-    "prettier": "3.10.1",
+    "lint-staged": "17.6.3",
+    "prettier": "3.10.2",
     "turbo": "2.11.13",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.74.0",
