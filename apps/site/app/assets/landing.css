@@ -1390,3 +1390,13 @@ main:not(.landing) {
     border-color: transparent;
   }
 }
+
+/* Below 360 px a few pixels of margin, so other fonts and renderers fit too. */
+@media (max-width: 360px) {
+  .site-header .logo img {
+    height: 1.25rem;
+  }
+  .site-header .actions .btn {
+    padding: 0 0.375rem;
+  }
+}
