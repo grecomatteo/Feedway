@@ -116,13 +116,18 @@ describe('normalize', () => {
   test('over 40 megapixels is VALIDATION, before decoding', async () => {
     const error = await processor.normalize(await pngOfSize(8000, 6000)).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(DomainError)
-    expect(error).toMatchObject({ code: 'VALIDATION' })
+    // the reason itself, not «unreadable»: the person must know what to change (prova 0.19.0)
+    expect(error).toMatchObject({
+      code: 'VALIDATION',
+      message: expect.stringMatching(/40 megapixel/) as unknown,
+    })
   })
 
   test('a truncated image is VALIDATION, not a crash', async () => {
     const jpg = await jpegWithGps()
     await expect(processor.normalize(jpg.subarray(0, 600))).rejects.toMatchObject({
       code: 'VALIDATION',
+      message: expect.stringMatching(/Non riesco a leggere/) as unknown,
     })
     const heic = await imageFixture('photo.heic')
     await expect(processor.normalize(heic.subarray(0, 400))).rejects.toMatchObject({

@@ -142,7 +142,9 @@ async function readUpload(event: H3Event, maxBytes: number): Promise<Buffer> {
   const parts = raw === undefined || raw.length === 0 ? [] : await readMultipartFormData(event)
   const noFile = () =>
     new HttpProblem('VALIDATION', {
-      issues: [{ path: ['file'], message: 'Scegli un file' }],
+      // said in the message too: a panel without the field shows only the message
+      message: 'Il file non è arrivato: sceglilo di nuovo',
+      issues: [{ path: ['file'], message: 'Il file non è arrivato: sceglilo di nuovo' }],
     })
   if (!parts || parts.length !== 1) throw noFile()
   const [part] = parts

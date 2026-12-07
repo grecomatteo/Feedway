@@ -28,14 +28,15 @@ Cloudflare → il dominio → DNS → Record. Devono esserci solo questi (più q
 | CNAME | `app` e `pub` | `<id-del-tunnel>.cfargotunnel.com` (li crea `cloudflared tunnel route dns`) | arancione |
 | MX e TXT SPF | `@` | quelli di Email Routing (un solo record `v=spf1`) | — |
 | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:dmarc@dominio` (poi `p=quarantine`) | — |
-| CAA | `@` | `0 issue "letsencrypt.org"`, `0 issue "pki.goog"`, `0 issue "ssl.com"`, `0 issuewild ";"`, `0 iodef "mailto:privacy@dominio"` (le autorità che usa Cloudflare) | — |
+| CAA | `@` | `0 issue "letsencrypt.org"`, `0 issue "pki.goog"`, `0 issue "ssl.com"`, `0 iodef "mailto:privacy@dominio"` (le autorità che oggi usa Cloudflare per i certificati universali; se ne cambia, Cloudflare aggiunge da sé i record che gli servono). **Niente `issuewild ";"`**: il certificato edge vale per `dominio` e `*.dominio`, e quel record ne bloccherebbe il rinnovo (prova della 0.19.0, 7/12) | — |
 | record di Sweego | come li mostra Sweego (DKIM ed eventuale ritorno) | | grigio |
 
 **Nessun record A o AAAA** con l'indirizzo della VPS: la VPS non ha porte aperte, il tunnel parte da lei.
 
 ## Impostazioni della zona
 
-- SSL/TLS: **Completo (rigoroso)**, «Usa sempre HTTPS», TLS minimo **1.2**, TLS 1.3 acceso, HSTS lo manda già il web.
+- SSL/TLS: **Completo (rigoroso)**, «Usa sempre HTTPS», TLS minimo **1.2**, TLS 1.3 acceso.
+- **HSTS dalla zona:** SSL/TLS → Certificati edge → HTTP Strict Transport Security (HSTS): acceso, 12 mesi, `includeSubDomains` sì, **preload no**, «No-Sniff» com'è. Con `includeSubDomains` vale per il dominio e per tutti i sottodomini: va bene, perché la zona ha solo i record della tabella qui sopra. Il web lo manda già sulle sue risposte, ma i percorsi di `pub.dominio` che il tunnel non porta alla VPS (per esempio `/`) hanno il 404 di `cloudflared`, senza intestazioni: senza HSTS della zona SSL Labs dà A invece di A+ (prova della 0.19.0, 7/12).
 - **Bot Fight Mode spento** per tutta la zona: sul piano gratuito non si esclude per percorso e sfiderebbe le chat collegate e l'anteprima dei link di Meta.
 - **Cache spenta sul tunnel:** Regole → Regole di cache → Crea: se il nome host è `app.dominio` o `pub.dominio`, «Ignora la cache». **(non verificato: i nomi dei menu)**
 - **Limite per indirizzo** su `pub.dominio`: Sicurezza → WAF → Regole di limitazione della frequenza → Crea: se il nome host è `pub.dominio`, al massimo 100 richieste ogni 10 secondi per IP, azione «Blocca» per 10 secondi (il piano gratuito ha una regola sola e periodi fissi; il modulo del sito ha già la sua, se le regole gratuite non bastano per tutte e due tieni quella di `pub.dominio`, il web ha comunque i suoi limiti per indirizzo). **(non verificato: quante regole dà il piano gratuito)**

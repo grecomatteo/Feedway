@@ -142,6 +142,72 @@ test('a carousel from the library, reordered, a text for Instagram, one account 
   expect(overflow).toBeLessThanOrEqual(0)
 })
 
+test('dragging a tile of a carousel by its picture reorders it, with no file added to the post or the library', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 768, 'the whole tile drags with a mouse')
+  const { org, client } = await clientWithFiles(page)
+  const inLibrary = async () =>
+    (
+      await adminQuery<{ n: number }>(
+        'select count(*)::int as n from media where workspace_id = $1',
+        [client.id],
+      )
+    )[0]?.n
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await pickFromLibrary(page, ['pane.jpg', 'focaccia.jpg'])
+  const tiles = page.locator('[data-entry]')
+  await expect(tiles).toHaveCount(2)
+  await expect(tiles.first()).toHaveAccessibleName(/File 1: pane\.jpg/)
+  await expect(tiles.first().locator('img')).toBeVisible()
+  expect(await inLibrary()).toBe(2)
+
+  // the picture is not a native drag: in Chromium that drag carries the image as a file, and
+  // the drop zone around the tiles took it as a new upload (report of the 0.19.0 test, 2.1)
+  const cancelled = await tiles
+    .first()
+    .locator('img')
+    .evaluate(
+      (img) => !img.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true })),
+    )
+  expect(cancelled).toBe(true)
+
+  // the mouse takes the whole tile, not only its handle
+  const from = await tiles.first().boundingBox()
+  const to = await tiles.last().boundingBox()
+  if (!from || !to) throw new Error('tiles not laid out')
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await expect(tiles.first()).toHaveAccessibleName(/File 1: focaccia\.jpg/)
+  await expect(tiles).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'File' })).toContainText('2 di 10')
+  await expect(page.getByTestId('uploads-dock')).toHaveCount(0)
+  expect(await inLibrary()).toBe(2)
+
+  // a picture of the page (the preview's) dropped on the zone carries a file in Chromium: it is
+  // no upload
+  const zone = page.locator('[data-drop]')
+  const shown = page.locator('[data-preview-file] img').first()
+  await shown.dispatchEvent('dragstart')
+  const picture = await page.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(new File([new Uint8Array(64)], 'image.jpg', { type: 'image/jpeg' }))
+    return data
+  })
+  await zone.dispatchEvent('drop', { dataTransfer: picture })
+  await expect(tiles).toHaveCount(2)
+  await expect(page.getByTestId('uploads-dock')).toHaveCount(0)
+  expect(await inLibrary()).toBe(2)
+  await shown.dispatchEvent('dragend')
+
+  // a click on a tile is still a click: it gives the focus and its buttons, it moves nothing
+  await tiles.first().click()
+  await expect(page.getByRole('button', { name: 'Sposta dopo focaccia.jpg' })).toBeVisible()
+  await expect(tiles.first()).toHaveAccessibleName(/File 1: focaccia\.jpg/)
+})
+
 test('at most 10 files: the library stops at 10, and the files over them are left out (D-118)', async ({
   page,
 }) => {
