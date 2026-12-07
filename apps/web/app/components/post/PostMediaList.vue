@@ -6,9 +6,10 @@ import type { EditorEntry, PostEditor } from '~/composables/usePostEditor'
 /**
  * «File» (§11.2 point 3; screens 08 and 09): the files of the post in their order, as 96×120
  * tiles with their number and handle, the bar while they upload and their state; «Aggiungi» is
- * the last tile. The order changes by dragging the handle (mouse or touch) or with «Sposta
- * prima» and «Sposta dopo», shown under the tile that has the focus. Files come from «Carica»,
- * a drop, a paste or «Dalla libreria». No more than 10 (D-118): with 10 the ways to add are
+ * the last tile. The order changes by dragging the tile with the mouse, its handle with touch
+ * (the row scrolls under the finger), or with «Sposta prima» and «Sposta dopo», shown under the
+ * tile that has the focus. Files come from «Carica», a drop of files from outside the page, a
+ * paste or «Dalla libreria». No more than 10 (D-118): with 10 the ways to add are
  * off, and the files over them are left out and said.
  */
 const props = defineProps<{ editor: PostEditor; client: WorkspaceView }>()
@@ -58,8 +59,32 @@ function picked(event: Event) {
   else void e.addFiles(list)
   replacing.value = false
 }
+/**
+ * Only a drag that brings files from outside the page. A link brings none; a picture of this page
+ * (the preview, a cover) does in Chromium, so a drag that started here is never an upload.
+ */
+let fromPage = false
+// a drag cancelled at its start (the tiles') has no end to wait for
+const startedHere = (event: DragEvent) => (fromPage = !event.defaultPrevented)
+const endedHere = () => (fromPage = false)
+onMounted(() => {
+  document.addEventListener('dragstart', startedHere)
+  document.addEventListener('dragend', endedHere)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('dragstart', startedHere)
+  document.removeEventListener('dragend', endedHere)
+})
+const bringsFiles = (event: DragEvent) =>
+  !fromPage && (event.dataTransfer?.types.includes('Files') ?? false)
+function draggedOver(event: DragEvent) {
+  dragOver.value = bringsFiles(event)
+}
 function dropped(event: DragEvent) {
   dragOver.value = false
+  const files = bringsFiles(event)
+  fromPage = false
+  if (!files) return
   const list = Array.from(event.dataTransfer?.files ?? [])
   if (list.length > 0) void e.addFiles(list)
 }
@@ -202,15 +227,29 @@ function removeOne(entry: EditorEntry) {
   e.removeEntry(entry.key)
 }
 
-// dragging the handle, with the pointer (mouse and touch alike)
+// Reordering with the pointer, never the browser's own drag: in Chromium that drag carries the
+// picture as a file, and the drop zone took it as a new upload (report of the 0.19.0 test, 2.1).
 const dragging = ref<string | null>(null)
 const dropAt = ref<number | null>(null)
+/** a mouse pressed on a tile: it drags once it moves a few pixels, otherwise it was a click */
+let pressed: { key: string; x: number; y: number } | null = null
+const reorderable = computed(() => e.editable.value && e.entries.value.length > 1)
 function grab(entry: EditorEntry, event: PointerEvent) {
   if (!e.editable.value) return
   dragging.value = entry.key
   ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
 }
+function press(entry: EditorEntry, event: PointerEvent) {
+  if (!reorderable.value || dragging.value || event.pointerType !== 'mouse' || event.button !== 0)
+    return
+  pressed = { key: entry.key, x: event.clientX, y: event.clientY }
+  ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+}
 function drag(event: PointerEvent) {
+  if (pressed && !dragging.value) {
+    if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 5) return
+    dragging.value = pressed.key
+  }
   if (!dragging.value) return
   const under = document.elementFromPoint(event.clientX, event.clientY)
   const tile = under?.closest<HTMLElement>('[data-index]')
@@ -218,6 +257,7 @@ function drag(event: PointerEvent) {
 }
 function release() {
   if (dragging.value !== null && dropAt.value !== null) e.moveTo(dragging.value, dropAt.value)
+  pressed = null
   dragging.value = null
   dropAt.value = null
 }
@@ -229,7 +269,7 @@ function release() {
     <div
       class="flex flex-wrap gap-2.5 max-md:-mx-gutter max-md:flex-nowrap max-md:overflow-x-auto max-md:px-gutter"
       data-drop
-      @dragover.prevent="dragOver = true"
+      @dragover.prevent="draggedOver"
       @dragleave="dragOver = false"
       @drop.prevent="dropped"
     >
@@ -237,6 +277,7 @@ function release() {
         v-if="e.entries.value.length > 0"
         :aria-label="$t('posts.media.title')"
         class="contents"
+        @dragstart.prevent
         @pointermove="drag"
         @pointerup="release"
         @pointercancel="release"
@@ -256,13 +297,15 @@ function release() {
               $t('posts.media.tile', { n: index + 1, name: nameOf(entry) }) +
               (stateOf(entry) ? ` · ${stateOf(entry)?.text}` : '')
             "
-            class="relative h-30 w-24 overflow-hidden rounded-lg bg-(--app-surface-sunken) outline-1 -outline-offset-1 outline-(--app-img-outline) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--app-focus)"
+            class="relative h-30 w-24 overflow-hidden rounded-lg bg-(--app-surface-sunken) select-none outline-1 -outline-offset-1 outline-(--app-img-outline) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--app-focus)"
             :class="[
-              dragging === entry.key ? 'opacity-60' : '',
+              reorderable ? 'cursor-grab' : '',
+              dragging === entry.key ? 'cursor-grabbing opacity-60' : '',
               dropAt === index && dragging !== entry.key
                 ? 'ring-2 ring-(--app-text) ring-offset-2 ring-offset-(--app-bg)'
                 : '',
             ]"
+            @pointerdown="press(entry, $event)"
           >
             <template v-if="thumbOf(entry)">
               <video
@@ -271,9 +314,16 @@ function release() {
                 muted
                 playsinline
                 preload="metadata"
+                draggable="false"
                 class="size-full object-cover"
               />
-              <img v-else :src="thumbOf(entry)?.url" alt="" class="size-full object-cover" />
+              <img
+                v-else
+                :src="thumbOf(entry)?.url"
+                alt=""
+                draggable="false"
+                class="size-full object-cover"
+              />
             </template>
             <span
               v-else
@@ -301,7 +351,7 @@ function release() {
               }}</span
             >
             <button
-              v-if="e.editable.value && e.entries.value.length > 1"
+              v-if="reorderable"
               type="button"
               class="absolute top-0.5 right-0.5 flex size-7 cursor-grab touch-none items-center justify-center"
               :aria-label="$t('posts.media.dragFor', { name: nameOf(entry) })"
