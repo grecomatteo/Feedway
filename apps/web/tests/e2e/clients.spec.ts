@@ -282,3 +282,21 @@ test('«Nuovo cliente» opens a dialog and the client joins the list', async ({ 
   await rename.getByRole('button', { name: 'Salva' }).click()
   await expect(rowOf(page, 'Gelateria Aurora')).toBeVisible()
 })
+
+test('a client just created opens at the first click (prova 0.19.0)', async ({ page }) => {
+  const owner = await newPerson('Olga Primo', 'owner')
+  await signInWithTotp(page.request, owner)
+  const org = owner.organizationSlug
+  await page.goto(`/${org}/spazi`)
+  await expect(page.locator('[data-ready]')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Nuovo cliente' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Nuovo cliente' })
+  await dialog.getByLabel('Nome').fill('Pasticceria Alba')
+  await dialog.getByRole('button', { name: 'Crea cliente' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await clients(page).getByRole('link', { name: 'Pasticceria Alba', exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/${org}/spazi/[^/]+$`))
+  await expect(page.getByRole('heading', { level: 1, name: 'Pasticceria Alba' })).toBeVisible()
+  await expect(page.getByText('Questo cliente non esiste o non lo vedi.')).toHaveCount(0)
+})

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { transparentLogoPng } from '@app/infrastructure/testing'
+import { pngOfSize, transparentLogoPng } from '@app/infrastructure/testing'
 import {
   E2E_PASSWORD,
   addPerson,
@@ -118,4 +118,43 @@ test('an Admin sees no logo section, only the settings to read', async ({ page }
   await page.goto(`/${admin.organizationSlug}/impostazioni`)
   await expect(page.getByText("Solo l'Owner può cambiarle.")).toBeVisible()
   await expect(page.getByRole('group', { name: "Logo dell'agenzia" })).toHaveCount(0)
+})
+
+test('a logo the server refuses: the panel says why, not a generic error', async ({ page }) => {
+  const owner = await newPerson('Olga Rifiuto', 'owner')
+  await signInWithTotp(page.request, owner)
+  await page.goto(`/${owner.organizationSlug}/impostazioni`)
+  const section = page.getByRole('group', { name: "Logo dell'agenzia" })
+  await expect(section.getByRole('button', { name: 'Cambia', exact: true })).toBeEnabled()
+
+  // under 16 px on a side: the server's own reason, after the reauth
+  await section.getByTestId('logo-file').setInputFiles({
+    name: 'puntino.png',
+    mimeType: 'image/png',
+    buffer: await transparentLogoPng(40, 8),
+  })
+  const reauth = page.getByRole('dialog', { name: 'Conferma che sei tu' })
+  await reauth.getByLabel('Password').fill(E2E_PASSWORD)
+  await reauth.getByRole('button', { name: 'Conferma' }).click()
+  await expect(section.getByRole('alert')).toContainText(
+    'L’immagine è troppo piccola: almeno 16 pixel per lato',
+  )
+  await expect(page.getByRole('dialog', { name: 'Controlla il logo' })).toHaveCount(0)
+
+  // a PNG cut short: unreadable, said as such (the reauth is still fresh)
+  const cut = (await transparentLogoPng(600, 200)).subarray(0, 120)
+  await section.getByTestId('logo-file').setInputFiles({
+    name: 'rotto.png',
+    mimeType: 'image/png',
+    buffer: cut,
+  })
+  await expect(section.getByRole('alert')).toContainText('Non riesco a leggere questa immagine')
+
+  // over 40 megapixels: said as such, not as unreadable
+  await section.getByTestId('logo-file').setInputFiles({
+    name: 'enorme.png',
+    mimeType: 'image/png',
+    buffer: await pngOfSize(8000, 6000),
+  })
+  await expect(section.getByRole('alert')).toContainText('al massimo 40 megapixel')
 })
