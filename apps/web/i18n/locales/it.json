@@ -1882,6 +1882,26 @@
       }
     },
     "deleted": "«{name}» eliminato.",
+    "selection": {
+      "start": "Seleziona",
+      "all": "Tutti",
+      "count": "Nessun file selezionato | 1 file selezionato | {n} file selezionati",
+      "move": "Sposta in…",
+      "delete": "Elimina ({n})",
+      "done": "Fine",
+      "pick": "Seleziona {name}",
+      "moveTitle": "Sposta un file | Sposta un file | Sposta {n} file",
+      "moved": "Nessun file spostato | Un file spostato in «{folder}». | {n} file spostati in «{folder}».",
+      "movedOut": "Nessun file tolto dalle cartelle | Un file tolto dalle cartelle. | {n} file tolti dalle cartelle.",
+      "notMoved": "Nessun file non spostato | Un file non è stato spostato: {reason} | {n} file non sono stati spostati: {reason}",
+      "deleteTitle": "Eliminare un file? | Eliminare un file? | Eliminare {n} file?",
+      "deleteText": "I file spariscono dalla libreria e le loro copie vengono cancellate. Non si può annullare.",
+      "deleteKept": "Nessuno resta | Uno resta nella libreria: è in un post da pubblicare. | {n} restano nella libreria: sono in post da pubblicare.",
+      "deleteNone": "Nessuno dei file scelti si può eliminare: sono in post da pubblicare. Apri un file per sapere quale post lo tiene.",
+      "deleteAction": "Elimina {n} file",
+      "deleted": "Nessun file eliminato | Un file eliminato. | {n} file eliminati.",
+      "notDeleted": "Nessun file non eliminato | Un file non è stato eliminato: {reason} | {n} file non sono stati eliminati: {reason}"
+    },
     "detail": {
       "title": "Dettagli del file",
       "facts": "Il file",
@@ -2046,6 +2066,7 @@
     "dock": {
       "uploading": "Nessun file in caricamento | Caricamento di un file | Caricamento di {n} file",
       "done": "Nessun file caricato | Un file caricato | {n} file caricati",
+      "notDone": "Nessun file non caricato | Un file non caricato | {n} file non caricati",
       "collapse": "Riduci i caricamenti",
       "expand": "Mostra i caricamenti",
       "hide": "Nascondi i caricamenti: continuano lo stesso",

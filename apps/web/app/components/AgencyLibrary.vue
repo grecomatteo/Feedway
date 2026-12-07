@@ -158,6 +158,51 @@ async function confirmDelete() {
     problem.value = fresh?.deleteBlockedBy ? deleteBlockText(fresh.deleteBlockedBy, t) : f.message
   }
 }
+// ---- more files at once (prova 0.19.0, 2.3a): «Elimina» on the files chosen; moving into a
+// folder is in the client's own library, where the folders are
+const selection = useFileSelection(files)
+const { selecting, picked } = selection
+watch(selecting, (on) => {
+  if (on) selected.value = null
+})
+watch(
+  () => [filter.kind, filter.use, filter.q],
+  () => selection.stop(),
+)
+const deletingMany = ref<LibraryFile[] | null>(null)
+const deleteManyOpen = computed({
+  get: () => deletingMany.value !== null,
+  set: (v) => {
+    if (!v) deletingMany.value = null
+  },
+})
+const deletable = computed(() => (deletingMany.value ?? []).filter((f) => !f.deleteBlockedBy))
+const deleteKept = computed(() => (deletingMany.value?.length ?? 0) - deletable.value.length)
+function startDeleteMany() {
+  if (picked.value.length > 0) deletingMany.value = picked.value
+}
+async function confirmDeleteMany() {
+  const list = deletable.value
+  deletingMany.value = null
+  if (list.length === 0) return
+  done.value = null
+  problem.value = null
+  const { done: gone, failed } = await runEach(list, (f) => lib.remove(f))
+  // a file scheduled meanwhile says why when it is read again (D-80.4)
+  await runEach(
+    failed.filter((f) => failure(f.error).reason === 'media_in_scheduled_post'),
+    (f) => lib.refresh(f.item),
+  )
+  if (gone.length > 0) done.value = t('library.selection.deleted', { n: gone.length }, gone.length)
+  if (failed.length > 0)
+    problem.value = t(
+      'library.selection.notDeleted',
+      { n: failed.length, reason: failure(failed[0]?.error).message },
+      failed.length,
+    )
+  else selection.stop()
+}
+
 function fileActions(file: LibraryFile): DropdownMenuItem[][] {
   const block = file.deleteBlockedBy
   return [
@@ -244,6 +289,15 @@ function clearFilters() {
           />
         </div>
         <span class="flex-1 max-md:hidden" />
+        <UButton
+          v-if="files.length > 0 && !selecting"
+          color="neutral"
+          variant="link"
+          class="px-0 underline underline-offset-3 max-md:hidden"
+          data-library-select
+          @click="selecting = true"
+          >{{ $t('library.selection.start') }}</UButton
+        >
         <LibraryViewMenu v-model:view="view" class="max-md:hidden" />
         <div class="max-md:hidden">
           <UButton
@@ -280,6 +334,7 @@ function clearFilters() {
         @changed="lib.load()"
       />
 
+      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
       <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
 
       <ListSkeleton
@@ -306,6 +361,25 @@ function clearFilters() {
         />
       </EmptyState>
       <template v-else>
+        <!-- on a phone the row of tools is full: «Seleziona» above the files -->
+        <div v-if="files.length > 0 && !selecting" class="-mt-2 mb-2 flex justify-end md:hidden">
+          <UButton
+            color="neutral"
+            variant="link"
+            class="px-0 underline underline-offset-3"
+            data-library-select
+            @click="selecting = true"
+            >{{ $t('library.selection.start') }}</UButton
+          >
+        </div>
+        <LibrarySelectionBar
+          v-if="selecting"
+          :count="picked.length"
+          :all="selection.allState.value"
+          @all="selection.pickAll()"
+          @remove="startDeleteMany"
+          @done="selection.stop()"
+        />
         <section
           v-for="g in groups"
           :key="g.key"
@@ -337,7 +411,12 @@ function clearFilters() {
               :meta="meta(f)"
               :layout="view.layout"
               :actions="fileActions(f)"
+              selectable
+              :selecting="selecting"
+              :selected="selection.isChosen(f)"
               @open="selected = f"
+              @toggle="selection.toggle(f)"
+              @hold="selection.hold(f)"
             />
           </ul>
         </section>
@@ -365,6 +444,44 @@ function clearFilters() {
       @delete="startDelete"
       @retry="retry"
     />
+
+    <UModal
+      v-model:open="deleteManyOpen"
+      :title="
+        $t(
+          'library.selection.deleteTitle',
+          { n: deletable.length || (deletingMany?.length ?? 0) },
+          deletable.length || (deletingMany?.length ?? 0),
+        )
+      "
+      :description="
+        deletable.length === 0
+          ? $t('library.selection.deleteNone')
+          : $t('library.selection.deleteText')
+      "
+    >
+      <template v-if="deletable.length > 0 && deleteKept > 0" #body>
+        <p class="text-sm text-(--app-text-muted)" data-delete-kept>
+          {{ $t('library.selection.deleteKept', { n: deleteKept }, deleteKept) }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="ghost" @click="deletingMany = null">
+            {{ $t('security.cancel') }}
+          </UButton>
+          <UButton
+            v-if="deletable.length > 0"
+            class="min-h-control"
+            color="error"
+            data-confirm-delete-many
+            @click="confirmDeleteMany"
+          >
+            {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
 
     <UModal
       v-model:open="deleteOpen"
