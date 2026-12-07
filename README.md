@@ -180,7 +180,7 @@ docker compose --project-directory . -f docker/compose.yml -f docker/compose.dev
 
 ## Installazione su una VPS
 
-Feedway gira con Docker Compose su una VPS Linux (x64 o ARM) e il pannello si raggiunge solo dalla tua rete [Tailscale](https://tailscale.com).
+Feedway gira con Docker Compose su una VPS Linux (x64 o ARM) e il pannello si raggiunge dal tuo dominio dietro Cloudflare Access (oppure solo dalla tua rete [Tailscale](https://tailscale.com), se non usi un dominio: [runbook del dominio](docs/runbooks/dominio.md)).
 
 ```bash
 git clone https://github.com/grecomatteo/Feedway.git /opt/feedway && cd /opt/feedway
