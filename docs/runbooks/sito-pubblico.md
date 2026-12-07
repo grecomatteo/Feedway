@@ -32,7 +32,7 @@ I passi segnati **(non verificato)** sono scritti dalla documentazione di Cloudf
 2. L'ID dell'account è nella colonna di destra della pagina iniziale del dominio, o in **Workers e Pages → Panoramica**.
 3. Su GitHub, nel repository: **Settings → Secrets and variables → Actions**:
    - scheda **Secrets**: `CLOUDFLARE_API_TOKEN` (il token) e `CLOUDFLARE_ACCOUNT_ID` (l'ID);
-   - scheda **Variables**: `SITE_URL` con l'indirizzo del sito (per esempio `https://feedway.pages.dev`, senza `/` in fondo) e, solo se il progetto non si chiama `feedway`, `SITE_PROJECT` con il suo nome.
+   - scheda **Variables**: `SITE_URL` con l'indirizzo del sito, senza `/` in fondo (senza la variabile vale `https://feedway.it`; per un'altra installazione senza dominio, per esempio `https://feedway.pages.dev`) e, solo se il progetto non si chiama `feedway`, `SITE_PROJECT` con il suo nome.
 4. **Actions → Sito pubblico → Run workflow** su `main`. Alla fine, apri `https://<progetto>.pages.dev/privacy` e controlla che ci siano il titolare e l'email.
 
 ## 3. Il modulo «Richiedi una demo» (email)

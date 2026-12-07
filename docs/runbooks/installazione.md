@@ -81,6 +81,13 @@ git checkout v0.17.0
 
 Il ritorno indietro resta verso la versione di prima (è scritta in `.env`, non nel repository).
 
+**Aggiornamento dopo un `compose.sh down`.** Dalla 0.19.1 `update.sh` accende da sé il database prima della migrazione. Con lo script di una versione precedente (fino alla 0.19.0) la migrazione non trova Postgres spento e lo script rimette la versione di prima: accendilo prima, oppure passa prima alla versione nuova con `git checkout` come qui sopra.
+
+```bash
+./scripts/compose.sh up -d --wait postgres
+./scripts/update.sh vX.Y.Z
+```
+
 ### Da dove viene l'immagine
 
 Da Feedway 0.17.0 ogni immagine pubblicata ha un'**attestazione di provenienza** firmata da GitHub (D-38): dice che l'ha costruita il flusso di rilascio di questo repository, su `main`, da un certo commit. Prima di cambiare qualcosa `update.sh` la controlla con `cosign` (dalla sua immagine ufficiale, fissata per digest: non c'è nulla da installare) e vuole che il commit sia proprio quello del tag che sta per installare. Poi, dopo lo scaricamento, controlla che l'immagine scaricata sia quella controllata.

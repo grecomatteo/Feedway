@@ -54,7 +54,7 @@ Il pulsante **Prova** rifà la stessa verifica senza cambiare niente.
 
 Nel Business Manager dell'agenzia, **Impostazioni del business → Utenti → Utenti di sistema**:
 
-1. Premi «Aggiungi», dagli un nome (per esempio *Feedway*) e il ruolo **Admin**.
+1. Premi «Aggiungi», dagli un nome (per esempio *Feedway*) e il ruolo **Admin**. Meta ammette **un solo utente di sistema Admin per Business**: se c'è già (per esempio quello di un'altra agenzia che usa lo stesso Business), crea il secondo come **Dipendente** (*Employee*). Pubblica e legge le statistiche sulle risorse che gli assegni; le Pagine condivise da un altro portfolio arrivano con «accesso parziale», che basta (prova della 0.19.0, 7/12, due agenzie nello stesso Business).
 2. Apri l'utente di sistema, premi **«Assegna risorse»** e scegli l'app Meta del passo 1, con il controllo completo.
 3. Sempre da «Assegna risorse», assegnagli le **Pagine** e gli **account Instagram** che Feedway deve gestire (passo 4).
 4. Premi **«Genera token»**, scegli l'app, la scadenza **«Mai»** e spunta questi sei permessi:

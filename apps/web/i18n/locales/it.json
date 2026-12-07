@@ -1424,7 +1424,7 @@
     },
     "step2": {
       "title": "Crea l'utente di sistema",
-      "add": "Premi «Aggiungi», dagli un nome (per esempio Feedway) e il ruolo Admin.",
+      "add": "Premi «Aggiungi», dagli un nome (per esempio Feedway) e il ruolo Admin. Meta ammette un solo utente di sistema Admin per Business: se c’è già (per esempio quello di un’altra agenzia), scegli Dipendente, che pubblica e legge le statistiche sulle risorse che gli assegni.",
       "app": "Apri l'utente di sistema, premi «Assegna risorse» e scegli l'app Meta che hai appena creato, con il controllo completo."
     },
     "step3": {
