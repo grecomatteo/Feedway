@@ -1370,3 +1370,23 @@ main:not(.landing) {
     box-shadow: inset 0 0 0 1px var(--carbon-raised);
   }
 }
+
+/* «Accedi» and «Richiedi una demo» side by side must fit a 320 px phone. */
+@media (max-width: 420px) {
+  .site-header .bar {
+    gap: 0.5rem;
+  }
+  .site-header .logo img {
+    height: 1.5rem;
+  }
+  .site-header .actions {
+    gap: 0.25rem;
+  }
+  .site-header .actions .btn {
+    padding: 0 0.5rem;
+    font-size: 0.8125rem;
+  }
+  .site-header .actions .btn-outline {
+    border-color: transparent;
+  }
+}
