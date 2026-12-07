@@ -9,6 +9,9 @@ import type { LibraryLayout } from '~/composables/useLibraryView'
  * length on the picture; in the list (prova 0.10.0, E-1) a row with a small thumbnail, the whole
  * name, weight and date. A file not ready says why, a failed one in red. The whole tile opens the
  * detail; it can be dragged onto a folder, and «⋯» moves or deletes it without dragging.
+ * With `selectable` (prova 0.19.0, 2.3a) a box on the picture chooses it: in sight at the pointer
+ * or the keyboard, always while `selecting`, when a tap ticks the file instead of opening it. On
+ * a touch screen a long press sends `hold`.
  */
 const props = withDefaults(
   defineProps<{
@@ -18,10 +21,14 @@ const props = withDefaults(
     layout?: LibraryLayout
     /** under the name in the grid: «Forno Luce · 2,4 MB» (screen 19); the size when left out */
     meta?: string | null
+    /** the files of the library can be chosen (a box on the picture) */
+    selectable?: boolean
+    selecting?: boolean
+    selected?: boolean
   }>(),
-  { layout: 'grid', meta: null },
+  { layout: 'grid', meta: null, selectable: false, selecting: false, selected: false },
 )
-const emit = defineEmits<{ open: [] }>()
+const emit = defineEmits<{ open: []; toggle: []; hold: [] }>()
 const { t } = useI18n()
 
 const state = computed(() => {
@@ -73,6 +80,43 @@ function dragStart(event: DragEvent) {
   event.dataTransfer.effectAllowed = 'move'
   event.dataTransfer.setData('application/x-feedway-media', props.file.id)
 }
+
+// ---- the long press: half a second still on a touch screen starts the choice
+const HOLD_MS = 500
+let timer: ReturnType<typeof setTimeout> | undefined
+let start: { x: number; y: number } | null = null
+let held = false
+function down(e: PointerEvent) {
+  held = false
+  if (!props.selectable || props.selecting || e.pointerType !== 'touch') return
+  start = { x: e.clientX, y: e.clientY }
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    held = true
+    start = null
+    emit('hold')
+  }, HOLD_MS)
+}
+function moved(e: PointerEvent) {
+  // a scroll is not a press
+  if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancelHold()
+}
+function cancelHold() {
+  clearTimeout(timer)
+  start = null
+}
+onBeforeUnmount(cancelHold)
+/** The tile's button: opens the file, or ticks it while choosing. */
+function press() {
+  // the click after a long press does not open the file
+  if (held) {
+    held = false
+    return
+  }
+  if (props.selecting) emit('toggle')
+  else emit('open')
+}
+const pickLabel = computed(() => t('library.selection.pick', { name: props.file.originalName }))
 </script>
 
 <template>
@@ -82,16 +126,25 @@ function dragStart(event: DragEvent) {
     class="group relative min-w-0"
     draggable="true"
     :data-media-id="file.id"
+    :data-selected="selected || undefined"
     data-layout="grid"
     @dragstart="dragStart"
+    @pointerdown="down"
+    @pointermove="moved"
+    @pointerup="cancelHold"
+    @pointercancel="cancelHold"
+    @contextmenu="
+      selectable && $event.pointerType === 'touch' ? $event.preventDefault() : undefined
+    "
   >
     <div
       class="relative aspect-square overflow-hidden rounded-lg outline-1 -outline-offset-1 outline-(--app-img-outline) transition-shadow group-focus-within:ring-2 group-focus-within:ring-(--app-focus) group-hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
-      :class="
+      :class="[
         file.status === 'failed'
           ? 'bg-(--app-danger-soft) text-(--app-danger)'
-          : 'bg-(--app-surface-sunken) text-(--app-text-muted)'
-      "
+          : 'bg-(--app-surface-sunken) text-(--app-text-muted)',
+        selected ? 'ring-2 ring-(--app-text) ring-offset-2 ring-offset-(--app-bg)' : '',
+      ]"
       aria-hidden="true"
     >
       <img
@@ -126,9 +179,10 @@ function dragStart(event: DragEvent) {
            tooltip and for the screen reader -->
       <button
         type="button"
-        class="truncate text-left text-[0.8125rem] leading-[1.125rem] font-medium after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
+        class="truncate text-left text-[0.8125rem] leading-[1.125rem] font-medium select-none after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
         :title="file.originalName"
-        @click="emit('open')"
+        :tabindex="selecting ? -1 : undefined"
+        @click="press"
       >
         <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span>{{
           file.originalName
@@ -155,9 +209,28 @@ function dragStart(event: DragEvent) {
         <span class="truncate">{{ used }}</span>
       </span>
     </div>
+    <!-- the box that chooses the file: at the pointer or the keyboard, always while choosing -->
+    <div
+      v-if="selectable"
+      class="absolute top-1 left-1 z-10 flex size-11 items-center justify-center rounded-lg transition-opacity"
+      :class="
+        selecting || selected
+          ? ''
+          : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden'
+      "
+      data-tile-select
+    >
+      <UCheckbox
+        :model-value="selected"
+        :aria-label="pickLabel"
+        :ui="{ base: 'size-5 bg-(--app-surface) ring-(--app-border-strong)' }"
+        @update:model-value="emit('toggle')"
+      />
+    </div>
     <!-- «⋯» over the picture, at the pointer or the keyboard; on a touch screen the detail has
          every action -->
     <div
+      v-if="!selecting"
       class="absolute top-1 right-1 z-10 rounded-lg bg-(--app-surface)/90 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden"
     >
       <RowActions :name="file.originalName" :items="actions" />
@@ -166,11 +239,31 @@ function dragStart(event: DragEvent) {
   <li
     v-else
     class="group relative flex min-w-0 items-center gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) p-2 transition-shadow focus-within:ring-2 focus-within:ring-(--app-focus) hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
+    :class="selected ? 'ring-2 ring-(--app-text)' : ''"
     draggable="true"
     :data-media-id="file.id"
+    :data-selected="selected || undefined"
     data-layout="list"
     @dragstart="dragStart"
+    @pointerdown="down"
+    @pointermove="moved"
+    @pointerup="cancelHold"
+    @pointercancel="cancelHold"
+    @contextmenu="
+      selectable && $event.pointerType === 'touch' ? $event.preventDefault() : undefined
+    "
   >
+    <span
+      v-if="selectable && selecting"
+      class="relative z-10 flex size-11 shrink-0 items-center justify-center"
+      data-tile-select
+    >
+      <UCheckbox
+        :model-value="selected"
+        :aria-label="pickLabel"
+        @update:model-value="emit('toggle')"
+      />
+    </span>
     <div
       class="relative size-14 shrink-0 overflow-hidden rounded-lg"
       :class="
@@ -204,9 +297,10 @@ function dragStart(event: DragEvent) {
       <div class="min-w-0 flex-1 px-0.5">
         <button
           type="button"
-          class="line-clamp-2 w-full text-left text-sm font-semibold [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+          class="line-clamp-2 w-full text-left text-sm font-semibold select-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
           :title="file.originalName"
-          @click="emit('open')"
+          :tabindex="selecting ? -1 : undefined"
+          @click="press"
         >
           <span class="sr-only">{{ $t('library.openFile', { name: '' }) }}</span>{{
             file.originalName
@@ -227,7 +321,7 @@ function dragStart(event: DragEvent) {
           </span>
         </p>
       </div>
-      <div class="relative z-10 shrink-0">
+      <div v-if="!selecting" class="relative z-10 shrink-0">
         <RowActions :name="file.originalName" :items="actions" />
       </div>
     </div>

@@ -854,3 +854,103 @@ test('a zip that climbs out of its folder is refused whole', async ({ page }) =>
   await expect(dialog.getByRole('button', { name: 'Carica' })).toBeDisabled()
   expect(await uploadedInto(client)).toEqual([])
 })
+
+// prova 0.19.0, 2.3a: more files at once, moved into a folder or deleted; a file a scheduled post
+// keeps is left out and the confirmation says so
+test('more files chosen at once are moved into a folder and deleted', async ({ page }) => {
+  const { org, client } = await editorWithLibrary(page)
+  const [kept] = await adminQuery<{ id: string }>(
+    "select id from media where workspace_id = $1 and original_name = 'laboratorio.mov'",
+    [client],
+  )
+  await postWith(page, org, client, [kept?.id ?? ''], 'scheduled')
+  await page.goto(`/${org}/spazi/${client}/libreria`)
+  await expect(grid(page).getByRole('listitem')).toHaveCount(3)
+  await page.locator('[data-new-folder]:visible').first().click()
+  await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Natale 2026')
+  await page.getByRole('button', { name: 'Crea' }).click()
+  await expect(page.getByText('Cartella «Natale 2026» creata.')).toBeVisible()
+
+  // «Seleziona»: a box on each file, a tap ticks it instead of opening it
+  await page.getByRole('button', { name: 'Seleziona', exact: true }).click()
+  const bar = page.getByRole('toolbar', { name: 'Nessun file selezionato' })
+  await expect(bar).toBeVisible()
+  await tile(page, 'pane-01.jpg')
+    .getByRole('button', { name: /pane-01\.jpg/ })
+    .click()
+  await tile(page, 'cornetti.jpg').getByRole('checkbox', { name: 'Seleziona cornetti.jpg' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const chosen = page.getByRole('toolbar', { name: '2 file selezionati' })
+  await expect(chosen).toBeVisible()
+  expect((await axe(page)).violations).toEqual([])
+
+  await chosen.getByRole('button', { name: 'Sposta in…' }).click()
+  const move = page.getByRole('dialog', { name: 'Sposta 2 file' })
+  await move.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Natale 2026' }).click()
+  await move.getByRole('button', { name: 'Sposta' }).click()
+  await expect(page.getByText('2 file spostati in «Natale 2026».')).toBeVisible()
+  await expect(page.locator('[data-library-selection]')).toHaveCount(0)
+  await page.goto(`/${org}/spazi/${client}/libreria?cartella=none`)
+  await expect(grid(page).getByRole('listitem')).toHaveCount(1)
+
+  // all the files: the one in a scheduled post stays, and the confirmation says so
+  await page.goto(`/${org}/spazi/${client}/libreria`)
+  await expect(grid(page).getByRole('listitem')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Seleziona', exact: true }).click()
+  await page.locator('[data-select-all]').click()
+  const all = page.getByRole('toolbar', { name: '3 file selezionati' })
+  await all.getByRole('button', { name: 'Elimina (3)' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Eliminare 2 file?' })
+  await expect(confirm).toContainText('Uno resta nella libreria: è in un post da pubblicare.')
+  await confirm.getByRole('button', { name: 'Elimina 2 file' }).click()
+  await expect(page.getByText('2 file eliminati.')).toBeVisible()
+  await expect(grid(page).getByRole('listitem')).toHaveCount(1)
+  await expect(tile(page, 'laboratorio.mov')).toBeVisible()
+})
+
+test('a long press on a file starts the choice on a phone', async ({ page }) => {
+  test.skip(!isPhone(page), 'the long press is for a touch screen')
+  const { org, client } = await editorWithLibrary(page)
+  await page.goto(`/${org}/spazi/${client}/libreria`)
+  await expect(grid(page).getByRole('listitem')).toHaveCount(3)
+  const target = tile(page, 'cornetti.jpg').getByRole('button', { name: /cornetti\.jpg/ })
+  const box = await target.boundingBox()
+  if (!box) throw new Error('no tile')
+  const cdp = await page.context().newCDPSession(page)
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+  await page.waitForTimeout(700)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(page.getByRole('toolbar', { name: '1 file selezionato' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  // a tap now ticks another file
+  await tile(page, 'pane-01.jpg')
+    .getByRole('button', { name: /pane-01\.jpg/ })
+    .tap()
+  await expect(page.getByRole('toolbar', { name: '2 file selezionati' })).toBeVisible()
+})
+
+test('in «Libreria» of the agency more files chosen are deleted at once', async ({ page }) => {
+  const { org } = await editorWithLibrary(page)
+  await page.goto(`/${org}/libreria`)
+  const today = page.getByRole('list', { name: 'Oggi' })
+  await expect(today.getByRole('listitem')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Seleziona', exact: true }).click()
+  for (const name of ['pane-01.jpg', 'cornetti.jpg'])
+    await today
+      .getByRole('listitem')
+      .filter({ hasText: name })
+      .getByRole('checkbox', { name: `Seleziona ${name}` })
+      .click()
+  const bar = page.getByRole('toolbar', { name: '2 file selezionati' })
+  // the folders are in the client's own library: here only «Elimina»
+  await expect(bar.getByRole('button', { name: 'Sposta in…' })).toHaveCount(0)
+  await bar.getByRole('button', { name: 'Elimina (2)' }).click()
+  await page
+    .getByRole('dialog', { name: 'Eliminare 2 file?' })
+    .getByRole('button', { name: 'Elimina 2 file' })
+    .click()
+  await expect(page.getByText('2 file eliminati.')).toBeVisible()
+  await expect(today.getByRole('listitem')).toHaveCount(1)
+})

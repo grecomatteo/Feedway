@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { UploadItem, UploadStore } from '~/composables/useUploads'
+import { DOCK_CLOSE_MS, dockOutcome } from '~/utils/upload-dock'
 
 /**
  * The uploads in the corner (D-21, Matteo 18/11: «come su Drive, in basso a destra»): a file
@@ -23,11 +24,15 @@ const busy = computed(() =>
 )
 const open = ref(true)
 
-const title = computed(() =>
-  busy.value.length > 0
-    ? t('upload.dock.uploading', { n: busy.value.length }, busy.value.length)
-    : t('upload.dock.done', { n: items.value.length }, items.value.length),
-)
+const outcome = computed(() => dockOutcome(items.value.map((i) => i.state)))
+const title = computed(() => {
+  if (busy.value.length > 0)
+    return t('upload.dock.uploading', { n: busy.value.length }, busy.value.length)
+  const { done, notDone } = outcome.value
+  return notDone === 0
+    ? t('upload.dock.done', { n: done }, done)
+    : t('upload.dock.notDone', { n: notDone }, notDone)
+})
 const overall = computed(() => {
   const all = visible.value.map((s) => s.totals.value)
   const size = all.reduce((n, x) => n + x.size, 0)
@@ -51,12 +56,41 @@ function close() {
 watch(
   () => busy.value.length,
   (n, before) => {
-    if (n > before) open.value = true
+    if (n > before) {
+      open.value = true
+      touched.value = false
+    }
   },
 )
-const leftover = computed(() => items.value.length > busy.value.length)
+
+// ---- all arrived: the dock closes by itself after a few seconds (prova 0.19.0, 2.2). It stays
+// while the pointer is on it or the focus in it, and for good once it is touched or a file did
+// not arrive («Riprova»).
+const hovered = ref(false)
+const focused = ref(false)
+const touched = ref(false)
+let closing: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => outcome.value.phase === 'clean' && !hovered.value && !focused.value && !touched.value,
+  (closes) => {
+    clearTimeout(closing)
+    if (closes) closing = setTimeout(close, DOCK_CLOSE_MS)
+  },
+)
+onBeforeUnmount(() => clearTimeout(closing))
+function pointerDown(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') touched.value = true
+}
+function focusOut(event: FocusEvent) {
+  const to = event.relatedTarget as Node | null
+  if (!to || !(event.currentTarget as HTMLElement).contains(to)) focused.value = false
+}
+/** what «×» leaves in the dock: the files still going and those stopped on an error */
+const leftover = computed(() =>
+  items.value.some((i) => !['ready', 'failed', 'rejected'].includes(i.state)),
+)
 const canPause = (i: UploadItem) => ['queued', 'hashing', 'uploading', 'offline'].includes(i.state)
-const canResume = (i: UploadItem) => ['paused', 'error'].includes(i.state)
+const canResume = (i: UploadItem) => i.state === 'paused'
 const canCancel = (i: UploadItem) =>
   !['completing', 'processing', 'ready', 'failed'].includes(i.state)
 // only the store that spoke last: the others' old texts are not read again
@@ -77,7 +111,13 @@ watch(
     v-if="visible.length > 0"
     :aria-label="$t('upload.title')"
     data-testid="uploads-dock"
+    :data-outcome="outcome.phase"
     class="fixed right-2 bottom-20 left-2 z-40 rounded-lg border border-(--app-border) bg-(--app-surface) shadow-lg sm:left-auto sm:w-96 md:right-4 md:bottom-4"
+    @pointerenter="hovered = $event.pointerType === 'mouse'"
+    @pointerleave="hovered = false"
+    @pointerdown="pointerDown"
+    @focusin="focused = true"
+    @focusout="focusOut"
   >
     <header class="flex items-center gap-2 py-1 pr-1 pl-4">
       <p class="min-w-0 flex-1 text-sm font-semibold">
@@ -100,7 +140,7 @@ watch(
         variant="ghost"
         class="size-11 justify-center"
         icon="i-lucide-x"
-        :aria-label="busy.length > 0 || leftover ? $t('upload.dock.hide') : $t('upload.dock.close')"
+        :aria-label="leftover ? $t('upload.dock.hide') : $t('upload.dock.close')"
         @click="close"
       />
     </header>
@@ -159,6 +199,17 @@ watch(
               :aria-label="$t('upload.pauseFor', { name: i.name })"
               @click="s.pause(i)"
             />
+            <UButton
+              v-else-if="i.state === 'error'"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              class="min-h-10 shrink-0"
+              :aria-label="$t('upload.retryFor', { name: i.name })"
+              data-dock-retry
+              @click="s.resume(i)"
+              >{{ $t('upload.retry') }}</UButton
+            >
             <UButton
               v-else-if="canResume(i)"
               color="neutral"

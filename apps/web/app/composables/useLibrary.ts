@@ -131,7 +131,12 @@ export function useLibrary(
   })
 
   /** Changes a file's folder or tags; the list follows (a file moved out of the folder shown goes). */
-  async function update(file: LibraryFile, change: { folderId?: string | null; tags?: string[] }) {
+  /** `quiet`: the folders' counts are read again by the caller, once for more files. */
+  async function update(
+    file: LibraryFile,
+    change: { folderId?: string | null; tags?: string[] },
+    { quiet = false }: { quiet?: boolean } = {},
+  ) {
     const updated = await call<LibraryFile>(
       'PATCH',
       `${base.value}/media/${encodeURIComponent(file.id)}`,
@@ -147,13 +152,13 @@ export function useLibrary(
       ? files.value.map((f) => (f.id === updated.id ? updated : f))
       : files.value.filter((f) => f.id !== updated.id)
     if (change.tags) tags.value = [...new Set([...tags.value, ...updated.tags])].sort()
-    if (change.folderId !== undefined) await reloadFolders()
+    if (change.folderId !== undefined && !quiet) await reloadFolders()
     return updated
   }
-  async function remove(file: LibraryFile) {
+  async function remove(file: LibraryFile, { quiet = false }: { quiet?: boolean } = {}) {
     await call('DELETE', `${base.value}/media/${encodeURIComponent(file.id)}`)
     files.value = files.value.filter((f) => f.id !== file.id)
-    await reloadFolders()
+    if (!quiet) await reloadFolders()
   }
   /** The file read again, in place in the list: what it says now (`usedIn`, `deleteBlockedBy`). */
   async function refresh(file: Pick<LibraryFile, 'id'>) {

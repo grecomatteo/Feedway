@@ -394,3 +394,46 @@ test('an upload goes on while the person moves around the panel, in the corner (
   await expect(page.getByRole('list', { name: 'Libreria' }).getByRole('listitem')).toHaveCount(1)
   await expect(dock).toHaveCount(0)
 })
+
+// prova 0.19.0, 2.2: all arrived, the corner closes by itself after six seconds; the pointer on
+// it holds it, and a file that did not arrive keeps it open with what to do
+test('the uploads in the corner close by themselves once all arrived', async ({ page }) => {
+  await editorOnLibrary(page)
+  await input(page).setInputFiles(fixture('frame.jpg'))
+  await page.getByRole('link', { name: 'Panoramica' }).click()
+  const dock = page.getByTestId('uploads-dock')
+  await expect(dock).toBeVisible()
+  await expect(dock).toContainText(/In preparazione|Analisi|Conversione/, { timeout: 20_000 })
+  await runMediaProcessJobs()
+  await expect(dock).toHaveAttribute('data-outcome', 'clean', { timeout: 20_000 })
+  await expect(dock).toContainText('Un file caricato')
+
+  // the pointer on it: it stays as long as it is there
+  await dock.hover()
+  await page.waitForTimeout(7000)
+  await expect(dock).toBeVisible()
+  // the pointer gone: six seconds and it closes
+  await page.mouse.move(0, 0)
+  await expect(dock).toBeVisible()
+  await expect(dock).toHaveCount(0, { timeout: 9000 })
+})
+
+test('the uploads in the corner stay open when a file did not arrive', async ({ page }) => {
+  await editorOnLibrary(page)
+  await input(page).setInputFiles([
+    { name: 'frame.jpg', mimeType: 'image/jpeg', buffer: await readFile(fixture('frame.jpg')) },
+    { name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('non è una foto') },
+  ])
+  await page.getByRole('link', { name: 'Panoramica' }).click()
+  const dock = page.getByTestId('uploads-dock')
+  await expect(dock).toBeVisible()
+  await expect(dock).toContainText(/In preparazione|Analisi|Conversione/, { timeout: 20_000 })
+  await runMediaProcessJobs()
+  await expect(dock).toHaveAttribute('data-outcome', 'troubled', { timeout: 20_000 })
+  await expect(dock).toContainText('Un file non caricato')
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(7500)
+  await expect(dock).toBeVisible()
+  await dock.getByRole('button', { name: 'Chiudi i caricamenti' }).click()
+  await expect(dock).toHaveCount(0)
+})

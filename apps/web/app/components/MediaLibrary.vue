@@ -298,6 +298,13 @@ async function drop(event: DragEvent, target: string) {
   const file = files.value.find((f) => f.id === id)
   if (!file || readOnly.value) return
   event.preventDefault()
+  // a chosen file dragged takes the others chosen with it
+  if (selection.isChosen(file) && picked.value.length > 1) {
+    movingMany.value = picked.value
+    moveTarget.value = target
+    await confirmMoveMany()
+    return
+  }
   await move(file, target === 'none' ? null : target)
 }
 
@@ -334,6 +341,95 @@ async function confirmDelete() {
 /** Starts deleting a file: never for a file the server says is not deleted (D-80.4). */
 function startDelete(file: LibraryFile) {
   if (!file.deleteBlockedBy) deleting.value = file
+}
+
+// ---- more files at once (prova 0.19.0, 2.3a): «Sposta in…» and «Elimina» on the files chosen
+const selection = useFileSelection(files)
+const { selecting, picked } = selection
+// a file opened while choosing would cover the bar: the detail closes
+watch(selecting, (on) => {
+  if (on) selected.value = null
+})
+// another folder, another filter: the choice ends with the files it was made on
+watch(
+  () => [filter.folder, filter.kind, filter.tag, filter.q, filter.inPosts],
+  () => selection.stop(),
+)
+const movingMany = ref<LibraryFile[] | null>(null)
+const moveManyOpen = computed({
+  get: () => movingMany.value !== null,
+  set: (v) => {
+    if (!v) movingMany.value = null
+  },
+})
+function startMoveMany() {
+  const list = picked.value
+  if (list.length === 0) return
+  movingMany.value = list
+  moveTarget.value = current.value?.id ?? 'none'
+}
+/** What failed, said once: the first reason, the others are the same as a rule. */
+const firstReason = (failed: { error: unknown }[]) =>
+  failed[0] ? failure(failed[0].error).message : ''
+async function confirmMoveMany() {
+  const list = movingMany.value
+  if (!list) return
+  movingMany.value = null
+  const folderId = moveTarget.value === 'none' ? null : moveTarget.value
+  const moving = list.filter((f) => f.folderId !== folderId)
+  done.value = null
+  problem.value = null
+  const { done: moved, failed } = await runEach(moving, (f) =>
+    lib.update(f, { folderId }, { quiet: true }),
+  )
+  await lib.reloadFolders().catch(() => undefined)
+  const n = moved.length + (list.length - moving.length)
+  if (n > 0)
+    done.value =
+      folderId === null
+        ? t('library.selection.movedOut', { n }, n)
+        : t('library.selection.moved', { n, folder: folderLabel(folderId) }, n)
+  if (failed.length > 0)
+    problem.value = t(
+      'library.selection.notMoved',
+      { n: failed.length, reason: firstReason(failed) },
+      failed.length,
+    )
+  else selection.stop()
+}
+const deletingMany = ref<LibraryFile[] | null>(null)
+const deleteManyOpen = computed({
+  get: () => deletingMany.value !== null,
+  set: (v) => {
+    if (!v) deletingMany.value = null
+  },
+})
+const deletable = computed(() => (deletingMany.value ?? []).filter((f) => !f.deleteBlockedBy))
+const deleteKept = computed(() => (deletingMany.value?.length ?? 0) - deletable.value.length)
+function startDeleteMany() {
+  if (picked.value.length > 0) deletingMany.value = picked.value
+}
+async function confirmDeleteMany() {
+  const list = deletable.value
+  deletingMany.value = null
+  if (list.length === 0) return
+  done.value = null
+  problem.value = null
+  const { done: gone, failed } = await runEach(list, (f) => lib.remove(f, { quiet: true }))
+  await lib.reloadFolders().catch(() => undefined)
+  // a file scheduled meanwhile says why when it is read again (D-80.4)
+  await runEach(
+    failed.filter((f) => failure(f.error).reason === 'media_in_scheduled_post'),
+    (f) => lib.refresh(f.item),
+  )
+  if (gone.length > 0) done.value = t('library.selection.deleted', { n: gone.length }, gone.length)
+  if (failed.length > 0)
+    problem.value = t(
+      'library.selection.notDeleted',
+      { n: failed.length, reason: firstReason(failed) },
+      failed.length,
+    )
+  else selection.stop()
 }
 
 function fileActions(file: LibraryFile): DropdownMenuItem[][] {
@@ -813,6 +909,15 @@ defineExpose({
         </div>
         <span class="flex-1 max-md:hidden" />
         <div class="flex items-center gap-3 max-md:w-full max-md:justify-between">
+          <UButton
+            v-if="!readOnly && files.length > 0 && !selecting"
+            color="neutral"
+            variant="link"
+            class="px-0 underline underline-offset-3 max-md:hidden"
+            data-library-select
+            @click="selecting = true"
+            >{{ $t('library.selection.start') }}</UButton
+          >
           <LibraryViewMenu v-model:view="view" />
           <UDropdownMenu
             v-if="!readOnly && !uploadInHeader"
@@ -951,6 +1056,30 @@ defineExpose({
         />
       </template>
       <template v-else>
+        <!-- on a phone the row of tools is full: «Seleziona» above the files -->
+        <div
+          v-if="!readOnly && files.length > 0 && !selecting"
+          class="-mt-2 mb-2 flex justify-end md:hidden"
+        >
+          <UButton
+            color="neutral"
+            variant="link"
+            class="px-0 underline underline-offset-3"
+            data-library-select
+            @click="selecting = true"
+            >{{ $t('library.selection.start') }}</UButton
+          >
+        </div>
+        <LibrarySelectionBar
+          v-if="selecting"
+          :count="picked.length"
+          :all="selection.allState.value"
+          can-move
+          @all="selection.pickAll()"
+          @move="startMoveMany"
+          @remove="startDeleteMany"
+          @done="selection.stop()"
+        />
         <ul
           :aria-label="$t('library.title')"
           :class="view.layout === 'grid' ? 'grid gap-3' : 'space-y-2'"
@@ -964,7 +1093,12 @@ defineExpose({
             :src="thumb(f)"
             :actions="fileActions(f)"
             :layout="view.layout"
+            :selectable="!readOnly"
+            :selecting="selecting"
+            :selected="selection.isChosen(f)"
             @open="selected = f"
+            @toggle="selection.toggle(f)"
+            @hold="selection.hold(f)"
           />
         </ul>
         <div v-if="lib.next.value" class="mt-5 flex justify-center">
@@ -1012,6 +1146,74 @@ defineExpose({
             {{ $t('library.move') }}
           </UButton>
           <UButton class="min-h-control" color="neutral" variant="ghost" @click="moving = null">
+            {{ $t('security.cancel') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="moveManyOpen"
+      :title="
+        $t('library.selection.moveTitle', { n: movingMany?.length ?? 0 }, movingMany?.length ?? 0)
+      "
+    >
+      <template #body>
+        <form id="move-files" novalidate @submit.prevent="confirmMoveMany">
+          <UFormField :label="$t('library.folders.choose')" name="move-files-target">
+            <USelect v-model="moveTarget" :items="moveItems" class="w-full" size="xl" />
+          </UFormField>
+        </form>
+      </template>
+      <template #footer>
+        <div class="flex flex-wrap gap-3">
+          <UButton type="submit" form="move-files" class="min-h-control">
+            {{ $t('library.move') }}
+          </UButton>
+          <UButton class="min-h-control" color="neutral" variant="ghost" @click="movingMany = null">
+            {{ $t('security.cancel') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="deleteManyOpen"
+      :title="
+        $t(
+          'library.selection.deleteTitle',
+          { n: deletable.length || (deletingMany?.length ?? 0) },
+          deletable.length || (deletingMany?.length ?? 0),
+        )
+      "
+      :description="
+        deletable.length === 0
+          ? $t('library.selection.deleteNone')
+          : $t('library.selection.deleteText')
+      "
+    >
+      <template v-if="deletable.length > 0 && deleteKept > 0" #body>
+        <p class="text-sm text-(--app-text-muted)" data-delete-kept>
+          {{ $t('library.selection.deleteKept', { n: deleteKept }, deleteKept) }}
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex flex-wrap gap-3">
+          <UButton
+            v-if="deletable.length > 0"
+            class="min-h-control"
+            color="error"
+            data-confirm-delete-many
+            @click="confirmDeleteMany"
+          >
+            {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
+          </UButton>
+          <UButton
+            class="min-h-control"
+            color="neutral"
+            variant="ghost"
+            @click="deletingMany = null"
+          >
             {{ $t('security.cancel') }}
           </UButton>
         </div>
