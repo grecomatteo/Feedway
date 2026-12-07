@@ -76,7 +76,7 @@ teardown() {
     [ "$(git describe --tags --exact-match)" = "v0.1.0" ]
     [ ! -e .state/previous_tag ]
     # only the database may have been started (left as it was if running), nothing recreated
-    run grep -E 'up -d --wait( --force-recreate.*)?$' "$STUB_LOG"
+    run sh -c "grep ' up ' \"\$1\" | grep -v -- ' up -d --wait --no-recreate postgres\$'" _ "$STUB_LOG"
     [ "$status" -ne 0 ]
   done
   ./scripts/update.sh v0.2.0 >/dev/null
