@@ -7,6 +7,7 @@ import {
   checkPrivacySettings,
   storedPrivacySettings,
   storedTimeZone,
+  storedPostFolders,
   isListedTimeZone,
   isModuleEnabled,
   type OrganizationPrivacySettings,
@@ -85,6 +86,8 @@ export interface OrganizationSettingsDto {
   storage: { usedBytes: number; limitBytes: number | null }
   /** IANA: the time zone of its new posts (D-58) */
   timezone: string
+  /** A folder in the client's library for every post that goes out (prova 0.19.0, 2.3b) */
+  postFolders: boolean
 }
 
 const TWO_FACTOR_POLICIES: readonly TwoFactorPolicy[] = ['admins', 'all']
@@ -122,6 +125,7 @@ export async function getOrganizationSettings(
     platformRequire2fa: deps.config.require2fa,
     privacy: storedPrivacySettings(organization.settings),
     timezone: storedTimeZone(organization.settings),
+    postFolders: storedPostFolders(organization.settings),
     storage: {
       usedBytes: used.organization,
       limitBytes: parseLimits(organization.limits).storage_bytes ?? null,
@@ -136,6 +140,8 @@ export interface OrganizationSettingsInput {
   privacy?: { controllerName: string; contactEmail: string; extraText?: string } | null
   /** IANA; the posts already written keep theirs (D-58) */
   timezone?: string
+  /** the posts already out keep their files where they are */
+  postFolders?: boolean
 }
 
 const PRIVACY_PROBLEMS = {
@@ -229,16 +235,23 @@ export async function updateOrganizationSettings(
     const timezoneChanged =
       timezone !== undefined && timezone !== storedTimeZone(organization.settings)
     if (timezoneChanged) fields.push('timezone')
+    const postFolders =
+      input.postFolders !== undefined &&
+      input.postFolders !== storedPostFolders(organization.settings)
+        ? input.postFolders
+        : undefined
+    if (postFolders !== undefined) fields.push('postFolders')
     if (fields.length === 0) return
 
     await tx.organizations.update(organizationId, {
       ...(fields.includes('name') && name !== undefined ? { name } : {}),
-      ...(policyChanged || privacyChanged || timezoneChanged
+      ...(policyChanged || privacyChanged || timezoneChanged || postFolders !== undefined
         ? {
             settings: {
               ...(policyChanged ? { require2fa } : {}),
               ...(privacyChanged ? { privacy } : {}),
               ...(timezoneChanged ? { timezone } : {}),
+              ...(postFolders === undefined ? {} : { postFolders }),
             },
           }
         : {}),
@@ -252,7 +265,11 @@ export async function updateOrganizationSettings(
       entityId: organizationId,
       workspaceId: null,
       // which fields, never the name itself
-      data: { fields, ...(policyChanged ? { require2fa: { from: current, to: require2fa } } : {}) },
+      data: {
+        fields,
+        ...(policyChanged ? { require2fa: { from: current, to: require2fa } } : {}),
+        ...(postFolders === undefined ? {} : { postFolders }),
+      },
     })
   })
 }

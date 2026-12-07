@@ -112,3 +112,14 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   3. **Una chiamata per file** (quattro alla volta) con le API che ci sono già, senza un'API nuova «in blocco»: i permessi e i controlli restano quelli del singolo file. Se un file non riesce, gli altri vanno avanti e il messaggio dice quanti non sono riusciti e perché.
   4. **I file in un post da pubblicare** restano fuori dall'eliminazione: la conferma dice quanti restano. Eliminare chiede sempre conferma e non si annulla, come per un file solo.
 - **Stato:** scelta provvisoria.
+
+### Una cartella per ogni post (prova 0.19.0, punto 2.3b)
+
+- **Origine:** primo rapporto della prova 0.19.0 (7/12/2026), risposta in `handoff/tappa-12/RISPOSTA-rapporto-1-prova-0.19.0.md`.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **Quando:** la cartella nasce **quando il post esce** (la prima destinazione pubblicata), non quando si programma. Così la data è quella vera e un post spostato, rimesso in bozza o annullato non lascia cartelle con il nome sbagliato. Fino ad allora i file restano dove sono. Alternativa: crearla alla programmazione e rinominarla a ogni spostamento, con un legame tra post e cartella (serve una migrazione).
+  2. **Quali file:** solo quelli del post (copertina scelta compresa) che sono **ancora fuori dalle cartelle**. Un file che qualcuno ha già messo in una cartella resta lì; un post che non ha niente da sistemare non crea cartelle vuote. Un file usato da due post va nella cartella del primo che esce.
+  3. **Nome:** `AAAA-MM-GG Tipo – prime parole`, con il giorno nel fuso del post, il tipo in italiano (Foto, Carosello, Reel, Storia) e la prima riga del testo che ha parole, senza hashtag, menzioni e link, al più 40 caratteri tagliati su una parola con «…». Senza testo, e per le storie, solo data e tipo. Se il nome c'è già, « (2)», « (3)».
+  4. **Dove:** in cima alla libreria del cliente. Con il cliente archiviato o con 500 cartelle non si fa niente (il log lo dice). Se la sistemazione non riesce, la pubblicazione non cambia: il post è uscito e i file restano dove erano.
+  5. **L'impostazione:** in Impostazioni → Generali, gruppo «Libreria dei clienti», **spenta di serie**. La cambia solo l'Owner con la riconferma, come le altre impostazioni dell'agenzia, e si salva appena si sposta l'interruttore. Vale per i post che escono da quel momento; quelli già usciti restano come sono.
+- **Stato:** scelta provvisoria.

@@ -11,6 +11,8 @@ interface Settings {
   storage: { usedBytes: number; limitBytes: number | null }
   /** IANA: the zone of the new posts (D-58), Rome while never chosen */
   timezone: string
+  /** a folder in the client's library for every post that goes out (prova 0.19.0, 2.3b) */
+  postFolders: boolean
 }
 
 const org = useOrganization()
@@ -34,12 +36,15 @@ const form = reactive({
   contactEmail: '',
   extraText: '',
 })
+/** «Una cartella per ogni post», apart from `data`: switching it never resets the forms. */
+const postFoldersOn = ref(false)
 /** The group just saved: the answer refreshes only its fields, the other keeps what is written. */
 let savedGroup: Group | null = null
 watch(
   data,
   (s) => {
     if (!s) return
+    postFoldersOn.value = s.postFolders
     if (savedGroup !== 'privacy') {
       form.name = s.name
       form.require2fa = s.require2fa ?? s.platformRequire2fa
@@ -145,6 +150,28 @@ const groupError = (group: Group) => {
   const state = states[group]
   const fields = group === 'agency' ? AGENCY_FIELDS : PRIVACY_FIELDS
   return state.problem && !fields.includes(state.field) ? state.problem : null
+}
+/**
+ * «Una cartella per ogni post» saves as soon as it is switched, as the other switches of the
+ * panel; a reauth cancelled or a refusal puts it back as it was.
+ */
+const postFolders = reactive({ sending: false, problem: null as string | null })
+async function savePostFolders(on: boolean) {
+  const before = postFoldersOn.value
+  postFoldersOn.value = on
+  Object.assign(postFolders, { sending: true, problem: null })
+  try {
+    await withReauth(async () => {
+      const saved = await call<Settings>('PATCH', org.api('/settings'), { postFolders: on })
+      // only the switch: `data` is left alone, so a field being written above keeps its text
+      postFoldersOn.value = saved.postFolders
+    })
+  } catch (e) {
+    postFoldersOn.value = before
+    if (!(e instanceof ReauthCancelled)) postFolders.problem = failure(e).message
+  } finally {
+    postFolders.sending = false
+  }
 }
 const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 </script>
@@ -335,6 +362,27 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
     </template>
     <!-- the logo, the colour and the footer of what goes out (plan 10 Task 3) -->
     <AgencyBrand v-if="data" :guard="withReauth" />
+    <SettingsGroup v-if="data" :title="$t('orgSettings.library.title')">
+      <SettingsRow
+        inline
+        :label="$t('orgSettings.library.postFolders')"
+        :hint="$t('orgSettings.library.postFoldersHint')"
+        hint-id="org-post-folders-hint"
+      >
+        <USwitch
+          :model-value="postFoldersOn"
+          :disabled="!org.may.value.editSettings || postFolders.sending"
+          :loading="postFolders.sending"
+          :aria-label="$t('orgSettings.library.postFolders')"
+          aria-describedby="org-post-folders-hint"
+          data-post-folders
+          @update:model-value="savePostFolders"
+        />
+      </SettingsRow>
+    </SettingsGroup>
+    <p v-if="postFolders.problem" role="alert" class="text-(--app-danger)">
+      {{ postFolders.problem }}
+    </p>
     <SettingsGroup v-if="data" :title="$t('orgSettings.storage.title')">
       <SettingsRow
         :label="

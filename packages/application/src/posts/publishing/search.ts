@@ -25,6 +25,7 @@ import {
   type TargetJob,
 } from './context.js'
 import { retryMark } from './retry-mark.js'
+import { filePostFilesAfterPublish } from '../../media/index.js'
 
 // `target.reconcile` (§9.5; plan 07 Scelta 7, Task 8): a destination in `unknown` is looked for
 // on its account before anything else, so «Riprova» never publishes it twice.
@@ -320,5 +321,7 @@ export async function searchTarget(deps: PublishingWorkerDeps, data: TargetJob):
     return searchAgain(tx, target, now)
   })
   await sendSteps(deps, settled.jobs)
+  if (settled.log.outcome === 'moved' && settled.log.to === 'published')
+    await filePostFilesAfterPublish(deps, look.record)
   return settled.log
 }
