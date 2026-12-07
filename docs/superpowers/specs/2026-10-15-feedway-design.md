@@ -903,6 +903,8 @@ Per spazio, con cartelle e tag. Si caricano file con "Scegli file" o trascinando
 
 **I file dei post** (D-18, piano 06 P8): i file caricati dall'editor entrano nella libreria del cliente come gli altri. Ogni file dice il post che lo usa (`usedIn`, prima quello programmato), per l'etichetta «Nel post del …» o «In una bozza». Un file di un post programmato non si cancella (409 con il giorno del post), né la cartella che lo contiene; un file di una bozza sì, e la bozza lo mostra «non disponibile». Dopo la pubblicazione (piano 07, Scelta 5) i file restano nella libreria del cliente, con l'etichetta «Pubblicato il …», finché qualcuno non li elimina: «Salva in libreria» non serve. Si tolgono da soli solo le **copie da pubblicare** (quelle con una ricetta: ritaglio, bande, storia, copertina), come dice §11.9.
 
+**Una cartella per ogni post** (prova 0.19.0, punto 2.3b): un'impostazione dell'agenzia (`settings.postFolders`, spenta di serie, la cambia l'Owner). Accesa, quando un post esce (la prima destinazione pubblicata) i suoi file ancora fuori dalle cartelle, copertina scelta compresa, vanno in una cartella nuova in cima alla libreria del cliente: `AAAA-MM-GG Tipo – prime parole del testo`, con il giorno nel fuso del post e « (2)» se il nome c'è già. Un file già in una cartella resta lì e un post senza file da sistemare non crea cartelle. Se la sistemazione non riesce, la pubblicazione non cambia.
+
 ### 11.9 Modifica, annullamento e pulizia
 
 - Un post programmato si modifica o annulla finché nessuna destinazione è in `preparing`; poi si annullano solo le destinazioni non ancora pubblicate.

@@ -19,6 +19,8 @@ export const OrganizationSettings = z.object({
   storage: z.object({ usedBytes: z.number().int(), limitBytes: z.number().int().nullable() }),
   /** IANA: the time zone of the agency's new posts (D-58); Europe/Rome until changed */
   timezone: z.string(),
+  /** a folder in the client's library for every post that goes out, with the files it used */
+  postFolders: z.boolean(),
 })
 
 export const organizationSettingsRoute = defineContract({
@@ -46,13 +48,15 @@ export const UpdateOrganizationSettingsBody = z.strictObject({
     .optional(),
   /** IANA, from `Intl.supportedValuesOf('timeZone')`; the posts already written keep theirs */
   timezone: z.string().max(64).optional(),
+  /** the posts already out keep their files where they are */
+  postFolders: z.boolean().optional(),
 })
 
 export const updateOrganizationSettingsRoute = defineContract({
   method: 'PATCH',
   path: '/api/v1/orgs/{org}/settings',
   summary:
-    'Cambia nome, regola del secondo fattore, titolare dell’informativa e fuso dei post (Owner, con riconferma)',
+    'Cambia nome, regola del secondo fattore, titolare dell’informativa, fuso dei post e cartella per ogni post (Owner, con riconferma)',
   request: { params: OrgParams, body: UpdateOrganizationSettingsBody },
   response: OrganizationSettings,
   auth: 'session',

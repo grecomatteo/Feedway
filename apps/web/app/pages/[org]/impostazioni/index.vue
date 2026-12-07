@@ -11,6 +11,8 @@ interface Settings {
   storage: { usedBytes: number; limitBytes: number | null }
   /** IANA: the zone of the new posts (D-58), Rome while never chosen */
   timezone: string
+  /** a folder in the client's library for every post that goes out (prova 0.19.0, 2.3b) */
+  postFolders: boolean
 }
 
 const org = useOrganization()
@@ -145,6 +147,29 @@ const groupError = (group: Group) => {
   const state = states[group]
   const fields = group === 'agency' ? AGENCY_FIELDS : PRIVACY_FIELDS
   return state.problem && !fields.includes(state.field) ? state.problem : null
+}
+/**
+ * «Una cartella per ogni post» saves as soon as it is switched, as the other switches of the
+ * panel; a reauth cancelled or a refusal puts it back as it was.
+ */
+const postFolders = reactive({ sending: false, problem: null as string | null })
+async function savePostFolders(on: boolean) {
+  if (!data.value) return
+  const before = data.value.postFolders
+  data.value = { ...data.value, postFolders: on }
+  Object.assign(postFolders, { sending: true, problem: null })
+  try {
+    await withReauth(async () => {
+      const saved = await call<Settings>('PATCH', org.api('/settings'), { postFolders: on })
+      // only this switch: a field being written above keeps what is written
+      if (data.value) data.value = { ...data.value, postFolders: saved.postFolders }
+    })
+  } catch (e) {
+    if (data.value) data.value = { ...data.value, postFolders: before }
+    if (!(e instanceof ReauthCancelled)) postFolders.problem = failure(e).message
+  } finally {
+    postFolders.sending = false
+  }
 }
 const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 </script>
@@ -335,6 +360,27 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
     </template>
     <!-- the logo, the colour and the footer of what goes out (plan 10 Task 3) -->
     <AgencyBrand v-if="data" :guard="withReauth" />
+    <SettingsGroup v-if="data" :title="$t('orgSettings.library.title')">
+      <SettingsRow
+        inline
+        :label="$t('orgSettings.library.postFolders')"
+        :hint="$t('orgSettings.library.postFoldersHint')"
+        hint-id="org-post-folders-hint"
+      >
+        <USwitch
+          :model-value="data.postFolders"
+          :disabled="!org.may.value.editSettings || postFolders.sending"
+          :loading="postFolders.sending"
+          :aria-label="$t('orgSettings.library.postFolders')"
+          aria-describedby="org-post-folders-hint"
+          data-post-folders
+          @update:model-value="savePostFolders"
+        />
+      </SettingsRow>
+    </SettingsGroup>
+    <p v-if="postFolders.problem" role="alert" class="text-(--app-danger)">
+      {{ postFolders.problem }}
+    </p>
     <SettingsGroup v-if="data" :title="$t('orgSettings.storage.title')">
       <SettingsRow
         :label="

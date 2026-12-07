@@ -510,6 +510,27 @@ test('settings: the owner renames the agency and names the privacy controller', 
   await expect(page.getByRole('status')).toHaveText('Modifiche salvate.')
 })
 
+test('settings: «Una cartella per ogni post» is off, and saves as soon as it is switched', async ({
+  page,
+}) => {
+  const owner = await newPerson('Olga Cartelle', 'owner')
+  await signInWithTotp(page.request, owner)
+  await page.goto(`/${owner.organizationSlug}/impostazioni`)
+  const toggle = page.getByRole('switch', { name: 'Una cartella per ogni post' })
+  await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  await expect(toggle).toHaveAccessibleDescription(/Quando un post esce/)
+  await toggle.click()
+  await confirmWithPassword(page)
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await expect(toggle).toBeEnabled()
+  expect((await axe(page)).violations).toEqual([])
+  await page.reload()
+  await expect(page.getByRole('switch', { name: 'Una cartella per ogni post' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+})
+
 // each project runs in its theme, light or dark: together they check both versions of the logo
 test('sidebar: the brand logo, not the name typed out, in the theme in use', async ({ page }) => {
   const owner = await newPerson('Olga Marchio', 'owner')

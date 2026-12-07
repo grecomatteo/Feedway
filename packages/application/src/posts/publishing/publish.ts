@@ -46,6 +46,7 @@ import {
   type TargetJob,
   collaboratorsOf,
 } from './context.js'
+import { filePostFilesAfterPublish } from '../../media/index.js'
 import { destinationCopies } from './files.js'
 import { processingOf, retriedAtOf, withProcessing } from './retry-mark.js'
 import { uncertainSearch } from './search.js'
@@ -340,5 +341,7 @@ export async function publishTarget(deps: PublishingWorkerDeps, job: TargetJob):
     return settle(tx, call, target, result, deps.clock.now())
   })
   await sendSteps(deps, settled.jobs)
+  if (settled.log.outcome === 'moved' && settled.log.to === 'published')
+    await filePostFilesAfterPublish(deps, call.record)
   return settled.log
 }

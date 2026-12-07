@@ -16,6 +16,8 @@ export interface OrganizationSettings {
   timezone?: string
   /** The modules turned on or off for the agency (§7.3, plan 09 P2); missing = on */
   modules?: Partial<Record<ToggleableModule, boolean>>
+  /** A folder in the client's library for every post that goes out (prova 0.19.0, 2.3b); missing = off */
+  postFolders?: boolean
 }
 
 /**
@@ -43,6 +45,11 @@ export const DEFAULT_POST_TIME_ZONE = 'Europe/Rome'
 export function storedTimeZone(settings: Record<string, unknown>): string {
   const value = settings.timezone
   return typeof value === 'string' && isListedTimeZone(value) ? value : DEFAULT_POST_TIME_ZONE
+}
+
+/** Whether a post that goes out gets a folder of its own for its files: only when turned on. */
+export function storedPostFolders(settings: Record<string, unknown>): boolean {
+  return settings.postFolders === true
 }
 
 // Keys present in the patch replace the current value; `privacy` is replaced as a whole.

@@ -4,6 +4,7 @@ import {
   checkPrivacySettings,
   mergeSettings,
   storedTimeZone,
+  storedPostFolders,
   organizationName,
 } from './settings.js'
 
@@ -104,4 +105,11 @@ test('storedTimeZone is Rome until the agency chooses another, and for a value t
   expect(storedTimeZone({ timezone: '+01:00' })).toBe('Europe/Rome')
   expect(storedTimeZone({ timezone: 'UTC' })).toBe('UTC')
   expect(storedTimeZone({ timezone: 'America/New_York' })).toBe('America/New_York')
+})
+
+test('the folder for every post is off until the agency turns it on', () => {
+  expect(storedPostFolders({})).toBe(false)
+  expect(storedPostFolders({ postFolders: true })).toBe(true)
+  expect(storedPostFolders({ postFolders: false })).toBe(false)
+  expect(storedPostFolders({ postFolders: 'yes' })).toBe(false)
 })

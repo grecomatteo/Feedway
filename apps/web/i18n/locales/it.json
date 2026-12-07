@@ -1209,7 +1209,12 @@
     },
     "timezone": "Fuso orario dei post",
     "timezoneHelp": "Vale per i post nuovi.",
-    "group": "Agenzia"
+    "group": "Agenzia",
+    "library": {
+      "title": "Libreria dei clienti",
+      "postFolders": "Una cartella per ogni post",
+      "postFoldersHint": "Quando un post esce, i suoi file ancora fuori dalle cartelle vanno in una cartella nuova della libreria, per esempio «2026-12-07 Carosello – Calendario dell'Avvento». I post già usciti restano come sono."
+    }
   },
   "integrations": {
     "back": "Integrazioni",

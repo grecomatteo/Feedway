@@ -267,6 +267,23 @@ describe('organization settings', () => {
     expect((await auditOf(a.org)).length).toBe(before)
   })
 
+  test('a folder for every post is off until the Owner turns it on (prova 0.19.0, 2.3b)', async () => {
+    const a = await agency()
+    const owner = await actorOf(a.owner, a.org)
+    expect((await getOrganizationSettings(deps, owner)).postFolders).toBe(false)
+    await updateOrganizationSettings(deps, owner, fresh(owner), { postFolders: true }, REQ)
+    expect((await getOrganizationSettings(deps, owner)).postFolders).toBe(true)
+    const [entry] = await auditOf(a.org)
+    expect(entry?.data).toEqual({ fields: ['postFolders'], postFolders: true })
+    // the other settings stay as they are
+    expect((await getOrganizationSettings(deps, owner)).timezone).toBe('Europe/Rome')
+    const before = (await auditOf(a.org)).length
+    await updateOrganizationSettings(deps, owner, fresh(owner), { postFolders: true }, REQ)
+    expect((await auditOf(a.org)).length).toBe(before)
+    await updateOrganizationSettings(deps, owner, fresh(owner), { postFolders: false }, REQ)
+    expect((await getOrganizationSettings(deps, owner)).postFolders).toBe(false)
+  })
+
   test('raising the rule closes no session: a member without a second factor owes one next', async () => {
     const a = await agency()
     const owner = await actorOf(a.owner, a.org)
