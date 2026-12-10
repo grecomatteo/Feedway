@@ -366,6 +366,13 @@ describe('videos', () => {
     expect(audioField(out, 'stream=codec_name,sample_rate')).toEqual(['aac,48000'])
     expect(await moovBeforeMdat(out)).toBe(true)
     expect(fractions.length).toBeGreaterThan(0)
+    // a master for Meta's own encoding: constant quality under a ceiling, the careful preset
+    expect(await x264Settings(out)).toMatchObject({
+      rc: 'crf',
+      crf: '17.0',
+      vbv_maxrate: '20000',
+      subme: '7',
+    })
   })
 
   test('an HDR video converted for Reels comes out SDR, so its colours are not washed out', async () => {
@@ -524,6 +531,7 @@ describe('copies to publish (plan 07 Task 6)', () => {
     ])
     expect(audioField(out, 'stream=codec_name,sample_rate')).toEqual(['aac,48000'])
     expect(await moovBeforeMdat(out)).toBe(true)
+    expect(await x264Settings(out)).toMatchObject({ rc: 'crf', crf: '17.0', vbv_maxrate: '20000' })
     const frame = join(dir, 'reel-pad.jpg')
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', out, '-frames:v', '1', frame])
     expect(near(await pixel(frame, 320, 10), [0, 0, 0])).toBe(true)
@@ -568,6 +576,8 @@ describe('copies to publish (plan 07 Task 6)', () => {
     )
     expect(seconds).toBeGreaterThan(59.5)
     expect(seconds).toBeLessThan(60.5)
+    // the ceiling falls with the 100 MB of a story; over 5 minutes would take the fast preset
+    expect(await x264Settings(out)).toMatchObject({ rc: 'crf', crf: '17.0', vbv_maxrate: '11872' })
   })
 
   test('an HDR video converted to fit comes out SDR', async () => {
@@ -616,6 +626,13 @@ describe('copies to publish (plan 07 Task 6)', () => {
     expect(still).toEqual({ ok: false, reason: 'unreadable' })
   })
 })
+
+/** The settings x264 writes in its SEI message, near the start of the stream. */
+async function x264Settings(path: string): Promise<Record<string, string>> {
+  const head = (await readFile(path)).subarray(0, 4_000_000).toString('latin1')
+  const options = /x264 - core .*? options: ([^\0]*)/.exec(head)?.[1] ?? ''
+  return Object.fromEntries(options.split(' ').map((o) => o.split('=') as [string, string]))
+}
 
 function ffprobeField(path: string, entries: string): string[] {
   return execFileSync(
