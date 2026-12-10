@@ -1,5 +1,6 @@
 import {
   DomainError,
+  PANEL_UPLOAD_LINK_TTL_MS,
   SNIFF_BYTES,
   UPLOAD_LINK_TTL_MS,
   UPLOAD_PAGE_MAX_FILES,
@@ -37,6 +38,7 @@ import type { UploadLinkFailure, UploadLinkRecord } from '../ports/upload-links.
 import { DownloadError, type DownloadedFile, type UrlDownloader } from '../ports/url-downloader.js'
 import { assertActiveOrganization } from '../workspaces/index.js'
 import { mediaDto, openLibrary, type MediaDto } from './library.js'
+import { folderNotFound } from './folders.js'
 import { displayName } from './uploads.js'
 import { activeGrantScopes } from '../agents/index.js'
 
@@ -86,6 +88,7 @@ export interface UploadLinkDeps {
 
 /** The agent that asked: the link stops when its connection does. */
 export interface LinkAgent {
+  /** null: asked from the panel («Chiedi file al cliente»), for the client to open */
   connectionId: string | null
   /** «Claude», «ChatGPT»: what the page says */
   clientName: string
@@ -189,6 +192,8 @@ export interface CreateUploadLinkInput {
   /** what the `PUT` will bring: its bytes must be these */
   declared?: UploadDeclaration
   agent: LinkAgent
+  /** how long it stays open; else the kind's own */
+  ttlMs?: number
 }
 
 export interface CreatedUploadLink {
@@ -238,7 +243,7 @@ export async function createUploadLink(
       tokenHash: hash,
       maxFiles: input.kind === 'page' ? UPLOAD_PAGE_MAX_FILES : 1,
       declared,
-      expiresAt: new Date(now.getTime() + UPLOAD_LINK_TTL_MS[input.kind]),
+      expiresAt: new Date(now.getTime() + (input.ttlMs ?? UPLOAD_LINK_TTL_MS[input.kind])),
     })
   })
   const path = `${UPLOAD_LINK_PATH}${token}${input.kind === 'put' ? '/file' : ''}`
@@ -249,6 +254,37 @@ export async function createUploadLink(
     expiresAt: link.expiresAt,
     maxFiles: link.maxFiles,
   }
+}
+
+/** The name the page of a link asked from the panel goes by: no agent behind it. */
+export const PANEL_LINK_CLIENT_NAME = 'Feedway'
+
+/**
+ * «Chiedi file al cliente» (2.2.7): the same page an agent's chat makes, asked from the client's
+ * library, open three days. The files arrive as the person who asked, with their access checked
+ * again at every file, as for a chat's link.
+ */
+export function createPanelUploadLink(
+  deps: UploadLinkDeps,
+  actor: OrgActor,
+  input: { workspaceId: string; folderId?: string | null },
+): Promise<CreatedUploadLink> {
+  return createUploadLink(deps, actor, {
+    workspaceId: input.workspaceId,
+    folderId: input.folderId ?? null,
+    kind: 'page',
+    agent: { connectionId: null, clientName: PANEL_LINK_CLIENT_NAME },
+    ttlMs: PANEL_UPLOAD_LINK_TTL_MS,
+  }).catch((error: unknown) => {
+    // in the panel a folder that is not there is «not found», as for the folders' own routes
+    if (
+      error instanceof DomainError &&
+      error.code === 'VALIDATION' &&
+      error.details?.field === 'folderId'
+    )
+      throw folderNotFound()
+    throw error
+  })
 }
 
 export interface ImportFromUrlInput {
@@ -543,6 +579,10 @@ async function linkOfToken(
 export interface UploadPageView {
   /** the client's name: «Carica le foto per Forno Luce» */
   clientName: string
+  /** the agency's: «Studio Riva ti chiede dei file» */
+  agencyName: string
+  /** asked from the panel, for the client: the page speaks to them, not to the chat's person */
+  fromPanel: boolean
   agentName: string
   folderName: string | null
   expiresAt: Date
@@ -579,14 +619,17 @@ export async function openUploadPage(
       const found = await tx.media.findById(organizationId, id)
       if (found && found.status !== 'deleted') received.push(found.originalName)
     }
+    const organization = await tx.organizations.findById(organizationId)
     return {
       clientName: workspace.name,
+      agencyName: organization?.name ?? '',
+      fromPanel: link.connectionId === null && link.clientName === PANEL_LINK_CLIENT_NAME,
       agentName: link.clientName,
       folderName: folders.find((f) => f.id === link.folderId)?.name ?? null,
       expiresAt: link.expiresAt,
       maxFiles: link.maxFiles,
       received,
-      timeZone: storedTimeZone((await tx.organizations.findById(organizationId))?.settings ?? {}),
+      timeZone: storedTimeZone(organization?.settings ?? {}),
       limits: {
         maxImageBytes: deps.limits.maxImageBytes,
         maxVideoBytes: deps.limits.maxVideoBytes,

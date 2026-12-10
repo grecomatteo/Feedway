@@ -698,18 +698,29 @@ function zipPicked(event: Event) {
   el.value = ''
   if (zip) void treeUpload.value?.start({ zip })
 }
-const uploadItems = computed<DropdownMenuItem[]>(() => [
-  { label: t('upload.choose'), icon: 'i-lucide-image-up', onSelect: chooseFiles },
-  {
-    label: t('upload.chooseFolder'),
-    icon: 'i-lucide-folder-up',
-    onSelect: () => folderInput.value?.click(),
-  },
-  {
-    label: t('upload.chooseZip'),
-    icon: 'i-lucide-file-archive',
-    onSelect: () => zipInput.value?.click(),
-  },
+// «Chiedi file al cliente» (2.2.7): a link for the client, into the folder shown
+const askFiles = ref<{ start: () => Promise<void> } | null>(null)
+const uploadItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    { label: t('upload.choose'), icon: 'i-lucide-image-up', onSelect: chooseFiles },
+    {
+      label: t('upload.chooseFolder'),
+      icon: 'i-lucide-folder-up',
+      onSelect: () => folderInput.value?.click(),
+    },
+    {
+      label: t('upload.chooseZip'),
+      icon: 'i-lucide-file-archive',
+      onSelect: () => zipInput.value?.click(),
+    },
+  ],
+  [
+    {
+      label: t('askFiles.menu'),
+      icon: 'i-lucide-link',
+      onSelect: () => void askFiles.value?.start(),
+    },
+  ],
 ])
 function treeDone(message: string) {
   say(message)
@@ -980,6 +991,7 @@ defineExpose({
         @changed="lib.load()"
       />
       <template v-if="!readOnly">
+        <LibraryAskFiles ref="askFiles" :workspace="workspace" :folder-id="uploadFolder" />
         <TreeUpload
           :key="workspace.id"
           ref="treeUpload"

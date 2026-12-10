@@ -211,6 +211,26 @@ export function drizzleIntegrations(db: DbExecutor, ids: IdGenerator): Integrati
       return rows.length > 0
     },
 
+    async saveTelegramBotName(organizationId, name, version) {
+      const rows = await db
+        .update(integrations)
+        .set({
+          config: sql`${integrations.config} || jsonb_build_object('botName', ${name}::text)`,
+          updatedAt: sql`${integrations.updatedAt}`,
+        })
+        .where(
+          and(
+            organizationId === null
+              ? isNull(integrations.organizationId)
+              : eq(integrations.organizationId, organizationId),
+            eq(integrations.kind, 'telegram'),
+            sameVersion(version),
+          ),
+        )
+        .returning({ id: integrations.id })
+      return rows.length > 0
+    },
+
     async markRejected(organizationId, kind, at, version) {
       const rows = await db
         .update(integrations)

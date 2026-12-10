@@ -34,6 +34,8 @@ export class TelegramApiError extends Error {
 export interface TelegramBotIdentity {
   id: number
   username: string
+  /** the name Telegram shows in the chats («first_name»); null if it has none */
+  name: string | null
 }
 
 /** What `telegram.poll` reads of an update: a text a person wrote to the bot in a private chat. */

@@ -236,6 +236,8 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 export interface SharePaths {
   /** `/share/<token>` */
   base: string
+  /** PUBLIC_URL's origin: a link's preview wants whole addresses (2.2.8) */
+  origin?: string
 }
 
 const fileUrl = (paths: SharePaths, mediaId: string, ext: 'jpg' | 'mp4') =>
@@ -243,9 +245,52 @@ const fileUrl = (paths: SharePaths, mediaId: string, ext: 'jpg' | 'mp4') =>
 const postUrl = (paths: SharePaths, postId: string) => `${paths.base}/post/${postId}`
 const safeLink = (url: string) => /^https:\/\//i.test(url) && URL.canParse(url)
 
+/**
+ * What a chat shows when the link is pasted (2.2.8, Meta's Debugger): the client's name and the
+ * agency's logo at most, never a post, a caption or a file. The page stays `noindex`.
+ */
+export interface LinkPreview {
+  title: string
+  description: string
+  /** the page's whole address */
+  url?: string | null
+  image?: { url: string; alt: string } | null
+}
+
+export function previewTags(preview: LinkPreview): string {
+  const tags: [string, string][] = [
+    ['og:site_name', 'Feedway'],
+    ['og:type', 'website'],
+    ['og:locale', 'it_IT'],
+    ['og:title', preview.title],
+    ['og:description', preview.description],
+  ]
+  if (preview.url) tags.push(['og:url', preview.url])
+  if (preview.image) tags.push(['og:image', preview.image.url], ['og:image:alt', preview.image.alt])
+  return [
+    ...tags.map(([property, content]) => `<meta property="${property}" content="${esc(content)}">`),
+    '<meta name="twitter:card" content="summary">',
+  ].join('\n')
+}
+
+/** The preview of a client's link: «Calendario di <Cliente>» with the agency's logo. */
+function clientPreview(view: ClientView, paths: SharePaths): LinkPreview {
+  const origin = paths.origin ?? ''
+  return {
+    title: `Calendario di ${view.clientName}`,
+    description: `I contenuti in programma, condivisi da ${view.agencyName}.`,
+    url: origin ? `${origin}${paths.base}` : null,
+    image:
+      origin && view.logos.agency
+        ? { url: `${origin}${paths.base}/logo/agenzia.webp`, alt: view.agencyName }
+        : null,
+  }
+}
+
 function page(input: {
   title: string
   body: string
+  preview?: LinkPreview | null
   brand?: ShareBrand | null
   /** the styles of a section only some pages have (the statistics) */
   extraCss?: string | null
@@ -265,7 +310,7 @@ function page(input: {
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>${esc(input.title)}</title>
-${styles.map((css) => `<style>${css}</style>`).join('\n')}
+${input.preview ? `${previewTags(input.preview)}\n` : ''}${styles.map((css) => `<style>${css}</style>`).join('\n')}
 </head>
 <body>
 <div class="bar"></div>
@@ -417,6 +462,7 @@ ${printSheets(view, linkSources(view, paths), 'calendar')}`
   return page({
     title: `${view.clientName} · Calendario`,
     body,
+    preview: clientPreview(view, paths),
     brand: view.brand,
     extraCss: stats ? LINK_INSIGHTS_CSS : null,
   })
@@ -580,7 +626,13 @@ export function renderClientPost(
   )}</a><div><h1>${TYPE_LABELS[post.type]} · ${esc(when)}</h1><div class="meta">${stateText(post)}${places ? `<span>${places}</span>` : ''}</div></div>${files ? `<div class="files">${files}</div>` : ''}${
     post.caption ? `<p class="caption">${esc(post.caption)}</p>` : ''
   }${links ? `<div class="links">${links}</div>` : ''}</div></main>`
-  return page({ title: `${view.clientName} · ${TYPE_LABELS[post.type]}`, body, brand: view.brand })
+  // the preview is the calendar's: a post's text or picture never travels with the link
+  return page({
+    title: `${view.clientName} · ${TYPE_LABELS[post.type]}`,
+    body,
+    preview: clientPreview(view, paths),
+    brand: view.brand,
+  })
 }
 
 /** The form of a link with a password; `error` after a wrong one or too many. */
@@ -596,7 +648,15 @@ export function renderPasswordForm(
         : ''
   const described = error ? ' aria-describedby="pw-error" aria-invalid="true"' : ''
   const body = `${header(null, paths, false)}<main class="center"><form class="panel" method="post" action="${paths.base}"><h1>Questo calendario è protetto</h1><p class="muted">Scrivi la password che ti ha dato l'agenzia.</p><div class="field"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required maxlength="128" autofocus${described}></div>${message}<button class="btn btn-main" type="submit">Apri il calendario</button></form></main>`
-  return page({ title: 'Calendario protetto', body })
+  // behind a password nothing of the client, not even the name
+  return page({
+    title: 'Calendario protetto',
+    body,
+    preview: {
+      title: 'Calendario protetto',
+      description: 'Un calendario di contenuti condiviso con Feedway. Serve la password.',
+    },
+  })
 }
 
 /** The same page for an unknown, revoked or expired link, an archived client, a suspended agency. */

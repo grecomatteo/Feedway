@@ -30,6 +30,8 @@ function setUp(answers: Answer[], options: { waitSeconds?: number; health?: Tele
     organizationId: null,
     botId: 1,
     botUsername: 'feedway_bot',
+    // its name already known: these tests are of the long poll only
+    botName: 'Feedway',
     token: 'secret',
     state: { botId: 1, offset: 0, commands: TELEGRAM_MENU_VERSION },
     rejectedAt: null,

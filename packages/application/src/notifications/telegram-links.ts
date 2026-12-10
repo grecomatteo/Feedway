@@ -19,8 +19,15 @@ export interface TelegramLinkDeps {
   clock: Clock
   integrations: IntegrationStore
   tokens: TokenService
-  /** The platform bot's name (the platform module reads it in the system scope); null: none */
-  platformBotName: () => Promise<string | null>
+  /** The platform bot's names (the platform module reads it in the system scope); null: none */
+  platformBotName: () => Promise<TelegramBotNames | null>
+}
+
+/** A bot as Telegram shows it: the name in the chats and the @username (2.3.7). */
+export interface TelegramBotNames {
+  username: string
+  /** null: not known (a bot saved before the 0.20.0) */
+  name: string | null
 }
 
 /** `platform`, or the id of the agency whose own bot it is. */
@@ -29,6 +36,8 @@ export type TelegramBotKey = 'platform' | (string & {})
 export interface TelegramBotLink {
   bot: TelegramBotKey
   botUsername: string
+  /** the name Telegram shows in the chats; null: not known */
+  botName: string | null
   /** The agencies whose notifications come through this bot, by name */
   agencies: string[]
   /** The platform's notifications come through it too (the person is its administrator) */
@@ -59,23 +68,28 @@ export async function listTelegramLinks(
     links: await tx.telegramLinks.listForUser(userId),
   }))
   if (user?.status !== 'active') return []
-  const own = new Map<string, string>()
+  const own = new Map<string, TelegramBotNames>()
   const onPlatform: string[] = []
   for (const m of memberships) {
     const bot = await deps.uow.run({ organizationId: m.organizationId, userId }, (tx) =>
       deps.integrations.get(tx, m.organizationId, 'telegram'),
     )
-    if (bot) own.set(m.organizationId, bot.config.botUsername)
+    if (bot)
+      own.set(m.organizationId, {
+        username: bot.config.botUsername,
+        name: bot.config.botName ?? null,
+      })
     else onPlatform.push(m.name)
   }
   const result: TelegramBotLink[] = []
   const platformAdmin = user.platformRole === 'admin'
   if (onPlatform.length > 0 || platformAdmin) {
-    const name = await deps.platformBotName()
-    if (name !== null)
+    const names = await deps.platformBotName()
+    if (names !== null)
       result.push({
         bot: 'platform',
-        botUsername: name,
+        botUsername: names.username,
+        botName: names.name,
         agencies: onPlatform,
         platform: platformAdmin,
         linkedAt: null,
@@ -83,11 +97,12 @@ export async function listTelegramLinks(
       })
   }
   for (const m of memberships) {
-    const name = own.get(m.organizationId)
-    if (name !== undefined)
+    const names = own.get(m.organizationId)
+    if (names !== undefined)
       result.push({
         bot: m.organizationId,
-        botUsername: name,
+        botUsername: names.username,
+        botName: names.name,
         agencies: [m.name],
         platform: false,
         linkedAt: null,

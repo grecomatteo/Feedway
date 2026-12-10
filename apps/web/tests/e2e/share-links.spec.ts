@@ -57,6 +57,8 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
 
   await openShare(page)
   await expect(panel(page).getByText('Ancora nessun link')).toBeVisible()
+  // «Chi ha il link vede il calendario…» once, also for a screen reader (2.3.9)
+  await expect(page.getByText(/^Chi ha il link vede il calendario/)).toHaveCount(1)
   expect((await axe(page)).violations).toEqual([])
 
   await panel(page).getByRole('button', { name: 'Nuovo link' }).click()
@@ -124,9 +126,22 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
   // revoke, with a confirmation
   await renamed.getByRole('button', { name: 'Azioni per Per Marco e Anna' }).click()
   await page.getByRole('menuitem', { name: 'Revoca' }).click()
-  const confirm = page.getByRole('dialog', { name: /^Revocare/ })
-  await expect(confirm).toContainText('Questo link non è più attivo')
+  const confirm = page.getByRole('dialog', { name: 'Revocare «Per Marco e Anna»?' })
+  // the sentence once, for the eyes and for a screen reader (2.3.9)
+  await expect(confirm.getByText(/Questo link non è più attivo/)).toHaveCount(1)
+  // while it closes the title keeps the link's name, never «Revocare «»?» (2.3.9)
+  const titles: string[] = []
+  await page.exposeFunction('noteTitle', (text: string) => titles.push(text))
+  await confirm.evaluate((dialog) => {
+    const heading = dialog.querySelector('h2')
+    if (!heading) return
+    new MutationObserver(() => {
+      ;(window as unknown as { noteTitle: (t: string) => void }).noteTitle(heading.textContent)
+    }).observe(heading, { characterData: true, childList: true, subtree: true })
+  })
   await confirm.getByRole('button', { name: 'Revoca il link' }).click()
+  await expect(confirm).toBeHidden()
+  expect(titles.filter((t) => t.includes('«»'))).toEqual([])
   await expect(
     panel(page).getByRole('list', { name: 'Non più attivi' }).locator('[data-share-link]'),
   ).toHaveAttribute('data-state', 'revoked')

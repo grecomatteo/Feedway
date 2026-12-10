@@ -5,7 +5,12 @@ import type { Clock } from '../ports/clock.js'
 import type { IntegrationStore } from '../ports/integration-store.js'
 import type { TelegramBotApi } from '../ports/telegram-bot-api.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
-import { telegramBotView, verifyBotToken, type TelegramBotView } from '../notifications/index.js'
+import {
+  telegramBotView,
+  verifyBotToken,
+  type TelegramBotNames,
+  type TelegramBotView,
+} from '../notifications/index.js'
 import {
   assertPlatform,
   callerIsSystem,
@@ -72,12 +77,12 @@ export async function replacePlatformTelegramBot(
   await deps.uow.runAsSystem('platform: Telegram bot before a change', (tx) =>
     platformAuthor(tx, caller, request),
   )
-  const { token, botId, botUsername } = await verifyBotToken(deps.telegram, input.token)
+  const { token, botId, botUsername, botName } = await verifyBotToken(deps.telegram, input.token)
   const verifiedAt = deps.clock.now()
   return deps.uow.runAsSystem('platform: change the Telegram bot', async (tx) => {
     const author = await platformAuthor(tx, caller, request)
     const view = await deps.integrations.replacePlatform(tx, 'telegram', {
-      config: { botId, botUsername },
+      config: { botId, botUsername, botName },
       secret: token,
       updatedBy: author.actorId,
     })
@@ -130,11 +135,10 @@ export async function removePlatformTelegramBot(
  */
 export function platformTelegramBotName(
   deps: Pick<PlatformTelegramBotDeps, 'uow' | 'integrations'>,
-): () => Promise<string | null> {
+): () => Promise<TelegramBotNames | null> {
   return () =>
-    deps.uow.runAsSystem(
-      'platform: the Telegram bot to link',
-      async (tx) =>
-        (await deps.integrations.getPlatform(tx, 'telegram'))?.config.botUsername ?? null,
-    )
+    deps.uow.runAsSystem('platform: the Telegram bot to link', async (tx) => {
+      const config = (await deps.integrations.getPlatform(tx, 'telegram'))?.config
+      return config ? { username: config.botUsername, name: config.botName ?? null } : null
+    })
 }

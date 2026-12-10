@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { request } from 'node:http'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { PANEL_COOKIES } from '@app/infrastructure'
 import { startTestDatabase } from '@app/infrastructure/testing'
@@ -42,12 +43,72 @@ test('security headers are present', async () => {
 })
 
 test('hsts is sent when the panel url is https, once and with our value', async () => {
-  for (const path of ['/api/health', '/']) {
+  // static files too: they are served before any middleware (ZAP, 0.19.0 test)
+  for (const path of ['/api/health', '/', '/brand/favicon.svg', '/offline.html', '/sw.js']) {
     const r = await fetch(web.url(path))
     expect(r.headers.get('strict-transport-security'), path).toBe(
       'max-age=31536000; includeSubDomains',
     )
   }
+})
+
+/** A request with any method: fetch refuses TRACE. */
+function send(method: string, path: string): Promise<{ status: number; allow: string | null }> {
+  return new Promise((resolve, reject) => {
+    const req = request(web.url(path), { method }, (res) => {
+      res.resume()
+      resolve({ status: res.statusCode ?? 0, allow: res.headers.allow ?? null })
+    })
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+test('static files carry the permissions policy of the pages (ZAP, 0.19.0 test)', async () => {
+  const page = (await fetch(web.url('/'))).headers.get('permissions-policy')
+  expect(page).toBe('camera=(), display-capture=(), fullscreen=(), geolocation=(), microphone=()')
+  const script = /\/_nuxt\/[\w.-]+\.js/.exec(await (await fetch(web.url('/accedi'))).text())?.[0]
+  expect(script).toBeDefined()
+  for (const path of [script ?? '', '/brand/favicon.svg', '/offline.html']) {
+    const r = await fetch(web.url(path))
+    expect(r.status, path).toBe(200)
+    expect(r.headers.get('permissions-policy'), path).toBe(page)
+  }
+})
+
+test('the offline page has a policy of its own: its one style, nothing else runs', async () => {
+  const r = await fetch(web.url('/offline.html'))
+  const csp = r.headers.get('content-security-policy') ?? ''
+  expect(csp).toContain("default-src 'none'")
+  expect(csp).toMatch(/style-src 'sha256-[\w+/=]+'(;|$)/)
+  expect(csp).not.toContain('script-src')
+  expect(csp).not.toContain('unsafe-inline')
+  expect(csp).toContain("frame-ancestors 'none'")
+})
+
+test('pages and static files answer 405 to methods that would write (ZAP, 0.19.0 test)', async () => {
+  for (const method of ['TRACE', 'PUT', 'DELETE', 'PATCH', 'POST']) {
+    for (const path of ['/', '/accedi', '/qualche-agenzia/calendario', '/brand/favicon.svg']) {
+      const r = await send(method, path)
+      expect(r.status, `${method} ${path}`).toBe(405)
+      expect(r.allow, `${method} ${path}`).toBe('GET, HEAD')
+    }
+  }
+  // reading still works, and the API answers for itself
+  expect((await fetch(web.url('/accedi'), { method: 'HEAD' })).status).toBe(200)
+  expect((await fetch(web.url('/api/health'), { method: 'DELETE' })).status).not.toBe(200)
+  expect(
+    (await fetch(web.url('/api/health'), { method: 'DELETE' })).headers.get('allow'),
+  ).toBeNull()
+})
+
+test('the installed app starts from the way in, which leads into the agency (2.2.1)', async () => {
+  const manifest = (await (await fetch(web.url('/manifest.webmanifest'))).json()) as {
+    id: string
+    start_url: string
+    scope: string
+  }
+  expect(manifest).toMatchObject({ id: '/', start_url: '/accedi', scope: '/' })
 })
 
 test('pages cannot be framed and no origin may read them', async () => {
