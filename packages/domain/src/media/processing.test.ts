@@ -3,6 +3,8 @@ import {
   FFMPEG_TIMEOUT_MAX_MS,
   MEDIA_PROCESS_EXPIRE_SECONDS,
   ffmpegTimeoutMs,
+  encodePreset,
+  videoEncodeTimeoutMs,
   videoWorkTimeoutMs,
   isPublishableVideo,
   previewSize,
@@ -33,6 +35,32 @@ test('a decoded video has a timeout in proportion to its pixels per second (D-39
   expect(videoWorkTimeoutMs({ durationMs: 900_000, width: 2160, height: 3840, fps: 60 })).toBe(
     FFMPEG_TIMEOUT_MAX_MS,
   )
+})
+
+test('a conversion to publish has more time than a decoding: the careful encoder is slower', () => {
+  const hd = { durationMs: 60_000, width: 1080, height: 1920, fps: 30 }
+  // at least 12 s of work for each second of video
+  expect(videoEncodeTimeoutMs({ ...hd, width: 720, height: 1280 })).toBe(120_000 + 12 * 60_000)
+  expect(videoEncodeTimeoutMs(hd)).toBeGreaterThan(videoWorkTimeoutMs(hd))
+  // a 4K source at 60 fps: twice the time of its decoding, under the cap
+  const k4p60 = { durationMs: 23_000, width: 2160, height: 3840, fps: 60 }
+  expect(videoEncodeTimeoutMs(k4p60)).toBeGreaterThan(videoWorkTimeoutMs(k4p60))
+  expect(videoEncodeTimeoutMs({ ...hd, durationMs: 900_000 })).toBe(FFMPEG_TIMEOUT_MAX_MS)
+})
+
+test('the careful preset only when its whole time fits under the cap, else the fast one', () => {
+  const hd = { durationMs: 60_000, width: 1080, height: 1920, fps: 30 }
+  expect(encodePreset(hd)).toBe('medium')
+  // 1080p30: 2 minutes plus 12.4 s a second reach the 60 minutes at about 4 minutes 40
+  expect(encodePreset({ ...hd, durationMs: 270_000 })).toBe('medium')
+  expect(encodePreset({ ...hd, durationMs: 300_000 })).toBe('veryfast')
+  // a 1080p60 source reaches them at about 2 minutes 20, a 4K60 one at about 35 seconds
+  expect(encodePreset({ ...hd, fps: 60, durationMs: 120_000 })).toBe('medium')
+  expect(encodePreset({ ...hd, fps: 60, durationMs: 150_000 })).toBe('veryfast')
+  const k4p60 = { width: 2160, height: 3840, fps: 60 }
+  expect(encodePreset({ ...k4p60, durationMs: 30_000 })).toBe('medium')
+  expect(encodePreset({ ...k4p60, durationMs: 40_000 })).toBe('veryfast')
+  expect(encodePreset({ ...hd, durationMs: 900_000 })).toBe('veryfast')
 })
 
 test('the job outlives the two long commands of a media', () => {

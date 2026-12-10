@@ -156,3 +156,14 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   5. **Tastiera del telefono** (2.2.4): la barra in basso dell'editor si toglie mentre la tastiera è aperta e torna quando si chiude, invece di salire sopra la tastiera dove si sovrapponeva alla barra di Safari e copriva «Dove». Provato con la tastiera simulata in Chromium; con WebKit e sull'iPhone vero **non verificato**.
   6. **Senza fasce orarie** (2.3.1): nella chat la riga dice «Questo cliente non ha fasce orarie: indica giorno e ora» (codice nuovo `no_time_slots`), «Non ci sono più fasce libere» resta per le fasce tutte occupate.
 - **Stato:** scelta provvisoria.
+
+## Qualità dei video convertiti
+
+### D-40 · Conversione dei video da pubblicare (rivista il 10/12/2026)
+
+- **Origine:** thread «Evitare il calo di qualità dei video» (10/12/2026). Un reel pubblicato da Feedway sembrava un po' peggiore dello stesso video caricato da Meta Business Suite.
+- **Cosa si è visto:** un file conforme è copiato senza ricodifica (verificato sul file della prova: stessi bit). Lo stesso file H.264 pubblicato da Feedway e da Business Suite ha dato su Instagram versioni identiche (720p a 1,6 Mbit/s, stessi byte tranne l'intestazione): la differenza vista non viene da Feedway.
+- **Richiesta di Matteo (10/12):** preparare la conversione più fedele per i file non conformi: qualità costante CRF 17, tetto 20 Mbit/s (buffer di 1 s) invece di 15 Mbit/s fissi con `veryfast`; preset `medium` finché il suo tempo sta nei 60 minuti (1080p30 fino a circa 4 min 40 s, 4K60 fino a circa 35 s), `veryfast` oltre; tempo massimo della conversione portato al doppio della decodifica, almeno 12 s per secondo di video.
+- **Scelta provvisoria:** l'HEVC a 10 bit conforme resta copiato com'è (convertirlo aggiunge una compressione senza vantaggio dimostrato).
+- **Aperte, da provare su un account vero:** (a) copiare senza conversione il 2K verticale (1440×2560), se le «1920 colonne» di Meta sono la larghezza; (b) tenere l'HDR invece di convertirlo in SDR.
+- **Stato:** conversione in PR; (a) e (b) aperte.

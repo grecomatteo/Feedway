@@ -97,8 +97,9 @@ test('the converted size fits 1080×1920 either way, even, never enlarged', () =
   expect(reelSize(1000, 4000)).toEqual({ width: 480, height: 1920 })
 })
 
-test('the conversion aims at 15 Mbit/s (Matteo), with a ceiling under the 25 of Instagram', () => {
-  expect(REEL_ENCODE.videoBitrate).toBe(15_000_000)
-  expect(REEL_ENCODE.maxBitrate).toBe(18_000_000)
-  expect(REEL_ENCODE.maxBitrate + REEL_ENCODE.audioBitrate).toBeLessThan(REEL_MAX_BITRATE)
+test('the conversion keeps a constant quality (CRF 17), with a ceiling under the 25 of Instagram', () => {
+  expect(REEL_ENCODE.crf).toBe(17)
+  expect(REEL_ENCODE.maxBitrate).toBe(20_000_000)
+  // the ceiling may be passed by a few percent over a short clip: the margin covers it
+  expect(1.1 * REEL_ENCODE.maxBitrate + REEL_ENCODE.audioBitrate).toBeLessThan(REEL_MAX_BITRATE)
 })
