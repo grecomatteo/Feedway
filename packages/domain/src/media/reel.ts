@@ -30,13 +30,6 @@ export const REEL_ENCODE = {
   gopSeconds: 2,
 } as const
 
-/** Up to this duration the careful encoder; beyond it the fast one, so a long reel ends in time. */
-export const CAREFUL_ENCODE_MAX_MS = 5 * 60_000
-
-/** The x264 preset of a conversion: `medium` costs about 4 times `veryfast` (bench of 10/12). */
-export const encodePreset = (durationMs: number): 'medium' | 'veryfast' =>
-  durationMs <= CAREFUL_ENCODE_MAX_MS ? 'medium' : 'veryfast'
-
 /** What the worker reads of a video to choose (ffprobe, header only). */
 export interface ReelSource {
   /** as the picture is shown, turned */

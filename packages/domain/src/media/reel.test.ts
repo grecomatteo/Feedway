@@ -1,12 +1,5 @@
 import { expect, test } from 'vitest'
-import {
-  REEL_ENCODE,
-  REEL_MAX_BITRATE,
-  encodePreset,
-  reelPlan,
-  reelSize,
-  type ReelSource,
-} from './reel.js'
+import { REEL_ENCODE, REEL_MAX_BITRATE, reelPlan, reelSize, type ReelSource } from './reel.js'
 
 // A 1080p iPhone clip that Meta takes as it is.
 const fine: ReelSource = {
@@ -109,11 +102,4 @@ test('the conversion keeps a constant quality (CRF 17), with a ceiling under the
   expect(REEL_ENCODE.maxBitrate).toBe(20_000_000)
   // the ceiling may be passed by a few percent over a short clip: the margin covers it
   expect(1.1 * REEL_ENCODE.maxBitrate + REEL_ENCODE.audioBitrate).toBeLessThan(REEL_MAX_BITRATE)
-})
-
-test('the encoder works carefully up to 5 minutes, faster beyond so a long reel stays in time', () => {
-  expect(encodePreset(60_000)).toBe('medium')
-  expect(encodePreset(5 * 60_000)).toBe('medium')
-  expect(encodePreset(5 * 60_000 + 1)).toBe('veryfast')
-  expect(encodePreset(15 * 60_000)).toBe('veryfast')
 })

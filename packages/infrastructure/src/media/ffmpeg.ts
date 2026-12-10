@@ -77,9 +77,12 @@ const GLOBAL = global()
  * The video encoding of a copy to publish (D-40): constant quality under a ceiling, with a buffer
  * of one second so the average stays near it (a buffer of two let a short clip pass it by 7%).
  */
-const qualityArgs = (durationMs: number, maxBitrate: number) => [
+const qualityArgs = (
+  work: { durationMs: number; width: number; height: number; fps: number },
+  maxBitrate: number,
+) => [
   '-preset',
-  encodePreset(durationMs),
+  encodePreset(work),
   '-crf',
   String(REEL_ENCODE.crf),
   '-maxrate',
@@ -440,7 +443,7 @@ export function createFfmpeg(
               ].join(','),
               '-c:v',
               'libx264',
-              ...qualityArgs(opts.durationMs, REEL_ENCODE.maxBitrate),
+              ...qualityArgs(opts, REEL_ENCODE.maxBitrate),
               '-profile:v',
               'high',
               '-level:v',
@@ -595,7 +598,7 @@ export function createFfmpeg(
           ].join(','),
           '-c:v',
           'libx264',
-          ...qualityArgs(durationMs, copyMaxBitrate(durationMs, opts.maxBytes)),
+          ...qualityArgs({ ...opts, durationMs }, copyMaxBitrate(durationMs, opts.maxBytes)),
           '-profile:v',
           'high',
           '-level:v',
