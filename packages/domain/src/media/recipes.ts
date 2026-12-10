@@ -176,19 +176,14 @@ const COPY_MIN_FPS = 23
 const COPY_PROPOSED_FPS = 30
 
 /**
- * The video bitrate of a converted copy: the reel's (D-40), lower when the copy must stay under
- * `maxBytes` (a story, 100 MB): the sound and a tenth of slack come off the budget.
+ * The ceiling of a converted copy's video bitrate: the reel's (D-40), lower when the copy must
+ * stay under `maxBytes` (a story, 100 MB): the sound and a tenth of slack come off the budget.
  */
-export function copyVideoBitrate(
-  durationMs: number,
-  maxBytes: number | null,
-): { bitrate: number; maxBitrate: number } {
+export function copyMaxBitrate(durationMs: number, maxBytes: number | null): number {
   const seconds = durationMs / 1000
-  if (maxBytes === null || seconds <= 0)
-    return { bitrate: REEL_ENCODE.videoBitrate, maxBitrate: REEL_ENCODE.maxBitrate }
+  if (maxBytes === null || seconds <= 0) return REEL_ENCODE.maxBitrate
   const budget = Math.floor((maxBytes * 8 * 0.9) / seconds) - REEL_ENCODE.audioBitrate
-  const max = Math.max(500_000, Math.min(REEL_ENCODE.maxBitrate, budget))
-  return { bitrate: Math.min(REEL_ENCODE.videoBitrate, max), maxBitrate: max }
+  return Math.max(500_000, Math.min(REEL_ENCODE.maxBitrate, budget))
 }
 
 /** The most a story video may weigh (§9.2, «IG User Media»: 100 MB). */
