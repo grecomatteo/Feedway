@@ -1,6 +1,6 @@
 import type { LinkInsights, LinkInsightsAccount, LinkInsightsPost } from '@app/application'
 import type { NumberWithChange } from '@app/domain'
-import { esc, full, lineChart, signed } from '../../../shared/charts/index.js'
+import { changeLabel, esc, full, lineChart, trendOf } from '../../../shared/charts/index.js'
 
 // The statistics in the client's link (plan 12b, scelta 2; tavola 08): under the client's name,
 // the last 28 days (or the month before, `?statistiche=mese`) against the period before, with the accounts and sections the agency chose.
@@ -81,10 +81,16 @@ const accountName = (a: Pick<LinkInsightsAccount, 'platform' | 'name' | 'usernam
 
 /** A rise in green, a fall in grey (tavole S0): never red, a client is not alarmed for a dip. */
 function change(n: NumberWithChange): string {
-  if (!n.change || n.change.value === 0) return '<span class="d">&nbsp;</span>'
-  const up = n.change.value > 0
-  return `<span class="d${up ? ' up' : ''}">${up ? '↗' : '↘'} ${esc(signed(n.change.value, n.change.kind))}</span>`
+  if (!n.change || (n.change.kind !== 'previous' && n.change.value === 0))
+    return '<span class="d">&nbsp;</span>'
+  const trend = trendOf(n.change)
+  const arrow = trend === 'up' ? '↗ ' : trend === 'down' ? '↘ ' : ''
+  return `<span class="d${trend === 'up' ? ' up' : ''}">${arrow}${esc(changeLabel(n.change))}</span>`
 }
+
+/** The history still arriving (review of the 0.19.0, 2.1.1): the sums are of the days kept. */
+const partialNote = (from: string | null) =>
+  from === null ? '' : `<p class="muted small">Parziale: dati dal ${esc(dayShort(from))}</p>`
 
 const tile = (label: string, n: NumberWithChange) =>
   `<div class="tile"><span class="l">${esc(label)}</span><b>${
@@ -108,7 +114,7 @@ function accountBlock(a: LinkInsightsAccount, sections: ReadonlySet<string>): st
   if (!a.ready)
     return `${head}<p class="empty">I numeri di questo profilo non sono ancora disponibili.</p>`
   const s = a.summary
-  const parts: string[] = []
+  const parts: string[] = [partialNote(s.partialFrom)]
   if (sections.has('numbers'))
     parts.push(
       `<div class="tiles">${[

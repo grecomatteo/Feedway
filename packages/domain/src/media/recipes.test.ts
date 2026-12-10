@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { VARIANT_RECIPE } from './media.js'
 import {
   centerBox,
+  copyMaxBitrate,
   fittedSize,
   parseRecipe,
   recipeKey,
@@ -97,4 +98,12 @@ describe('a video fitted to 9:16', () => {
   ] as const)('%s', (_name, w, h, fit, width, height) => {
     expect(fittedSize(w, h, fit)).toEqual({ width, height })
   })
+})
+
+test('a converted copy stays under 20 Mbit/s, and under the weight of a story when it has one', () => {
+  expect(copyMaxBitrate(60_000, null)).toBe(20_000_000)
+  // 100 MB over 60 s: nine tenths of the budget, less the sound
+  expect(copyMaxBitrate(60_000, 100_000_000)).toBe(11_872_000)
+  expect(copyMaxBitrate(10_000, 100_000_000)).toBe(20_000_000)
+  expect(copyMaxBitrate(3_600_000, 100_000_000)).toBe(500_000)
 })

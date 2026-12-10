@@ -4668,6 +4668,7 @@
     "to": "Al",
     "firstDay": "I numeri ci sono dal {day}, il primo giorno raccolto.",
     "firstDayNone": "Feedway non ha ancora raccolto numeri per questo cliente.",
+    "partial": "Parziale: dati dal {day}. I giorni prima non sono ancora arrivati da Meta, o Meta non li conserva più.",
     "show": "Mostra",
     "cancel": "Annulla",
     "save": "Salva",

@@ -271,8 +271,8 @@ async function readStories(round: Round): Promise<number> {
 }
 
 /**
- * A piece of the history (scelta 9): the old posts' list, their numbers, then the days back to
- * where Meta gives them, at most `INSIGHTS_HISTORY_CALLS_PER_DAY` calls a day for the account.
+ * A piece of the history (scelta 9): the days back to where Meta gives them, then the old posts'
+ * list and their numbers, at most `INSIGHTS_HISTORY_CALLS_PER_DAY` calls a day for the account.
  * Returns the calls it made; the state is saved after each step.
  */
 async function readHistory(round: Round, state: InsightsAccountState): Promise<number> {
@@ -314,7 +314,41 @@ async function historySteps(
 ): Promise<void> {
   const { organizationId, accountId } = round.target
   const { left, ready, patch } = budget
-  // 1. the old posts' list, a page a call
+  // 1. the days, back from where the history stopped (or the days every round reads): first, a
+  // few calls (3 for Instagram's 90 days, ~25 for a Page's 2 years), so a period's sums are whole
+  // from the first night instead of after the old posts' numbers (review of the 0.19.0, 2.1.1)
+  let { historyBefore, historyDone } = state
+  while (!historyDone && ready()) {
+    const piece = nextHistoryDays(
+      round.today,
+      historyBefore ?? addDays(round.today, -INSIGHTS_REREAD_DAYS),
+      Math.min(MAX_DAILY_DAYS, left()),
+      dailyHistoryDays(round.target.platform),
+    )
+    if (piece === null) historyDone = true
+    else {
+      let days
+      try {
+        days = await readDays(round, piece.fromDay, piece.toDay)
+      } catch (err) {
+        if (!(err instanceof Stop && err.status === 'unavailable')) throw err
+        // Meta refused the older days: the round's own numbers are read, so the round is not a
+        // failure; refused again by the next round's history, Meta keeps no more and the history
+        // is complete instead of asking them at every round
+        if (state.lastStatus === HISTORY_REFUSED) {
+          historyDone = true
+          await patch({ historyDone })
+        } else round.historyRefused = true
+        break
+      }
+      historyBefore = piece.fromDay
+      // Meta gives nothing older: the history is complete
+      if (days.every((d) => Object.keys(d.metrics).length === 0)) historyDone = true
+    }
+    await patch({ historyBefore, historyDone })
+  }
+
+  // 2. the old posts' list, a page a call
   let { mediaCursor, mediaDone } = state
   const since = new Date(round.now.getTime() - INSIGHTS_HISTORY_DAYS * DAY_MS)
   while (!mediaDone && ready()) {
@@ -330,7 +364,7 @@ async function historySteps(
     await patch({ mediaCursor, mediaDone })
   }
 
-  // 2. the numbers of the posts never read, newest first
+  // 3. the numbers of the posts never read, newest first
   while (mediaDone && ready()) {
     const posts = await save(round, (tx) =>
       tx.insights.unreadPosts(organizationId, accountId, Math.max(1, Math.min(25, left()))),
@@ -372,38 +406,6 @@ async function historySteps(
       )
     }
     await patch({})
-  }
-
-  // 3. the days, back from where the history stopped (or the days every round reads)
-  let { historyBefore, historyDone } = state
-  while (!historyDone && ready()) {
-    const piece = nextHistoryDays(
-      round.today,
-      historyBefore ?? addDays(round.today, -INSIGHTS_REREAD_DAYS),
-      Math.min(MAX_DAILY_DAYS, left()),
-      dailyHistoryDays(round.target.platform),
-    )
-    if (piece === null) historyDone = true
-    else {
-      let days
-      try {
-        days = await readDays(round, piece.fromDay, piece.toDay)
-      } catch (err) {
-        if (!(err instanceof Stop && err.status === 'unavailable')) throw err
-        // Meta refused the older days: the round's own numbers are read, so the round is not a
-        // failure; refused again by the next round's history, Meta keeps no more and the history
-        // is complete instead of asking them at every round
-        if (state.lastStatus === HISTORY_REFUSED) {
-          historyDone = true
-          await patch({ historyDone })
-        } else round.historyRefused = true
-        break
-      }
-      historyBefore = piece.fromDay
-      // Meta gives nothing older: the history is complete
-      if (days.every((d) => Object.keys(d.metrics).length === 0)) historyDone = true
-    }
-    await patch({ historyBefore, historyDone })
   }
 }
 

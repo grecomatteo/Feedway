@@ -15,10 +15,15 @@ export const REEL_AUDIO_MAX_CHANNELS = 2
 /** 4:2:0, in 8 or 10 bit: what phones film and Meta lists. */
 const REEL_PIXEL_FORMATS = new Set(['yuv420p', 'yuvj420p', 'yuv420p10le'])
 
-/** The conversion: H.264 High, around 15 Mbit/s (Matteo) and never over 18, AAC at 128 kbit/s. */
+/**
+ * The conversion (D-40, revised on 2026-12-10): H.264 High at a constant quality, CRF 17, which
+ * x264 calls visually lossless, never over 20 Mbit/s; AAC at 128 kbit/s. Meta encodes every
+ * video again, so the copy is a master, not a delivery file: at the same size `veryfast` at 15
+ * Mbit/s lost 3.8 dB of PSNR against this in the bench of 10/12.
+ */
 export const REEL_ENCODE = {
-  videoBitrate: 15_000_000,
-  maxBitrate: 18_000_000,
+  crf: 17,
+  maxBitrate: 20_000_000,
   audioBitrate: 128_000,
   sampleRate: 48_000,
   /** a closed GOP every 2 seconds: Facebook asks for 2 to 5 */

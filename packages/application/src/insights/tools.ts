@@ -126,9 +126,11 @@ async function readInsights(
 }
 
 const changeSchema = z
-  .strictObject({ kind: z.enum(['percent', 'count']), value: z.number() })
+  .strictObject({ kind: z.enum(['percent', 'count', 'previous']), value: z.number() })
   .nullable()
-  .describe('Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati).')
+  .describe(
+    'Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni.',
+  )
 const numberSchema = z.strictObject({
   value: z.number().nullable().describe('null: Meta non l’ha dato per questo periodo.'),
   previous: z.number().nullable(),
@@ -175,6 +177,12 @@ const accountSchema = z.strictObject({
     .nullable()
     .describe('Da quando si può usare di nuovo refresh_insights; null: già adesso.'),
   fewFollowers: z.boolean().describe('Sotto i 100 follower Meta non dà follow e unfollow.'),
+  partialFrom: z
+    .string()
+    .nullable()
+    .describe(
+      'Periodo parziale: Feedway ha i giorni di questo account solo da qui (lo storico arriva ancora, o è più vecchio di quanto Meta conserva). Le somme dei giorni contano solo da qui: dillo alla persona.',
+    ),
   numbers: recordOf(ACCOUNT_NUMBERS, numberSchema),
   followersGained: z.number().nullable(),
   interactions: recordOf(INTERACTION_KINDS, numberSchema),
@@ -220,9 +228,16 @@ function topPostOf(
   }
 }
 
-const notesOf = (dto: Pick<ClientInsightsDto, 'platformDays'>) => [
+const notesOf = (
+  dto: Pick<ClientInsightsDto, 'platformDays'> & { all?: { partialFrom: string | null } },
+) => [
   META_NUMBERS_NOTE,
   ...(dto.platformDays ? [FACEBOOK_DAYS_NOTE] : []),
+  ...(dto.all?.partialFrom
+    ? [
+        `Periodo parziale: per almeno un account Feedway ha i giorni solo dal ${dto.all.partialFrom} (partialFrom di ogni account). Le somme dei giorni non sono del periodo intero.`,
+      ]
+    : []),
 ]
 
 const statisticsUrl = (services: McpServices, call: AgentCall, slug: string) =>
@@ -287,6 +302,7 @@ export const getInsightsTool = defineMcpTool({
         readAt: momentOrNull(a.readAt, zone),
         refreshAfter: momentOrNull(a.refreshAfter, zone),
         fewFollowers: a.fewFollowers,
+        partialFrom: a.summary.partialFrom,
         numbers: Object.fromEntries(
           ACCOUNT_NUMBERS.map((k) => [k, numberOf(a.summary.numbers[k])]),
         ) as Record<(typeof ACCOUNT_NUMBERS)[number], NumberWithChange>,

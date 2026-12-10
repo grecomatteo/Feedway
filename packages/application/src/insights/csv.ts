@@ -68,7 +68,9 @@ export async function exportInsightsCsv(
         for (const a of accounts) {
           const platform: InsightsPlatform = a.platform === 'facebook' ? 'facebook' : 'instagram'
           const row = byKey.get(`${a.id}|${day}`)
-          const name = platform === 'instagram' && a.username ? `@${a.username}` : a.name
+          // the username without «@», which a spreadsheet reads as a formula: no apostrophe
+          // in front then (review of the 0.19.0, 2.3.2)
+          const name = platform === 'instagram' && a.username ? a.username : a.name
           const values = COLUMNS.map((c) => {
             if (!row) return ''
             if (c.key === 'followers') return csvNumber(row.followers)

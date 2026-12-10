@@ -101,6 +101,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Revisione di fine tappa (4/12, `handoff/tappa-12/REVISIONE-finale.md`), corretto prima della 0.19.0:** un post che Meta non legge (pubblicato prima che l'account fosse professionale, o un errore che non è dei permessi né dei limiti) non ferma più lo storico: resta senza numeri e si riprova alla prossima lettura della sua regola, anche nella scansione (prima ogni 60 minuti per sempre). Scelta provvisoria: la revisione proponeva nella scansione «la regola, al più un giorno»; senza il tetto di un giorno, perché con centinaia di post vecchi non leggibili il tetto costerebbe circa 10 chiamate al giorno per post (un post giovane torna comunque entro 6 ore, uno vecchio entro 30 giorni). I giorni di un profilo Instagram tornano indietro al più **90 giorni** (Meta tiene i dati dell'account per 90 giorni), quelli di una Pagina 2 anni; se Meta rifiuta i giorni più vecchi per due giri di fila, lo storico si chiude (il primo rifiuto non conta come giro fallito: `last_status = history_refused`, numeri aggiornati). «Aggiornate alle…» prende solo un giro andato bene; un giro fallito dopo l'ultima lettura buona aggiunge «ultima lettura non riuscita…». Nella vista MCP i cali sono grigi come nel pannello. **Resta per la 0.20.0** (con le risposte vere di Meta dalla prova): riconoscere il codice di Meta dei post non leggibili e non riprovarli più (punto 1b); ricordare per un giorno le metriche rifiutate (3); «Interazioni» di una Pagina come somma di reazioni, commenti e condivisioni dei post, con prima/dopo a Matteo (4); anteprime dei post vecchi (5); ricordare il fallimento della copertura di un periodo e un limite di frequenza sulla rotta del report (6); prima lettura di un post a 1 ora, per ora accettata a 6 ore (10); un solo pezzo alla volta nel caricamento a pezzi (11).
 - **Stato:** aperta.
 
+### Statistiche: correzioni dopo la prova della 0.19.0 (0.20.0)
+
+- **Origine:** rapporto finale della prova 0.19.0 (10/12/2026), `handoff/tappa-12/ESITI-prova-0.19.0.md`, punti 2.1.1, 2.1.5, 2.1.6, 2.2.6, 2.3.2–2.3.4, 2.3.6.
+- **Fatto (provvisorio dove detto):** lo storico legge **i giorni dell'account prima dei post vecchi**. Su Instagram i giorni costano una chiamata ciascuno (Meta li dà solo come totale di un intervallo), quindi i 90 giorni sono circa 87 chiamate delle 150 del primo giorno, non 3 come scritto nel handoff: i giorni arrivano la prima notte, i numeri dei post vecchi nelle notti dopo come prima. Un periodo che comincia prima del primo giorno salvato dice **«Parziale: dati dal …»** nel pannello, nel PDF, nel link del cliente e in `get_insights` (`partialFrom`); le somme restano quelle dei giorni salvati (il grafico e i numeri tornano tra loro) e la copertura resta il totale di Meta. Scelta provvisoria: se nel periodo **prima** mancano dei giorni, le somme dei giorni non hanno variazione (una percentuale su una parte del periodo sarebbe falsa). Con il numero di prima **sotto 50** la variazione è «prima: N» invece della percentuale, ovunque. Un periodo senza giorni dopo un giro andato bene non dice più «L'ultima lettura non è riuscita» e chiede a Meta i totali; `fillPeriodTotals` scrive nel log (`warn`) perché non chiede o perché Meta rifiuta. La pagina riceve sempre tutti i profili del cliente (anche aperta su uno solo) e legge le scelte del report solo nel browser. «Aggiorna» rilegge i numeri finché il giro chiesto non è finito (al più 3 minuti). Il CSV scrive il profilo Instagram senza «@». Nel PDF un titolo non resta solo in fondo alla pagina. La tabella dei grafici per i lettori di schermo non allarga più la pagina del telefono.
+- **Accettato per ora (revisione della PR #478):** il numero dei post e le interazioni di una Pagina (somme dei post) si confrontano ancora con il periodo prima anche quando l'elenco dei post vecchi non è finito: per una o due notti dopo il primo collegamento la variazione può essere su una parte dei post. Se Meta rifiuta i giorni vecchi con un errore diverso da «non disponibile», lo storico dei post vecchi non avanza finché il rifiuto dura (prima i post venivano per primi); da guardare nei log della prima raccolta.
+- **Non verificato su Meta vera:** se Instagram accetta i totali di un periodo di esattamente 30 giorni («il mese scorso» di novembre); quante chiamate costano i giorni di una Pagina. Si guardano nella guida della 0.20.0 (log `insights: …` del web dopo aver aperto «Il mese scorso»).
+
 ## Libreria: caricamenti e selezione (0.20.0)
 
 ### Riquadro dei caricamenti e selezione multipla (prova 0.19.0, punti 2.2 e 2.3a)
@@ -123,6 +130,38 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   4. **Dove:** in cima alla libreria del cliente. Con il cliente archiviato o con 500 cartelle non si fa niente (il log lo dice). Se la sistemazione non riesce, la pubblicazione non cambia: il post è uscito e i file restano dove erano.
   5. **L'impostazione:** in Impostazioni → Generali, gruppo «Libreria dei clienti», **spenta di serie**. La cambia solo l'Owner con la riconferma, come le altre impostazioni dell'agenzia, e si salva appena si sposta l'interruttore. Vale per i post che escono da quel momento; quelli già usciti restano come sono.
 - **Stato:** scelta provvisoria.
+
+## Correzioni dopo la prova della 0.19.0 (0.20.0)
+
+### Rapporto finale della prova 0.19.0: scelte per la 0.20.0
+
+- **Origine:** rapporto finale della prova 0.19.0 (10/12/2026), esiti in `handoff/tappa-12/ESITI-prova-0.19.0.md`, risposta in `handoff/tappa-12/RISPOSTA-rapporto-finale-prova-0.19.0.md`, lavoro diviso in `handoff/tappa-12/HANDOFF-correzioni-0.20.0.md` (piano della tappa 12, Task 6). Ogni correzione toglie qui il suo punto con la sua PR.
+- **Aspettano Matteo** (si lavora sulla proposta finché non risponde):
+  1. **Post di solo testo su Facebook** (domanda 2.4.2): non è nella specifica, che ha Foto, Carosello, Reel e Storia. Proposta: dopo la 1.0. Alternativa: un tipo «Testo» solo per le Pagine nella 0.20.0.
+  2. **Sicurezza della VPS** (rapporto, sezione 7): riavvio per il kernel con i 35 pacchetti in un'ora senza post in uscita; porta 22 chiusa al pubblico dopo aver provato l'accesso dalla tailnet da PC e telefono, con `PermitRootLogin no`, `X11Forwarding no`, `MaxAuthTries 3`; `rpcbind` spento. Proposta: sì a tutto, lo fa la chat della VPS.
+  3. **Modulo «Richiedi una demo»** (sezione 7, punto 1): proposta una regola di rate limiting di Cloudflare su `POST /api/richiesta-demo` (nessun codice). Alternativa: Turnstile, con una chiave e la CSP del sito da cambiare.
+- **Scelte provvisorie** (Matteo può cambiarle; le modifiche visibili gliele mostra il thread con prima e dopo):
+  4. **Storico delle statistiche** (2.1.1): i giorni dell'account si leggono prima dei numeri dei post vecchi, così arrivano alla prima notte; un periodo che comincia prima del primo giorno raccolto dice «parziale: dati dal …» nel pannello, nel PDF, nel CSV, nel link del cliente e in `get_insights`. Non si mescolano i totali di Meta con le somme dei giorni. I numeri dei post vecchi restano a 150 chiamate per notte.
+  5. **Facebook 324 con sottocodice 2069019** (2.1.2): come «Meta non è riuscita a scaricare il file», da riprovare da solo. **Non verificato** su Meta.
+  6. **Foglio con più account in una cella** (2.1.3): la riga li tiene tutti; un account che non può ricevere quel tipo lo dice la riga prima di programmare.
+  7. **Annullare un'importazione** (2.2.5): 2 minuti invece di 10 secondi, dal pannello e dalla chat.
+  8. **Variazioni con numeri piccoli** (2.2.6): con il valore di prima sotto 50, «prima: N» al posto della percentuale.
+  9. **Link di caricamento dal pannello** (2.2.7): pulsante «Chiedi file al cliente» nella Libreria del cliente.
+  10. **Anteprime dei link** (2.2.8): `og:` generici per il pannello, logo dell'agenzia e «Calendario di <Cliente>» per il link del cliente (sempre `noindex`), «<Agenzia> ti chiede dei file» per il link di caricamento.
+  11. **CSV delle statistiche** (2.3.2): il profilo senza `@`, così non serve l'apostrofo contro le formule.
+  12. **Pagine del pannello** (sezione 7, punti 2 e 3): HSTS e `Permissions-Policy` anche sui file statici, CSP su `offline.html`, 405 per `TRACE`, `PUT` e `DELETE` sulle pagine.
+- **Stato:** aperta; 1–3 aspettano Matteo, 4–12 provvisorie.
+
+## Qualità dei video convertiti
+
+### D-40 · Conversione dei video da pubblicare (rivista il 10/12/2026)
+
+- **Origine:** thread «Evitare il calo di qualità dei video» (10/12/2026). Un reel pubblicato da Feedway sembrava un po' peggiore dello stesso video caricato da Meta Business Suite.
+- **Cosa si è visto:** un file conforme è copiato senza ricodifica (verificato sul file della prova: stessi bit). Lo stesso file H.264 pubblicato da Feedway e da Business Suite ha dato su Instagram versioni identiche (720p a 1,6 Mbit/s, stessi byte tranne l'intestazione): la differenza vista non viene da Feedway.
+- **Richiesta di Matteo (10/12):** preparare la conversione più fedele per i file non conformi: qualità costante CRF 17, tetto 20 Mbit/s (buffer di 1 s) invece di 15 Mbit/s fissi con `veryfast`; preset `medium` finché il suo tempo sta nei 60 minuti (1080p30 fino a circa 4 min 40 s, 4K60 fino a circa 35 s), `veryfast` oltre; tempo massimo della conversione portato al doppio della decodifica, almeno 12 s per secondo di video.
+- **Scelta provvisoria:** l'HEVC a 10 bit conforme resta copiato com'è (convertirlo aggiunge una compressione senza vantaggio dimostrato).
+- **Aperte, da provare su un account vero:** (a) copiare senza conversione il 2K verticale (1440×2560), se le «1920 colonne» di Meta sono la larghezza; (b) tenere l'HDR invece di convertirlo in SDR.
+- **Stato:** conversione in PR; (a) e (b) aperte.
 
 ## App installata, link e intestazioni (0.20.0)
 

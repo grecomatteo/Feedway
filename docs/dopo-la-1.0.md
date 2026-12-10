@@ -84,6 +84,7 @@ Diventano lavoro di qui se Matteo sceglie l'opzione proposta nella voce D-149 di
 | «+» nelle teste dei giorni dell'elenco | D-123 punto 30 | Come nel mese e nella settimana | Nell'elenco c'è «Nuovo post» |
 | Conferma sul link `?piano=` | D-123 punto 26 | Una conferma prima di preparare, se il link finisce in email o notifiche | Oggi lo apre solo chi può preparare |
 | Calendario del cliente disegnato dal server | D-148 D punto 5 | Come «Oggi» e «Calendario» dell'agenzia | La prova di carico non lo misura |
+| «Uscirà verso le …» per un post programmato a pochi minuti | Prova 0.19.0, punto 2.3.11 | Con meno di 15 minuti alla programmazione, dire che Meta prepara il post all'ora di uscita e che può uscire un paio di minuti dopo | Non è un difetto: il ritardo oltre i 60 s capita solo così |
 
 ## Notifiche e Telegram
 
@@ -118,6 +119,7 @@ La 0.19.0 porta le statistiche per cliente, il report PDF e CSV, i numeri nel li
 |---|---|---|---|
 | Griglia di Instagram dalle chat | D-142 punto 1 | (b) uscita verso Meta per l'MCP, (c) la griglia chiesta al web o (d) solo la parte programmata | Oggi l'MCP non esce su Internet |
 | Tetto di 2 GB al giorno per collegamento | D-142 punto 4 | (a) contarlo sui byte dei file arrivati dai link | Basta il tetto di spazio dell'agenzia |
+| Ritaglio e copertina del reel dalla chat | Prova 0.19.0, punto 2.3.12 | Parametri del ritaglio (riquadro) e della copertina (fotogramma o file) negli strumenti dei post | Dalla chat c'è il ritaglio al centro; il resto si fa nel pannello |
 
 ## Operazioni, backup e sicurezza
 
@@ -163,3 +165,6 @@ Cose non verificate su Meta vera o sulla VPS che la prova reale della tappa 12 n
 | La durata della pulizia notturna con molti dati e l'elenco dei file della libreria con molti file | D-148 |
 | Lo spostamento di `BACKUP_DIR` su un secondo disco | D-148 R punto 5 |
 | Il controllo degli indirizzi delle email in uscita verso l'IP pubblico della VPS (regola `DOCKER-USER`) | runbook [email di sistema](runbooks/email-di-sistema.md) |
+| Firefox e Safari al computer, anche «Stampa o salva PDF» | Prova 0.19.0, passo 15.1 (D-98, D-136) |
+| Uno zip da 2–3 GB | Prova 0.19.0, passo 15.2 (D-110) |
+| CS1 su 3 Instagram e 2 Pagine di clienti veri insieme (provato su 2 Instagram e 1 Pagina di prova) | Prova 0.19.0, passo 8 |
