@@ -135,12 +135,17 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   3. **Modulo «Richiedi una demo»** (sezione 7, punto 1): proposta una regola di rate limiting di Cloudflare su `POST /api/richiesta-demo` (nessun codice). Alternativa: Turnstile, con una chiave e la CSP del sito da cambiare.
 - **Scelte provvisorie** (Matteo può cambiarle; le modifiche visibili gliele mostra il thread con prima e dopo):
   4. **Storico delle statistiche** (2.1.1): i giorni dell'account si leggono prima dei numeri dei post vecchi, così arrivano alla prima notte; un periodo che comincia prima del primo giorno raccolto dice «parziale: dati dal …» nel pannello, nel PDF, nel CSV, nel link del cliente e in `get_insights`. Non si mescolano i totali di Meta con le somme dei giorni. I numeri dei post vecchi restano a 150 chiamate per notte.
-  5. **Facebook 324 con sottocodice 2069019** (2.1.2): come «Meta non è riuscita a scaricare il file», da riprovare da solo. **Non verificato** su Meta.
-  6. **Foglio con più account in una cella** (2.1.3): la riga li tiene tutti; un account che non può ricevere quel tipo lo dice la riga prima di programmare.
-  7. **Annullare un'importazione** (2.2.5): 2 minuti invece di 10 secondi, dal pannello e dalla chat.
   8. **Variazioni con numeri piccoli** (2.2.6): con il valore di prima sotto 50, «prima: N» al posto della percentuale.
   9. **Link di caricamento dal pannello** (2.2.7): pulsante «Chiedi file al cliente» nella Libreria del cliente.
   10. **Anteprime dei link** (2.2.8): `og:` generici per il pannello, logo dell'agenzia e «Calendario di <Cliente>» per il link del cliente (sempre `noindex`), «<Agenzia> ti chiede dei file» per il link di caricamento.
   11. **CSV delle statistiche** (2.3.2): il profilo senza `@`, così non serve l'apostrofo contro le formule.
   12. **Pagine del pannello** (sezione 7, punti 2 e 3): HSTS e `Permissions-Policy` anche sui file statici, CSP su `offline.html`, 405 per `TRACE`, `PUT` e `DELETE` sulle pagine.
 - **Stato:** aperta; 1–3 aspettano Matteo, 4–12 provvisorie.
+
+### Pubblicazione, foglio e MCP (prova 0.19.0, punti 2.1.2, 2.1.3, 2.2.5, 2.3.10 e 2.3.12)
+
+- **Facebook 324/2069019** (2.1.2): una foto della Pagina che Meta non scarica è `transient`/`media_unreachable` come 389 e 2207052 (D-131.2): si riprova da sola e, finiti i tentativi, il messaggio dice che Meta non è riuscita a scaricare il file. Sulla chiamata che pubblica resta incerta e si cerca prima di riprovare. 324 senza sottocodice resta «file rifiutato». **Non verificato** su Meta: se 2069019 vale anche per altri motivi, e i codici di `page/videos` e dei reel di Facebook con l'host spento (oggi 389, dal finto Graph API); tabella in `docs/platforms/meta.md`.
+- **Foglio con più account in una cella** (2.1.3): la causa era la lettura del nome, non la tabella: `Waytest3` senza `@` trovava il nome utente dell'Instagram (`waytest3`, maiuscole a parte) prima del nome della Pagina. Ora con `@` conta prima il nome utente, senza `@` prima il nome (quello della Pagina per primo). Scelta provvisoria: ogni tipo va su Instagram e Facebook, quindi l'avviso della riga riguarda gli account che non si possono usare ora (da ricollegare o con un errore): «1 account del foglio non si può usare ora: la riga va sugli altri». Gli a capo dentro le celle diventano LF; il modello scaricato ha domani e dopodomani nel fuso dell'agenzia, con gli a capo LF.
+- **Annullare un'importazione** (2.2.5): 2 minuti dalla fine, dal pannello («Annulla (1:59)») e dalla chat; un post già in preparazione resta, come prima. Aggiornati specifica (§11.6), istruzioni del server MCP e descrizione di `undo_bulk_import`.
+- **MCP** (2.3.12): «ritaglia al centro» si accetta come `crop` o `crop_center` per qualunque avviso sulle proporzioni (foto, copertina, reel), mai con un riquadro; le istruzioni del server dicono come rispondere agli avvisi e che un post non uscito si riprova con `retry_destination`. Ritaglio con riquadro e copertina del reel dalla chat: [dopo la 1.0](dopo-la-1.0.md).
+- **Stato:** fatto, da provare con la guida breve della 0.20.0 (i punti non verificati sopra).
