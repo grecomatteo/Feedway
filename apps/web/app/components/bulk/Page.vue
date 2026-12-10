@@ -445,6 +445,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
       v-model:open="sheetOpen"
       :accounts="sheetAccounts"
       :room="tb.room.value"
+      :today="today"
       @add="(rows, files) => void tb.addSheetRows(rows, files)"
     />
   </div>

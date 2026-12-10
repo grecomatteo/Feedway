@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import {
-  SHEET_TEMPLATE,
   columnsOf,
   decodeText,
   fileKey,
@@ -13,6 +12,7 @@ import {
   readSheet,
   sheetCellsOf,
   sheetRows,
+  sheetTemplate,
   type SheetAccount,
 } from '../app/utils/sheet-import.ts'
 
@@ -97,7 +97,7 @@ describe('the sample sheets', () => {
       {
         line: 3,
         when: { localDate: '2026-12-03', localTime: '18:00' },
-        caption: 'Tre focacce,\r\nuna per giorno',
+        caption: 'Tre focacce,\nuna per giorno',
         captionInstagram: '#focaccia',
         captionFacebook: 'Venite a provarle',
         accountIds: ['ig', 'fb'],
@@ -169,9 +169,50 @@ test('a sheet without the file or the account column says which; past 50 rows th
 })
 
 test('the template is read back as two good rows', () => {
-  const out = sheetRows({ rows: parseCsv(SHEET_TEMPLATE), date1904: false }, ACCOUNTS, 50)
+  const out = sheetRows(
+    { rows: parseCsv(sheetTemplate('2026-12-10')), date1904: false },
+    ACCOUNTS,
+    50,
+  )
   expect(out.problems).toEqual([])
   expect(out.rows).toHaveLength(2)
+})
+
+test('the template has days to come, tomorrow and the day after, and plain new lines (0.19.0)', () => {
+  const csv = sheetTemplate('2026-12-31')
+  expect(csv).not.toContain('\r')
+  const out = sheetRows({ rows: parseCsv(csv), date1904: false }, ACCOUNTS, 50)
+  expect(out.rows.map((r) => r.when?.localDate)).toEqual(['2027-01-01', '2027-01-02'])
+})
+
+test('a new line inside a text becomes a plain one, as typed in the editor (0.19.0)', () => {
+  const csv = 'file;account;testo\r\na.jpg;@fornoluce;"Prima riga\r\nseconda riga\rterza"\r\n'
+  const out = sheetRows({ rows: parseCsv(csv), date1904: false }, ACCOUNTS, 50)
+  expect(out.rows[0]?.caption).toBe('Prima riga\nseconda riga\nterza')
+})
+
+test('an Instagram profile and a Page in one cell, the Page named as the username (0.19.0)', () => {
+  // the test of 0.19.0: `@waytest3|Waytest3` became only @waytest3, the Page lost in silence
+  const accounts: SheetAccount[] = [
+    { id: 'ig', platform: 'instagram', username: 'waytest3', name: 'Waytest3' },
+    { id: 'fb', platform: 'facebook', username: null, name: 'Waytest3' },
+  ]
+  const out = sheetRows(
+    {
+      rows: [
+        ['file', 'account'],
+        ['a.jpg', '@waytest3|Waytest3'],
+        ['b.jpg', 'waytest3'],
+        ['c.jpg', 'Waytest3|@waytest3'],
+      ],
+      date1904: false,
+    },
+    accounts,
+    50,
+  )
+  expect(out.problems).toEqual([])
+  // `@` names the username; a name without `@` is first the Page's
+  expect(out.rows.map((r) => r.accountIds)).toEqual([['ig', 'fb'], ['fb'], ['fb', 'ig']])
 })
 
 describe('damaged or hostile files', () => {

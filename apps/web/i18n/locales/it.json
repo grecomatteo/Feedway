@@ -4053,7 +4053,8 @@
       "split": "Separa il carosello",
       "clearWhen": "Togli giorno e ora (resterà una bozza)",
       "menu": "Altre azioni della riga {n}",
-      "platformTexts": "Con un testo suo per {list}"
+      "platformTexts": "Con un testo suo per {list}",
+      "accountsOff": "1 account del foglio non si può usare ora: la riga va sugli altri | {n} account del foglio non si possono usare ora: la riga va sugli altri"
     },
     "problem": {
       "sending": "File in arrivo",

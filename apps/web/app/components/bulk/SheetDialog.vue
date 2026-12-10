@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { saveBlob } from '~/utils/download'
 import {
-  SHEET_TEMPLATE,
   SheetError,
   fileKey,
   filesAsked,
   readSheet,
   sheetRows,
+  sheetTemplate,
   type SheetAccount,
   type SheetImport,
   type SheetRow,
   type SheetRowProblem,
 } from '~/utils/sheet-import'
-import { templateXlsx } from '~/utils/sheet-template'
+import { sheetTemplateRows, templateXlsx } from '~/utils/sheet-template'
 
 /**
  * «Da un foglio» (spec §11.6 point 2, plan 09 Task 11): a CSV or an .xlsx prepared elsewhere,
@@ -23,6 +23,8 @@ const props = defineProps<{
   accounts: SheetAccount[]
   /** how many rows the table still takes */
   room: number
+  /** «oggi» in the agency's zone: the template's rows are on the days after */
+  today: string
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ add: [rows: SheetRow[], files: Map<string, File>] }>()
@@ -83,7 +85,7 @@ const problemText = (p: SheetRowProblem) =>
 function template(format: 'xlsx' | 'csv') {
   if (format === 'xlsx')
     saveBlob(
-      new Blob([templateXlsx()], {
+      new Blob([templateXlsx(sheetTemplateRows(props.today))], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       }),
       t('bulk.sheet.templateNameXlsx'),
@@ -91,7 +93,7 @@ function template(format: 'xlsx' | 'csv') {
   // a BOM, so Excel in Italian opens it with the accents right
   else
     saveBlob(
-      new Blob([`﻿${SHEET_TEMPLATE}\r\n`], { type: 'text/csv;charset=utf-8' }),
+      new Blob([`﻿${sheetTemplate(props.today)}\n`], { type: 'text/csv;charset=utf-8' }),
       t('bulk.sheet.templateName'),
     )
 }

@@ -147,6 +147,11 @@ test('a sheet from the template: its rows in the table with their files, account
 }) => {
   test.setTimeout(90_000)
   const { org, client } = await bakery(page)
+  // the Page cannot be used now: the row that names it says so, never drops it in silence
+  await adminQuery(
+    "update social_accounts set health = 'error' where organization_id = $1 and platform = 'facebook'",
+    [org],
+  )
   await page.goto(`/${org}/spazi/${client.slug}/post/in-blocco`)
   // the count beside the title, on a computer
   if ((page.viewportSize()?.width ?? 1440) >= 768)
@@ -174,9 +179,11 @@ test('a sheet from the template: its rows in the table with their files, account
   expect(download.suggestedFilename()).toBe('modello-in-blocco.csv')
   const template = readFileSync(await download.path(), 'utf8')
   expect(template.startsWith('﻿data;ora;testo;account;file')).toBe(true)
+  // plain new lines, as the sheet programs write them on every system (test of 0.19.0)
+  expect(template).not.toContain('\r')
 
   // the template filled in, with a row whose account is not the client's
-  const sheet = `${template.trimEnd()}\r\n04/12/2026;9:00;Cornetti;@altro;cornetto.jpg;;\r\n`
+  const sheet = `${template.trimEnd()}\n04/12/2026;9:00;Cornetti;@altro;cornetto.jpg;;\n`
   await dialog.locator('[data-sheet-input]').setInputFiles({
     name: 'dicembre.csv',
     mimeType: 'text/csv',
@@ -208,6 +215,10 @@ test('a sheet from the template: its rows in the table with their files, account
   await expect(rows.nth(1).locator('[data-bulk-type]')).toContainText('Carosello')
   await expect(rows.nth(1).locator('[data-bulk-account]')).toContainText('2 account')
   await expect(rows.nth(1).locator('[data-bulk-platform-texts]')).toContainText('Instagram')
+  await expect(rows.nth(0).locator('[data-bulk-accounts-off]')).toHaveCount(0)
+  await expect(rows.nth(1).locator('[data-bulk-accounts-off]')).toHaveText(
+    '1 account del foglio non si può usare ora: la riga va sugli altri',
+  )
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'foglio-righe-nella-tabella')
 })
