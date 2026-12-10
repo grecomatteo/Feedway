@@ -9,6 +9,8 @@ const TOKEN = /^\d{5,16}:[A-Za-z0-9_-]{30,64}$/
 /** What a bot's page shows: never the token, only that one is set. */
 export interface TelegramBotView {
   botUsername: string
+  /** the name Telegram shows in the chats; null when not known */
+  botName: string | null
   verifiedAt: Date | null
   /** Telegram refused the token since it was saved (revoked with @BotFather). */
   rejectedAt: Date | null
@@ -16,12 +18,13 @@ export interface TelegramBotView {
 }
 
 export const telegramBotView = (found: {
-  config: { botUsername: string }
+  config: { botUsername: string; botName?: string | null }
   verifiedAt: Date | null
   rejectedAt: Date | null
   updatedAt: Date
 }): TelegramBotView => ({
   botUsername: found.config.botUsername,
+  botName: found.config.botName ?? null,
   verifiedAt: found.verifiedAt,
   rejectedAt: found.rejectedAt,
   updatedAt: found.updatedAt,
@@ -31,7 +34,7 @@ export const telegramBotView = (found: {
 export async function verifyBotToken(
   api: Pick<TelegramBotApi, 'getMe'>,
   raw: string,
-): Promise<{ token: string; botId: number; botUsername: string }> {
+): Promise<{ token: string; botId: number; botUsername: string; botName: string | null }> {
   const token = raw.trim()
   if (!TOKEN.test(token))
     throw new DomainError('VALIDATION', 'Il token non ha la forma di quelli di @BotFather', {
@@ -39,7 +42,7 @@ export async function verifyBotToken(
     })
   try {
     const me = await api.getMe(token)
-    return { token, botId: me.id, botUsername: me.username }
+    return { token, botId: me.id, botUsername: me.username, botName: me.name }
   } catch (error) {
     if (error instanceof TelegramApiError && error.kind === 'unauthorized')
       throw new DomainError('VALIDATION', 'Telegram non accetta questo token', { field: 'token' })

@@ -437,3 +437,63 @@ test('the uploads in the corner stay open when a file did not arrive', async ({ 
   await dock.getByRole('button', { name: 'Chiudi i caricamenti' }).click()
   await expect(dock).toHaveCount(0)
 })
+
+/** A big «photo» for the pieces: the JPEG's first bytes, then zeros; only its upload is looked at. */
+async function bigFile(name: string, bytes: number) {
+  const dir = await mkdtemp(join(tmpdir(), 'feedway-grande-'))
+  const path = join(dir, name)
+  const body = Buffer.alloc(bytes)
+  ;(await readFile(fixture('frame.jpg'))).copy(body)
+  await writeFile(path, body)
+  return path
+}
+
+test('a big file on a slow line that drops: it waits without network, nothing half in the library, leaving asks first, then it resumes from the piece lost (2.2.9)', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(180_000)
+  await editorOnLibrary(page)
+  // three pieces of 20 MiB at most
+  const path = await bigFile('grande.jpg', 45 * 1024 * 1024)
+  const sent: string[] = []
+  let dropped = false
+  await page.route(PARTS, async (route) => {
+    const piece = new URL(route.request().url()).pathname.split('/').pop() ?? ''
+    if (piece === '2' && !dropped) {
+      // the line falls while the second piece travels
+      dropped = true
+      await context.setOffline(true)
+      return route.abort('internetdisconnected')
+    }
+    // a slow line
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    sent.push(piece)
+    await route.continue()
+  })
+  await input(page).setInputFiles(path)
+  const file = row(page, 'grande.jpg')
+  await expect(file).toHaveAttribute('data-state', 'offline', { timeout: 60_000 })
+  await expect(file).toContainText('Connessione interrotta')
+  // nothing half in the library while it waits
+  await expect(page.getByRole('list', { name: 'Libreria' }).getByRole('listitem')).toHaveCount(0)
+  // leaving the page asks first
+  const asked = new Promise<string>((resolve) =>
+    page.once('dialog', (dialog) => {
+      resolve(dialog.type())
+      void dialog.dismiss()
+    }),
+  )
+  // the browser asks only on a page the person touched
+  await page.getByRole('heading', { level: 1 }).click()
+  void page.close({ runBeforeUnload: true }).catch(() => undefined)
+  expect(await asked).toBe('beforeunload')
+  expect(page.isClosed()).toBe(false)
+
+  await context.setOffline(false)
+  await expect(file).toHaveAttribute('data-state', 'processing', { timeout: 90_000 })
+  // the first piece went once: the upload went on from the piece lost, not from the start
+  expect(sent.filter((p) => p === '1')).toHaveLength(1)
+  expect(sent).toContain('2')
+  expect(sent).toContain('3')
+})

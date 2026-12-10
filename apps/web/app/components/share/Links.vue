@@ -189,6 +189,8 @@ function done() {
 
 // ---- revoke, with a confirmation
 const revoking = ref<ShareLinkDto | null>(null)
+/** The link's name in the title: kept while the window closes, never «Revocare «»?» (2.3.9) */
+const revokeLabel = ref('')
 const revokeBusy = ref(false)
 const revokeProblem = ref<string | null>(null)
 async function revoke() {
@@ -218,6 +220,7 @@ const actions = (link: ShareLinkDto): DropdownMenuItem[] => [
     color: 'error' as const,
     onSelect: () => {
       revokeProblem.value = null
+      revokeLabel.value = link.label
       revoking.value = link
     },
   },
@@ -264,13 +267,7 @@ const ui = computed(() => ({
 </script>
 
 <template>
-  <USlideover
-    v-model:open="open"
-    :side="phone ? 'bottom' : 'right'"
-    :title="title"
-    :description="$t('share.intro', { client: client.name })"
-    :ui="ui"
-  >
+  <USlideover v-model:open="open" :side="phone ? 'bottom' : 'right'" :title="title" :ui="ui">
     <template #body>
       <div data-share-body>
         <!-- the list -->
@@ -563,8 +560,7 @@ const ui = computed(() => ({
 
   <UModal
     :open="revoking !== null"
-    :title="$t('share.revokeConfirm.title', { label: revoking?.label ?? '' })"
-    :description="$t('share.revokeConfirm.text')"
+    :title="$t('share.revokeConfirm.title', { label: revokeLabel })"
     :ui="DIALOG_UI"
     @update:open="!$event && (revoking = null)"
   >

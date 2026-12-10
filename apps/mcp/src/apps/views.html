@@ -1744,6 +1744,9 @@
         const deltaOf = (change) => {
           const c = obj(change)
           if (typeof c.value !== 'number') return el('span', { class: 'delta', text: '—' })
+          // a small number before: the number, not a percentage (review of the 0.19.0, 2.2.6)
+          if (c.kind === 'previous')
+            return el('span', { class: 'delta', text: `prima: ${count.format(c.value)}` })
           const sign = c.value > 0 ? '+' : c.value < 0 ? '−' : ''
           const text = `${sign}${count.format(Math.abs(c.value))}${c.kind === 'percent' ? '%' : ''}`
           return el('span', {
@@ -1821,10 +1824,17 @@
                 )
               }),
             )
+            const partial = parseDay(str(a.partialFrom))
             return el(
               'div',
               { class: 'acct' },
               head,
+              isNaN(partial)
+                ? null
+                : el('p', {
+                    class: 'why',
+                    text: `Parziale: dati dal ${shortDay.format(partial)}`,
+                  }),
               tiles,
               line
                 ? el('p', {

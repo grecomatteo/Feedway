@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import type { UploadPageView } from '@app/application'
 import { SHARE_CSS } from '../share/render.js'
-import type { SharePage } from '../share/render.js'
+import { previewTags } from '../share/render.js'
+import type { LinkPreview, SharePage } from '../share/render.js'
 
 // The page of an upload link (plan 10 Task M5, spec agenti e MCP §6.3): the person opens it from
 // the chat, on the phone or the computer, picks photos and videos, and each one goes with a `PUT`
@@ -47,7 +48,9 @@ const UPLOAD_CSS = `
  * Sends the files one at a time, with the progress of each; the answer of the server says
  * what arrived or why not. No library: XMLHttpRequest gives the upload's progress. A file above
  * 16 MiB goes in pieces with `Content-Range` (Cloudflare refuses a request above 100 MB, ADR
- * 029); a piece lost on the way is sent again, from where the server says it stopped.
+ * 029); a piece lost on the way is sent again, from where the server says it stopped: when the
+ * network is back, or after a wait that grows to 30 s, up to 8 times (2.2.9). Leaving the page
+ * while a file goes asks first.
  */
 export const UPLOAD_SCRIPT = `(function(){
 var main=document.querySelector('[data-upload]');if(!main)return;
@@ -72,10 +75,11 @@ if(x.status===409&&body.received===0&&from>0){fail(r,'Il caricamento si è inter
 if(x.status===409&&typeof body.received==='number'&&tries<3){tries++;return send(body.received)}
 if(x.status===201){got=body.received||got+1;r.s.className='fstate ok';r.s.textContent='Caricato';r.m.remove();show()}
 else fail(r,body.message||'Non è stato possibile caricarlo. Riprova.');end()};
-x.onerror=function(){if(big&&tries<3){tries++;setTimeout(function(){send(from)},2000);return}fail(r,'La connessione si è interrotta. Riprova.');end()};
+x.onerror=function(){if(big&&tries<8){tries++;r.s.textContent='Senza rete: riprende da solo';var again=function(){send(from)};if(navigator.onLine===false)window.addEventListener('online',again,{once:true});else setTimeout(again,Math.min(2000*Math.pow(2,tries-1),30000));return}fail(r,'La connessione si è interrotta. Riprova.');end()};
 x.send(big?f.slice(from,to):f)}
 r.s.textContent='0%';send(0)}
 function add(files){for(var i=0;i<files.length;i++){waiting.push({f:files[i],r:row(files[i])})}next()}
+window.addEventListener('beforeunload',function(e){if(busy||waiting.length){e.preventDefault();e.returnValue=''}});
 input.addEventListener('change',function(){add(input.files);input.value=''});
 ['dragenter','dragover'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('over')})});
 ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(){drop.classList.remove('over')})});
@@ -87,6 +91,9 @@ const UPLOAD_ICON =
 
 const time = (at: Date, timeZone: string) =>
   new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', timeZone }).format(at)
+/** «giovedì 13 dicembre alle 18:30»: a link from the panel stays open for days */
+const dayAndTime = (at: Date, timeZone: string) =>
+  `${new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(at)} alle ${time(at, timeZone)}`
 
 const mb = (bytes: number) => `${String(Math.floor(bytes / 1_000_000))} MB`
 
@@ -103,7 +110,12 @@ function cspFor(styles: string[]): string {
   ].join('; ')
 }
 
-function page(title: string, body: string, script: boolean): SharePage {
+function page(
+  title: string,
+  body: string,
+  script: boolean,
+  preview: LinkPreview | null = null,
+): SharePage {
   const styles = [SHARE_CSS, UPLOAD_CSS]
   const html = `<!doctype html>
 <html lang="it">
@@ -113,7 +125,7 @@ function page(title: string, body: string, script: boolean): SharePage {
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>${esc(title)}</title>
-${styles.map((css) => `<style>${css}</style>`).join('\n')}
+${preview ? `${previewTags(preview)}\n` : ''}${styles.map((css) => `<style>${css}</style>`).join('\n')}
 </head>
 <body>
 <div class="bar"></div>
@@ -126,25 +138,59 @@ ${script ? `<script>${UPLOAD_SCRIPT}</script>` : ''}
 }
 
 export function renderUploadPage(view: UploadPageView): SharePage {
+  return view.fromPanel ? clientPage(view) : chatPage(view)
+}
+
+/** The preview in a chat (2.2.8): who asks, for which client; never a file. */
+const uploadPreview = (view: UploadPageView): LinkPreview => ({
+  title: view.agencyName ? `${view.agencyName} ti chiede dei file` : 'Ti chiedono dei file',
+  description: `Carica foto e video per ${view.clientName}.`,
+})
+
+/** The limits and the end of the link, the same on both pages. */
+const limitsLine = (view: UploadPageView, until: string) =>
+  `<p class="hint">Fino a ${String(view.maxFiles)} file. Foto fino a ${mb(view.limits.maxImageBytes)}, video fino a ${mb(view.limits.maxVideoBytes)}. Il link scade ${until}.</p>`
+
+const picker = `<div data-js hidden>
+<label class="drop">${UPLOAD_ICON}<span class="btn btn-main">Scegli foto e video</span><span class="hint">oppure trascinali qui</span><input type="file" multiple accept="image/*,video/*"></label>
+</div>
+<p class="error" data-nojs>Per caricare i file serve JavaScript attivo nel browser.</p>
+<ul class="queue" aria-live="polite"></ul>`
+
+/**
+ * «Chiedi file al cliente» (2.2.7): the client opens it, so it speaks of the agency that asks
+ * and never of the library, its folders or a chat.
+ */
+function clientPage(view: UploadPageView): SharePage {
+  const received = view.received.length
+  const asks = view.agencyName
+    ? `<strong>${esc(view.agencyName)}</strong> ti chiede`
+    : 'Ti chiedono'
+  const body = `<main class="up" data-upload data-max="${String(view.maxFiles)}" data-received="${String(received)}">
+<div class="lead"><h1>Carica foto e video</h1><p class="muted">${asks} foto e video per <strong>${esc(view.clientName)}</strong>. Scegli i file da qui: arrivano direttamente all’agenzia.</p></div>
+${picker}
+<p class="done" data-done hidden>File arrivati: <strong data-count>${String(received)} di ${String(view.maxFiles)}</strong>. Puoi aggiungerne altri o chiudere la pagina.</p>
+${limitsLine(view, dayAndTime(view.expiresAt, view.timeZone))}
+</main>`
+  return page(`Carica per ${view.clientName}`, body, true, uploadPreview(view))
+}
+
+function chatPage(view: UploadPageView): SharePage {
   const where = view.folderName
     ? `nella libreria di <strong>${esc(view.clientName)}</strong>, cartella «${esc(view.folderName)}»`
     : `nella libreria di <strong>${esc(view.clientName)}</strong>`
   const received = view.received.length
   const body = `<main class="up" data-upload data-max="${String(view.maxFiles)}" data-received="${String(received)}">
 <div class="lead"><h1>Carica foto e video</h1><p class="muted">Vanno ${where}. Li hai chiesti da ${esc(view.agentName)}: quando hai finito, torna nella chat.</p></div>
-<div data-js hidden>
-<label class="drop">${UPLOAD_ICON}<span class="btn btn-main">Scegli foto e video</span><span class="hint">oppure trascinali qui</span><input type="file" multiple accept="image/*,video/*"></label>
-</div>
-<p class="error" data-nojs>Per caricare i file serve JavaScript attivo nel browser.</p>
-<ul class="queue" aria-live="polite"></ul>
+${picker}
 <p class="done" data-done hidden>File arrivati: <strong data-count>${String(received)} di ${String(view.maxFiles)}</strong>. Puoi aggiungerne altri o tornare nella chat.</p>
-<p class="hint">Fino a ${String(view.maxFiles)} file. Foto fino a ${mb(view.limits.maxImageBytes)}, video fino a ${mb(view.limits.maxVideoBytes)}. Il link scade alle ${time(view.expiresAt, view.timeZone)}.</p>
+${limitsLine(view, `alle ${time(view.expiresAt, view.timeZone)}`)}
 </main>`
-  return page(`Carica per ${view.clientName}`, body, true)
+  return page(`Carica per ${view.clientName}`, body, true, uploadPreview(view))
 }
 
 /** The same page for a link unknown, expired, full or of a person who can no longer upload. */
 export function renderUploadGone(): SharePage {
-  const body = `<main class="center"><div class="panel"><h1>Questo link di caricamento non è più attivo</h1><p class="muted">È scaduto o ha già ricevuto tutti i file. Chiedine uno nuovo nella chat.</p></div></main>`
+  const body = `<main class="center"><div class="panel"><h1>Questo link di caricamento non è più attivo</h1><p class="muted">È scaduto o ha già ricevuto tutti i file. Chiedine uno nuovo a chi te l’ha mandato.</p></div></main>`
   return page('Link non più attivo', body, false)
 }

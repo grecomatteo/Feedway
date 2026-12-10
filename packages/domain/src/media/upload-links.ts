@@ -14,6 +14,12 @@ export const UPLOAD_LINK_TTL_MS: Readonly<Record<UploadLinkKind, number>> = {
   url: 30 * 60_000,
 }
 
+/**
+ * A page asked from the panel, «Chiedi file al cliente» (2.2.7): the client opens it when they
+ * can, so it stays open three days instead of the half hour of a chat.
+ */
+export const PANEL_UPLOAD_LINK_TTL_MS = 3 * 24 * 60 * 60_000
+
 /** Files a page takes at most; a `PUT` or a download is one file. */
 export const UPLOAD_PAGE_MAX_FILES = 20
 

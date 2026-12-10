@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
@@ -110,4 +111,92 @@ test('a link no longer open says so', async ({ page }, testInfo) => {
   await fitsTheScreen(page)
   await axe(page)
   await page.screenshot({ path: testInfo.outputPath('carica-scaduto.png'), fullPage: true })
+})
+
+test('«Chiedi file al cliente» from the library: a link the client opens, in the agency’s words (2.2.7, 2.2.8)', async ({
+  page,
+  browser,
+}, testInfo) => {
+  const owner = await newPerson('Olga Riva', 'owner')
+  await signInWithTotp(page.request, owner)
+  const org = owner.organizationSlug
+  const client = await newWorkspace(page.request, org, 'Forno Luce')
+  const [agency] = await adminQuery<{ name: string }>(
+    'select name from organizations where id::text = $1 or slug = $1',
+    [org],
+  )
+  await page.goto(`/${org}/spazi/${client.slug}/libreria`)
+  await expect(page.locator('[data-ready]')).toBeVisible()
+  await page.locator('[data-upload-menu]').click()
+  await page.getByRole('menuitem', { name: 'Chiedi file al cliente' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Chiedi file a Forno Luce' })
+  const field = dialog.getByLabel('Link per caricare i file')
+  await expect(field).toHaveValue(new RegExp(`^${PUBLIC}/carica/[A-Za-z0-9_-]{43}$`))
+  await expect(dialog).toContainText('Il link vale fino al')
+  await axe(page)
+  await page.screenshot({ path: testInfo.outputPath('chiedi-file.png') })
+  const url = await field.inputValue()
+  // numeric comes back as text
+  const [stored] = await adminQuery<{ hours: string; connection: string | null }>(
+    `select round(extract(epoch from expires_at - created_at) / 3600) as hours,
+            connection_id as connection
+       from upload_links where workspace_id = $1`,
+    [client.id],
+  )
+  expect(stored).toEqual({ hours: '72', connection: null })
+
+  // the client: no session, a phone; the page speaks of the agency, never of a chat
+  const away = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const phone = await away.newPage()
+  await phone.goto(url)
+  await expect(phone.getByRole('heading', { level: 1, name: 'Carica foto e video' })).toBeVisible()
+  await expect(phone.getByText(`${agency?.name ?? ''} ti chiede foto e video per`)).toBeVisible()
+  await expect(phone.locator('body')).not.toContainText('chat')
+  await expect(phone.locator('meta[property="og:title"]')).toHaveAttribute(
+    'content',
+    `${agency?.name ?? ''} ti chiede dei file`,
+  )
+  await expect(phone.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+  await fitsTheScreen(phone)
+  await axe(phone)
+  await phone.screenshot({ path: testInfo.outputPath('carica-cliente.png'), fullPage: true })
+  await phone.locator('input[type=file]').setInputFiles(PHOTO)
+  await expect(phone.getByRole('listitem').filter({ hasText: 'frame.jpg' })).toContainText(
+    'Caricato',
+  )
+  await away.close()
+})
+
+test('a big file on the link: a piece lost on the way is sent again, from where it stopped (2.2.9)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const { url } = await uploadLink(page)
+  await page.context().clearCookies()
+  await page.goto(url)
+  // two pieces of 16 MiB at most
+  const body = Buffer.alloc(20 * 1024 * 1024)
+  ;(await readFile(PHOTO)).copy(body)
+  const ranges: string[] = []
+  let dropped = false
+  await page.route('**/carica/*/file', async (route) => {
+    const range = route.request().headers()['content-range'] ?? ''
+    if (range.startsWith('bytes 16777216-') && !dropped) {
+      dropped = true
+      return route.abort('internetdisconnected')
+    }
+    ranges.push(range)
+    await route.continue()
+  })
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'grande.jpg',
+    mimeType: 'image/jpeg',
+    buffer: body,
+  })
+  const row = page.getByRole('listitem').filter({ hasText: 'grande.jpg' })
+  await expect(row.getByText('Caricato')).toBeVisible({ timeout: 60_000 })
+  expect(dropped).toBe(true)
+  // the first piece went once, the second twice (once lost)
+  expect(ranges.filter((r) => r.startsWith('bytes 0-'))).toHaveLength(1)
+  expect(ranges.filter((r) => r.startsWith('bytes 16777216-'))).toHaveLength(1)
 })

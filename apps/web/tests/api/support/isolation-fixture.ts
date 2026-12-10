@@ -225,6 +225,8 @@ const SAMPLE_BODIES: Record<string, (ids: SampleIds) => unknown> = {
     name: `Cartella ${randomUUID().slice(0, 8)}`,
     parentId: ids.folder,
   }),
+  // into the case's folder: a folder of the other agency must not be found
+  'POST /api/v1/orgs/{org}/workspaces/{id}/upload-links': (ids) => ({ folderId: ids.folder }),
   'PATCH /api/v1/orgs/{org}/workspaces/{id}/folders/{folderId}': () => ({
     name: `Rinominata ${randomUUID().slice(0, 8)}`,
   }),
@@ -582,6 +584,7 @@ const SNAPSHOT_QUERIES: Record<string, string> = {
   time_slots: 'select * from time_slots',
   bulk_imports: 'select * from bulk_imports',
   share_links: 'select * from share_links',
+  upload_links: 'select * from upload_links',
   post_stats: 'select * from post_stats',
   insights_report_settings: 'select * from insights_report_settings',
   insights_account_state: 'select * from insights_account_state',

@@ -423,10 +423,14 @@ export function drizzleInsights(db: DbExecutor): InsightsRepository {
       return out
     },
 
-    async firstDay(organizationId, accountIds) {
-      if (accountIds.length === 0) return null
-      const [row] = await db
-        .select({ day: sql<string | null>`min(${accountStatsDaily.day})::text` })
+    async firstDays(organizationId, accountIds) {
+      const out = new Map<string, string>()
+      if (accountIds.length === 0) return out
+      const rows = await db
+        .select({
+          accountId: accountStatsDaily.socialAccountId,
+          day: sql<string>`min(${accountStatsDaily.day})::text`,
+        })
         .from(accountStatsDaily)
         .where(
           and(
@@ -434,7 +438,9 @@ export function drizzleInsights(db: DbExecutor): InsightsRepository {
             inArray(accountStatsDaily.socialAccountId, [...accountIds]),
           ),
         )
-      return row?.day ?? null
+        .groupBy(accountStatsDaily.socialAccountId)
+      for (const r of rows) out.set(r.accountId, r.day)
+      return out
     },
 
     async postsOfTargets(organizationId, targetIds) {

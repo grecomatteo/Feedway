@@ -34,8 +34,17 @@ export interface StoredPost {
   metrics: MetricsRecord
 }
 
-/** The change against the period before: a percentage, or a count (the followers gained). */
-export type Change = { kind: 'percent' | 'count'; value: number } | null
+/**
+ * The change against the period before: a percentage, a count (the followers gained), or the
+ * number before when it is too small for a percentage to mean anything (`previous`).
+ */
+export type Change = { kind: 'percent' | 'count' | 'previous'; value: number } | null
+
+/**
+ * Under this number before, the change shows «prima: N» instead of a percentage (review of the
+ * 0.19.0, 2.2.6: +41.600% from 5 to 2.085 tells nothing).
+ */
+export const INSIGHTS_PERCENT_MIN_PREVIOUS = 50
 
 export interface NumberWithChange {
   /** null: Meta did not give it for this period («non disponibile»). */
@@ -44,9 +53,12 @@ export interface NumberWithChange {
   change: Change
 }
 
-/** The change in percent, rounded; none without both numbers or from zero. */
+/** The change in percent, rounded; from a small number, that number; none without both. */
 export function percentChange(value: number | null, previous: number | null): Change {
-  if (value === null || previous === null || previous === 0) return null
+  if (value === null || previous === null) return null
+  // nothing then, nothing now: no change to show
+  if (value === 0 && previous === 0) return null
+  if (previous < INSIGHTS_PERCENT_MIN_PREVIOUS) return { kind: 'previous', value: previous }
   return { kind: 'percent', value: Math.round(((value - previous) / previous) * 100) }
 }
 
@@ -103,6 +115,8 @@ export interface AccountInput {
   previousSpan: DaySpan
   /** the days of the span and of the one before */
   days: readonly StoredDay[]
+  /** the first day Feedway keeps of the account; null: none yet */
+  firstDay: LocalDate | null
   /** Meta's totals of the span and of the one before, when Feedway has them */
   totals: MetricsRecord | null
   previousTotals: MetricsRecord | null
@@ -119,6 +133,11 @@ export interface PostTypeRow {
 }
 
 export interface AccountSummary {
+  /**
+   * The first day kept, when the span starts before it (the history still arriving, or older
+   * than Meta keeps): the sums of days are of the days from there, and the page says so.
+   */
+  partialFrom: LocalDate | null
   numbers: Record<AccountNumber, NumberWithChange>
   /** the followers gained in the span; null without two readings */
   followersGained: number | null
@@ -178,8 +197,17 @@ export function summarizeAccount(input: AccountInput): AccountSummary {
   // the start: the last reading before the span, or the first in it
   const startValue = lastOf(beforeFollowers) ?? firstOf(followers)
   const gained = endValue !== null && startValue !== null ? endValue - startValue : null
-  const sum = (key: DailyNumber) =>
-    withChange(sumDays(platform, key, now), sumDays(platform, key, before))
+  const { firstDay } = input
+  // a span all before the first day has no number at all: «non disponibile», not «dati dal…»
+  const partialFrom =
+    firstDay !== null && firstDay > input.span.from && firstDay <= input.span.to ? firstDay : null
+  // the period before with days missing: a change against part of it would be false
+  const compared = firstDay !== null && firstDay <= input.previousSpan.from
+  const sum = (key: DailyNumber): NumberWithChange => {
+    const value = sumDays(platform, key, now)
+    const previous = sumDays(platform, key, before)
+    return compared ? withChange(value, previous) : { value, previous, change: null }
+  }
   // a Page has no daily likes, comments or shares: they are the sums of its posts
   const nowPosts = input.posts.filter((p) => p.mediaType !== 'story')
   const beforePosts = input.previousPosts.filter((p) => p.mediaType !== 'story')
@@ -202,6 +230,7 @@ export function summarizeAccount(input: AccountInput): AccountSummary {
       return key === 'reach' ? periodReach(platform, m) : dailyNumber(platform, key, m)
     })
   return {
+    partialFrom,
     numbers: {
       followers: {
         value: endValue,
@@ -241,6 +270,8 @@ export function gainedSeries(followers: readonly (number | null)[]): (number | n
 }
 
 export interface AllSummary {
+  /** the latest `partialFrom` of the accounts: «Tutti» is whole only from there */
+  partialFrom: LocalDate | null
   followers: NumberWithChange
   interactions: NumberWithChange
   posts: NumberWithChange
@@ -260,7 +291,10 @@ export function summarizeAll(accounts: readonly AccountSummary[]): AllSummary {
   let previousInteractions: number | null = null
   let posts = 0
   let previousPosts = 0
+  let partialFrom: LocalDate | null = null
   for (const a of accounts) {
+    if (a.partialFrom !== null && (partialFrom === null || a.partialFrom > partialFrom))
+      partialFrom = a.partialFrom
     followers = addNullable(followers, a.numbers.followers.value)
     gained = addNullable(gained, a.followersGained)
     interactions = addNullable(interactions, a.numbers.interactions.value)
@@ -269,12 +303,18 @@ export function summarizeAll(accounts: readonly AccountSummary[]): AllSummary {
     previousPosts += a.posts.previous ?? 0
   }
   return {
+    partialFrom,
     followers: {
       value: followers,
       previous: null,
       change: gained === null ? null : { kind: 'count', value: gained },
     },
-    interactions: withChange(interactions, previousInteractions),
+    // an account not compared (days missing before) leaves «Tutti» without a change too
+    interactions: accounts.some(
+      (a) => a.numbers.interactions.value !== null && a.numbers.interactions.change === null,
+    )
+      ? { value: interactions, previous: previousInteractions, change: null }
+      : withChange(interactions, previousInteractions),
     posts: {
       value: posts,
       previous: previousPosts,

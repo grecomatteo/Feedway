@@ -128,6 +128,10 @@ test('after sign-in the agency home opens; another agency address is not found',
   // signed in, the sign-in page goes straight in
   await page.goto('/accedi')
   await expect(page).toHaveURL(new RegExp(`/${person.organizationSlug}$`))
+  // the installed app opens on the address without a path: the agency too, not the way in (2.2.1)
+  await page.goto('/')
+  await expect(page).toHaveURL(new RegExp(`/${person.organizationSlug}$`))
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oggi')
 })
 
 test('sign-in with the authenticator app code', async ({ page }) => {

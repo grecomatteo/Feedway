@@ -184,6 +184,44 @@ describe('the page of a post', () => {
   })
 })
 
+describe('the preview of the link in a chat (2.2.8)', () => {
+  const withOrigin = { ...paths, origin: 'https://pub.example.it' }
+  const head = (html: string) => html.slice(0, html.indexOf('</head>'))
+  const meta = (html: string, property: string) =>
+    new RegExp(`<meta property="${property}" content="([^"]*)">`).exec(head(html))?.[1] ?? null
+
+  test('the calendar: the client, the agency and its logo, by whole address', () => {
+    const page = renderClientCalendar(view(), withOrigin)
+    expect(meta(page, 'og:title')).toBe('Calendario di Forno Luce')
+    expect(meta(page, 'og:description')).toContain('Studio Riva')
+    expect(meta(page, 'og:url')).toBe(`https://pub.example.it${paths.base}`)
+    expect(meta(page, 'og:image')).toBe(`https://pub.example.it${paths.base}/logo/agenzia.webp`)
+    expect(head(page)).toContain('<meta name="robots" content="noindex, nofollow">')
+  })
+
+  test('a post shows the calendar’s preview: no caption, no picture, no type', () => {
+    const page = renderClientPost(view(), post(), withOrigin)
+    expect(meta(page, 'og:title')).toBe('Calendario di Forno Luce')
+    expect(head(page)).not.toContain('Il pane del mattino')
+    expect(head(page)).not.toContain('/f/')
+  })
+
+  test('no logo, no picture; names escaped', () => {
+    const page = renderClientCalendar(
+      { ...view(), clientName: 'Forno "Luce" <&>', logos: { agency: false, client: true } },
+      withOrigin,
+    )
+    expect(meta(page, 'og:image')).toBeNull()
+    expect(meta(page, 'og:title')).toBe('Calendario di Forno &quot;Luce&quot; &lt;&amp;&gt;')
+  })
+
+  test('behind a password, nothing of the client', () => {
+    const page = renderPasswordForm(withOrigin, null)
+    expect(meta(page, 'og:title')).toBe('Calendario protetto')
+    expect(meta(page, 'og:image')).toBeNull()
+  })
+})
+
 test('the password form posts to its own link only', () => {
   const page = renderPasswordForm(paths, null)
   expect(page).toContain(`<form class="panel" method="post" action="${paths.base}">`)
@@ -363,6 +401,7 @@ describe('the statistics in the link', () => {
       },
       { day: '2026-11-20', followers: 104, metrics: { views: 20, total_interactions: 2 } },
     ],
+    firstDay: '2026-10-20',
     totals: { reach: 40 },
     previousTotals: { reach: 50 },
     posts: [],
@@ -424,6 +463,33 @@ describe('the statistics in the link', () => {
     expect(section).toMatch(/<span class="d">↘ −20%<\/span>/)
     const styles = [...page.html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '')
     for (const css of styles) expect(page.csp).toContain(hashOf(css))
+  })
+
+  // review of the 0.19.0, 2.1.1 and 2.2.6
+  test('a partial period says from when; a small number before is shown, not a percentage', () => {
+    const partial = summarizeAccount({
+      platform: 'instagram',
+      span,
+      previousSpan,
+      days: [{ day: '2026-11-20', followers: 104, metrics: { views: 20 } }],
+      firstDay: '2026-11-20',
+      totals: { reach: 2085 },
+      previousTotals: { reach: 5 },
+      posts: [],
+      previousPosts: [],
+    })
+    const page = render.renderClientCalendar(
+      {
+        ...view(),
+        insights: insights({
+          accounts: insights().accounts.map((a) => ({ ...a, summary: partial })),
+        }),
+      },
+      paths,
+    ).html
+    expect(page).toContain('Parziale: dati dal 20 nov')
+    expect(page).toContain('<span class="d">prima: 5</span>')
+    expect(page).not.toContain('41.600%')
   })
 
   test('only the sections chosen; a profile not read says so', () => {

@@ -192,7 +192,8 @@ export interface InsightsReadRepository {
     accountIds: readonly string[],
   ): Promise<Map<string, InsightsAccountState>>
   /** The first day kept of any of these accounts, or null. */
-  firstDay(organizationId: string, accountIds: readonly string[]): Promise<string | null>
+  /** The first day kept of each account that has one. */
+  firstDays(organizationId: string, accountIds: readonly string[]): Promise<Map<string, string>>
   /** The rows of these destinations of Feedway. */
   postsOfTargets(organizationId: string, targetIds: readonly string[]): Promise<PostStatsRecord[]>
   reportSettings(

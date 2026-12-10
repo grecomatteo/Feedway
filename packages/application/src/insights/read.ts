@@ -161,6 +161,16 @@ export interface TopPostView {
   numbers: Partial<Record<PostNumber, number>>
 }
 
+/** An account of the client, for the choice of the profiles whatever the page shows. */
+export interface InsightsProfileView {
+  id: string
+  platform: InsightsPlatform
+  name: string
+  username: string | null
+  /** without Meta's permission: left out of the export */
+  permissionMissing: boolean
+}
+
 export interface ClientInsightsDto {
   timeZone: string
   today: string
@@ -168,6 +178,11 @@ export interface ClientInsightsDto {
   previous: DaySpan
   /** the first day Feedway kept for these accounts */
   firstDay: string | null
+  /**
+   * All the client's accounts, also when the page shows one (review of the 0.19.0, 2.1.6: the
+   * page opened on one profile had no choice of the others and no export)
+   */
+  profiles: InsightsProfileView[]
   accounts: InsightsAccountView[]
   all: AllSummary
   topPosts: TopPostView[]
@@ -243,8 +258,12 @@ export async function readClientInsights(
     bounds.end,
     POSTS_MAX,
   )
-  const states = await tx.insights.states(organizationId, ids)
-  const firstDay = await tx.insights.firstDay(organizationId, ids)
+  const states = await tx.insights.states(
+    organizationId,
+    scope.accounts.map((a) => a.id),
+  )
+  const firstDays = await tx.insights.firstDays(organizationId, ids)
+  const firstDay = [...firstDays.values()].sort()[0] ?? null
   const nowTotals = totalsBySpan(totals, span)
   const beforeTotals = totalsBySpan(totals, previous)
   const dayOf = (d: Date) => localDateOf(d, timeZone)
@@ -266,6 +285,7 @@ export async function readClientInsights(
       span,
       previousSpan: previous,
       days: accountDays,
+      firstDay: firstDays.get(a.id) ?? null,
       totals: nowTotals.get(a.id)?.metrics ?? null,
       previousTotals: beforeTotals.get(a.id)?.metrics ?? null,
       posts: periodPosts.filter(own).map(toStored),
@@ -281,18 +301,20 @@ export async function readClientInsights(
       state.refreshedAt.getTime() + INSIGHTS_REFRESH_EVERY_MINUTES * MINUTE_MS > now.getTime()
         ? new Date(state.refreshedAt.getTime() + INSIGHTS_REFRESH_EVERY_MINUTES * MINUTE_MS)
         : null
-    const known = state?.lastStatus ? STATUS[state.lastStatus] : undefined
+    // a round whose history only was refused read the numbers: a good one
+    const good = state?.lastStatus === 'ok' || state?.lastStatus === HISTORY_REFUSED
+    const known = good ? 'ok' : state?.lastStatus ? STATUS[state.lastStatus] : undefined
+    // no day in the period after a good round is not a failed reading (review of the 0.19.0,
+    // 2.1.5: «Il mese scorso» before the history said «L'ultima lettura non è riuscita»)
     const status: InsightsAccountStatus =
       known && known !== 'ok'
         ? known
-        : readAt === null
-          ? state?.lastStatus
+        : known === 'ok' || readAt !== null
+          ? 'ok'
+          : state?.lastStatus
             ? 'unavailable'
             : 'arriving'
-          : 'ok'
     const lastRound = state?.lastRoundAt ?? null
-    // a round whose history only was refused read the numbers: a good one
-    const good = state?.lastStatus === 'ok' || state?.lastStatus === HISTORY_REFUSED
     const lastGood = good ? lastRound : null
     const failedAt =
       status === 'ok' && lastRound !== null && !good && (readAt === null || lastRound > readAt)
@@ -341,6 +363,13 @@ export async function readClientInsights(
     period: span,
     previous,
     firstDay,
+    profiles: scope.accounts.map((a) => ({
+      id: a.id,
+      platform: platformOf(a),
+      name: a.name,
+      username: a.username,
+      permissionMissing: states.get(a.id)?.lastStatus === 'permission_missing',
+    })),
     accounts,
     all: summarizeAll(accounts.map((a) => a.summary)),
     topPosts: best.map((p) => {
