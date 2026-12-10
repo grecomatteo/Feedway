@@ -8,7 +8,7 @@ import { expectTime } from './support/time-field.ts'
 
 // «In blocco» (spec §11.6, plan 09 Task 10, P5): five files become five rows, two of them a
 // carousel, the account for all, the days from the client's usual times; «Programma» makes the
-// posts and the summary says each outcome, with «Annulla» for 10 seconds.
+// posts and the summary says each outcome, with «Annulla» for 2 minutes.
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 

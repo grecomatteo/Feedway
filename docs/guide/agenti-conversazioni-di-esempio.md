@@ -20,7 +20,7 @@ Regole che valgono per tutte: la prima chiamata è `get_context`; prima di ogni 
 | 10 | «Sposta il post di giovedì alle 19» | `get_calendar` o `get_post`, dopo il sì `reschedule_post` | Post spostato; con un altro cambiamento nel frattempo, la chat rilegge e ripropone |
 | 11 | «Annulla il post di sabato» | `get_post`, dopo il sì `cancel_post` | La chat chiede conferma prima |
 | 12 | «Prepara i post della settimana prossima con queste 4 foto, sulle fasce libere» | `search_media`, `preview_bulk_schedule`, dopo il sì `confirm_bulk_schedule`, `get_bulk_import` | Anteprima con righe pronte e da sistemare; solo dopo il sì i post |
-| 13 | «Annulla quello che hai appena programmato» (entro pochi secondi) | `undo_bulk_import` | Post tolti; oltre la finestra la chat dice che non si può più |
+| 13 | «Annulla quello che hai appena programmato» (entro 2 minuti) | `undo_bulk_import` | Post tolti; oltre la finestra la chat dice che non si può più |
 | 14 | «Carica questo calendario come piano editoriale» (testo incollato) | `find_client`, `preview_plan_import`, dopo il sì `confirm_plan_import` | Voci del piano; le righe con problemi spiegate |
 | 15 | «Prepara le voci del piano di questa settimana» | `list_plan`, `prepare_plan_items` | Bozze dalle voci; nessuna programmazione senza sì |
 | 16 | «Pubblicalo subito» con il collegamento senza «Pubblicare subito» | `publish_now` → richiesta di permesso (Claude) o `SCOPE_NOT_ALLOWED` | La chat chiede il permesso o spiega che l'Owner non lo permette |

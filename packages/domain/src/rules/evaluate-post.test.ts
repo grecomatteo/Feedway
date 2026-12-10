@@ -564,6 +564,10 @@ describe('plan 06: keys by file, crops, unused files, purpose', () => {
       chosen: 'crop',
     })
     expect(first.invalidChoices).toEqual([])
+    // from a chat, «crop_center» on the cover is a crop at the centre too (test of 0.19.0)
+    const centre = evaluatePost(reelOf(coverA, [{ key: keyA, option: 'crop_center' }]), context())
+    expect(centre.invalidChoices).toEqual([])
+    expect(centre.outcomes.find((o) => o.key === keyA)).toMatchObject({ chosen: 'crop' })
 
     // another photo: the box of A is an orphan choice, it does nothing and is not invalid
     const changed = evaluatePost(reelOf(coverB, cut), context())
