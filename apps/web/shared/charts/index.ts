@@ -37,6 +37,23 @@ export function signed(value: number, kind: 'percent' | 'count'): string {
   return value > 0 ? `+${body}` : value < 0 ? `−${body}` : body
 }
 
+/** A change of the statistics: `previous` is the number before, too small for a percentage. */
+export interface ChangeOf {
+  kind: 'percent' | 'count' | 'previous'
+  value: number
+}
+
+/** The change as the panel, the report and the link write it: «+18%», «+312», «prima: 5». */
+export function changeLabel(c: ChangeOf): string {
+  return c.kind === 'previous' ? `prima: ${full(c.value)}` : signed(c.value, c.kind)
+}
+
+/** Up (green), down (grey) or neither: the number before has no arrow. */
+export function trendOf(c: ChangeOf): 'up' | 'down' | null {
+  if (c.kind === 'previous' || c.value === 0) return null
+  return c.value > 0 ? 'up' : 'down'
+}
+
 /** Clean ticks from 0 (or from near the minimum when `fromMin`) to above the maximum. */
 function ticks(min: number, max: number, count = 4): number[] {
   const span = Math.max(1, max - min)
