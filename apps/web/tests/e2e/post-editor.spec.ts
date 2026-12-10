@@ -566,7 +566,6 @@ test('the network falls during the save: «Non salvata: riprova», never «Salva
 
 test('without network: «Non salvata» on one line beside «Riprova», the checks wait for the network (prova 0.19.0, 2.2.3)', async ({
   page,
-  context,
 }) => {
   const { org, client } = await clientWithFiles(page)
   await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
@@ -575,7 +574,10 @@ test('without network: «Non salvata» on one line beside «Riprova», the check
   await caption.fill('Con la rete')
   await expect(saveState(page)).toContainText('Bozza salvata', { timeout: 10_000 })
 
-  await context.setOffline(true)
+  // no answer from here on: the requests already on their way still finish, as they would on a
+  // phone that loses the network between two of them (setOffline can leave one hanging in CI)
+  const offlineRoute = '**/api/v1/**'
+  await page.route(offlineRoute, (route) => route.abort('internetdisconnected'))
   await caption.fill('Senza la rete')
   const state = saveState(page).filter({ visible: true })
   await expect(state).toContainText('Non salvata', { timeout: 10_000 })
@@ -595,7 +597,7 @@ test('without network: «Non salvata» on one line beside «Riprova», the check
   await shot(page, 'editor-senza-rete')
 
   // the network is back: the draft saves itself and the checks run again
-  await context.setOffline(false)
+  await page.unroute(offlineRoute)
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect(saveState(page).filter({ visible: true })).toContainText('Bozza salvata', {
     timeout: 10_000,
