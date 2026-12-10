@@ -141,6 +141,37 @@ describe('choices', () => {
     expect(report.canSchedule).toBe(false)
   })
 
+  test("«crop_center» answers a photo's proportions as a crop at the centre, «crop» a reel's (0.19.0)", () => {
+    // from a chat, «ritaglia al centro» comes as `crop_center` whatever the warning (test of 0.19.0)
+    const key = 'photo_aspect_ratio:media:p1:instagram'
+    const tall = draft({
+      media: [photo({ width: 1080, height: 1920 }, { mediaId: 'p1' })],
+      choices: [{ key, option: 'crop_center' }],
+    })
+    const report = evaluatePost(tall, context())
+    expect(report.invalidChoices).toEqual([])
+    expect(report.unresolved).toEqual([])
+    expect(report.outcomes[0]).toMatchObject({ key, chosen: 'crop' })
+    // with a box it is not «at the centre»: refused, as a box on any other option
+    const boxed = evaluatePost(
+      {
+        ...tall,
+        choices: [{ key, option: 'crop_center', crop: { x: 0, y: 0.1, width: 1, height: 0.7 } }],
+      },
+      context(),
+    )
+    expect(boxed.unresolved).toEqual([key])
+
+    const v = video(20_000, { width: 1080, height: 1080 }, { mediaId: 'v1' })
+    const reelKey = 'reel_aspect_ratio:media:v1'
+    const reel = evaluatePost(
+      draft({ type: 'reel', media: [v], choices: [{ key: reelKey, option: 'crop' }] }),
+      context(),
+    )
+    expect(reel.invalidChoices).toEqual([])
+    expect(reel.outcomes.find((o) => o.key === reelKey)).toMatchObject({ chosen: 'crop_center' })
+  })
+
   test('a choice saved for a warning that became a block is not invalid: the block shows (D-118)', () => {
     const saved = RULE_CASES.find((c) => c.id === 'first-10-saved-before')
     if (!saved) throw new Error('case missing')

@@ -4108,7 +4108,7 @@
       "lineNothingToFix": "niente da sistemare",
       "failedLine": "nessuna non creata | 1 non creata | {n} non create",
       "undo": "Annulla",
-      "undoFor": "Annulla ({s} s)",
+      "undoFor": "Annulla ({left})",
       "undoing": "Annullo…",
       "undoFailed": "Non sono riuscito ad annullare: {message}",
       "undoneLine": "Tolti {removed} post. | Tolto 1 post. | Tolti {removed} post.",

@@ -138,6 +138,21 @@ interface Pass {
   destinations: DestinationSummary[]
 }
 
+/**
+ * «Crop at the centre» has two names: `crop` without a box for a photo or a cover, `crop_center`
+ * for a reel. A chat sends either (test of 0.19.0): the one the warning does not offer is read as
+ * the one it does, never with a box.
+ */
+function asOffered(given: RuleChoice, options: readonly RuleOption[] | undefined): RuleChoice {
+  if (given.crop !== undefined || options === undefined || options.includes(given.option))
+    return given
+  if (given.option === 'crop_center' && options.includes('crop'))
+    return { ...given, option: 'crop' }
+  if (given.option === 'crop' && options.includes('crop_center'))
+    return { ...given, option: 'crop_center' }
+  return given
+}
+
 function validateChoices(choices: readonly RuleChoice[]): Map<string, RuleChoice> {
   const byKey = new Map<string, RuleChoice>()
   for (const c of choices) {
@@ -257,7 +272,8 @@ function runPass(
   for (const f of findings) {
     const key = outcomeKey(f, keys, cover)
     if (outcomes.has(key)) continue
-    const given = choices.get(key)
+    const sent = choices.get(key)
+    const given = sent === undefined ? undefined : asOffered(sent, f.options)
     // an orphan choice (D-54), a box the format does not take or a box on another option
     // (D-61): the warning stays to be answered, and the report says why
     const valid =
@@ -268,7 +284,7 @@ function runPass(
         : given.crop === undefined)
     // a finding with nothing to choose ignores a choice saved for it: facebook_too_many_photos
     // was a warning up to 0.13.0, and its drafts must show the block, not a refused answer (D-118)
-    if (given !== undefined && !valid && f.options !== undefined) invalid.push(given)
+    if (sent !== undefined && !valid && f.options !== undefined) invalid.push(sent)
     const chosen = valid ? given.option : undefined
     const { effects: fx, crop, ...rest } = f
     outcomes.set(key, {

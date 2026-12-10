@@ -77,7 +77,11 @@ export const contentFields = {
     .array(
       z.strictObject({
         key: z.string().min(1).max(200).describe('La chiave (key) dell’avviso, da `checks`.'),
-        option: z.enum(RULE_OPTIONS).describe('Una delle opzioni dell’avviso.'),
+        option: z
+          .enum(RULE_OPTIONS)
+          .describe(
+            'Una delle opzioni dell’avviso. Ritagliare al centro è `crop` per una foto o una copertina e `crop_center` per un reel: Feedway accetta l’uno per l’altro.',
+          ),
       }),
     )
     .max(30)

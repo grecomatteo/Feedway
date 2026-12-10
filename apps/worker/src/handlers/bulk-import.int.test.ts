@@ -226,7 +226,7 @@ test('a row whose label was deleted meanwhile fails with its code, the others go
   expect(await postsOf(w.workspaceId)).toHaveLength(1)
 }, 120_000)
 
-test('«Annulla» removes the posts nobody touched, keeps a draft changed since, and closes after 10 seconds', async () => {
+test('«Annulla» removes the posts nobody touched, keeps a draft changed since, and closes after 2 minutes', async () => {
   const w = await publishingWorld(tdb, runtime)
   const clock = testClock()
   const deps: PostsDeps = { ...postsDeps(runtime), clock }
