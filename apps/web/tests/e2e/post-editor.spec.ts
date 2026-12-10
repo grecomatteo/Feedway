@@ -579,6 +579,8 @@ test('without network: «Non salvata» on one line beside «Riprova», the check
   const offlineRoute = '**/api/v1/**'
   await page.route(offlineRoute, (route) => route.abort('internetdisconnected'))
   await caption.fill('Senza la rete')
+  // the keyboard closes: on a phone the bar steps aside while one writes
+  await caption.blur()
   const state = saveState(page).filter({ visible: true })
   await expect(state).toContainText('Non salvata', { timeout: 10_000 })
   const offline = page.locator('[data-checks-offline]')
