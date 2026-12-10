@@ -106,10 +106,10 @@ describe('one account', () => {
   const span = { from: '2026-11-03', to: '2026-11-05' }
   const previousSpan = { from: '2026-10-31', to: '2026-11-02' }
   const days = [
-    day('2026-10-31', 90, { views: 10, total_interactions: 1, reach: 8 }),
-    day('2026-11-02', 100, { views: 10, total_interactions: 1, reach: 8 }),
-    day('2026-11-03', 101, { views: 20, total_interactions: 2, likes: 2, reach: 15 }),
-    day('2026-11-05', 110, { views: 10, total_interactions: 1, reach: 9 }),
+    day('2026-10-31', 90, { views: 100, total_interactions: 1, reach: 8 }),
+    day('2026-11-02', 100, { views: 100, total_interactions: 1, reach: 8 }),
+    day('2026-11-03', 101, { views: 200, total_interactions: 2, likes: 2, reach: 15 }),
+    day('2026-11-05', 110, { views: 100, total_interactions: 1, reach: 9 }),
   ]
   const post = (id: string, mediaType: string, metrics: Record<string, number>) => ({
     id,
@@ -125,19 +125,21 @@ describe('one account', () => {
       span,
       previousSpan,
       days,
-      totals: { reach: 30 },
-      previousTotals: { reach: 15 },
+      firstDay: '2026-10-31',
+      totals: { reach: 300 },
+      previousTotals: { reach: 150 },
       posts: [post('1', 'reel', { views: 5, total_interactions: 2 }), post('2', 'story', {})],
       previousPosts: [],
     })
+    expect(s.partialFrom).toBeNull()
     expect(s.numbers.views).toEqual({
-      value: 30,
-      previous: 20,
+      value: 300,
+      previous: 200,
       change: { kind: 'percent', value: 50 },
     })
     expect(s.numbers.reach).toEqual({
-      value: 30,
-      previous: 15,
+      value: 300,
+      previous: 150,
       change: { kind: 'percent', value: 100 },
     })
     expect(s.numbers.followers).toEqual({
@@ -160,6 +162,7 @@ describe('one account', () => {
       span,
       previousSpan,
       days,
+      firstDay: '2026-10-31',
       totals: null,
       previousTotals: null,
       posts: [],
@@ -168,20 +171,58 @@ describe('one account', () => {
     expect(s.numbers.reach).toEqual({ value: null, previous: null, change: null })
   })
 
+  // review of the 0.19.0, 2.1.1: the history still arriving gave sums of a few days as the
+  // period's numbers, without saying so
+  test('a period that starts before the first day kept is partial, and not compared', () => {
+    const s = summarizeAccount({
+      platform: 'instagram',
+      span,
+      previousSpan,
+      days: days.filter((d) => d.day >= '2026-11-04'),
+      firstDay: '2026-11-05',
+      totals: { reach: 300 },
+      previousTotals: null,
+      posts: [],
+      previousPosts: [],
+    })
+    expect(s.partialFrom).toBe('2026-11-05')
+    expect(s.numbers.views).toEqual({ value: 100, previous: null, change: null })
+    // Meta's total of the period is whole: never mixed with the days
+    expect(s.numbers.reach.value).toBe(300)
+  })
+
+  test('a period before which some days are missing is whole, but not compared', () => {
+    const s = summarizeAccount({
+      platform: 'instagram',
+      span,
+      previousSpan,
+      days: days.filter((d) => d.day >= '2026-11-02'),
+      firstDay: '2026-11-02',
+      totals: null,
+      previousTotals: null,
+      posts: [],
+      previousPosts: [],
+    })
+    expect(s.partialFrom).toBeNull()
+    expect(s.numbers.views).toEqual({ value: 300, previous: 100, change: null })
+    expect(s.numbers.interactions.change).toBeNull()
+  })
+
   test("a Page's likes, comments and shares come from its posts; no saves", () => {
     const s = summarizeAccount({
       platform: 'facebook',
       span,
       previousSpan,
       days: [],
+      firstDay: null,
       totals: null,
       previousTotals: null,
-      posts: [post('1', 'post', { reactions: 4, comments: 1, shares: 2 })],
-      previousPosts: [post('0', 'post', { reactions: 2 })],
+      posts: [post('1', 'post', { reactions: 400, comments: 1, shares: 2 })],
+      previousPosts: [post('0', 'post', { reactions: 200 })],
     })
     expect(s.interactions.likes).toEqual({
-      value: 4,
-      previous: 2,
+      value: 400,
+      previous: 200,
       change: { kind: 'percent', value: 100 },
     })
     expect(s.interactions.saves.value).toBeNull()
@@ -190,10 +231,18 @@ describe('one account', () => {
 })
 
 describe('the change, «Tutti» and the best posts', () => {
-  test('no change from zero or without a number', () => {
-    expect(percentChange(5, 0)).toBeNull()
+  test('no change without a number', () => {
     expect(percentChange(null, 4)).toBeNull()
-    expect(percentChange(3, 4)).toEqual({ kind: 'percent', value: -25 })
+    expect(percentChange(4, null)).toBeNull()
+    expect(percentChange(300, 400)).toEqual({ kind: 'percent', value: -25 })
+  })
+
+  // review of the 0.19.0, 2.2.6: +41.600% from 5 to 2.085 says nothing; «prima: 5» does
+  test('from a small number, the number before instead of a percentage', () => {
+    expect(percentChange(2085, 5)).toEqual({ kind: 'previous', value: 5 })
+    expect(percentChange(5, 0)).toEqual({ kind: 'previous', value: 0 })
+    expect(percentChange(60, 49)).toEqual({ kind: 'previous', value: 49 })
+    expect(percentChange(75, 50)).toEqual({ kind: 'percent', value: 50 })
   })
 
   test('the followers gained from the first day', () => {
@@ -205,12 +254,18 @@ describe('the change, «Tutti» and the best posts', () => {
       ({
         numbers: {
           followers: { value: followers, previous: null, change: null },
-          interactions: { value: interactions, previous: interactions / 2, change: null },
+          interactions: {
+            value: interactions,
+            previous: interactions / 2,
+            change: { kind: 'percent', value: 100 },
+          },
         },
         followersGained: gained,
         posts: { value: posts, previous: 1, change: null },
+        partialFrom: followers === 50 ? '2026-11-04' : null,
       }) as unknown as Parameters<typeof summarizeAll>[0][number]
-    const all = summarizeAll([one(100, 5, 10, 2), one(50, 1, 4, 1)])
+    const all = summarizeAll([one(100, 5, 100, 2), one(50, 1, 40, 1)])
+    expect(all.partialFrom).toBe('2026-11-04')
     expect(all.followers).toEqual({
       value: 150,
       previous: null,

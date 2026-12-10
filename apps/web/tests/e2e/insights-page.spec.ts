@@ -279,3 +279,53 @@ test('the report: A4 pages with the chosen sections, readable, and a PDF from Ch
   await expect(page.locator('.sheet').first()).toBeVisible()
   expect(await page.locator('.sheet').count()).toBeLessThan(full)
 })
+
+// review of the 0.19.0, 2.1.1, 2.1.6 and 2.3.4
+test('opened on a profile from its address: the profiles, the export, a partial period', async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 375, height: 812 })
+  const { url, ig } = await client(page, { data: true })
+  // this year starts before the 120 days kept: partial
+  await page.goto(`${url}?account=${ig.id}&periodo=this_year`)
+  await expect(page.locator('[data-ready]')).toBeAttached()
+  await expect(page.locator('[data-insights-export]')).toBeEnabled()
+  await expect(page.locator('[data-insights-tools]')).toContainText('Tutti')
+  await expect(page.locator('[data-insights-partial]')).toContainText('Parziale: dati dal')
+  await checked(page, isMobile)
+  // the table of the charts for screen readers does not widen the phone's page
+  if (isMobile)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await shot(page, 'statistiche-parziale', isMobile)
+
+  await page.reload()
+  await expect(page.locator('[data-ready]')).toBeAttached()
+  await expect(page.locator('[data-insights-export]')).toBeEnabled()
+  await page.locator('[data-insights-export]').click()
+  await expect(page.locator('[data-insights-export-dialog]')).toContainText('@caffe.centrale')
+})
+
+// review of the 0.19.0, 2.3.6: the new numbers came only on reloading the page
+test('«Aggiorna»: the new numbers come without reloading', async ({ page }) => {
+  const { url, ig, fb } = await client(page, { data: true })
+  // the round asked is the worker's: here it ends when the test writes it
+  await page.route('**/insights/refresh', (route) =>
+    route.fulfill({
+      json: { status: 'queued', refreshAfter: new Date(Date.now() + 300_000).toISOString() },
+    }),
+  )
+  await page.goto(`${url}?account=${ig.id}`)
+  await expect(page.locator('[data-ready]')).toBeAttached()
+  const line = page.locator('[data-insights-refresh]')
+  const before = await line.textContent()
+  await line.getByRole('button').click()
+  await expect(page.getByText('Chiesto a Meta')).toBeVisible()
+  await adminQuery(
+    `update insights_account_state set last_round_at = now() + interval '2 minutes'
+     where social_account_id = any($1::uuid[])`,
+    [[ig.id, fb.id]],
+  )
+  await expect(page.getByText('Chiesto a Meta')).toBeHidden({ timeout: 20_000 })
+  expect(await line.textContent()).not.toBe(before)
+})

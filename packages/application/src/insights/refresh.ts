@@ -151,9 +151,27 @@ export async function fillPeriodTotals(
       const target = await deps.uow.run({ organizationId, userId: null }, (tx) =>
         openInsightsTarget(tx, deps, organizationId, m.accountId),
       )
-      if (typeof target === 'string' || !insightsReadAllowed(target.usage, now)) continue
+      if (typeof target === 'string' || !insightsReadAllowed(target.usage, now)) {
+        // said in the log: «non disponibile» on the page must have a reason to find (review of
+        // the 0.19.0, 2.1.5)
+        deps.logger.warn(
+          {
+            accountId: m.accountId,
+            span: m.span,
+            reason: typeof target === 'string' ? target : 'usage_high',
+          },
+          'insights: the totals of a period were not asked',
+        )
+        continue
+      }
       const session = target.open()
-      if (spanDays(m.span) > session.maxTotalsDays) continue
+      if (spanDays(m.span) > session.maxTotalsDays) {
+        deps.logger.warn(
+          { accountId: m.accountId, span: m.span, reason: 'too_long' },
+          'insights: the totals of a period were not asked',
+        )
+        continue
+      }
       const { start, end } = dayBounds(m.span.from, m.span.to, m.timeZone)
       const read = await session.totals({ since: start, until: end })
       const at = deps.clock.now()
@@ -169,6 +187,11 @@ export async function fillPeriodTotals(
         return true
       })
       if (kept) saved++
+      else
+        deps.logger.warn(
+          { accountId: m.accountId, span: m.span, reason: read.ok ? null : read.reason },
+          'insights: Meta refused the totals of a period',
+        )
     } catch (error) {
       // reach stays «not available» for this period: the rest of the page is shown
       deps.logger.warn(

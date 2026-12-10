@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { InsightsAccountView, InsightsReport, TopPostView } from '@app/application'
 import type { NumberWithChange } from '@app/domain'
-import { esc, full, lineChart, signed } from '#shared/charts'
+import { changeLabel, esc, full, lineChart, trendOf } from '../../shared/charts/index.js'
 import { PRINT_SCRIPT, type SharePage } from '../public-host/share/render.js'
 
 // The report of a client's statistics (plan 12b, Task S4; tavole S0, report-pagina-1…3): A4
@@ -49,9 +49,9 @@ const accountName = (a: Pick<InsightsAccountView, 'platform' | 'name' | 'usernam
 
 function changeText(n: NumberWithChange): string {
   if (!n.change) return ''
-  const up = n.change.value > 0
-  const arrow = up ? '↗' : n.change.value < 0 ? '↘' : ''
-  return `<span class="d${up ? ' up' : ''}">${arrow} ${esc(signed(n.change.value, n.change.kind))}</span>`
+  const trend = trendOf(n.change)
+  const arrow = trend === 'up' ? '↗ ' : trend === 'down' ? '↘ ' : ''
+  return `<span class="d${trend === 'up' ? ' up' : ''}">${arrow}${esc(changeLabel(n.change))}</span>`
 }
 
 const tile = (label: string, n: NumberWithChange) =>
@@ -70,6 +70,8 @@ const ICONS = {
 interface Block {
   html: string
   mm: number
+  /** a title: never last on a page, it goes with the block after it (review of the 0.19.0, 2.3.3) */
+  keepWithNext?: true
 }
 
 const CHART_W = 314
@@ -87,8 +89,13 @@ function accountBlocks(a: InsightsAccountView, sections: Set<string>): Block[] {
   const labels = days.map(dayShort)
   const out: Block[] = [
     {
-      html: `<h2 class="plat">${ICONS[a.platform]}${a.platform === 'instagram' ? 'Instagram' : 'Facebook'} · ${esc(accountName(a))}</h2>`,
-      mm: 9,
+      html: `<h2 class="plat">${ICONS[a.platform]}${a.platform === 'instagram' ? 'Instagram' : 'Facebook'} · ${esc(accountName(a))}</h2>${
+        s.partialFrom === null
+          ? ''
+          : `<p class="sub">Parziale: dati dal ${esc(dayMonth(s.partialFrom))}</p>`
+      }`,
+      mm: s.partialFrom === null ? 9 : 14,
+      keepWithNext: true,
     },
   ]
   if (a.status === 'permission_missing') {
@@ -248,6 +255,7 @@ h3{font-size:9pt;font-weight:600;margin:0 0 2mm}
 .d{font-size:8pt;color:var(--muted)}.d.up{color:#17693F}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
 .chart{border:.3mm solid var(--border);border-radius:2.5mm;padding:3mm;break-inside:avoid;min-width:0}
+h2,.title{break-after:avoid}
 .chart svg{width:100%;height:auto;display:block;overflow:visible}
 .fw-chart .tick{font-size:9px;fill:var(--muted)}.fw-chart .end{font-size:10px;font-weight:600;fill:var(--text)}
 .legend{display:flex;gap:4mm;font-size:8pt;margin-bottom:1.5mm}.legend i{display:inline-block;width:4mm;height:.6mm;border-radius:1mm;margin-right:1.5mm;vertical-align:middle}.c1{background:var(--chart-1)}.c2{background:var(--chart-2)}
@@ -270,19 +278,23 @@ h3{font-size:9pt;font-weight:600;margin:0 0 2mm}
 const PAGE_MM = 297 - 14 - 12 - 17 - 11
 const GAP_MM = 5
 
-/** The blocks into pages: a block that does not fit starts the next one. */
+/**
+ * The blocks into pages: a block that does not fit starts the next one, and so does a title
+ * whose next block does not fit after it.
+ */
 export function packPages(blocks: readonly Block[]): Block[][] {
   const pages: Block[][] = [[]]
   let used = 0
-  for (const b of blocks) {
-    const need = (used === 0 ? 0 : GAP_MM) + b.mm
+  for (const [i, b] of blocks.entries()) {
+    const next = b.keepWithNext ? blocks[i + 1] : undefined
+    const need = (used === 0 ? 0 : GAP_MM) + b.mm + (next ? GAP_MM + next.mm : 0)
     const page = pages.at(-1) ?? []
     if (used + need > PAGE_MM && page.length > 0) {
       pages.push([b])
       used = b.mm
     } else {
       page.push(b)
-      used += need
+      used += (used === 0 ? 0 : GAP_MM) + b.mm
     }
   }
   return pages
@@ -326,6 +338,7 @@ export function renderInsightsReport(report: InsightsReport, sources: ReportSour
     blocks.push({
       html: `<h2>I post migliori</h2><p class="sub">Per interazioni${data.accounts.length > 1 ? ', tutti i profili insieme' : ''}</p>`,
       mm: 14,
+      keepWithNext: true,
     })
     if (data.topPosts.length === 0)
       blocks.push({ html: '<p class="sub">Nessun post pubblicato in questo periodo.</p>', mm: 6 })
@@ -341,7 +354,7 @@ export function renderInsightsReport(report: InsightsReport, sources: ReportSour
       data.platformDays
         ? ' I giorni delle Pagine Facebook sono quelli di Meta, che li chiude alle 9 del mattino ora italiana.'
         : ''
-    }</p></section>`,
+    } «Prima: N» al posto della variazione: il numero del periodo prima, troppo piccolo per una percentuale.</p></section>`,
     mm: 30,
   })
 

@@ -5,7 +5,15 @@ import type {
   InsightsSettings,
   InsightsTopPost,
 } from '@app/contracts'
-import { compact, full, signed, type Series } from '#shared/charts'
+import {
+  changeLabel,
+  compact,
+  full,
+  signed,
+  trendOf,
+  type ChangeOf,
+  type Series,
+} from '#shared/charts'
 import { DIALOG_UI } from '~/utils/dialog-ui'
 
 /**
@@ -86,10 +94,11 @@ watch(
   },
   { immediate: true },
 )
-// the accounts of the client, kept from the read of «Tutti» for the filter
-const known = ref<InsightsAccount[]>([])
+// all the client's accounts, also when the page opens on one of them (review of the 0.19.0,
+// 2.1.6: opened from its address the page had no choice of profiles and no export)
+const known = ref<ClientInsights['profiles']>([])
 watch(data, (d) => {
-  if (d && who.value === 'tutti') known.value = d.accounts
+  if (d) known.value = d.profiles
 })
 
 const accounts = computed(() => data.value?.accounts ?? [])
@@ -181,7 +190,7 @@ interface Tile {
   key: string
   label: string
   value: number | null
-  change: { kind: 'percent' | 'count'; value: number } | null
+  change: ChangeOf | null
 }
 const tiles = computed<Tile[]>(() => {
   const d = data.value
@@ -209,7 +218,12 @@ const tiles = computed<Tile[]>(() => {
     { key: 'posts', label: t('insights.tiles.posts'), ...d.all.posts },
   ]
 })
-const changeText = (c: Tile['change']) => (c ? signed(c.value, c.kind) : '')
+const changeText = (c: Tile['change']) => (c ? changeLabel(c) : '')
+const trend = (c: Tile['change']) => (c ? trendOf(c) : null)
+/** The day the sums start from, when the period starts before it (the history still arriving). */
+const partialFrom = computed(() =>
+  one.value ? one.value.summary.partialFrom : (data.value?.all.partialFrom ?? null),
+)
 const allArriving = computed(
   () => accounts.value.length > 0 && accounts.value.every((a) => a.status === 'arriving'),
 )
@@ -231,6 +245,7 @@ const tilesNote = computed(() => {
   return parts.join(' ')
 })
 const permissionMissing = computed(() => one.value?.status === 'permission_missing')
+const usableProfiles = computed(() => known.value.filter((a) => !a.permissionMissing))
 // who may give Meta's permission again: Owner and Admin (Integrazioni → Meta)
 const isOwner = computed(() => org.role.value === 'owner' || org.role.value === 'admin')
 
@@ -277,6 +292,29 @@ const refreshNote = ref<string | null>(null)
 const timers: ReturnType<typeof setTimeout>[] = []
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => {
+    timers.push(setTimeout(resolve, ms))
+  })
+let unmounted = false
+onBeforeUnmount(() => (unmounted = true))
+/**
+ * After «Aggiorna», the numbers again until the round asked has ended (a reading or a failure
+ * newer than before), at most for 3 minutes: the round waits its turn in the queue (review of
+ * the 0.19.0, 2.3.6: the new numbers came only on reloading the page).
+ */
+async function readUntilNew(before: string | null, failedBefore: string | null) {
+  for (const ms of [5_000, 10_000, 15_000, 20_000, 30_000, 45_000, 60_000]) {
+    await wait(ms)
+    if (unmounted) return
+    await refresh()
+    if (readAt.value !== before || failedAt.value !== failedBefore) {
+      refreshNote.value = null
+      return
+    }
+  }
+}
+
 async function refreshNow() {
   if (!clientId.value || refreshAfter.value || refreshing.value) return
   refreshing.value = true
@@ -290,11 +328,7 @@ async function refreshNow() {
     else {
       localRefreshAfter.value = r.refreshAfter
       refreshNote.value = t('insights.refreshing')
-      // the numbers come from Meta in a few seconds: read them again twice
-      timers.push(
-        setTimeout(() => void refresh(), 15_000),
-        setTimeout(() => void refresh(), 45_000),
-      )
+      void readUntilNew(readAt.value, failedAt.value)
     }
   } catch (e) {
     const f = failure(e)
@@ -408,15 +442,22 @@ const num = (v: number | undefined) => (v === undefined ? '—' : full(v))
 
 // ---- export and link
 const settings = ref<InsightsSettings | null>(null)
+let settingsAsked = 0
 async function loadSettings() {
   if (!clientId.value) return
+  const asked = ++settingsAsked
   try {
-    settings.value = await call<InsightsSettings>('GET', `${base.value}/insights/settings`)
+    const read = await call<InsightsSettings>('GET', `${base.value}/insights/settings`)
+    if (asked === settingsAsked) settings.value = read
   } catch {
-    settings.value = null
+    if (asked === settingsAsked) settings.value = null
   }
 }
-watch(clientId, () => void loadSettings(), { immediate: true })
+// only in the browser, and only the last answer counts (review of the 0.19.0, 2.1.6: a 401 of
+// the server's render, without the cookies, stayed over the browser's answer)
+onMounted(() => {
+  watch(clientId, () => void loadSettings(), { immediate: true })
+})
 
 const SECTIONS: Section[] = ['numbers', 'followers', 'views', 'interactions', 'types', 'best']
 const exportOpen = ref(false)
@@ -426,7 +467,7 @@ const note = ref('')
 const exportProblem = ref<string | null>(null)
 function openExport() {
   const s = settings.value
-  const usable = known.value.filter((a) => a.status !== 'permission_missing').map((a) => a.id)
+  const usable = usableProfiles.value.map((a) => a.id)
   exportAccounts.value = (s?.report.accounts ?? usable).filter((id) => usable.includes(id))
   if (exportAccounts.value.length === 0) exportAccounts.value = usable
   exportSections.value = [
@@ -652,6 +693,16 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         <StatusDot tone="warning" label="" />{{ t(`insights.${one.status}`) }}
       </p>
 
+      <p
+        v-if="partialFrom && !allArriving && one?.status !== 'arriving'"
+        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
+        data-insights-partial
+      >
+        <StatusDot tone="warning" label="" />{{
+          t('insights.partial', { day: short(partialFrom) })
+        }}
+      </p>
+
       <!-- the numbers -->
       <section :aria-label="t('insights.numbers')">
         <div
@@ -669,13 +720,18 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
               tile.value === null ? '—' : full(tile.value)
             }}</span>
             <span
-              v-if="tile.change && tile.change.value !== 0"
+              v-if="tile.change && (trend(tile.change) || tile.change.kind === 'previous')"
               class="inline-flex items-center gap-1 text-detail tabular-nums"
-              :class="tile.change.value > 0 ? 'text-(--app-success)' : 'text-(--app-text-muted)'"
+              :class="
+                trend(tile.change) === 'up' ? 'text-(--app-success)' : 'text-(--app-text-muted)'
+              "
             >
               <UIcon
+                v-if="trend(tile.change)"
                 :name="
-                  tile.change.value > 0 ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-right'
+                  trend(tile.change) === 'up'
+                    ? 'i-lucide-arrow-up-right'
+                    : 'i-lucide-arrow-down-right'
                 "
                 class="size-3.5"
                 aria-hidden="true"
@@ -886,7 +942,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
             <div
               v-for="i in interactionRows"
               :key="i.key"
-              class="grid grid-cols-[100px_minmax(0,1fr)_48px] items-center gap-3"
+              class="grid grid-cols-[100px_minmax(0,1fr)_auto] items-center gap-3"
             >
               <span>{{ i.label }}</span>
               <span class="flex items-center gap-2">
@@ -896,9 +952,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
               <span
                 class="text-end text-detail tabular-nums"
                 :class="
-                  i.change && i.change.value > 0
-                    ? 'text-(--app-success)'
-                    : 'text-(--app-text-muted)'
+                  trend(i.change) === 'up' ? 'text-(--app-success)' : 'text-(--app-text-muted)'
                 "
                 >{{ changeText(i.change) }}</span
               >
@@ -1097,7 +1151,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 <UIcon :name="iconOf(a.platform)" class="size-4" aria-hidden="true" />
                 <span>{{ nameOf(a) }}</span>
                 <StatusDot
-                  v-if="a.status === 'permission_missing'"
+                  v-if="a.permissionMissing"
                   tone="warning"
                   :label="t('insights.permissionShort')"
                   class="text-detail"
@@ -1177,18 +1231,18 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
               <div v-for="a in known" :key="a.id" class="flex items-center gap-2.5">
                 <UCheckbox
                   :model-value="exportAccounts.includes(a.id)"
-                  :disabled="a.status === 'permission_missing'"
+                  :disabled="a.permissionMissing"
                   :aria-label="nameOf(a)"
                   @update:model-value="
                     (v) => (exportAccounts = toggle(exportAccounts, a.id, v === true))
                   "
                 />
                 <UIcon :name="iconOf(a.platform)" class="size-4" aria-hidden="true" />
-                <span :class="a.status === 'permission_missing' ? 'text-(--app-text-muted)' : ''">{{
+                <span :class="a.permissionMissing ? 'text-(--app-text-muted)' : ''">{{
                   nameOf(a)
                 }}</span>
                 <StatusDot
-                  v-if="a.status === 'permission_missing'"
+                  v-if="a.permissionMissing"
                   tone="warning"
                   :label="t('insights.permissionShort')"
                   class="text-detail"

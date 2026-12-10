@@ -363,6 +363,7 @@ describe('the statistics in the link', () => {
       },
       { day: '2026-11-20', followers: 104, metrics: { views: 20, total_interactions: 2 } },
     ],
+    firstDay: '2026-10-20',
     totals: { reach: 40 },
     previousTotals: { reach: 50 },
     posts: [],
@@ -424,6 +425,33 @@ describe('the statistics in the link', () => {
     expect(section).toMatch(/<span class="d">↘ −20%<\/span>/)
     const styles = [...page.html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1] ?? '')
     for (const css of styles) expect(page.csp).toContain(hashOf(css))
+  })
+
+  // review of the 0.19.0, 2.1.1 and 2.2.6
+  test('a partial period says from when; a small number before is shown, not a percentage', () => {
+    const partial = summarizeAccount({
+      platform: 'instagram',
+      span,
+      previousSpan,
+      days: [{ day: '2026-11-20', followers: 104, metrics: { views: 20 } }],
+      firstDay: '2026-11-20',
+      totals: { reach: 2085 },
+      previousTotals: { reach: 5 },
+      posts: [],
+      previousPosts: [],
+    })
+    const page = render.renderClientCalendar(
+      {
+        ...view(),
+        insights: insights({
+          accounts: insights().accounts.map((a) => ({ ...a, summary: partial })),
+        }),
+      },
+      paths,
+    ).html
+    expect(page).toContain('Parziale: dati dal 20 nov')
+    expect(page).toContain('<span class="d">prima: 5</span>')
+    expect(page).not.toContain('41.600%')
   })
 
   test('only the sections chosen; a profile not read says so', () => {

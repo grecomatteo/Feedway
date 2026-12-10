@@ -142,6 +142,54 @@ describe('reading', () => {
     }
   })
 
+  // review of the 0.19.0, 2.1.1: the sums of the days kept, said partial, never as the period's
+  test('a period that starts before the first day kept says from when', async () => {
+    type Partial = {
+      firstDay: string
+      accounts: { summary: { partialFrom: string | null } }[]
+      all: { partialFrom: string | null }
+    }
+    const first = (
+      await env.admin.pool.query<{ day: string }>(`select (current_date - 10)::text as day`)
+    ).rows[0]?.day
+    const r = await json<Partial>(call('viewer', 'GET', `${ws()}/insights?period=last_28`))
+    expect(r.firstDay).toBe(first)
+    expect(r.accounts[0]?.summary.partialFrom).toBe(first)
+    expect(r.all.partialFrom).toBe(first)
+    const week = await json<Partial>(call('viewer', 'GET', `${ws()}/insights?period=last_7`))
+    expect(week.accounts[0]?.summary.partialFrom).toBeNull()
+  })
+
+  // review of the 0.19.0, 2.1.5: a period without days after a good round is not a failure
+  test('a period without days after a good round is not «lettura non riuscita»', async () => {
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
+    await env.admin.pool.query(
+      `insert into insights_account_state (organization_id, social_account_id, last_round_at,
+                                           last_status)
+       values ($1, $2, now(), 'ok')`,
+      [org.id, ig],
+    )
+    try {
+      const r = await json<{ accounts: { status: string; failedAt: string | null }[] }>(
+        call('viewer', 'GET', `${ws()}/insights?period=custom&from=${day(200)}&to=${day(180)}`),
+      )
+      expect(r.accounts[0]).toMatchObject({ status: 'ok', failedAt: null })
+    } finally {
+      await env.admin.pool.query(
+        'delete from insights_account_state where social_account_id = $1',
+        [ig],
+      )
+    }
+  })
+
+  // review of the 0.19.0, 2.1.6: opened on one profile, the page still lists them all
+  test('the client’s profiles come also when one is asked', async () => {
+    const r = await json<{ profiles: { id: string; permissionMissing: boolean }[] }>(
+      call('viewer', 'GET', `${ws()}/insights?period=last_28&accounts=${ig}`),
+    )
+    expect(r.profiles).toEqual([expect.objectContaining({ id: ig, permissionMissing: false })])
+  })
+
   test('an account of another client named in the query is ignored', async () => {
     const r = await json<Insights>(call('viewer', 'GET', `${ws()}/insights?accounts=${inGino}`))
     expect(r.accounts).toEqual([])
@@ -243,6 +291,20 @@ describe('the CSV', () => {
     expect(r.headers.get('content-disposition')).toMatch(/Statistiche-.*\.csv/)
     expect(r.text).toContain(`'=HYPERLINK`)
     expect(r.text).not.toMatch(/(^|;)=HYPERLINK/m)
+  })
+
+  // review of the 0.19.0, 2.3.2: «'@caiazzaedilizia» with its apostrophe in Excel
+  test('an Instagram profile is its username without «@», so without an apostrophe', async () => {
+    await env.admin.pool.query(`update social_accounts set username = 'forno.luce' where id = $1`, [
+      ig,
+    ])
+    try {
+      const r = await call('viewer', 'GET', `${ws()}/insights/export.csv?period=last_28`)
+      expect(r.text).toContain(';"forno.luce";')
+      expect(r.text).not.toContain('@forno.luce')
+    } finally {
+      await env.admin.pool.query(`update social_accounts set username = null where id = $1`, [ig])
+    }
   })
 })
 
