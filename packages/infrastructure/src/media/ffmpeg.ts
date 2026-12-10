@@ -7,12 +7,14 @@ import {
   STORY_WIDTH,
   centerBox,
   copyFps,
-  copyVideoBitrate,
+  copyMaxBitrate,
+  encodePreset,
   fittedSize,
   ffmpegTimeoutMs,
   previewSize,
   reelPlan,
   reelSize,
+  videoEncodeTimeoutMs,
   videoWorkTimeoutMs,
   type FileAnalysis,
   type ReelPlan,
@@ -70,6 +72,21 @@ const global = (threads = 1) => [
   String(threads),
 ]
 const GLOBAL = global()
+
+/**
+ * The video encoding of a copy to publish (D-40): constant quality under a ceiling, with a buffer
+ * of one second so the average stays near it (a buffer of two let a short clip pass it by 7%).
+ */
+const qualityArgs = (durationMs: number, maxBitrate: number) => [
+  '-preset',
+  encodePreset(durationMs),
+  '-crf',
+  String(REEL_ENCODE.crf),
+  '-maxrate',
+  String(maxBitrate),
+  '-bufsize',
+  String(maxBitrate),
+]
 
 interface ProbeStream {
   codec_type?: string
@@ -382,8 +399,8 @@ export function createFfmpeg(
 
     /**
      * The video to publish as a reel (D-40): the same streams in MP4 with `faststart`, no
-     * metadata, when Meta takes them (§16.6, no encoding); otherwise H.264 High inside 1080×1920
-     * and 18 Mbit/s, at a fixed frame rate up to 60, and AAC at 48 kHz in stereo.
+     * metadata, when Meta takes them (§16.6, no encoding); otherwise H.264 High at CRF 17 inside
+     * 1080×1920 and 20 Mbit/s, at a fixed frame rate up to 60, and AAC at 48 kHz in stereo.
      */
     async reel(
       path: string,
@@ -423,18 +440,11 @@ export function createFfmpeg(
               ].join(','),
               '-c:v',
               'libx264',
-              '-preset',
-              'veryfast',
+              ...qualityArgs(opts.durationMs, REEL_ENCODE.maxBitrate),
               '-profile:v',
               'high',
               '-level:v',
               '4.2',
-              '-b:v',
-              String(REEL_ENCODE.videoBitrate),
-              '-maxrate',
-              String(REEL_ENCODE.maxBitrate),
-              '-bufsize',
-              String(2 * REEL_ENCODE.maxBitrate),
               '-g',
               String(Math.max(1, Math.round(video.fps * REEL_ENCODE.gopSeconds))),
               ...(video.toneMap
@@ -488,7 +498,7 @@ export function createFfmpeg(
         ],
         {
           timeoutMs:
-            video.mode === 'encode' ? videoWorkTimeoutMs(opts) : ffmpegTimeoutMs(opts.durationMs),
+            video.mode === 'encode' ? videoEncodeTimeoutMs(opts) : ffmpegTimeoutMs(opts.durationMs),
           signal: opts.signal,
           onLine: (line) => {
             const match = /^out_time_us=(\d+)$/.exec(line)
@@ -557,7 +567,6 @@ export function createFfmpeg(
           `scale=${String(size.width)}:${String(size.height)}`,
         ]
       }
-      const rate = copyVideoBitrate(durationMs, opts.maxBytes)
       const run = await runTool(
         commands.ffmpeg,
         [
@@ -586,18 +595,11 @@ export function createFfmpeg(
           ].join(','),
           '-c:v',
           'libx264',
-          '-preset',
-          'veryfast',
+          ...qualityArgs(durationMs, copyMaxBitrate(durationMs, opts.maxBytes)),
           '-profile:v',
           'high',
           '-level:v',
           '4.2',
-          '-b:v',
-          String(rate.bitrate),
-          '-maxrate',
-          String(rate.maxBitrate),
-          '-bufsize',
-          String(2 * rate.maxBitrate),
           '-g',
           String(Math.max(1, Math.round(fps * REEL_ENCODE.gopSeconds))),
           ...(hdr
@@ -628,7 +630,7 @@ export function createFfmpeg(
           `file:${output}`,
         ],
         {
-          timeoutMs: videoWorkTimeoutMs({ ...opts, durationMs }),
+          timeoutMs: videoEncodeTimeoutMs({ ...opts, durationMs }),
           signal: opts.signal,
           watchStderr: OVER_MAX_PIXELS,
           onLine: (line) => {

@@ -59,6 +59,30 @@ export function videoWorkTimeoutMs(v: {
   )
 }
 
+/** A conversion to publish: at least 12 s of work for each second of video. */
+const ENCODE_MIN_FACTOR = 12
+
+/**
+ * The timeout of a conversion to publish (D-40): it decodes like the preview and encodes with the
+ * careful preset, so it gets twice the decoding's time, never under 12 s a second, at most 60
+ * minutes like `ffmpegTimeoutMs`.
+ */
+export function videoEncodeTimeoutMs(v: {
+  durationMs: number
+  width: number
+  height: number
+  fps: number
+}): number {
+  const factor = Math.max(
+    ENCODE_MIN_FACTOR,
+    2 * v.width * v.height * v.fps * WORK_SECONDS_PER_PIXEL,
+  )
+  return Math.min(
+    FFMPEG_TIMEOUT_BASE_MS + factor * Math.max(0, v.durationMs),
+    FFMPEG_TIMEOUT_MAX_MS,
+  )
+}
+
 /**
  * pg-boss's expiry of `media.process`: longer than the two long commands of a media, the
  * preview and the copy to publish, at their longest (ADR 021: 2 hours and 15 minutes).

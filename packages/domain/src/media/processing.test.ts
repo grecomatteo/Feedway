@@ -3,6 +3,7 @@ import {
   FFMPEG_TIMEOUT_MAX_MS,
   MEDIA_PROCESS_EXPIRE_SECONDS,
   ffmpegTimeoutMs,
+  videoEncodeTimeoutMs,
   videoWorkTimeoutMs,
   isPublishableVideo,
   previewSize,
@@ -33,6 +34,17 @@ test('a decoded video has a timeout in proportion to its pixels per second (D-39
   expect(videoWorkTimeoutMs({ durationMs: 900_000, width: 2160, height: 3840, fps: 60 })).toBe(
     FFMPEG_TIMEOUT_MAX_MS,
   )
+})
+
+test('a conversion to publish has more time than a decoding: the careful encoder is slower', () => {
+  const hd = { durationMs: 60_000, width: 1080, height: 1920, fps: 30 }
+  // at least 12 s of work for each second of video
+  expect(videoEncodeTimeoutMs({ ...hd, width: 720, height: 1280 })).toBe(120_000 + 12 * 60_000)
+  expect(videoEncodeTimeoutMs(hd)).toBeGreaterThan(videoWorkTimeoutMs(hd))
+  // a 4K source at 60 fps: twice the time of its decoding, under the cap
+  const k4p60 = { durationMs: 23_000, width: 2160, height: 3840, fps: 60 }
+  expect(videoEncodeTimeoutMs(k4p60)).toBeGreaterThan(videoWorkTimeoutMs(k4p60))
+  expect(videoEncodeTimeoutMs({ ...hd, durationMs: 900_000 })).toBe(FFMPEG_TIMEOUT_MAX_MS)
 })
 
 test('the job outlives the two long commands of a media', () => {
