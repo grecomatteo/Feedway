@@ -28,6 +28,12 @@ test.beforeEach(async ({ baseURL, page }) => {
 
 const axe = (page: Page) =>
   new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+const shots = process.env.E2E_SCREENSHOTS
+/** A picture for the review, only when asked (E2E_SCREENSHOTS), named after the project. */
+const shot = (page: Page, name: string) =>
+  shots
+    ? page.screenshot({ path: `${shots}/${test.info().project.name}-${name}.png` })
+    : Promise.resolve()
 const saveState = (page: Page) => page.locator('[data-save-state]')
 const scheduleButton = (page: Page) => page.locator('[data-schedule]')
 
@@ -558,6 +564,54 @@ test('the network falls during the save: «Non salvata: riprova», never «Salva
   await expect(saveState(page)).toContainText('Bozza salvata alle', { timeout: 10_000 })
 })
 
+test('without network: «Non salvata» on one line beside «Riprova», the checks wait for the network (prova 0.19.0, 2.2.3)', async ({
+  page,
+  context,
+}) => {
+  const { org, client } = await clientWithFiles(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await pickFromLibrary(page, ['pane.jpg'])
+  const caption = page.getByRole('textbox', { name: 'Testo comune' })
+  await caption.fill('Con la rete')
+  await expect(saveState(page)).toContainText('Bozza salvata', { timeout: 10_000 })
+
+  await context.setOffline(true)
+  await caption.fill('Senza la rete')
+  const state = saveState(page).filter({ visible: true })
+  await expect(state).toContainText('Non salvata', { timeout: 10_000 })
+  const offline = page.locator('[data-checks-offline]')
+  await expect(offline).toHaveText('Sei senza rete: i controlli ripartono quando torna.', {
+    timeout: 10_000,
+  })
+  await expect(page.getByText('comunica questo codice')).toHaveCount(0)
+  await expect(page.getByText('Controlli non riusciti')).toHaveCount(0)
+  // on a phone the state is one line, and «Riprova» stands beside it, not over it
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    const retry = page.getByRole('button', { name: 'Riprova' }).filter({ visible: true })
+    const [stateBox, retryBox] = await Promise.all([state.boundingBox(), retry.boundingBox()])
+    expect(stateBox?.height ?? Infinity).toBeLessThanOrEqual(24)
+    expect((stateBox?.x ?? Infinity) + (stateBox?.width ?? 0)).toBeLessThanOrEqual(retryBox?.x ?? 0)
+  }
+  await shot(page, 'editor-senza-rete')
+
+  // the network is back: the draft saves itself and the checks run again
+  await context.setOffline(false)
+  await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(saveState(page).filter({ visible: true })).toContainText('Bozza salvata', {
+    timeout: 10_000,
+  })
+  await expect(offline).toHaveCount(0)
+})
+
+test('a post that is not there: «Post non trovato», never «Nuovo post» (prova 0.19.0, 2.3.5)', async ({
+  page,
+}) => {
+  const { org, client } = await clientWithFiles(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/00000000-0000-4000-8000-000000000000`)
+  await expect(page.getByRole('alert')).toContainText("Questo post non c'è più")
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Post non trovato')
+})
+
 test('a save that reached the server but lost its answer: the next one is not a conflict (D-120.1)', async ({
   page,
 }) => {
@@ -864,7 +918,7 @@ test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 7
   await expect(page.getByRole('dialog', { name: 'Uscire senza salvare?' })).toBeVisible()
 })
 
-test('on a phone: one bar at the bottom with the state and «Programma», above the keyboard', async ({
+test('on a phone: one bar at the bottom with the state and «Programma», away while the keyboard is open', async ({
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 1280) >= 768, 'the bar at the bottom is on a phone')
@@ -884,24 +938,24 @@ test('on a phone: one bar at the bottom with the state and «Programma», above 
   // the checks are the last row of the form
   await expect(page.locator('section#post-summary')).toBeVisible()
 
-  // the keyboard takes the lower 340 px: the bar moves above it, never under it
+  // the keyboard takes the lower 340 px: the bar steps aside, so it never stacks on the
+  // keyboard's own bar nor covers «Dove» (prova 0.19.0, 2.2.4); back when the keyboard closes
+  const keyboard = (covered: number) =>
+    page.evaluate((px) => {
+      const v = window.visualViewport
+      if (!v) return
+      Object.defineProperty(v, 'height', {
+        configurable: true,
+        get: () => window.innerHeight - px,
+      })
+      v.dispatchEvent(new Event('resize'))
+    }, covered)
   await page.getByRole('textbox', { name: 'Testo comune' }).focus()
-  const height = page.viewportSize()?.height ?? 800
-  await page.evaluate((covered) => {
-    const v = window.visualViewport
-    if (!v) return
-    Object.defineProperty(v, 'height', {
-      configurable: true,
-      get: () => window.innerHeight - covered,
-    })
-    v.dispatchEvent(new Event('resize'))
-  }, 340)
-  await expect
-    .poll(async () => {
-      const box = await bar.boundingBox()
-      return box ? box.y + box.height : Infinity
-    })
-    .toBeLessThanOrEqual(height - 340 + 1)
+  await keyboard(340)
+  await expect(bar).toBeHidden()
+  await keyboard(0)
+  await expect(bar).toBeVisible()
+  await expect(bar.locator('[data-schedule]')).toBeVisible()
 })
 
 test('«Dalla libreria» with the client’s folders: the last one again, the search in it or everywhere, «Carica» into it (D-103)', async ({

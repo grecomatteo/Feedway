@@ -382,6 +382,67 @@ async function restore(item: PlanItem) {
   }
 }
 
+// ---------------------------------------------------------------- the draft of a prepared content
+// (prova 0.19.0, 2.2.2): «Elimina la bozza» sends the draft to «Eliminati» and the content is to
+// prepare again; «Togli dal piano ed elimina la bozza» asks first, then does both.
+const postsRoute = (item: PlanItem, what: 'trash' | 'restore') =>
+  org.api(`/workspaces/${encodeURIComponent(item.workspaceId)}/posts/${what}`)
+async function trashDraft(item: PlanItem) {
+  if (!item.postId) return
+  await call('POST', postsRoute(item, 'trash'), { postIds: [item.postId] })
+}
+async function dropDraft(item: PlanItem) {
+  const postId = item.postId
+  if (!postId) return
+  actionProblem.value = null
+  try {
+    await trashDraft(item)
+    await load()
+    void tell(t('plan.draftDropped', { title: item.title }), async () => {
+      try {
+        await call('POST', postsRoute(item, 'restore'), { postIds: [postId] })
+        await load()
+        void tell(t('plan.draftRestored', { title: item.title }))
+      } catch (e) {
+        failed(e)
+      }
+    })
+  } catch (e) {
+    failed(e)
+  }
+}
+/** the content whose removal with its draft waits for the «sì» */
+const dropping = ref<PlanItem | null>(null)
+const droppingOpen = computed({
+  get: () => dropping.value !== null,
+  set: (open) => {
+    if (!open) dropping.value = null
+  },
+})
+/** the title stays in the question while the window closes: never «Togliere «»?» */
+const droppingTitle = ref('')
+watch(dropping, (item) => {
+  if (item) droppingTitle.value = item.title
+})
+const droppingBusy = ref(false)
+async function removeWithDraft() {
+  const item = dropping.value
+  if (!item) return
+  actionProblem.value = null
+  droppingBusy.value = true
+  try {
+    await trashDraft(item)
+    await call('DELETE', org.api(`/plan/${encodeURIComponent(item.id)}`))
+    items.value = items.value.filter((i) => i.id !== item.id)
+    void tell(t('plan.removedWithDraft', { title: item.title }))
+  } catch (e) {
+    failed(e)
+  } finally {
+    droppingBusy.value = false
+    dropping.value = null
+  }
+}
+
 function actionsOf(item: PlanItem): DropdownMenuItem[][] {
   const first: DropdownMenuItem[] = canEdit.value
     ? [
@@ -411,16 +472,39 @@ function actionsOf(item: PlanItem): DropdownMenuItem[][] {
             },
           ]
         : []
-  const last: DropdownMenuItem[] = canEdit.value
-    ? [
-        {
-          label: t('plan.actions.remove'),
-          icon: 'i-lucide-trash-2',
-          color: 'error',
-          onSelect: () => void remove(item),
-        },
-      ]
-    : []
+  const draft = item.state === 'prepared' && item.postStatus === 'draft'
+  const last: DropdownMenuItem[] = [
+    ...(draft && canPrepare.value
+      ? [
+          {
+            label: t('plan.actions.dropDraft'),
+            icon: 'i-lucide-file-x-2',
+            color: 'error' as const,
+            onSelect: () => void dropDraft(item),
+          },
+        ]
+      : []),
+    ...(canEdit.value
+      ? [
+          {
+            label: t('plan.actions.remove'),
+            icon: 'i-lucide-calendar-minus-2',
+            color: 'error' as const,
+            onSelect: () => void remove(item),
+          },
+        ]
+      : []),
+    ...(draft && canEdit.value
+      ? [
+          {
+            label: t('plan.actions.removeWithDraft'),
+            icon: 'i-lucide-trash-2',
+            color: 'error' as const,
+            onSelect: () => (dropping.value = item),
+          },
+        ]
+      : []),
+  ]
   return [first, post, last].filter((group) => group.length > 0)
 }
 
@@ -678,6 +762,28 @@ const ready = computed(
       :today="today"
       @move="(item, day) => move(item, day)"
     />
+    <UModal
+      v-model:open="droppingOpen"
+      :title="$t('plan.removeWithDraftTitle', { title: droppingTitle })"
+      :description="$t('plan.removeWithDraftText')"
+    >
+      <template #footer>
+        <div class="flex w-full flex-wrap justify-end gap-3">
+          <UButton color="neutral" variant="ghost" class="min-h-control" @click="dropping = null">
+            {{ $t('plan.keep') }}
+          </UButton>
+          <UButton
+            color="error"
+            class="min-h-control"
+            :loading="droppingBusy"
+            data-plan-remove-with-draft
+            @click="removeWithDraft()"
+          >
+            {{ $t('plan.actions.removeWithDraft') }}
+          </UButton>
+        </div>
+      </template>
+    </UModal>
     <Toast
       v-model:open="toast.open"
       :message="toast.message"

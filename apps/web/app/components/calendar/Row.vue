@@ -35,6 +35,10 @@ const expected = computed(
 )
 const moving = inject(CALENDAR_MOVING, null)
 const actions = computed(() => (props.selecting ? [] : (moving?.actionsOf(props.card) ?? [])))
+/** a draft this person may send to «Eliminati»: the bin in sight, not inside the «⋯» */
+const trash = computed(() =>
+  !props.selecting && props.card.trashable && moving?.trash ? moving.trash : null,
+)
 
 // ---- the long press: half a second still on a touch screen
 const HOLD_MS = 500
@@ -178,8 +182,22 @@ function click(e: MouseEvent) {
         </span>
       </span>
     </NuxtLink>
-    <div v-if="actions.length > 0" class="shrink-0 pe-2 max-md:pe-1" data-card-actions>
-      <RowActions :name="card.title" :items="actions" />
+    <div
+      v-if="actions.length > 0 || trash"
+      class="flex shrink-0 items-center pe-2 max-md:pe-1"
+      data-card-actions
+    >
+      <UButton
+        v-if="trash"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-trash-2"
+        class="size-11 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
+        :aria-label="t('trash.actionFor', { name: card.title })"
+        data-card-trash
+        @click="trash(card)"
+      />
+      <RowActions v-if="actions.length > 0" :name="card.title" :items="actions" />
     </div>
   </div>
 </template>

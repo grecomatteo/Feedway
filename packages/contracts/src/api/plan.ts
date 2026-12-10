@@ -22,6 +22,8 @@ export const PlanItemDto = z.object({
   note: z.string(),
   /** the post that prepares it; a cancelled one gives the content back («to_prepare») */
   postId: Id.nullable(),
+  /** that post's state while it prepares the content: a draft can be deleted from the plan */
+  postStatus: z.enum(['draft', 'scheduled']).nullable(),
   state: z.enum(['to_prepare', 'due_soon', 'late', 'prepared']),
   /** the instant «In ritardo» and «Mancano meno di 36 ore» count from */
   dueAt: Timestamp,

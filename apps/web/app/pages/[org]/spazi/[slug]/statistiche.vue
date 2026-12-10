@@ -1216,7 +1216,13 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
             :hint="t('insights.exportDialog.noteHint')"
             :help="t('insights.exportDialog.noteHelp')"
           >
-            <UTextarea v-model="note" :rows="3" class="w-full" :maxlength="1000" />
+            <UTextarea
+              autocomplete="off"
+              v-model="note"
+              :rows="3"
+              class="w-full"
+              :maxlength="1000"
+            />
           </UFormField>
           <div v-else-if="note" class="flex flex-col gap-1">
             <span class="font-medium">{{ t('insights.exportDialog.note') }}</span>

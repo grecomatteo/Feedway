@@ -82,6 +82,10 @@ async function remove(index: number) {
     </ul>
     <template v-if="!readOnly">
       <input
+        autocomplete="off"
+        enterkeyhint="done"
+        autocapitalize="none"
+        autocorrect="off"
         v-if="adding"
         ref="field"
         v-model="draft"

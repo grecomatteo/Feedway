@@ -345,7 +345,16 @@ const crop = computed(() => {
     </div>
     <div class="flex flex-col gap-3">
       <p
-        v-if="e.checkProblem.value && !e.archived.value"
+        v-if="e.checksOffline.value && !e.archived.value"
+        role="status"
+        class="flex items-center gap-1.5 text-detail text-(--app-text-muted)"
+        data-checks-offline
+      >
+        <UIcon name="i-lucide-wifi-off" class="size-4 shrink-0" aria-hidden="true" />
+        {{ $t('posts.summary.checksOffline') }}
+      </p>
+      <p
+        v-else-if="e.checkProblem.value && !e.archived.value"
         role="alert"
         class="text-detail text-(--app-danger)"
       >

@@ -4,7 +4,7 @@ import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { overlaysClosed } from './support/overlays.ts'
 
-// «Eliminati» of a client (plan 09 Task 14, Scelta 12): «Elimina» from the «⋯» of a draft with no
+// «Eliminati» of a client (plan 09 Task 14, Scelta 12): «Elimina» from the bin of a draft with no
 // question and «Annulla» in the notice, three drafts chosen and deleted together, the warning of
 // a forgotten draft, the filter «Eliminati» with «Ripristina» and «Svuota», the editor of a post
 // in «Eliminati» (read only, «Ripristina») and the client's choice in «Impostazioni dei contenuti».
@@ -59,11 +59,9 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   await expect(drafts.locator('[data-row-time]')).toHaveCount(0)
   await shot(page, '01-bozze')
 
-  // «⋯ → Elimina»: no question, gone at once, «Annulla» gives it back
-  await row('Il pane di segale')
-    .getByRole('button', { name: 'Azioni per Il pane di segale' })
-    .click()
-  await page.getByRole('menuitem', { name: 'Elimina' }).click()
+  // the bin in sight, not in the «⋯» (prova 0.19.0, 2.2.2): no question, gone at once,
+  // «Annulla» gives it back
+  await row('Il pane di segale').getByRole('button', { name: 'Elimina Il pane di segale' }).click()
   const toast = page.locator('[data-toast]')
   await expect(toast).toContainText('Bozza eliminata')
   await expect(drafts.locator('[data-post]')).toHaveCount(4)
@@ -209,11 +207,10 @@ test('«Elimina» from the editor, then «Annulla» in the list gives the draft 
   await drafts.locator(`[data-post="${id}"]`).click()
   await expect(page).toHaveURL(new RegExp(`/post/${id}$`))
   await page
-    .getByRole('button', { name: 'Altre azioni del post' })
+    .getByRole('button', { name: 'Elimina la bozza' })
     .filter({ visible: true })
     .first()
     .click()
-  await page.getByRole('menuitem', { name: 'Elimina' }).click()
   await expect(page).not.toHaveURL(/\/post\//)
   const toast = page.locator('[data-toast]')
   await expect(toast).toContainText('Bozza eliminata')

@@ -46,6 +46,8 @@ export interface PlanItemDto {
   note: string
   /** the post that prepares it; null while to prepare (a cancelled post gives it back) */
   postId: string | null
+  /** that post's state while it prepares the content (a draft can be deleted from the plan) */
+  postStatus: 'draft' | 'scheduled' | null
   state: PlanItemState
   /** the instant «In ritardo» and «Mancano meno di 36 ore» count from (rule 2) */
   dueAt: string
@@ -160,6 +162,7 @@ export function toDto(
     title: item.title,
     note: item.note,
     postId: item.postId,
+    postStatus: post?.status === 'draft' || post?.status === 'scheduled' ? post.status : null,
     state: planItemState(item, post, now, timeZone),
     dueAt: referenceInstant(item.localDate, item.localTime, timeZone).toISOString(),
     dueSoonAt: dueNotificationAt(item, timeZone).toISOString(),

@@ -212,6 +212,7 @@ async function submit() {
         </div>
         <UFormField :label="$t('plan.form.note')" name="plan-note">
           <UTextarea
+            autocomplete="off"
             v-model="note"
             class="w-full"
             :rows="2"

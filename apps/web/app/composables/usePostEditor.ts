@@ -200,6 +200,8 @@ export function usePostEditor(opts: {
   /** «Programma» was pressed once: what is missing is then a fault, in red (review 1/12, 22) */
   const tried = ref(false)
   const checkProblem = ref<string | null>(null)
+  /** the checks got no answer: the network is gone, they start again when it comes back */
+  const checksOffline = ref(false)
   /** the answer of a «Programma» or «Salva modifiche» the server refused */
   const actionProblem = ref<string | null>(null)
   const acting = ref<
@@ -364,12 +366,15 @@ export function usePostEditor(opts: {
       report.value = r.report
       reportMedia.value = r.mediaIds
       checkProblem.value = null
+      checksOffline.value = false
     },
     onError: (e) => {
       // the report of an older body is not shown as if it were still true (P2 of the review)
       report.value = null
       reportMedia.value = []
-      checkProblem.value = failure(e).message
+      const f = failure(e)
+      checksOffline.value = f.status === 0
+      checkProblem.value = f.status === 0 ? null : f.message
     },
     onBusy: (b) => (checking.value = b),
   })
@@ -1022,13 +1027,21 @@ export function usePostEditor(opts: {
   function hidden() {
     if (document.visibilityState === 'hidden' && status.value === 'draft') void autosave.flush()
   }
+  /** The network is back: the checks start again, and a draft that could not be saved is saved. */
+  function online() {
+    if (checksOffline.value) askChecks()
+    if (save.value.status === 'failed' && status.value === 'draft' && editable.value)
+      void autosave.flush()
+  }
   onMounted(() => {
     void load()
     document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('online', online)
   })
   onBeforeUnmount(() => {
     alive = false
     document.removeEventListener('visibilitychange', hidden)
+    window.removeEventListener('online', online)
     checks.stop()
     // what is left goes with the leaving (the page asked first if it could not); a file that
     // finishes later waits for this save, so it finds the draft it made (P6 of the review)
@@ -1086,6 +1099,7 @@ export function usePostEditor(opts: {
     reportMedia,
     checking,
     checkProblem,
+    checksOffline,
     actionProblem,
     acting,
     refused,

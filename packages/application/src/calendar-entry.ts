@@ -47,6 +47,14 @@ export interface CalendarEntrySource {
     tx: Tx,
     query: { organizationId: string; postIds: readonly string[] },
   ): Promise<ReadonlySet<string>>
+  /**
+   * The name the module gives a post it marks, for a post that has no text yet: the title of the
+   * plan's content its draft was prepared from (prova 0.19.0, 2.2.2). The first source wins.
+   */
+  markTitles?(
+    tx: Tx,
+    query: { organizationId: string; postIds: readonly string[] },
+  ): Promise<ReadonlyMap<string, string>>
 }
 
 /** What the calendar needs of a module: its name (on or off for the agency) and its entries. */

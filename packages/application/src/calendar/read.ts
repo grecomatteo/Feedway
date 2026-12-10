@@ -51,6 +51,8 @@ export interface CalendarDeps {
 export type CalendarPost = CalendarPostDto & {
   /** the sources that mark it: ['plan'] for «dal piano» */
   marks: string[]
+  /** what a source calls it while it has no text: the plan's title; null otherwise */
+  markTitle: string | null
 }
 
 export interface CalendarDto {
@@ -231,7 +233,7 @@ export async function getCalendar(
         a.id.localeCompare(b.id),
     )
     const room = CALENDAR_MAX_ITEMS - posts.items.length
-    const marks = await marksOf(
+    const { marks, titles } = await marksOf(
       tx,
       sources,
       organizationId,
@@ -241,7 +243,11 @@ export async function getCalendar(
       ...empty,
       from,
       to,
-      posts: posts.items.map((p) => ({ ...p, marks: marks.get(p.id) ?? [] })),
+      posts: posts.items.map((p) => ({
+        ...p,
+        marks: marks.get(p.id) ?? [],
+        markTitle: titles.get(p.id) ?? null,
+      })),
       entries: entries.slice(0, Math.max(room, 0)),
       truncated: posts.truncated || entries.length > room,
     }
@@ -256,13 +262,17 @@ async function marksOf(
   postIds: readonly string[],
 ) {
   const marks = new Map<string, string[]>()
-  if (postIds.length === 0) return marks
+  const titles = new Map<string, string>()
+  if (postIds.length === 0) return { marks, titles }
   for (const source of sources) {
-    if (!source.markedPostIds) continue
-    for (const id of await source.markedPostIds(tx, { organizationId, postIds }))
-      marks.set(id, [...(marks.get(id) ?? []), source.id])
+    if (source.markedPostIds)
+      for (const id of await source.markedPostIds(tx, { organizationId, postIds }))
+        marks.set(id, [...(marks.get(id) ?? []), source.id])
+    if (source.markTitles)
+      for (const [id, title] of await source.markTitles(tx, { organizationId, postIds }))
+        if (!titles.has(id)) titles.set(id, title)
   }
-  return marks
+  return { marks, titles }
 }
 
 /**

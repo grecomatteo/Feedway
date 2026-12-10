@@ -212,6 +212,7 @@ const menu = computed(() => [
 
       <div class="col-[2/-1] row-2 min-w-0 @min-[60rem]:col-auto @min-[60rem]:row-auto">
         <textarea
+          autocomplete="off"
           v-model="caption"
           rows="1"
           :aria-label="$t('bulk.row.caption', { n })"

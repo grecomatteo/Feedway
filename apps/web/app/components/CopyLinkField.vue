@@ -29,6 +29,7 @@ async function copy() {
     <UFormField :label="label" name="copy-link">
       <div v-if="multiline" class="space-y-2">
         <UTextarea
+          autocomplete="off"
           :model-value="url"
           readonly
           class="w-full"
