@@ -582,7 +582,23 @@ test('without network: «Non salvata» on one line beside «Riprova», the check
   // the keyboard closes: on a phone the bar steps aside while one writes
   await caption.blur()
   const state = saveState(page).filter({ visible: true })
-  await expect(state).toContainText('Non salvata', { timeout: 10_000 })
+  try {
+    await expect(state).toContainText('Non salvata', { timeout: 10_000 })
+  } catch (error) {
+    // DEBUG-CI: what the page shows when the state cannot be seen
+    const info = await page.evaluate(() => ({
+      vv: [window.visualViewport?.width, window.visualViewport?.height, window.innerHeight],
+      active: document.activeElement?.tagName,
+      states: [...document.querySelectorAll('[data-save-state]')].map((el) => ({
+        html: el.outerHTML.slice(0, 400),
+        rect: JSON.stringify(el.getBoundingClientRect()),
+        bar: el.closest('[data-action-bar]')?.getAttribute('style'),
+      })),
+    }))
+    console.log('DEBUG-CI', JSON.stringify(info))
+    console.log('DEBUG-CI', await page.locator('body').ariaSnapshot())
+    throw error
+  }
   const offline = page.locator('[data-checks-offline]')
   await expect(offline).toHaveText('Sei senza rete: i controlli ripartono quando torna.', {
     timeout: 10_000,
