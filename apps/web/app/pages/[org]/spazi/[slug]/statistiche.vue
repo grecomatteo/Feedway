@@ -308,11 +308,10 @@ async function readUntilNew(before: string | null, failedBefore: string | null) 
     await wait(ms)
     if (unmounted) return
     await refresh()
-    if (readAt.value !== before || failedAt.value !== failedBefore) {
-      refreshNote.value = null
-      return
-    }
+    if (readAt.value !== before || failedAt.value !== failedBefore) break
   }
+  // read or not (a past period the round does not read again), the note does not stay
+  refreshNote.value = null
 }
 
 async function refreshNow() {

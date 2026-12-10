@@ -191,6 +191,22 @@ describe('one account', () => {
     expect(s.numbers.reach.value).toBe(300)
   })
 
+  test('a period all before the first day kept has no numbers, not «dati dal»', () => {
+    const s = summarizeAccount({
+      platform: 'instagram',
+      span,
+      previousSpan,
+      days: [],
+      firstDay: '2026-11-20',
+      totals: null,
+      previousTotals: null,
+      posts: [],
+      previousPosts: [],
+    })
+    expect(s.partialFrom).toBeNull()
+    expect(s.numbers.views.value).toBeNull()
+  })
+
   test('a period before which some days are missing is whole, but not compared', () => {
     const s = summarizeAccount({
       platform: 'instagram',
@@ -241,6 +257,7 @@ describe('the change, «Tutti» and the best posts', () => {
   test('from a small number, the number before instead of a percentage', () => {
     expect(percentChange(2085, 5)).toEqual({ kind: 'previous', value: 5 })
     expect(percentChange(5, 0)).toEqual({ kind: 'previous', value: 0 })
+    expect(percentChange(0, 0)).toBeNull()
     expect(percentChange(60, 49)).toEqual({ kind: 'previous', value: 49 })
     expect(percentChange(75, 50)).toEqual({ kind: 'percent', value: 50 })
   })

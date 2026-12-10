@@ -56,6 +56,8 @@ export interface NumberWithChange {
 /** The change in percent, rounded; from a small number, that number; none without both. */
 export function percentChange(value: number | null, previous: number | null): Change {
   if (value === null || previous === null) return null
+  // nothing then, nothing now: no change to show
+  if (value === 0 && previous === 0) return null
   if (previous < INSIGHTS_PERCENT_MIN_PREVIOUS) return { kind: 'previous', value: previous }
   return { kind: 'percent', value: Math.round(((value - previous) / previous) * 100) }
 }
@@ -196,7 +198,9 @@ export function summarizeAccount(input: AccountInput): AccountSummary {
   const startValue = lastOf(beforeFollowers) ?? firstOf(followers)
   const gained = endValue !== null && startValue !== null ? endValue - startValue : null
   const { firstDay } = input
-  const partialFrom = firstDay !== null && firstDay > input.span.from ? firstDay : null
+  // a span all before the first day has no number at all: «non disponibile», not «dati dal…»
+  const partialFrom =
+    firstDay !== null && firstDay > input.span.from && firstDay <= input.span.to ? firstDay : null
   // the period before with days missing: a change against part of it would be false
   const compared = firstDay !== null && firstDay <= input.previousSpan.from
   const sum = (key: DailyNumber): NumberWithChange => {
