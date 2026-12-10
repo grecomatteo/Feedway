@@ -55,7 +55,8 @@ onBeforeUnmount(() => clearInterval(tick))
 const secondsLeft = computed(() => Math.max(0, Math.ceil((deadline.value - now.value) / 1000)))
 // as a clock, «1:59»: the window is 2 minutes
 const leftText = computed(
-  () => `${String(Math.floor(secondsLeft.value / 60))}:${String(secondsLeft.value % 60).padStart(2, '0')}`,
+  () =>
+    `${String(Math.floor(secondsLeft.value / 60))}:${String(secondsLeft.value % 60).padStart(2, '0')}`,
 )
 
 const s = computed(() => props.result.summary)
