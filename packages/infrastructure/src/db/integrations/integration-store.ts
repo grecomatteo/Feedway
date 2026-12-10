@@ -38,16 +38,31 @@ const PARSERS: { [K in IntegrationKind]: (value: unknown) => IntegrationConfigs[
     return checked.ok ? checked.value : null
   },
   telegram: (value) => {
-    const { botId, botUsername } = (value ?? {}) as { botId?: unknown; botUsername?: unknown }
+    const config = (value ?? {}) as { botId?: unknown; botUsername?: unknown; botName?: unknown }
+    const { botId, botUsername } = config
     // Telegram's own rule for a bot's username; the id is the number before the token's colon
-    return Number.isSafeInteger(botId) &&
-      (botId as number) > 0 &&
-      typeof botUsername === 'string' &&
-      /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(botUsername)
-      ? { botId: botId as number, botUsername }
-      : null
+    if (
+      !Number.isSafeInteger(botId) ||
+      (botId as number) <= 0 ||
+      typeof botUsername !== 'string' ||
+      !/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(botUsername)
+    )
+      return null
+    // the name the chats show (2.3.7): absent on a bot saved before the 0.20.0
+    if (!('botName' in config)) return { botId: botId as number, botUsername }
+    return { botId: botId as number, botUsername, botName: botNameOf(config.botName) }
   },
   heartbeat: () => ({}),
+}
+
+/** A bot's name as Telegram gives it, without control characters and at most 64 of them. */
+function botNameOf(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const name = value
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, 64)
+  return name === '' ? null : name
 }
 
 /** Control characters are never part of a real password, token or app secret. */

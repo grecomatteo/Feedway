@@ -22,9 +22,17 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // no page here: the 404 page answers, signed in or not
   if (to.matched.length === 0) return
   const path = to.path.length > 1 ? to.path.replace(/\/+$/, '') : to.path
-  if (isPublic(path) && path !== '/accedi') return
+  if (isPublic(path) && path !== '/accedi' && path !== '/') return
   const session = useSession()
   const view = await session.current()
+
+  if (path === '/') {
+    // the installed app opens here (2.2.1): signed in, straight to the agency; otherwise the way
+    // in and whether the system answers
+    if (view.state === 'active') return navigateTo(session.home(view.me))
+    if (view.state === 'second_factor') return navigateTo(SECOND_FACTOR_PAGE)
+    return
+  }
 
   if (path === '/accedi') {
     // already in: straight to where they were going

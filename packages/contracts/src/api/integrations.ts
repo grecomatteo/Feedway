@@ -80,6 +80,8 @@ export const testMetaIntegrationRoute = defineContract({
  */
 export const TelegramBot = z.object({
   botUsername: z.string(),
+  /** The name Telegram shows in the chats; null: not known yet */
+  botName: z.string().nullable(),
   /** The last time Telegram accepted the token. */
   verifiedAt: Timestamp.nullable(),
   /** Telegram refused the token since it was saved (revoked with @BotFather). */

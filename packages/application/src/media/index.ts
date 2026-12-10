@@ -78,7 +78,9 @@ export type {
   PublishCopiesCleanupReport,
 } from './publish-copies-cleanup.js'
 export {
+  PANEL_LINK_CLIENT_NAME,
   UPLOAD_LINK_PATH,
+  createPanelUploadLink,
   createUploadLink,
   getUploadLinkStatus,
   importIntoLibrary,

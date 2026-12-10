@@ -550,6 +550,10 @@ const RULES: Record<string, readonly Rule[]> = {
   'DELETE /api/v1/orgs/{org}/workspaces/{id}/folders/{folderId}': [
     { permission: 'media.upload', level: 'workspace', hiddenWithout: true },
   ],
+  // «Chiedi file al cliente» (2.2.7): who may upload into the library
+  'POST /api/v1/orgs/{org}/workspaces/{id}/upload-links': [
+    { permission: 'media.upload', level: 'workspace', hiddenWithout: true },
+  ],
   'GET /api/v1/orgs/{org}/workspaces/{id}/media/{mediaId}/file/{variant}': [
     { permission: 'media.upload', level: 'workspace', hiddenWithout: true },
   ],

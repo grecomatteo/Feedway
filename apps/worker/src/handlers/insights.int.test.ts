@@ -227,6 +227,29 @@ describe('the account round', () => {
     ).toBe(true)
   })
 
+  // review of the 0.19.0, 2.1.1: with ~1.450 old posts the days waited ~10 nights behind them
+  test("the history reads the account's days before the old posts", async () => {
+    const { of, accountId } = await caffe()
+    // Instagram's days cost a call each: today's history has the 87 days left, none for the posts
+    await admin.query(
+      `insert into insights_account_state (organization_id, social_account_id, history_day, history_calls)
+       values ($1, $2, '2026-11-20', $3)`,
+      [of.organizationId, accountId, INSIGHTS_HISTORY_CALLS_PER_DAY - 87],
+    )
+    await round(of, accountId)
+    const [oldest] = await rows<{ day: string }>(
+      `select to_char(min(day), 'YYYY-MM-DD') as day from account_stats_daily
+       where social_account_id = $1`,
+      [accountId],
+    )
+    expect(oldest?.day).toBe('2026-08-22')
+    expect(await state(accountId)).toMatchObject({
+      last_status: 'ok',
+      media_done: false,
+      history_calls: INSIGHTS_HISTORY_CALLS_PER_DAY,
+    })
+  })
+
   test('a post Meta never reads does not stop the history; the old days are read anyway', async () => {
     const { of, accountId } = await caffe()
     // every post's numbers refused, as for one published before the account was professional
@@ -235,8 +258,10 @@ describe('the account round', () => {
       code: 100,
       subcode: 2108006,
     })
-    // two months on, every post is older than the first listing: the history reads them
-    const at = new Date(NOW.getTime() + 60 * 24 * HOUR)
+    // two months on, every post is older than the first listing: the history reads them, after
+    // the days (the next day's calls for the posts the first day's did not reach)
+    await round(of, accountId, new Date(NOW.getTime() + 60 * 24 * HOUR))
+    const at = new Date(NOW.getTime() + 61 * 24 * HOUR)
     await round(of, accountId, at)
     const after = await state(accountId)
     expect(after?.last_status).toBe('ok')

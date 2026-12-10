@@ -9714,6 +9714,13 @@
                 "type": "boolean",
                 "description": "Sotto i 100 follower Meta non dà follow e unfollow."
               },
+              "partialFrom": {
+                "description": "Periodo parziale: Feedway ha i giorni di questo account solo da qui (lo storico arriva ancora, o è più vecchio di quanto Meta conserva). Le somme dei giorni contano solo da qui: dillo alla persona.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "numbers": {
                 "type": "object",
                 "properties": {
@@ -9742,7 +9749,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -9759,7 +9767,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -9794,7 +9802,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -9811,7 +9820,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -9846,7 +9855,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -9863,7 +9873,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -9898,7 +9908,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -9915,7 +9926,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -9950,7 +9961,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -9967,7 +9979,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -10002,7 +10014,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -10019,7 +10032,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -10074,7 +10087,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -10091,7 +10105,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -10126,7 +10140,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -10143,7 +10158,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -10178,7 +10193,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -10195,7 +10211,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -10230,7 +10246,8 @@
                                 "type": "string",
                                 "enum": [
                                   "percent",
-                                  "count"
+                                  "count",
+                                  "previous"
                                 ]
                               },
                               "value": {
@@ -10247,7 +10264,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                        "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                       }
                     },
                     "required": [
@@ -10291,7 +10308,8 @@
                             "type": "string",
                             "enum": [
                               "percent",
-                              "count"
+                              "count",
+                              "previous"
                             ]
                           },
                           "value": {
@@ -10308,7 +10326,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                    "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                   }
                 },
                 "required": [
@@ -10411,6 +10429,7 @@
               "readAt",
               "refreshAfter",
               "fewFollowers",
+              "partialFrom",
               "numbers",
               "followersGained",
               "interactions",
@@ -10450,7 +10469,8 @@
                           "type": "string",
                           "enum": [
                             "percent",
-                            "count"
+                            "count",
+                            "previous"
                           ]
                         },
                         "value": {
@@ -10467,7 +10487,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                  "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                 }
               },
               "required": [
@@ -10502,7 +10522,8 @@
                           "type": "string",
                           "enum": [
                             "percent",
-                            "count"
+                            "count",
+                            "previous"
                           ]
                         },
                         "value": {
@@ -10519,7 +10540,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                  "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                 }
               },
               "required": [
@@ -10554,7 +10575,8 @@
                           "type": "string",
                           "enum": [
                             "percent",
-                            "count"
+                            "count",
+                            "previous"
                           ]
                         },
                         "value": {
@@ -10571,7 +10593,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati)."
+                  "description": "Sul periodo prima, lungo uguale: percent in %, count in numero (follower guadagnati), previous il numero di prima quando è sotto 50 (una percentuale non direbbe niente). null: nessun confronto, anche quando nel periodo prima mancano dei giorni."
                 }
               },
               "required": [

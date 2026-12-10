@@ -13,7 +13,10 @@ const Span = z.object({ from: LocalDate, to: LocalDate })
 const MediaKind = z.enum(['image', 'video', 'carousel', 'reel', 'story', 'post'])
 const Count = z.number()
 
-const Change = z.object({ kind: z.enum(['percent', 'count']), value: z.number() }).nullable()
+/** `previous`: the number before, too small for a percentage («prima: N») */
+const Change = z
+  .object({ kind: z.enum(['percent', 'count', 'previous']), value: z.number() })
+  .nullable()
 /** null: Meta did not give it for this period («non disponibile») */
 const NumberWithChange = z.object({
   value: Count.nullable(),
@@ -24,6 +27,8 @@ const NumberWithChange = z.object({
 const Series = z.array(Count.nullable())
 
 const AccountSummary = z.object({
+  /** the first day kept, when the period starts before it: the sums are of the days from there */
+  partialFrom: LocalDate.nullable(),
   numbers: z.object({
     followers: NumberWithChange,
     views: NumberWithChange,
@@ -116,6 +121,7 @@ export const InsightsTopPost = z.object({
 export type InsightsTopPost = z.infer<typeof InsightsTopPost>
 
 const AllSummary = z.object({
+  partialFrom: LocalDate.nullable(),
   followers: NumberWithChange,
   interactions: NumberWithChange,
   posts: NumberWithChange,
@@ -127,6 +133,16 @@ export const ClientInsights = z.object({
   period: Span,
   previous: Span,
   firstDay: LocalDate.nullable(),
+  /** all the client's accounts, also when the page shows one */
+  profiles: z.array(
+    z.object({
+      id: Id,
+      platform: Platform,
+      name: z.string(),
+      username: z.string().nullable(),
+      permissionMissing: z.boolean(),
+    }),
+  ),
   accounts: z.array(InsightsAccount),
   all: AllSummary,
   topPosts: z.array(InsightsTopPost),

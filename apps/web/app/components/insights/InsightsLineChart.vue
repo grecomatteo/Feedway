@@ -176,32 +176,35 @@ const tip = computed(() => {
         <b class="font-semibold">{{ r.value === null ? '—' : full(r.value) }}</b>
       </p>
     </div>
-    <!-- the numbers of the chart, for screen readers -->
-    <table class="sr-only">
-      <caption>
-        {{
-          title
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Giorno</th>
-          <th v-for="s in series" :key="s.name" scope="col">{{ s.name }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(d, i) in fullLabels" :key="d">
-          <th scope="row">{{ d }}</th>
-          <td v-for="s in series" :key="s.name">
-            {{
-              s.values[i] === null || s.values[i] === undefined
-                ? '—'
-                : compact(s.values[i] as number)
-            }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- the numbers of the chart, for screen readers: in a box of 1 px, since a table grows to its
+         cells whatever its width (review of the 0.19.0, 2.3.4: 379 px on a 375 px phone) -->
+    <div class="sr-only">
+      <table>
+        <caption>
+          {{
+            title
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Giorno</th>
+            <th v-for="s in series" :key="s.name" scope="col">{{ s.name }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(d, i) in fullLabels" :key="d">
+            <th scope="row">{{ d }}</th>
+            <td v-for="s in series" :key="s.name">
+              {{
+                s.values[i] === null || s.values[i] === undefined
+                  ? '—'
+                  : compact(s.values[i] as number)
+              }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
 

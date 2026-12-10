@@ -24,8 +24,12 @@ async function failure(promise: Promise<unknown>): Promise<TelegramApiError> {
   return error
 }
 
-test('getMe gives the bot id and username', async () => {
-  expect(await api.getMe(token)).toEqual({ id: 1000000001, username: 'feedway_mock_bot' })
+test('getMe gives the bot id, username and the name the chats show', async () => {
+  expect(await api.getMe(token)).toEqual({
+    id: 1000000001,
+    username: 'feedway_mock_bot',
+    name: TELEGRAM_MOCK.bots.platform.firstName,
+  })
 })
 
 test('a wrong or revoked token is unauthorized, and the error never holds it', async () => {

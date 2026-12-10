@@ -250,9 +250,19 @@ test('the Telegram bot: tried with getMe, saved with its name, the token never c
   expect(set.status, text).toBe(200)
   expect(text).not.toContain(TELEGRAM_MOCK.bots.platform.token)
   const { bot } = JSON.parse(text) as { bot: Record<string, unknown> }
-  expect(bot).toMatchObject({ botUsername: 'feedway_mock_bot', rejectedAt: null })
+  expect(bot).toMatchObject({
+    botUsername: 'feedway_mock_bot',
+    botName: TELEGRAM_MOCK.bots.platform.firstName,
+    rejectedAt: null,
+  })
   expect(bot.verifiedAt).toEqual(expect.any(String))
-  expect(Object.keys(bot).sort()).toEqual(['botUsername', 'rejectedAt', 'updatedAt', 'verifiedAt'])
+  expect(Object.keys(bot).sort()).toEqual([
+    'botName',
+    'botUsername',
+    'rejectedAt',
+    'updatedAt',
+    'verifiedAt',
+  ])
   const read = await call(BOT, platformCookie)
   expect(((await read.json()) as { bot: unknown }).bot).toEqual(bot)
   expect(fx.env.telegram.calls().map((c) => [c.method, c.bot])).toContainEqual([

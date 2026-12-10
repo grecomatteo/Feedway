@@ -167,6 +167,8 @@ export const MyTelegramBot = z.object({
   /** `platform`, or the id of the agency whose own bot it is */
   bot: z.string(),
   botUsername: z.string(),
+  /** The name Telegram shows in the chats; null: not known yet */
+  botName: z.string().nullable(),
   /** The agencies whose notifications come through it, by name */
   agencies: z.array(z.string()),
   /** The platform's notifications come through it too */

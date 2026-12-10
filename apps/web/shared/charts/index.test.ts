@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { compact, full, lineChart, signed } from './index'
+import { changeLabel, compact, full, lineChart, signed, trendOf } from './index'
 
 describe('the numbers', () => {
   test('the thousands point even under 10.000, compact above', () => {
@@ -14,6 +14,17 @@ describe('the numbers', () => {
     expect(signed(-4, 'percent')).toBe('−4%')
     expect(signed(312, 'count')).toBe('+312')
     expect(signed(0, 'count')).toBe('0')
+  })
+
+  // review of the 0.19.0, 2.2.6: «prima: 5» instead of +41.600%
+  test('a change from a small number is the number before, without a direction', () => {
+    expect(changeLabel({ kind: 'previous', value: 5 })).toBe('prima: 5')
+    expect(changeLabel({ kind: 'previous', value: 0 })).toBe('prima: 0')
+    expect(trendOf({ kind: 'previous', value: 5 })).toBeNull()
+    expect(changeLabel({ kind: 'percent', value: 18 })).toBe('+18%')
+    expect(trendOf({ kind: 'percent', value: 18 })).toBe('up')
+    expect(trendOf({ kind: 'count', value: -3 })).toBe('down')
+    expect(trendOf({ kind: 'count', value: 0 })).toBeNull()
   })
 })
 
