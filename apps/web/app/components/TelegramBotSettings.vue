@@ -122,7 +122,7 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
               rel="noopener noreferrer"
               class="font-medium underline-offset-2 hover:underline"
               data-testid="telegram-bot-name"
-              >@{{ bot.botUsername }}</a
+              >{{ bot.botName ? `${bot.botName} (@${bot.botUsername})` : `@${bot.botUsername}` }}</a
             >
           </SettingsRow>
           <SettingsRow :label="$t('telegramBot.token')">

@@ -336,6 +336,23 @@ export const deleteFolderRoute = defineContract({
   scope: 'organization',
 })
 
+/**
+ * «Chiedi file al cliente» (2.2.7): the page of an upload link, as an agent's chat makes it, for
+ * the client to open. The address carries the token and is given once.
+ */
+export const createUploadLinkRoute = defineContract({
+  method: 'POST',
+  path: '/api/v1/orgs/{org}/workspaces/{id}/upload-links',
+  summary: 'Crea un link per chiedere foto e video al cliente',
+  request: {
+    params: WorkspaceParams,
+    body: z.strictObject({ folderId: Id.nullable().optional() }),
+  },
+  response: z.object({ url: z.string(), expiresAt: Timestamp, maxFiles: z.number().int() }),
+  auth: 'session',
+  scope: 'organization',
+})
+
 export const mediaRoutes = [
   listAgencyMediaRoute,
   listMediaRoute,
@@ -349,4 +366,5 @@ export const mediaRoutes = [
   createFolderRoute,
   updateFolderRoute,
   deleteFolderRoute,
+  createUploadLinkRoute,
 ] as const

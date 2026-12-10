@@ -54,10 +54,16 @@ test('a person links the agency’s bot from the profile, then unlinks it', asyn
   const reauth = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   await reauth.getByLabel('Password').fill(E2E_PASSWORD)
   await reauth.getByRole('button', { name: 'Conferma' }).click()
-  await expect(page.getByTestId('telegram-bot-name')).toHaveText(`@${bot.username}`)
+  // the name the chats show beside the @username (2.3.7)
+  await expect(page.getByTestId('telegram-bot-name')).toHaveText(
+    `${bot.firstName} (@${bot.username})`,
+  )
 
   await page.goto('/account')
   const row = page.getByTestId(/^telegram-link-/).filter({ hasText: `@${bot.username}` })
+  await expect(row).toContainText(`${bot.firstName} (@${bot.username})`)
+  // the agency's bot: «Notifiche di <agenzia>», never «di la piattaforma» (2.3.8)
+  await expect(row).not.toContainText('di la ')
   await expect(row.getByTestId('telegram-link-state')).toHaveText('Non collegato')
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'telegram-profilo-da-collegare', isMobile)

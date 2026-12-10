@@ -10,6 +10,7 @@ import type {
   ShareLinkDeps,
   Translate,
   UploadDeps,
+  UploadLinkDeps,
 } from '@app/application'
 import type { WebConfig } from '@app/config'
 import type { Runtime } from '@app/infrastructure'
@@ -110,6 +111,25 @@ export function shareLinkDeps(): ShareLinkDeps {
     random: deps.random,
     passwords: deps.passwords,
     publicUrl: deps.config.publicUrl,
+  }
+}
+
+/** «Chiedi file al cliente» (2.2.7): the page of an upload link, on PUBLIC_URL. */
+export function uploadLinkDeps(): UploadLinkDeps {
+  const deps = useDeps()
+  const { media } = deps.config
+  return {
+    uow: deps.uow,
+    clock: deps.clock,
+    ids: deps.ids,
+    tokens: deps.tokens,
+    queue: deps.queue,
+    publicUrl: deps.config.publicUrl,
+    limits: {
+      maxImageBytes: media.maxImageBytes,
+      maxVideoBytes: media.maxVideoBytes,
+      workspaceMaxBytes: media.workspaceMaxBytes,
+    },
   }
 }
 

@@ -542,7 +542,8 @@ describe('request validation', () => {
   test('a chunked body over the server limit is refused before it is all read', async () => {
     for (const path of ['/api/v1/security/lock', '/']) {
       const r = await chunkedUpload(path, 'application/json', OVER_BODY_LIMIT)
-      expect(r.status, path).toBe(413)
+      // a page takes no body at all: 405 before reading it (ZAP, 0.19.0 test)
+      expect(r.status, path).toBe(path === '/' ? 405 : 413)
     }
   })
 
@@ -553,7 +554,7 @@ describe('request validation', () => {
         'application/json; x=multipart/form-data',
         OVER_BODY_LIMIT,
       )
-      expect(r.status, path).toBe(413)
+      expect(r.status, path).toBe(path === '/' ? 405 : 413)
     }
   })
 
@@ -624,7 +625,8 @@ describe('responses', () => {
     const p = await personIn('member')
     const cookie = await signIn(p.email)
     await makeRenewable(p.userId)
-    const page = await fetch(web.url('/'), { headers: { accept: 'text/html', cookie } })
+    // signed in, `/` goes on to the agency (2.2.1): a page that stays
+    const page = await fetch(web.url('/account'), { headers: { accept: 'text/html', cookie } })
     expect(page.status).toBe(200)
     expect(sessionSetCookies(page)[0]?.split(';')[0]).toBe(cookie)
     expect(page.headers.get('cache-control')).toBe('private, no-store')

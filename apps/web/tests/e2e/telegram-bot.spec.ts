@@ -77,7 +77,9 @@ test('the agency bot: the owner sets it and goes back to the platform’s, the a
   await page.getByRole('button', { name: 'Prova e salva' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bot salvato' })).toBeVisible()
   await expect(page.getByTestId('telegram-bot-state')).toHaveText('Attivo')
-  await expect(page.getByTestId('telegram-bot-name')).toHaveText(`@${bot.username}`)
+  await expect(page.getByTestId('telegram-bot-name')).toHaveText(
+    `${bot.firstName} (@${bot.username})`,
+  )
   // the token never comes back, nor sits in the page
   expect(await page.content()).not.toContain(bot.token)
   expect((await axe(page)).violations).toEqual([])
@@ -107,7 +109,9 @@ test('the agency bot: the owner sets it and goes back to the platform’s, the a
   await ownAddress(adminPage)
   await signInWithTotp(adminPage.request, admin)
   await adminPage.goto(`/${org}/impostazioni/integrazioni/telegram`)
-  await expect(adminPage.getByTestId('telegram-bot-name')).toHaveText(`@${bot.username}`)
+  await expect(adminPage.getByTestId('telegram-bot-name')).toHaveText(
+    `${bot.firstName} (@${bot.username})`,
+  )
   await expect(adminPage.getByRole('button', { name: 'Sostituisci token' })).toHaveCount(0)
   await expect(adminPage.getByTestId('telegram-bot-remove')).toHaveCount(0)
   await context.close()
@@ -152,7 +156,9 @@ test('the platform bot: only its administrator sets it, from the menu', async ({
   await confirmWithPassword(page)
   await expect(page.getByRole('dialog', { name: 'Conferma che sei tu' })).toBeHidden()
   await expect(page.getByTestId('telegram-bot-state')).toHaveText('Attivo')
-  await expect(page.getByTestId('telegram-bot-name')).toHaveText('@feedway_mock_bot')
+  await expect(page.getByTestId('telegram-bot-name')).toHaveText(
+    `${TELEGRAM_MOCK.bots.platform.firstName} (@feedway_mock_bot)`,
+  )
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'telegram-piattaforma-impostato', isMobile)
 

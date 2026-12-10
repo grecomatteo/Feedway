@@ -99,10 +99,10 @@ beforeAll(async () => {
     integrations,
     tokens,
     platformBotName: () =>
-      uow.runAsSystem(
-        'test',
-        async (tx) => (await integrations.getPlatform(tx, 'telegram'))?.config.botUsername ?? null,
-      ),
+      uow.runAsSystem('test', async (tx) => {
+        const config = (await integrations.getPlatform(tx, 'telegram'))?.config
+        return config ? { username: config.botUsername, name: config.botName ?? null } : null
+      }),
   }
   ;({ alfa, beta, pia, quinto, clientA, clientB, clientQ } = await seed(
     tdb.runtimeUrl,
@@ -381,6 +381,22 @@ test('each bot gets its menu of commands once, at its first run (R10.1)', async 
   expect(mock.commands()).toEqual({ [PLATFORM.username]: menu, [AGENCY.username]: menu })
   await run()
   expect(mock.calls().filter((c) => c.method === 'setMyCommands')).toHaveLength(2)
+})
+
+test('a bot saved before the 0.20.0 learns its name once, for the panel (2.3.7)', async () => {
+  const names = async () =>
+    (
+      await admin.query<{ name: string | null }>(
+        "select config->>'botName' as name from integrations where kind = 'telegram' order by organization_id nulls first",
+      )
+    ).rows.map((r) => r.name)
+  expect(await names()).toEqual([null, null])
+  await run()
+  expect(await names()).toEqual([PLATFORM.firstName, AGENCY.firstName])
+  await run()
+  expect(mock.calls().filter((c) => c.method === 'getMe')).toHaveLength(2)
+  const [platformBot] = await listTelegramLinks(links, quinto)
+  expect(platformBot).toMatchObject({ botUsername: PLATFORM.username, botName: PLATFORM.firstName })
 })
 
 test('a menu Telegram does not take is tried again at the next run; the poll goes on', async () => {

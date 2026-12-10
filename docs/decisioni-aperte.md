@@ -162,3 +162,17 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Scelta provvisoria:** l'HEVC a 10 bit conforme resta copiato com'è (convertirlo aggiunge una compressione senza vantaggio dimostrato).
 - **Aperte, da provare su un account vero:** (a) copiare senza conversione il 2K verticale (1440×2560), se le «1920 colonne» di Meta sono la larghezza; (b) tenere l'HDR invece di convertirlo in SDR.
 - **Stato:** conversione in PR; (a) e (b) aperte.
+
+## App installata, link e intestazioni (0.20.0)
+
+### Correzioni dell'area W dopo la prova della 0.19.0 (2.2.1, 2.2.7–2.2.9, 2.3.7–2.3.9, sicurezza 2 e 3)
+
+- **Origine:** rapporto finale della prova 0.19.0 (10/12/2026), `handoff/tappa-12/ESITI-prova-0.19.0.md`; lavoro in `handoff/tappa-12/HANDOFF-correzioni-0.20.0.md`, thread W.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **App installata (2.2.1):** `start_url` del manifest diventa `/accedi` (stesso `id` e `scope`: l'app sulla Home resta la stessa). Con la sessione valida sia `/accedi` sia `/` portano a Oggi dell'ultima agenzia; senza sessione `/` resta la pagina d'ingresso con lo stato del sistema. Un'app già installata su iPhone tiene il vecchio indirizzo `/`: funziona lo stesso.
+  2. **Intestazioni (ZAP):** HSTS e `Permissions-Policy` partono per ogni risposta del pannello, file statici compresi (un plugin di Nitro prima di tutto il resto, al posto del middleware `01.hsts.ts`). `offline.html` ha una CSP sua: solo il suo blocco di stile per hash, nessuno script. Pagine e file statici rispondono **405** con `Allow: GET, HEAD` a ogni altro metodo; restano fuori le rotte `/api` e il `POST` di Android su `/condividi`.
+  3. **Anteprime dei link (2.2.8):** pannello con `og:` fissi («Feedway» e una frase), così il titolo di una pagina con il nome di un cliente non finisce nell'anteprima. Link del cliente: «Calendario di <Cliente>», «condivisi da <Agenzia>» e il logo dell'agenzia (`.webp`) se c'è; la pagina di un post usa la stessa anteprima del calendario, senza testo né immagini; dietro la password nessun nome. Link di caricamento: «<Agenzia> ti chiede dei file». **Non verificato:** come le mostrano WhatsApp, iMessage, Telegram e il Debugger di Meta (D.7.2), e se tutti accettano il logo in WebP.
+  4. **«Chiedi file al cliente» (2.2.7):** voce nel menu «Carica» della libreria del cliente. Crea la stessa pagina di `create_upload_link`, per la cartella aperta, valida **3 giorni** invece di 30 minuti (il cliente la apre quando può), fino a 20 file, che arrivano a nome di chi l'ha chiesta (permessi ricontrollati a ogni file, come per la chat). La pagina parla al cliente («<Agenzia> ti chiede foto e video per <Cliente>») e non nomina chat, libreria o cartelle. Il link si vede una volta sola, con «Copia»; non c'è ancora un elenco dei link per revocarli prima della scadenza.
+  5. **Caricamenti grandi (2.2.9):** il pannello aveva già ripresa, stato senza rete, nessun file a metà e avviso prima di uscire: ora lo prova un E2E con rete lenta e caduta. Il link di caricamento riprova un pezzo perso fino a 8 volte (al ritorno della rete, o con attese fino a 30 s), dice «Senza rete: riprende da solo» e chiede prima di lasciare la pagina. Un file sotto i 16 MiB perso a metà resta «Riprova» a mano.
+  6. **Telegram (2.3.7):** accanto alla @username il nome che Telegram mostra nelle chat («Nome (@bot)»), letto da `getMe` al salvataggio; per i bot salvati prima della 0.20.0 lo legge il worker una volta, al primo giro dopo l'aggiornamento.
+- **Stato:** scelta provvisoria.

@@ -72,8 +72,9 @@
       "linked": "Collegato",
       "pending": "In attesa di «Avvia»",
       "notLinked": "Non collegato",
-      "platform": "la piattaforma",
       "for": "Notifiche di {names}",
+      "forPlatform": "Notifiche della piattaforma",
+      "forPlatformAnd": "Notifiche della piattaforma e di {names}",
       "link": "Collega Telegram",
       "open": "Apri Telegram",
       "pressStart": "Apri il bot e premi «Avvia» entro 15 minuti: questa pagina si aggiorna da sola.",
@@ -4731,5 +4732,15 @@
       "today": "oggi alle {time}",
       "on": "il {day} alle {time}"
     }
+  },
+  "askFiles": {
+    "menu": "Chiedi file al cliente",
+    "title": "Chiedi file a {client}",
+    "intro": "Manda questo link a {client}: dal telefono o dal computer sceglie foto e video, che arrivano qui nella libreria. Non serve un account.",
+    "making": "Preparo il link…",
+    "link": "Link per caricare i file",
+    "until": "Il link vale fino al {when}, per {n} file al massimo. Lo vedi solo ora: copialo prima di chiudere.",
+    "retry": "Riprova",
+    "done": "Fatto"
   }
 }

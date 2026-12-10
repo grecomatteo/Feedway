@@ -28,9 +28,15 @@ function stateOf(bot: MyTelegramBot) {
   return { tone: 'neutral' as const, label: t('account.telegram.notLinked') }
 }
 
+/** «Feedway Avvisi (@feedway_bot)»: the name the chats show, and the @username (2.3.7) */
+const botLabel = (bot: MyTelegramBot) =>
+  bot.botName ? `${bot.botName} (@${bot.botUsername})` : `@${bot.botUsername}`
+
+/** «Notifiche della piattaforma e di MG Agency»: never «di la piattaforma» (2.3.8) */
 function forWhom(bot: MyTelegramBot) {
-  const names = [...(bot.platform ? [t('account.telegram.platform')] : []), ...bot.agencies]
-  return t('account.telegram.for', { names: names.join(', ') })
+  const names = bot.agencies.join(', ')
+  if (!bot.platform) return t('account.telegram.for', { names })
+  return names ? t('account.telegram.forPlatformAnd', { names }) : t('account.telegram.forPlatform')
 }
 
 // while a link waits for «Avvia», the page looks again every few seconds
@@ -94,7 +100,7 @@ async function disconnect(bot: MyTelegramBot) {
       <SettingsRow
         v-for="bot in bots"
         :key="bot.bot"
-        :label="`@${bot.botUsername}`"
+        :label="botLabel(bot)"
         :data-testid="`telegram-link-${bot.bot}`"
       >
         <div class="grid min-w-0 flex-1 gap-1">

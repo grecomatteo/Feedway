@@ -146,7 +146,7 @@ export async function serveShare(
     return
   }
   const base = `${SHARE_PREFIX}${encodeURIComponent(token)}`
-  const paths = { base }
+  const paths = { base, origin: deps.config.publicUrl?.origin ?? '' }
   // the form is read before the turn: a slow body must not hold a place meant for the database
   const password = isPage && method === 'POST' ? await passwordOf(req) : undefined
   if (password === null) {
@@ -289,7 +289,7 @@ async function unlock(
 ): Promise<void> {
   const { password, address } = input
   const result = await unlockShareLink(deps, link, { password, address })
-  const paths = { base: input.base }
+  const paths = { base: input.base, origin: deps.config.publicUrl?.origin ?? '' }
   if (result.kind === 'gone') {
     gone(res, false)
     return

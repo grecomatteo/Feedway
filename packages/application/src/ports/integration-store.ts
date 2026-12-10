@@ -31,6 +31,8 @@ export interface TelegramConfig {
   /** Telegram's id of the bot: one integration per bot, or two pollers would split its updates */
   botId: number
   botUsername: string
+  /** the name Telegram shows in the chats (2.3.7); missing on a bot saved before the 0.20.0 */
+  botName?: string | null
 }
 
 /** The external watch (§16.7): the address to call is the secret, nothing else is kept. */
@@ -195,6 +197,15 @@ export interface IntegrationsRepository {
     version: Date,
   ): Promise<boolean>
   /**
+   * The name of a Telegram bot saved before the 0.20.0, learnt from `getMe` (2.3.7): written into
+   * its settings only if the row is still `version`; `updatedAt` does not move.
+   */
+  saveTelegramBotName(
+    organizationId: string | null,
+    name: string | null,
+    version: Date,
+  ): Promise<boolean>
+  /**
    * What a job keeps on a platform row between runs (`integrations.state`, never a secret): the
    * last outcome of the external watch. null: no row.
    */
@@ -285,6 +296,8 @@ export interface TelegramBotCredentials {
   organizationId: string | null
   botId: number
   botUsername: string
+  /** undefined: a bot saved before the 0.20.0, whose name is not known yet */
+  botName?: string | null
   token: string
   state: TelegramPollState
   rejectedAt: Date | null

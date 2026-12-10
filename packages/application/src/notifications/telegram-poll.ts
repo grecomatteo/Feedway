@@ -250,6 +250,30 @@ async function giveMenu(
   return (await saveState(deps, bot, next)) ? next : null
 }
 
+/**
+ * A bot saved before the 0.20.0 has no name in its settings: asked once to Telegram, so the
+ * panel shows it beside the @username (2.3.7). A failure tries again at the next run.
+ */
+async function learnName(
+  deps: TelegramPollDeps,
+  bot: TelegramBotCredentials,
+  signal?: AbortSignal,
+) {
+  let name: string | null
+  try {
+    name = (await deps.telegram.getMe(bot.token, signal)).name
+  } catch (error) {
+    if (!(error instanceof TelegramApiError)) throw error
+    deps.logger.warn({ bot: bot.botUsername, kind: error.kind }, 'telegram bot name not read')
+    return
+  }
+  await deps.uow.runAsSystem(
+    'telegram.poll: the bot name',
+    (tx) => tx.integrations.saveTelegramBotName(bot.organizationId, name, bot.updatedAt),
+    ROUTINE,
+  )
+}
+
 /** The state on the bot's row, only while the row is the one read at the start of the run. */
 const saveState = (deps: TelegramPollDeps, bot: TelegramBotCredentials, state: TelegramPollState) =>
   deps.uow.runAsSystem(
@@ -364,6 +388,7 @@ async function pollBot(
     if (given === null) return 0
     state = given
   }
+  if (bot.botName === undefined) await learnName(deps, bot, signal)
   let handled = 0
   let failures = 0
   for (;;) {

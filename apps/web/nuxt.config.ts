@@ -1,6 +1,32 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { PRODUCT_NAME } from '@app/config/product'
 import { UPLOAD_PART_MAX_BYTES } from '@app/contracts'
+
+/**
+ * «Sei senza rete» is a static file: nuxt-security never sees it, so its policy is written here,
+ * with its one style block allowed by its hash (the ZAP scan of the 0.19.0 test).
+ */
+function offlinePagePolicy(): string {
+  const html = readFileSync(new URL('./public/offline.html', import.meta.url), 'utf8')
+  const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(
+    (m) =>
+      `'sha256-${createHash('sha256')
+        .update(m[1] ?? '')
+        .digest('base64')}'`,
+  )
+  return [
+    "default-src 'none'",
+    "img-src 'self'",
+    "font-src 'self'",
+    `style-src ${styles.join(' ')}`,
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join('; ')
+}
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-10-01',
@@ -20,7 +46,18 @@ export default defineNuxtConfig({
         // app could not be installed (ADR 029)
         { rel: 'manifest', href: '/manifest.webmanifest', crossorigin: 'use-credentials' },
       ],
-      meta: [{ name: 'theme-color', content: '#FF762E' }],
+      meta: [
+        { name: 'theme-color', content: '#FF762E' },
+        // the preview of a panel address sent in a chat (2.2.8): the same on every page, so a
+        // page's title (a client's name) never travels with the link
+        { property: 'og:site_name', content: PRODUCT_NAME },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: PRODUCT_NAME },
+        {
+          property: 'og:description',
+          content: 'Il pannello dell’agenzia per i post Instagram e Facebook dei clienti.',
+        },
+      ],
     },
   },
   colorMode: {
@@ -73,14 +110,15 @@ export default defineNuxtConfig({
     includeManifestIcons: false,
     includeManifest: false,
     client: { registerPlugin: true, installPrompt: 'feedway:install-dismissed' },
-    // the brand kit's manifest (04-Web), unchanged: same id and scope, so an app already on the
-    // Home screen stays the same app
+    // the brand kit's manifest (04-Web): same id and scope, so an app already on the Home screen
+    // stays the same app
     manifest: {
       id: '/',
       name: 'Feedway',
       short_name: 'Feedway',
       lang: 'it',
-      start_url: '/',
+      // the way in: signed in, it goes straight to the agency (2.2.1)
+      start_url: '/accedi',
       scope: '/',
       display: 'standalone',
       theme_color: '#FF762E',
@@ -134,6 +172,13 @@ export default defineNuxtConfig({
     // a Web Worker started by a page with COEP needs the same policy on its script, or Chrome
     // refuses to run it (the sha-256 of the upload, plan 04 Task 13)
     '/_nuxt/**': { headers: { 'cross-origin-embedder-policy': 'credentialless' } },
+    '/offline.html': {
+      headers: {
+        'content-security-policy': offlinePagePolicy(),
+        'x-frame-options': 'DENY',
+        'x-content-type-options': 'nosniff',
+      },
+    },
     // the print of a client and of the plan (plan 10 Task 7) is written by the module of the
     // client's link and sets its own policy: only its styles and its one script, by their hash.
     // Only these two shapes; `stampa` is a reserved slug, so no agency's panel lives under it

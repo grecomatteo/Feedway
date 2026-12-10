@@ -15,6 +15,7 @@ export function telegramBotDeps(deps: Deps) {
 export function telegramBotDto(view: TelegramBotView) {
   return {
     botUsername: view.botUsername,
+    botName: view.botName,
     verifiedAt: view.verifiedAt?.toISOString() ?? null,
     rejectedAt: view.rejectedAt?.toISOString() ?? null,
     updatedAt: view.updatedAt.toISOString(),

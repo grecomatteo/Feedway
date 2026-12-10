@@ -40,6 +40,7 @@ export {
   unlinkTelegram,
   type TelegramBotKey,
   type TelegramBotLink,
+  type TelegramBotNames,
   type TelegramLinkDeps,
 } from './telegram-links.js'
 export {

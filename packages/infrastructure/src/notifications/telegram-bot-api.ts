@@ -93,7 +93,8 @@ export function createTelegramBotApi(options: TelegramBotApiOptions): TelegramBo
       const result = await call(token, 'getMe', {}, 0, signal)
       if (!isRecord(result) || typeof result.id !== 'number' || typeof result.username !== 'string')
         throw new TelegramApiError('unavailable', 'getMe')
-      return { id: result.id, username: result.username }
+      const name = typeof result.first_name === 'string' ? result.first_name.trim() : ''
+      return { id: result.id, username: result.username, name: name || null }
     },
 
     async getUpdates(token, { offset, timeoutSeconds }, signal) {

@@ -20,6 +20,7 @@ export function telegramLinkDto(link: TelegramBotLink) {
   return {
     bot: link.bot,
     botUsername: link.botUsername,
+    botName: link.botName,
     agencies: link.agencies,
     platform: link.platform,
     linkedAt: link.linkedAt?.toISOString() ?? null,
