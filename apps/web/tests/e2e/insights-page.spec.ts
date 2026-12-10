@@ -286,7 +286,7 @@ test('opened on a profile from its address: the profiles, the export, a partial 
   isMobile,
 }) => {
   if (isMobile) await page.setViewportSize({ width: 375, height: 812 })
-  const { url, ig } = await client(page, { data: true })
+  const { url, ig, fb } = await client(page, { data: true })
   // this year starts before the 120 days kept: partial
   await page.goto(`${url}?account=${ig.id}&periodo=this_year`)
   await expect(page.locator('[data-ready]')).toBeAttached()
@@ -303,7 +303,15 @@ test('opened on a profile from its address: the profiles, the export, a partial 
   await expect(page.locator('[data-ready]')).toBeAttached()
   await expect(page.locator('[data-insights-export]')).toBeEnabled()
   await page.locator('[data-insights-export]').click()
-  await expect(page.locator('[data-insights-export-dialog]')).toContainText('@caffe.centrale')
+  // both profiles of the client, whatever the fake Graph API named them
+  const names = await adminQuery<{ name: string }>(
+    `select case when platform = 'instagram' and username is not null then '@' || username
+            else name end as name
+     from social_accounts where id = any($1::uuid[])`,
+    [[ig.id, fb.id]],
+  )
+  for (const { name } of names)
+    await expect(page.locator('[data-insights-export-dialog]')).toContainText(name)
 })
 
 // review of the 0.19.0, 2.3.6: the new numbers came only on reloading the page
