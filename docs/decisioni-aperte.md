@@ -123,3 +123,24 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   4. **Dove:** in cima alla libreria del cliente. Con il cliente archiviato o con 500 cartelle non si fa niente (il log lo dice). Se la sistemazione non riesce, la pubblicazione non cambia: il post è uscito e i file restano dove erano.
   5. **L'impostazione:** in Impostazioni → Generali, gruppo «Libreria dei clienti», **spenta di serie**. La cambia solo l'Owner con la riconferma, come le altre impostazioni dell'agenzia, e si salva appena si sposta l'interruttore. Vale per i post che escono da quel momento; quelli già usciti restano come sono.
 - **Stato:** scelta provvisoria.
+
+## Correzioni dopo la prova della 0.19.0 (0.20.0)
+
+### Rapporto finale della prova 0.19.0: scelte per la 0.20.0
+
+- **Origine:** rapporto finale della prova 0.19.0 (10/12/2026), esiti in `handoff/tappa-12/ESITI-prova-0.19.0.md`, risposta in `handoff/tappa-12/RISPOSTA-rapporto-finale-prova-0.19.0.md`, lavoro diviso in `handoff/tappa-12/HANDOFF-correzioni-0.20.0.md` (piano della tappa 12, Task 6). Ogni correzione toglie qui il suo punto con la sua PR.
+- **Aspettano Matteo** (si lavora sulla proposta finché non risponde):
+  1. **Post di solo testo su Facebook** (domanda 2.4.2): non è nella specifica, che ha Foto, Carosello, Reel e Storia. Proposta: dopo la 1.0. Alternativa: un tipo «Testo» solo per le Pagine nella 0.20.0.
+  2. **Sicurezza della VPS** (rapporto, sezione 7): riavvio per il kernel con i 35 pacchetti in un'ora senza post in uscita; porta 22 chiusa al pubblico dopo aver provato l'accesso dalla tailnet da PC e telefono, con `PermitRootLogin no`, `X11Forwarding no`, `MaxAuthTries 3`; `rpcbind` spento. Proposta: sì a tutto, lo fa la chat della VPS.
+  3. **Modulo «Richiedi una demo»** (sezione 7, punto 1): proposta una regola di rate limiting di Cloudflare su `POST /api/richiesta-demo` (nessun codice). Alternativa: Turnstile, con una chiave e la CSP del sito da cambiare.
+- **Scelte provvisorie** (Matteo può cambiarle; le modifiche visibili gliele mostra il thread con prima e dopo):
+  4. **Storico delle statistiche** (2.1.1): i giorni dell'account si leggono prima dei numeri dei post vecchi, così arrivano alla prima notte; un periodo che comincia prima del primo giorno raccolto dice «parziale: dati dal …» nel pannello, nel PDF, nel CSV, nel link del cliente e in `get_insights`. Non si mescolano i totali di Meta con le somme dei giorni. I numeri dei post vecchi restano a 150 chiamate per notte.
+  5. **Facebook 324 con sottocodice 2069019** (2.1.2): come «Meta non è riuscita a scaricare il file», da riprovare da solo. **Non verificato** su Meta.
+  6. **Foglio con più account in una cella** (2.1.3): la riga li tiene tutti; un account che non può ricevere quel tipo lo dice la riga prima di programmare.
+  7. **Annullare un'importazione** (2.2.5): 2 minuti invece di 10 secondi, dal pannello e dalla chat.
+  8. **Variazioni con numeri piccoli** (2.2.6): con il valore di prima sotto 50, «prima: N» al posto della percentuale.
+  9. **Link di caricamento dal pannello** (2.2.7): pulsante «Chiedi file al cliente» nella Libreria del cliente.
+  10. **Anteprime dei link** (2.2.8): `og:` generici per il pannello, logo dell'agenzia e «Calendario di <Cliente>» per il link del cliente (sempre `noindex`), «<Agenzia> ti chiede dei file» per il link di caricamento.
+  11. **CSV delle statistiche** (2.3.2): il profilo senza `@`, così non serve l'apostrofo contro le formule.
+  12. **Pagine del pannello** (sezione 7, punti 2 e 3): HSTS e `Permissions-Policy` anche sui file statici, CSP su `offline.html`, 405 per `TRACE`, `PUT` e `DELETE` sulle pagine.
+- **Stato:** aperta; 1–3 aspettano Matteo, 4–12 provvisorie.
