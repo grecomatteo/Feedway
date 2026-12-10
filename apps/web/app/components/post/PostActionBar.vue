@@ -134,22 +134,38 @@ const keyboard = ref(0)
 /**
  * The keyboard is open: the bar steps aside until it closes. Above the keyboard of an iPhone it
  * stacked on Safari's own bar and covered «Dove» and the field being written (prova 0.19.0,
- * 2.2.4); while one writes there is nothing to schedule, and the draft saves by itself.
+ * 2.2.4); while one writes there is nothing to schedule, and the draft saves by itself. Open
+ * means a field has the focus and the visible area is much lower than the tallest one seen at
+ * this width: the layout viewport alone is no measure (a page zoomed out is taller than it).
  */
-const typing = computed(() => keyboard.value > 120)
+const typing = ref(false)
+let tallest = { width: 0, height: 0 }
+const writing = () => {
+  const el = document.activeElement
+  return (
+    el instanceof HTMLElement &&
+    (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+  )
+}
 function measure() {
   const v = window.visualViewport
   keyboard.value = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0
+  if (!v) return
+  if (v.width !== tallest.width) tallest = { width: v.width, height: v.height }
+  else tallest.height = Math.max(tallest.height, v.height)
+  typing.value = writing() && tallest.height - v.height > 120
 }
 onMounted(() => {
   if (props.placement !== 'bottom') return
   measure()
   window.visualViewport?.addEventListener('resize', measure)
   window.visualViewport?.addEventListener('scroll', measure)
+  document.addEventListener('focusout', measure)
 })
 onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', measure)
   window.visualViewport?.removeEventListener('scroll', measure)
+  document.removeEventListener('focusout', measure)
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */

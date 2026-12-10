@@ -934,6 +934,8 @@ test('on a phone: one bar at the bottom with the state and «Programma», away w
     },
   )
   await expect(bar.locator('[data-schedule]')).toHaveText(/Programma su 2 account/)
+  // writing with no keyboard on screen (a computer's keyboard, a phone emulated) keeps the bar
+  await expect(bar).toBeVisible()
   await expect(page.getByRole('button', { name: 'Salva bozza' })).toHaveCount(0)
   // the checks are the last row of the form
   await expect(page.locator('section#post-summary')).toBeVisible()
