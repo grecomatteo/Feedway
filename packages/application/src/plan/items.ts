@@ -23,7 +23,7 @@ import type { IdGenerator } from '../ports/id-generator.js'
 import type { PlanItemRecord, PlanScope } from '../ports/plan.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
-import { createDraft, freeSlotOn, getStatuses, isPostOf } from '../posts/index.js'
+import { createDraft, freeSlotOn, getAuthors, getStatuses, isPostOf } from '../posts/index.js'
 import { assertActiveOrganization, currentActor, workspaceNotFound } from '../workspaces/index.js'
 import type { RequestContext } from '../request-context.js'
 
@@ -48,6 +48,8 @@ export interface PlanItemDto {
   postId: string | null
   /** that post's state while it prepares the content (a draft can be deleted from the plan) */
   postStatus: 'draft' | 'scheduled' | null
+  /** who created that post while it is a draft: who may send it to «Eliminati» */
+  postCreatedBy: string | null
   state: PlanItemState
   /** the instant «In ritardo» and «Mancano meno di 36 ore» count from (rule 2) */
   dueAt: string
@@ -141,15 +143,25 @@ export async function postFacts(tx: Tx, organizationId: string, items: readonly 
     organizationId,
     items.flatMap((i) => (i.postId ? [i.postId] : [])),
   )
-  return (item: PlanItemRecord): PlanPostFacts | null => {
+  // the author of a draft: who may send it to «Eliminati» from the plan
+  const authors = await getAuthors(
+    tx,
+    organizationId,
+    items.flatMap((i) => (i.postId && statuses.get(i.postId) === 'draft' ? [i.postId] : [])),
+  )
+  return (item: PlanItemRecord): ItemPostFacts | null => {
     const status = item.postId ? statuses.get(item.postId) : undefined
-    return status === undefined ? null : { status, scheduledAt: null }
+    if (status === undefined) return null
+    return { status, scheduledAt: null, createdBy: authors.get(item.postId ?? '') ?? null }
   }
 }
 
+/** A post's facts for the plan, and the author of a draft. */
+export type ItemPostFacts = PlanPostFacts & { createdBy?: string | null }
+
 export function toDto(
   item: PlanItemRecord,
-  post: PlanPostFacts | null,
+  post: ItemPostFacts | null,
   now: Date,
   timeZone: string,
 ): PlanItemDto {
@@ -163,6 +175,7 @@ export function toDto(
     note: item.note,
     postId: item.postId,
     postStatus: post?.status === 'draft' || post?.status === 'scheduled' ? post.status : null,
+    postCreatedBy: post?.status === 'draft' ? (post.createdBy ?? null) : null,
     state: planItemState(item, post, now, timeZone),
     dueAt: referenceInstant(item.localDate, item.localTime, timeZone).toISOString(),
     dueSoonAt: dueNotificationAt(item, timeZone).toISOString(),

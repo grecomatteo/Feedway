@@ -228,6 +228,8 @@ export interface PostRepository {
    * «Eliminati» is left out, as one deleted for good: the plan's content is «Da preparare» again.
    */
   statuses(organizationId: string, postIds: readonly string[]): Promise<Map<string, PostStatus>>
+  /** Who created each of these posts, as `statuses` finds them (the plan's «Elimina la bozza»). */
+  authors(organizationId: string, postIds: readonly string[]): Promise<Map<string, string>>
   /** What `PublishingHistory` answers, read from the scheduled destinations. */
   publishingFacts(query: PublishingHistoryQuery): Promise<PublishingHistoryFacts>
   /**

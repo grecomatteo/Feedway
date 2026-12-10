@@ -2,6 +2,7 @@
 import type { TimeSlotDto } from '@app/contracts'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { markPrepared } from '~/composables/usePostEditor'
+import { mayTrash } from '~/utils/trash'
 import { monthOf } from '~/utils/day-time'
 import {
   canEditPlan,
@@ -437,6 +438,8 @@ async function removeWithDraft() {
     void tell(t('plan.removedWithDraft', { title: item.title }))
   } catch (e) {
     failed(e)
+    // the draft may be in «Eliminati» already: the page shows the plan as it is now
+    void load()
   } finally {
     droppingBusy.value = false
     dropping.value = null
@@ -472,7 +475,15 @@ function actionsOf(item: PlanItem): DropdownMenuItem[][] {
             },
           ]
         : []
-  const draft = item.state === 'prepared' && item.postStatus === 'draft'
+  // the draft's author or a manager, as «Elimina» in the calendar (the server decides again)
+  const draft =
+    item.state === 'prepared' &&
+    item.postStatus === 'draft' &&
+    mayTrash(
+      { status: 'draft', createdBy: item.postCreatedBy ?? '', trashedAt: null },
+      client.value ?? undefined,
+      org.me.value?.id ?? null,
+    )
   const last: DropdownMenuItem[] = [
     ...(draft && canPrepare.value
       ? [

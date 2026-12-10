@@ -25,3 +25,14 @@ export async function getStatuses(
 export async function isPostOf(tx: Tx, scope: PostScope, postId: string): Promise<boolean> {
   return isUuid(postId) && (await tx.posts.find(scope, postId)) !== null
 }
+
+/** Who created each of these posts (same reach as `getStatuses`). */
+export async function getAuthors(
+  tx: Tx,
+  organizationId: string,
+  postIds: readonly string[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(postIds.filter(isUuid))]
+  if (ids.length === 0) return new Map()
+  return tx.posts.authors(organizationId, ids)
+}
