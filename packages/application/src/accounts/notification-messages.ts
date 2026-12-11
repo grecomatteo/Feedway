@@ -34,7 +34,7 @@ export async function lineOf(
   type: NotificationKindRule['type'],
   ctx: MessageContext,
   event: NotifiedEvent,
-): Promise<{ line: string; name: string } | null> {
+): Promise<{ line: string; name: string; oneKey?: string } | null> {
   const { t } = ctx
   const { payload } = event
   switch (type) {
@@ -51,8 +51,11 @@ export async function lineOf(
     case 'account.unhealthy': {
       const name = await accountName(ctx, event)
       if (name === null) return null
-      const health = payload.health === 'warning' ? 'warning' : 'error'
-      return { line: t(kindKey(type, health), { account: name }), name }
+      // `gone`: no longer among the accounts the connection reaches (the sync closed it)
+      const health =
+        payload.health === 'warning' || payload.health === 'gone' ? payload.health : 'error'
+      const line = t(kindKey(type, health), { account: name })
+      return health === 'gone' ? { line, name, oneKey: 'oneGone' } : { line, name }
     }
     case 'account.token_invalid': {
       const id = asString(payload.connectionId)
@@ -118,6 +121,7 @@ async function accountsMessage(
     type: rule.type,
     level: rule.level,
     one: { account: told[0]?.name ?? '' },
+    oneKey: told[0]?.oneKey,
     lines: told.map((x) => x.line),
     context: contextLine(ctx.t, place),
     link,

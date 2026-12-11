@@ -184,6 +184,12 @@ const reconnectTo = (p: WorkspaceProfile) => ({
   query: { ...context.value, ...(p.accounts[0] ? { account: p.accounts[0].id } : {}) },
 })
 
+/** What taking the profile out also does to its posts still to go out, if any. */
+const scheduledOff = (p: WorkspaceProfile | null | undefined) =>
+  p && p.scheduledPosts > 0
+    ? t('client.scheduledOff', { name: profileName(p), n: p.scheduledPosts }, p.scheduledPosts)
+    : null
+
 async function change(remove: string[], add: string[], message: string) {
   const c = client.value
   if (!c || busy.value) return false
@@ -191,11 +197,15 @@ async function change(remove: string[], add: string[], message: string) {
   problem.value = null
   done.value = null
   try {
-    await call('POST', org.api(`/workspaces/${encodeURIComponent(c.id)}/accounts/replace`), {
-      remove,
-      add,
-    })
-    done.value = message
+    const { unscheduled } = await call<{ unscheduled: number }>(
+      'POST',
+      org.api(`/workspaces/${encodeURIComponent(c.id)}/accounts/replace`),
+      { remove, add },
+    )
+    done.value =
+      unscheduled > 0
+        ? `${message} ${t('client.unscheduled', { n: unscheduled }, unscheduled)}`
+        : message
     return true
   } catch (e) {
     problem.value = failure(e).message
@@ -574,16 +584,35 @@ watch(
         })
       "
       :description="$t('client.removeText')"
+      :ui="DIALOG_UI"
     >
+      <template #body>
+        <p class="text-(--app-text-muted)">{{ $t('client.removeText') }}</p>
+        <WarningNote
+          v-if="scheduledOff(removing)"
+          :text="scheduledOff(removing) ?? ''"
+          class="mt-3"
+          data-remove-scheduled
+        />
+      </template>
+      <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton class="min-h-control" color="error" :loading="busy" @click="remove">
-            {{ $t('client.remove') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="removing = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="removing = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="error"
+          :loading="busy"
+          @click="remove"
+        >
+          {{ $t('client.remove') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -599,6 +628,7 @@ watch(
       :profiles="orphans"
       :busy="busy"
       :problem="pickOpen ? problem : null"
+      :warning="scheduledOff(picking?.replace)"
       @pick="picked"
     />
   </div>

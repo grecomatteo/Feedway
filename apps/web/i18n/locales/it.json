@@ -1757,6 +1757,8 @@
     "removeTitle": "Togliere {name} da {client}?",
     "removeText": "Il profilo resta in Feedway: se non è in un altro cliente lo ritrovi in «Sistemali», nella pagina Clienti.",
     "removed": "{name} non è più in {client}.",
+    "scheduledOff": "{name} ha un post in programma in questo cliente: non uscirà più su questo profilo. Se doveva uscire solo qui torna in bozza, altrimenti esce sugli altri profili. | {name} ha {n} post in programma in questo cliente: non usciranno più su questo profilo. Quelli che dovevano uscire solo qui tornano in bozza, gli altri escono sugli altri profili.",
+    "unscheduled": "Un post in programma non esce più su questo profilo: lo trovi nel calendario. | {n} post in programma non escono più su questo profilo: li trovi nel calendario.",
     "pickNone": "Non ci sono profili senza cliente.",
     "pickNoneLink": "Collegane uno da Integrazioni",
     "people": "Chi ci lavora",
@@ -3214,9 +3216,11 @@
       },
       "account_unhealthy": {
         "one": "{account} ha un problema",
+        "oneGone": "{account} non è più raggiungibile",
         "many": "{n} account hanno un problema",
         "warning": "{account}: da controllare",
-        "error": "{account}: non può pubblicare"
+        "error": "{account}: non può pubblicare",
+        "gone": "{account}: non più raggiungibile, Meta non lo mostra più al collegamento. Se serve, ridagli l'accesso su Meta e importalo di nuovo"
       },
       "meta_reminder": {
         "one": "Da sistemare su Meta",

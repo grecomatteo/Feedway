@@ -203,7 +203,7 @@ export function drizzleSocialAccounts(db: DbExecutor, ids: IdGenerator): SocialA
       return accountOf(row)
     },
     async markInactive(organizationId, connectionId, accountIds) {
-      if (accountIds.length === 0) return 0
+      if (accountIds.length === 0) return []
       const rows = await db
         .update(socialAccounts)
         .set({ active: false })
@@ -217,7 +217,7 @@ export function drizzleSocialAccounts(db: DbExecutor, ids: IdGenerator): SocialA
           ),
         )
         .returning({ id: socialAccounts.id })
-      return rows.length
+      return rows.map((r) => r.id)
     },
     async listOwnedBy(organizationId, connectionId) {
       const rows = await db

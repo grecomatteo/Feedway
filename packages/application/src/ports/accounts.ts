@@ -109,13 +109,13 @@ export interface SocialAccountsRepository {
   upsertImported(input: ImportedAccountInput): Promise<SocialAccountRecord>
   /**
    * Accounts gone from the platform: inactive, never deleted (§8.4). Only those `connectionId`
-   * still owns (plan 03, choice 2). Returns how many changed.
+   * still owns (plan 03, choice 2). Returns the ids of those that changed.
    */
   markInactive(
     organizationId: string,
     connectionId: string,
     ids: readonly string[],
-  ): Promise<number>
+  ): Promise<string[]>
   /** The accounts `connectionId` owns, inactive ones included. */
   listOwnedBy(organizationId: string, connectionId: string): Promise<SocialAccountRecord[]>
   /** Only an active account `connectionId` still owns; false otherwise. */

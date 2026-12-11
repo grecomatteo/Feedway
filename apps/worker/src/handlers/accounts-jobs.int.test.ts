@@ -146,6 +146,14 @@ test('the sync refreshes names and closes what the owner no longer sees; another
       opts: { singletonKey: a.id },
     },
   ])
+  // the account gone is told to Owner and Admin once (Matteo 11/12), not again at the next sync
+  const gone = a.accounts[instagram.ofPage] ?? ''
+  const told = (await eventsOf(of)).filter((e) => e.type === 'account.unhealthy')
+  expect(told.map((e) => e.payload)).toEqual([
+    { accountId: gone, connectionId: a.id, health: 'gone', problem: null },
+  ])
+  await accountsSync(job(of, a.id), handlerDeps(runtime, recordingQueue()))
+  expect((await eventsOf(of)).filter((e) => e.type === 'account.unhealthy')).toHaveLength(1)
 })
 
 test('the sync reads the name of the Business written in the integration after connecting (D-108)', async () => {

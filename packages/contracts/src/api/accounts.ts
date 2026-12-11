@@ -245,7 +245,12 @@ export const replaceClientAccountsRoute = defineContract({
       add: z.array(Id).max(20),
     }),
   },
-  response: z.object({ removed: z.number().int(), added: z.number().int() }),
+  /** `unscheduled`: the posts still to go out that lost the accounts taken out (Matteo 11/12). */
+  response: z.object({
+    removed: z.number().int(),
+    added: z.number().int(),
+    unscheduled: z.number().int(),
+  }),
   auth: 'session',
   scope: 'organization',
 })
@@ -256,7 +261,15 @@ export const workspaceProfilesRoute = defineContract({
   summary: 'I profili dello spazio: Instagram e Pagina che Meta collega, solo fra i suoi account',
   request: { params: z.strictObject({ org: OrgSlug, id: Id }) },
   response: z.object({
-    items: z.array(z.object({ key: z.string(), id: Id, accounts: z.array(WorkspaceAccount) })),
+    items: z.array(
+      z.object({
+        key: z.string(),
+        id: Id,
+        accounts: z.array(WorkspaceAccount),
+        /** The posts of the client still to go out on the profile. */
+        scheduledPosts: z.number().int(),
+      }),
+    ),
   }),
   auth: 'session',
   scope: 'organization',

@@ -208,6 +208,13 @@ const PANEL_REACH: readonly string[] = ['scheduled', 'preparing', 'ready', 'retr
 
 /** The destinations the worker has not started publishing: an archived client cancels them. */
 const NOT_STARTED = ['scheduled', 'preparing', 'ready', 'retrying'] as const
+const NOT_STARTED_SET: ReadonlySet<string> = new Set(NOT_STARTED)
+
+/**
+ * The posts still to go out, all or in part: `partial` and `paused` too, a destination failed or
+ * paused next to one still waiting (review L1).
+ */
+const STILL_GOING = ['scheduled', 'publishing', 'partial', 'paused'] as const
 
 /**
  * The states of a post that take its place of the day (`posts_per_day`): going out or gone out,
@@ -297,6 +304,31 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
     const rows = lock ? await query.for('update') : await query
     const [post] = await complete(db, scope.organizationId, rows)
     return post ?? null
+  }
+  /** Posts in the panel's reach back to draft, without their fingerprints (D-70). */
+  const backToDraft = async (scope: PostScope, postIds: string[], updatedBy: string) => {
+    await db
+      .update(posts)
+      .set({ status: 'draft', updatedBy, version: sql`${posts.version} + 1` })
+      .where(and(inScope(scope), inArray(posts.id, postIds)))
+    await db
+      .update(postTargets)
+      .set({
+        status: 'draft',
+        fingerprint: null,
+        ...NEW_ROUND,
+        nextAttemptAt: null,
+        recheckAt: null,
+      })
+      .where(
+        and(
+          eq(postTargets.organizationId, scope.organizationId),
+          eq(postTargets.workspaceId, scope.workspaceId),
+          inArray(postTargets.postId, postIds),
+          // a second barrier: a destination out of the panel's reach is never touched
+          inArray(postTargets.status, [...PANEL_REACH]),
+        ),
+      )
   }
   /** The destinations not started of posts already going out: cancelled, the posts' state again. */
   const cancelWaiting = async (scope: PostScope, postIds: string[]) => {
@@ -568,14 +600,7 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
       const candidates = await db
         .select({ id: posts.id })
         .from(posts)
-        // `partial` and `paused` too: a destination failed or paused next to one still waiting
-        // (review L1); those posts are going out, never back to draft
-        .where(
-          and(
-            inScope(scope),
-            inArray(posts.status, ['scheduled', 'publishing', 'partial', 'paused']),
-          ),
-        )
+        .where(and(inScope(scope), inArray(posts.status, [...STILL_GOING])))
         .orderBy(posts.id)
         .for('update')
       if (candidates.length === 0) return []
@@ -600,29 +625,131 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
       if (going.size > 0) await cancelWaiting(scope, [...going])
       const postIds = candidateIds.filter((id) => !going.has(id))
       if (postIds.length === 0) return []
-      await db
-        .update(posts)
-        .set({ status: 'draft', updatedBy, version: sql`${posts.version} + 1` })
-        .where(and(inScope(scope), inArray(posts.id, postIds)))
+      await backToDraft(scope, postIds, updatedBy)
+      return postIds
+    },
+    async scheduledOnAccounts(scope, accountIds) {
+      const ids = accountIds.filter((id) => UUID_RE.test(id))
+      if (ids.length === 0) return []
+      return db
+        .selectDistinct({ postId: postTargets.postId, accountId: postTargets.accountId })
+        .from(postTargets)
+        .innerJoin(
+          posts,
+          and(
+            eq(posts.organizationId, postTargets.organizationId),
+            eq(posts.id, postTargets.postId),
+          ),
+        )
+        .where(
+          and(
+            inScope(scope),
+            inArray(posts.status, [...STILL_GOING]),
+            eq(postTargets.organizationId, scope.organizationId),
+            eq(postTargets.workspaceId, scope.workspaceId),
+            inArray(postTargets.accountId, ids),
+            inArray(postTargets.status, NOT_STARTED),
+          ),
+        )
+        .orderBy(postTargets.postId, postTargets.accountId)
+    },
+    async takeOffAccounts(scope, accountIds, updatedBy) {
+      const ids = new Set(accountIds.filter((id) => UUID_RE.test(id)))
+      if (ids.size === 0) return { drafted: [], cancelled: [] }
+      const ofScope = and(
+        eq(postTargets.organizationId, scope.organizationId),
+        eq(postTargets.workspaceId, scope.workspaceId),
+      )
+      // the posts locked first, then their destinations read, as `unscheduleAll`
+      const candidates = await db
+        .select({ id: posts.id })
+        .from(posts)
+        .where(
+          and(
+            inScope(scope),
+            inArray(posts.status, [...STILL_GOING]),
+            exists(
+              db
+                .select({ one: sql`1` })
+                .from(postTargets)
+                .where(
+                  and(
+                    ofScope,
+                    eq(postTargets.postId, posts.id),
+                    inArray(postTargets.accountId, [...ids]),
+                    inArray(postTargets.status, NOT_STARTED),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .orderBy(posts.id)
+        .for('update')
+      if (candidates.length === 0) return { drafted: [], cancelled: [] }
+      const candidateIds = candidates.map((r) => r.id)
+      const targets = await db
+        .select({
+          postId: postTargets.postId,
+          accountId: postTargets.accountId,
+          status: postTargets.status,
+        })
+        .from(postTargets)
+        .where(and(ofScope, inArray(postTargets.postId, candidateIds)))
+        .orderBy(postTargets.id)
+        .for('update')
+      const drafted: string[] = []
+      const cancelled: { postId: string; accountId: string }[] = []
+      for (const postId of candidateIds) {
+        const own = targets.filter((t) => t.postId === postId)
+        const off = own.filter((t) => ids.has(t.accountId) && NOT_STARTED_SET.has(t.status))
+        // a step took it meanwhile
+        if (off.length === 0) continue
+        // nothing out, and nothing else to go out: the post as a whole waits for a new choice
+        const onlyThere = own.every(
+          (t) =>
+            PANEL_REACH.includes(t.status) && (ids.has(t.accountId) || t.status === 'cancelled'),
+        )
+        if (onlyThere) drafted.push(postId)
+        else cancelled.push(...off.map((t) => ({ postId, accountId: t.accountId })))
+      }
+      if (drafted.length > 0) await backToDraft(scope, drafted, updatedBy)
+      if (cancelled.length === 0) return { drafted, cancelled }
+      const cancelledPosts = [...new Set(cancelled.map((c) => c.postId))]
       await db
         .update(postTargets)
         .set({
-          status: 'draft',
-          fingerprint: null,
-          ...NEW_ROUND,
+          status: 'cancelled',
+          generation: sql`${postTargets.generation} + 1`,
+          claimedUntil: null,
           nextAttemptAt: null,
           recheckAt: null,
+          // as a person's «Annulla»: a save of the post leaves the account out (review M1)
+          verification: { [CANCELLED_IN_PANEL_KEY]: true },
+          updatedAt: sql`now()`,
         })
         .where(
           and(
-            eq(postTargets.organizationId, scope.organizationId),
-            eq(postTargets.workspaceId, scope.workspaceId),
-            inArray(postTargets.postId, postIds),
-            // a second barrier: a destination out of the panel's reach is never touched
-            inArray(postTargets.status, [...PANEL_REACH]),
+            ofScope,
+            inArray(postTargets.postId, cancelledPosts),
+            inArray(postTargets.accountId, [...ids]),
+            inArray(postTargets.status, NOT_STARTED),
           ),
         )
-      return postIds
+      const rows = await db
+        .select({ postId: postTargets.postId, status: postTargets.status })
+        .from(postTargets)
+        .where(and(ofScope, inArray(postTargets.postId, cancelledPosts)))
+      for (const postId of cancelledPosts) {
+        const status = postStatusFromTargets(
+          rows.filter((r) => r.postId === postId).map((r) => r.status as TargetStatus),
+        )
+        // an editor open on the post reads it again before saving
+        await db
+          .update(posts)
+          .set({ status, updatedBy, version: sql`${posts.version} + 1` })
+          .where(and(inScope(scope), eq(posts.id, postId)))
+      }
+      return { drafted, cancelled }
     },
     async countScheduled(organizationId, { from, to }, excludePostId) {
       const [row] = await db

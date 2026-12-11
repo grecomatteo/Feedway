@@ -96,6 +96,8 @@ export function groupedMessage(input: {
   level: Level
   /** the values of the title for one event («{account}») */
   one: Readonly<Record<string, string>>
+  /** the key of that title, when the event says more than the kind's `one` */
+  oneKey?: string | undefined
   lines: readonly string[]
   /** a sentence after the lines, for one event only («Il post è programmato…») */
   note?: string | null
@@ -105,7 +107,7 @@ export function groupedMessage(input: {
   const { shown, more } = groupListing(input.lines)
   const title =
     input.lines.length === 1
-      ? input.t(kindKey(input.type, 'one'), input.one)
+      ? input.t(kindKey(input.type, input.oneKey ?? 'one'), input.one)
       : input.t(kindKey(input.type, 'many'), { n: String(input.lines.length) })
   return {
     level: input.level,
