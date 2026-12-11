@@ -138,9 +138,7 @@ function click(e: MouseEvent) {
             named
             class="text-[14px] text-(--app-text-muted)"
           />
-          <span class="truncate font-medium">{{
-            card.title
-          }}</span>
+          <span class="truncate font-medium">{{ card.title }}</span>
         </span>
         <span class="flex items-center gap-2.5 text-detail text-(--app-text-muted)">
           <span v-if="showClient" class="min-w-0 truncate" data-card-client>{{ card.client }}</span>
