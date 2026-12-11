@@ -2880,7 +2880,7 @@
     "notes": {
       "label": "Nuova nota per il team",
       "placeholder": "Scrivi una nota per il team",
-      "beforeDraft": "Le note si aggiungono quando la bozza è salvata",
+      "beforeDraft": "Disponibili dopo il primo salvataggio",
       "add": "Aggiungi",
       "remove": "Togli la nota",
       "removeTitle": "Togliere la nota?",
@@ -4036,6 +4036,7 @@
     "drop": {
       "title": "Un file, un post",
       "text": "Trascina qui fino a 50 file: ognuno diventa un post.",
+      "textTouch": "Scegli fino a 50 file: ognuno diventa un post.",
       "choose": "Scegli i file",
       "more": "Aggiungi file",
       "over": "Rilascia per aggiungere",

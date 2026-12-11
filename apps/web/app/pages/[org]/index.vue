@@ -276,9 +276,10 @@ const ready = computed(
             />
             <span class="min-w-0">
               <span class="block font-medium">{{ issueTitle(i) }}</span>
-              <span class="block truncate text-detail text-(--app-text-muted)">{{
-                issueDetail(i)
-              }}</span>
+              <span
+                class="block truncate text-detail text-(--app-text-muted) max-md:whitespace-normal"
+                >{{ issueDetail(i) }}</span
+              >
             </span>
             <UButton
               v-if="i.kind === 'post'"
@@ -515,7 +516,7 @@ const ready = computed(
                       <span class="min-w-0">
                         <NuxtLink
                           :to="postPage(p.workspaceId, p.id)"
-                          class="block truncate font-medium underline-offset-3 hover:underline"
+                          class="block truncate font-medium underline-offset-3 hover:underline max-md:line-clamp-2 max-md:whitespace-normal"
                           >{{ textOf(p) }}</NuxtLink
                         >
                         <!-- a narrow row: the client under the title, as on a phone -->
@@ -588,10 +589,11 @@ const ready = computed(
                     <span class="min-w-0">
                       <NuxtLink
                         :to="postPage(d.workspaceId, d.id)"
-                        class="block truncate font-medium underline-offset-3 hover:underline"
+                        class="block truncate font-medium underline-offset-3 hover:underline max-md:line-clamp-2 max-md:whitespace-normal"
                         >{{ textOf(d) }}</NuxtLink
                       >
-                      <span class="block truncate text-detail text-(--app-text-muted)"
+                      <span
+                        class="block truncate text-detail text-(--app-text-muted) max-md:whitespace-normal"
                         >{{ clientName(d.workspaceId) }} · {{ missingOf(d) }}</span
                       >
                     </span>

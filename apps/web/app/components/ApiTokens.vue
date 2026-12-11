@@ -188,7 +188,7 @@ const phone = ref(false)
 let phoneQuery: MediaQueryList | null = null
 const onPhone = () => (phone.value = phoneQuery?.matches ?? false)
 onMounted(() => {
-  phoneQuery = window.matchMedia('(max-width: 47.99rem)')
+  phoneQuery = window.matchMedia('(max-width: 63.99rem)')
   onPhone()
   phoneQuery.addEventListener('change', onPhone)
 })

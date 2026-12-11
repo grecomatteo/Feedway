@@ -13,11 +13,14 @@
 }
 
 @theme static {
+  /* the panel is a phone until 1024: a tablet in portrait gets the phone's shell, with the content
+     as wide as the screen, not the side bar beside 528 px (UX review 11/12, Matteo: option A) */
+  --breakpoint-md: 64rem;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Inter', sans-serif;
   --font-display: Sora, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   /* The measures of the new direction (D-81, base.css of the exploration). The phone values are
-     below, under 48rem: controls and rows grow to a finger's size. */
+     below, under 64rem: controls and rows grow to a finger's size. */
   --spacing-control: 2.25rem; /* buttons, fields, selects: 36 computer, 44 phone */
   --spacing-control-sm: 1.875rem; /* the small button and the «⋯» of a row: 30 */
   --spacing-row: 3.25rem; /* a row of a list: 52 computer, 60 phone */
@@ -70,7 +73,7 @@
 
 /* phone: the row at the top and the bar at the bottom stay on screen; what gets the focus or is
    scrolled into view stops clear of them (WCAG 2.4.11) */
-@media (width < 48rem) {
+@media (width < 64rem) {
   html {
     scroll-padding-top: 3.25rem;
     scroll-padding-bottom: 3.75rem;
@@ -79,14 +82,14 @@
 
 /* computer: the editor's and «In blocco»'s bar at the top (h-14) stays on screen too; Shift+Tab
    stops clear of it (WCAG 2.4.11) */
-@media (width >= 48rem) {
+@media (width >= 64rem) {
   html:has([data-editor-bar], [data-bulk-page]) {
     scroll-padding-top: 3.5rem;
   }
 }
 
-/* phone: the measures of a finger (base.css switches at 760; the panel keeps its own 768) */
-@media (width < 48rem) {
+/* phone: the measures of a finger (base.css switches at 760; the panel keeps a phone until 1024, UX review 11/12) */
+@media (width < 64rem) {
   :root {
     --spacing-control: 2.75rem;
     --spacing-row: 3.75rem;
@@ -97,7 +100,7 @@
 
 /* phone: a field under 16 px makes Safari on the iPhone zoom the page when it is touched (D-86.4,
    D-102.3). Outside the layers, so it wins over a smaller size a field sets with a utility. */
-@media (width < 48rem) {
+@media (width < 64rem) {
   :where(
     input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color']),
     textarea,
@@ -107,12 +110,39 @@
   }
 }
 
+/* touch screens: ticks, radios, switches and the small buttons keep their size, but a finger hits
+   them in 44 px (UX review 11/12; WCAG 2.5.5, Apple and Material guides). The area is an invisible
+   ::after, centred, so the layout does not move. */
+@layer base {
+  @media (pointer: coarse) {
+    /* in the base layer, so a button placed with `absolute` keeps it */
+    button:is([role='checkbox'], [role='radio'], [role='switch']),
+    .min-h-control-sm {
+      position: relative;
+    }
+    button:is([role='checkbox'], [role='radio'], [role='switch'])::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+    .min-h-control-sm::after {
+      content: '';
+      position: absolute;
+      inset: -0.4375rem 0;
+    }
+  }
+}
+
 @media (width >= 40rem) {
   :root {
     --spacing-gutter: 1.5rem;
   }
 }
-@media (width >= 48rem) {
+@media (width >= 64rem) {
   :root {
     --spacing-gutter: 2rem;
     --spacing-page-top: 1.75rem;

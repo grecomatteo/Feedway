@@ -177,12 +177,12 @@ const bare = computed(() => route.meta['editor'] === true)
               <NuxtLink
                 :to="{ path: tab.to, query: keep }"
                 :aria-current="current(tab.to) ? 'page' : undefined"
-                class="relative flex h-11 items-center px-2 font-medium whitespace-nowrap text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text) max-[379px]:px-1.5"
+                class="relative flex h-11 items-center px-1.5 text-[0.875rem] font-medium whitespace-nowrap text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text) max-[379px]:px-1"
               >
                 {{ tab.label }}
                 <span
                   v-if="current(tab.to)"
-                  class="absolute inset-x-2 bottom-0 h-0.5 bg-(--app-brand)"
+                  class="absolute inset-x-1.5 bottom-0 h-0.5 bg-(--app-brand)"
                   aria-hidden="true"
                   data-accent
                 />
@@ -192,7 +192,7 @@ const bare = computed(() => route.meta['editor'] === true)
               <UDropdownMenu :items="moreItems" :content="{ align: 'end', sideOffset: 4 }">
                 <button
                   type="button"
-                  class="relative flex h-11 max-w-full min-w-0 items-center gap-1 px-2 whitespace-nowrap"
+                  class="relative flex h-11 max-w-full min-w-0 items-center gap-0.5 px-1.5 text-[0.875rem] whitespace-nowrap max-[379px]:px-1"
                   :class="
                     moreCurrent
                       ? 'font-semibold text-(--app-text)'
@@ -207,7 +207,7 @@ const bare = computed(() => route.meta['editor'] === true)
                   <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0" aria-hidden="true" />
                   <span
                     v-if="moreCurrent"
-                    class="absolute inset-x-2 bottom-0 h-0.5 bg-(--app-brand)"
+                    class="absolute inset-x-1.5 bottom-0 h-0.5 bg-(--app-brand)"
                     aria-hidden="true"
                     data-accent
                   />

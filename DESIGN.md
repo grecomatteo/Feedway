@@ -106,6 +106,11 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
 - **La settimana parte da oggi.** I giorni passati senza post diventano una riga sola («lun 16 – mer 18 · nessun post»), che si apre con un tocco.
 - **I filtri di un elenco stanno in «Filtri»** (icona accanto al filtro a schede), non in tre tendine a tutta larghezza: vale per Notifiche e per ogni elenco nuovo.
 
+- **Il telefono arriva fino a 1024 px** (revisione di leggibilità dell'11/12, Matteo: opzione A). Sotto i 1024 px, quindi anche su un tablet in verticale, il pannello usa il guscio del telefono (barra in alto, barra in basso, contenuto a tutta larghezza) e le misure del dito. La colonna a sinistra parte da 1024. In Tailwind è `--breakpoint-md: 64rem` in `main.css`; nel codice le domande `matchMedia` usano 64rem.
+- **Un titolo di post in un elenco va su due righe al telefono** (Oggi, Elenco del calendario): una riga sola ne mostrava 15–25 lettere.
+- **Un problema non si taglia mai con «…»:** la riga che dice cosa non va e cosa fare va a capo (Meta, Oggi, Clienti).
+- **Sugli schermi a tocco ogni controllo si prende in 44 px** anche quando si vede più piccolo (caselle, radio, interruttori, pulsanti piccoli): area invisibile `::after` in `main.css`.
+
 ### Impostazioni
 
 - **Ogni gruppo che si salva finisce con il suo «Salva»**, che si chiama sempre così. Un «Salva» non deve sembrare di un solo gruppo se ne salva due.

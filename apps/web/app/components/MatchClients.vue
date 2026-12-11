@@ -198,7 +198,7 @@ const heading = ref<HTMLElement | null>(null)
 // open on a computer, only the count on a phone
 const alreadyOpen = ref(true)
 onMounted(() => {
-  alreadyOpen.value = window.matchMedia('(min-width: 768px)').matches
+  alreadyOpen.value = window.matchMedia('(min-width: 1024px)').matches
   heading.value?.scrollIntoView({ block: 'start' })
   heading.value?.focus({ preventScroll: true })
 })

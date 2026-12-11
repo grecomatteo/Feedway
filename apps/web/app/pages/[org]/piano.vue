@@ -532,7 +532,7 @@ watch(
   async ([ready, day]) => {
     if (!ready || !day || !import.meta.client) return
     await nextTick()
-    if (window.matchMedia('(max-width: 767px)').matches)
+    if (window.matchMedia('(max-width: 1023px)').matches)
       document.querySelector(`[data-plan-list-day="${day}"]`)?.scrollIntoView({ block: 'start' })
   },
 )

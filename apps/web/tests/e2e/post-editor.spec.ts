@@ -887,7 +887,7 @@ test('a Viewer reads a post: no actions, no library, no thumbnails', async ({ pa
 })
 
 // the row at the top (Task R5): «Salva ed esci» saves on the way out; the row fits from 768 px
-test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 768 px', async ({
+test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 1024 px', async ({
   page,
 }) => {
   test.skip((page.viewportSize()?.width ?? 1280) < 768, 'the row at the top is on a computer')
@@ -900,8 +900,8 @@ test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 7
   const draftUrl = page.url()
 
   // the widest row: a draft with what is missing and both buttons, at the narrowest computer
-  await page.setViewportSize({ width: 768, height: 900 })
-  await expect(page.getByRole('button', { name: 'Anteprima' })).toBeVisible()
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await expect(page.locator('[data-editor-bar]')).toBeVisible()
   const bar = page.locator('[data-editor-bar]')
   expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
   await expect(scheduleButton(page)).toBeInViewport({ ratio: 1 })

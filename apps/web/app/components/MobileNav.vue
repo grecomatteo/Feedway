@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Below 768 px (D-81, `base.css` `.m-nav`): Oggi, Calendario, + (Nuovo post), Clienti, Tu (spec
+ * Below 1024 px (D-81, `base.css` `.m-nav`): Oggi, Calendario, + (Nuovo post), Clienti, Tu (spec
  * §11.11). Who creates no posts (a Viewer, §10.2) has no +. «Tu» opens the person's menu from the bottom, with Libreria, Utenti and
  * Impostazioni: it is the current place on those pages.
  */
@@ -31,7 +31,7 @@ onMounted(() => window.visualViewport?.addEventListener('resize', onResize))
 onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', onResize))
 
 const place =
-  'flex h-[59px] flex-1 flex-col items-center justify-center gap-[3px] text-[11px] leading-[14px] font-medium text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text)'
+  'flex h-[59px] flex-1 flex-col items-center justify-center gap-[3px] text-[0.75rem] leading-[14px] font-medium text-(--app-text-muted) aria-[current=page]:font-semibold aria-[current=page]:text-(--app-text)'
 </script>
 
 <template>
