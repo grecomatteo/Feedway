@@ -168,7 +168,11 @@ test('planned features carry the «In arrivo» mark, shipped ones do not', async
   await page.getByRole('tab', { name: 'Pubblica e verifica' }).click()
   await expect(page.getByRole('tabpanel')).toContainText('Feed, caroselli, reel e storie')
   await expect(page.getByRole('tabpanel')).not.toContainText('In arrivo')
-  await expect(page.locator('#cliente .soon-mark')).toHaveCount(2)
+  await expect(page.locator('#cliente .soon-mark')).toHaveCount(1)
+  // the client's uploads have shipped (0.20.0), the approvals have not
+  await expect(
+    page.locator('#cliente li').filter({ hasText: 'Materiali caricati dal cliente' }),
+  ).not.toContainText('In arrivo')
   await expect(page.locator('#chat')).toContainText('Feedway anche dalle chat')
   await expect(page.locator('#chat .soon-mark')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Resta avvisato' }).click()

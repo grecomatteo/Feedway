@@ -48,11 +48,11 @@ Quelle previste dalla versione 1.0, secondo la [specifica](docs/superpowers/spec
 |---|---|
 | **Pubblicazione** | Foto, caroselli, reel e storie su Instagram e Pagine Facebook, con i collaboratori di Instagram. Controlli prima della pubblicazione, verifica dopo, tentativi senza doppioni. |
 | **Pianificazione** | Calendario mese, settimana ed elenco; trascinamento; fasce orarie; programmazione in blocco da file, CSV o Excel; «Duplica»; griglia di Instagram riordinabile; piano editoriale per cliente; bozze negli «Eliminati» per 30 giorni. |
-| **Media** | Upload a pezzi con ripresa, conversioni automatiche (HEIC, video HEVC), libreria con cartelle e tag. |
+| **Media** | Upload a pezzi con ripresa, conversioni automatiche (HEIC, video HEVC) con la qualità più alta che Meta riceve, libreria con cartelle e tag, più file da spostare o eliminare insieme e, se l'agenzia lo sceglie, una cartella per ogni post pubblicato. |
 | **Agenzia e team** | Più clienti e spazi di lavoro, ruoli e permessi, inviti, registro attività. Più agenzie isolate tra loro nello stesso database. |
 | **Accesso e privacy** | Passkey o password, 2FA con codici di recupero, dispositivi collegati, "Scarica i miei dati", "Elimina il mio account". |
 | **Notifiche** | Centro notifiche, Telegram ed email, ore di silenzio, riepilogo del mattino. |
-| **Condivisione** | Link del calendario per il cliente, di sola visione, con password e scadenza e fino a 3 mesi; stampa o PDF del calendario e del piano editoriale su A4; logo e colore dell'agenzia nel link, nella stampa e nelle email. |
+| **Condivisione** | Link per chiedere foto e video al cliente, che arrivano nella sua libreria anche dal telefono e su reti lente; link del calendario per il cliente, di sola visione, con password e scadenza e fino a 3 mesi; stampa o PDF del calendario e del piano editoriale su A4; logo e colore dell'agenzia nel link, nella stampa e nelle email. |
 | **Telefono** | Interfaccia responsive, installabile come app; su Android «Condividi verso Feedway» manda foto e video dalla galleria alla libreria. |
 | **Operazioni** | Backup cifrato ogni notte del database, provato ripristinandolo, con 7 copie giornaliere, 4 settimanali e 3 mensili, e dei file della libreria (un file tolto resta 30 giorni), in una cartella che rclone porta su Google Drive; prova mensile con la chiave e ripristino con uno script, anche su una VPS nuova. Pulizia notturna di ciò che non serve più. Piattaforma → Stato con worker, backup, dischi e pulizia, e avvisi se un backup non riesce o il disco si riempie. Chiavi di cifratura a versioni, che si cambiano senza perdere dati; immagini firmate e controllate prima di ogni aggiornamento. |
 | **Statistiche e report** | Per ogni cliente follower, visualizzazioni, copertura, interazioni, visite al profilo e clic sul link di Instagram e delle Pagine Facebook, in qualunque periodo e confrontati con il periodo prima; grafici, interazioni per tipo, post migliori (anche quelli pubblicati fuori da Feedway) e i numeri di ogni post. Feedway li legge da Meta ogni 6 ore, «Aggiorna ora» quando servono subito, e li conserva finché c'è l'account. Report PDF A4 con il logo dell'agenzia, CSV per i fogli di calcolo e, se l'agenzia lo sceglie, i numeri nel link del cliente. |
@@ -74,7 +74,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 ## Stato del progetto
 
 > [!NOTE]
-> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.19.0** (tappa 12: Feedway sul dominio con Cloudflare, statistiche e report, per la prova reale con i clienti prima della 1.0).
+> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.20.0** (tappa 12: le correzioni della prova reale con i clienti, file chiesti al cliente con un link, una cartella per ogni post, telefono e tablet più leggibili; è l'ultima prova prima della 1.0).
 
 | Tappa | Contenuto | Stato |
 |---|---|---|
@@ -89,7 +89,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 | 9 · Pianificazione | Calendario mese, settimana ed elenco con trascinamento; piano editoriale con l'avviso «da preparare»; fasce orarie; programmazione in blocco da file, CSV ed Excel; «Duplica»; griglia di Instagram riordinabile; «Eliminati» e pulizia delle bozze dimenticate; collaboratori su Instagram | ✅ v0.15 |
 | 10 · Condivisione e brand | Link del calendario per il cliente, stampa e PDF del calendario e del piano, logo e colore dell'agenzia nelle email, app sul telefono; Feedway dalle chat (server MCP per Claude e ChatGPT, token personali e API REST, plugin per Claude Code) | ✅ v0.16 |
 | 11 · Operazioni | Backup notturno cifrato del database e della libreria con prova del ripristino, rclone verso Google Drive, prova mensile e ripristino anche su una VPS nuova; pulizia notturna; Piattaforma → Stato e avvisi del disco; prova di carico settimanale e scansione ZAP; pagine disegnate dal server; chiavi a versioni e immagini attestate; revisione di sicurezza e di accessibilità su tutto | ✅ v0.17 |
-| 12 · Messa in produzione | Prova finale con le agenzie vere e rilascio 1.0 | ⏳ In corso (v0.19 per la prova reale) |
+| 12 · Messa in produzione | Prova finale con le agenzie vere e rilascio 1.0 | ⏳ In corso (v0.19 e v0.20 per la prova reale) |
 
 Dettaglio di ogni tappa nel [piano generale](docs/superpowers/plans/2026-10-15-00-piano-generale.md); cosa è uscito in ogni versione nel [CHANGELOG](CHANGELOG.md).
 
@@ -191,7 +191,7 @@ git checkout vX.Y.Z            # l'ultima versione con tag, mai main
 Lo script genera chiavi e password, avvia i container e stampa l'indirizzo del pannello e il link di primo accesso dell'Owner. Gli aggiornamenti eseguono prima la migrazione e tornano indietro con un comando:
 
 ```bash
-./scripts/update.sh v0.19.0    # o senza argomenti per l'ultima release
+./scripts/update.sh v0.20.0    # o senza argomenti per l'ultima release
 ./scripts/update.sh --rollback
 ```
 

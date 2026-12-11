@@ -92,12 +92,12 @@
         "produci": {
           "label": "Produci",
           "title": "La libreria di ogni cliente",
-          "text": "Foto e video in cartelle, con i tag. Carichi anche una cartella intera o uno zip: Feedway prepara le copie giuste e toglie la posizione dalle foto.",
+          "text": "Foto e video in cartelle, con i tag. Carichi anche una cartella intera o uno zip: Feedway prepara le copie giuste e toglie la posizione dalle foto. Quando un post esce, i suoi file possono andare in una cartella tutta loro.",
           "alt": "La libreria con le foto dei clienti divise per cartelle.",
           "items": [
             "Libreria per cliente, con cartelle e tag",
             "Shooting con invito e promemoria",
-            "Materiali caricati dal cliente"
+            "Foto e video chiesti al cliente con un link"
           ]
         },
         "pubblica": {
@@ -184,7 +184,7 @@
     },
     "client": {
       "title": "Il tuo cliente ha il suo spazio. Con il tuo marchio.",
-      "lead": "Vede il suo calendario da un link, sul telefono o sul computer, con il tuo logo e il tuo colore. Presto approverà i post e caricherà le foto da lì. Le vostre conversazioni interne non le vede mai.",
+      "lead": "Vede il suo calendario da un link, sul telefono o sul computer, con il tuo logo e il tuo colore. Con un altro link ti manda foto e video, che arrivano nella sua libreria. Presto approverà anche i post. Le vostre conversazioni interne non le vede mai.",
       "checks": [
         "Un link al suo calendario, con password e scadenza",
         "Calendario e piano editoriale da stampare o salvare in PDF",
