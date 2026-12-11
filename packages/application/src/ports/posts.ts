@@ -213,17 +213,18 @@ export interface PostRepository {
    */
   unscheduleAll(scope: PostScope, updatedBy: string): Promise<string[]>
   /**
-   * The destinations not started on these accounts, of the posts of the workspace still to go
-   * out (accounts taken out of a client, Matteo 11/12): one row per post and account.
+   * The destinations not started or paused on these accounts, of the posts of the workspace
+   * still to go out (accounts taken out of a client, Matteo 11/12): one row per post and account.
    */
   scheduledOnAccounts(
     scope: PostScope,
     accountIds: readonly string[],
   ): Promise<{ postId: string; accountId: string }[]>
   /**
-   * Takes those destinations off: a post going out on nothing else goes back to draft, as
-   * `unscheduleAll`; any other has just those destinations cancelled, as a person's «Annulla»
-   * (one row per post and account). Both versions go up. What is out or being published stays.
+   * Takes those destinations off, the paused ones too: a post going out on nothing else goes
+   * back to draft, as `unscheduleAll`, without those destinations and those a person cancelled;
+   * any other has just those destinations cancelled, as a person's «Annulla» (one row per post
+   * and account). Both versions go up. What is out or being published stays.
    */
   takeOffAccounts(
     scope: PostScope,

@@ -16,8 +16,10 @@ const props = withDefaults(
     problem?: string | null
     /** What the change also does, said before it (posts of the profile replaced). */
     warning?: string | null
+    /** What a screen reader hears when the window opens, if more than the description. */
+    announced?: string | null
   }>(),
-  { busy: false, problem: null, warning: null },
+  { busy: false, problem: null, warning: null, announced: null },
 )
 const emit = defineEmits<{ pick: [key: string] }>()
 const org = useOrganization()
@@ -53,7 +55,12 @@ const submit = () => {
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="title" :description="description" :ui="DIALOG_UI">
+  <UModal
+    v-model:open="open"
+    :title="title"
+    :description="announced ?? description"
+    :ui="DIALOG_UI"
+  >
     <template #body>
       <p class="mb-3 text-(--app-text-muted)">{{ description }}</p>
       <WarningNote v-if="warning" :text="warning" class="mb-3" />

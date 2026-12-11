@@ -208,7 +208,13 @@ const PANEL_REACH: readonly string[] = ['scheduled', 'preparing', 'ready', 'retr
 
 /** The destinations the worker has not started publishing: an archived client cancels them. */
 const NOT_STARTED = ['scheduled', 'preparing', 'ready', 'retrying'] as const
-const NOT_STARTED_SET: ReadonlySet<string> = new Set(NOT_STARTED)
+
+/**
+ * The destinations an account taken out of a client loses (Matteo 11/12): those not started,
+ * and the paused ones, which a «Riprendi» would send to an account outside the client.
+ */
+const TAKEN_OFF = [...NOT_STARTED, 'paused'] as const
+const TAKEN_OFF_SET: ReadonlySet<string> = new Set(TAKEN_OFF)
 
 /**
  * The posts still to go out, all or in part: `partial` and `paused` too, a destination failed or
@@ -648,7 +654,7 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
             eq(postTargets.organizationId, scope.organizationId),
             eq(postTargets.workspaceId, scope.workspaceId),
             inArray(postTargets.accountId, ids),
-            inArray(postTargets.status, NOT_STARTED),
+            inArray(postTargets.status, TAKEN_OFF),
           ),
         )
         .orderBy(postTargets.postId, postTargets.accountId)
@@ -677,7 +683,7 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
                     ofScope,
                     eq(postTargets.postId, posts.id),
                     inArray(postTargets.accountId, [...ids]),
-                    inArray(postTargets.status, NOT_STARTED),
+                    inArray(postTargets.status, TAKEN_OFF),
                   ),
                 ),
             ),
@@ -701,18 +707,35 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
       const cancelled: { postId: string; accountId: string }[] = []
       for (const postId of candidateIds) {
         const own = targets.filter((t) => t.postId === postId)
-        const off = own.filter((t) => ids.has(t.accountId) && NOT_STARTED_SET.has(t.status))
+        const off = own.filter((t) => ids.has(t.accountId) && TAKEN_OFF_SET.has(t.status))
         // a step took it meanwhile
         if (off.length === 0) continue
         // nothing out, and nothing else to go out: the post as a whole waits for a new choice
-        const onlyThere = own.every(
-          (t) =>
-            PANEL_REACH.includes(t.status) && (ids.has(t.accountId) || t.status === 'cancelled'),
+        const onlyThere = own.every((t) =>
+          ids.has(t.accountId)
+            ? PANEL_REACH.includes(t.status) || t.status === 'paused'
+            : t.status === 'cancelled',
         )
         if (onlyThere) drafted.push(postId)
         else cancelled.push(...off.map((t) => ({ postId, accountId: t.accountId })))
       }
-      if (drafted.length > 0) await backToDraft(scope, drafted, updatedBy)
+      if (drafted.length > 0) {
+        // the draft keeps no destination outside the client, which the editor could not untick,
+        // nor one a person cancelled, which would come back as chosen
+        await db
+          .delete(postTargets)
+          .where(
+            and(
+              ofScope,
+              inArray(postTargets.postId, drafted),
+              or(
+                inArray(postTargets.accountId, [...ids]),
+                sql`coalesce((${postTargets.verification} -> ${CANCELLED_IN_PANEL_KEY}::text) = 'true'::jsonb, false)`,
+              ),
+            ),
+          )
+        await backToDraft(scope, drafted, updatedBy)
+      }
       if (cancelled.length === 0) return { drafted, cancelled }
       const cancelledPosts = [...new Set(cancelled.map((c) => c.postId))]
       await db
@@ -732,7 +755,7 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
             ofScope,
             inArray(postTargets.postId, cancelledPosts),
             inArray(postTargets.accountId, [...ids]),
-            inArray(postTargets.status, NOT_STARTED),
+            inArray(postTargets.status, TAKEN_OFF),
           ),
         )
       const rows = await db
