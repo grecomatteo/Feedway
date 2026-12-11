@@ -295,8 +295,9 @@ Ogni passo inizia con `GET /{page}?fields=access_token` fatto con il token del c
 |---|---|---|---|
 | 506 | Post duplicato | `permanent` | `duplicate` |
 | 324 | Immagine mancante o non valida | `permanent` | `media_rejected` |
+| 324 / 2069019 | La foto non si scarica dall'indirizzo (visto nella prova della 0.19.0 durante un riavvio del web: il file era buono) | `transient` | `media_unreachable` (D-131.2): si riprova da solo; sulla chiamata che pubblica è incerto e si cerca prima di riprovare. **Non verificato** che Meta usi lo stesso sottocodice per altri motivi |
 | 382 | Video troppo piccolo | `permanent` | `media_rejected` |
-| 389 | Il video non si scarica dall'indirizzo | `transient` | `media_unreachable` (D-131.2) |
+| 389 | Il video non si scarica dall'indirizzo (`page/videos` con `file_url` e caricamento ospitato dei reel e delle storie) | `transient` | `media_unreachable` (D-131.2). **Non verificato** su Meta vera: la prova della 0.19.0 ha visto solo la foto (324/2069019); se `page/videos` o i reel rispondono con un altro codice, va aggiunto qui |
 | 200 | Serve il token della Pagina, o manca un permesso | `permanent` | `permission_missing` |
 | 368 | Bloccato per abuso | `transient` | `meta_error` (blocco) |
 | 6001 | Problema nel caricamento del video | dalla tabella generale (`rejected`) | `meta_error`, da rivedere con la prova |

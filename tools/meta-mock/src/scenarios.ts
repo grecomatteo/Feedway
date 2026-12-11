@@ -51,7 +51,7 @@ export interface ScenarioOptions {
   publish_timeout_but_created: { delayMs?: number; times?: number }
   /**
    * The files are not downloaded: on Instagram an image answers 9004/2207052, a video ends in
-   * `ERROR`; on Facebook a photo answers 324, a video 389.
+   * `ERROR`; on Facebook a photo answers 324/2069019, a video 389.
    */
   media_download_failed: { times?: number }
   /**

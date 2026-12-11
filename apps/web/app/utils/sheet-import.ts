@@ -494,22 +494,27 @@ const splitList = (s: string) =>
     .filter((x) => x !== '')
 
 /**
- * The account a cell names: `@username`, the username, or the Page's (or profile's) name. Two
+ * The account a cell names: `@username`, the username, or the Page's (or profile's) name. With
+ * `@` the username counts first; without, the name does, the Page's first: so `@waytest3|Waytest3`
+ * is the profile and its Page even when the Page's name is the username (test of 0.19.0). Two
  * Pages with that name (two shops of a client) are not guessed: the row says so.
  */
 function accountOf(
   value: string,
   accounts: readonly SheetAccount[],
 ): SheetAccount | 'ambiguous' | null {
+  const handle = value.trim().startsWith('@')
   const s = value.trim().replace(/^@/, '').toLowerCase()
-  const byUsername = accounts.find((a) => (a.username ?? '').toLowerCase() === s)
-  if (byUsername) return byUsername
-  const named = accounts.filter((a) => a.name.trim().toLowerCase() === s)
-  // a name is first the Page's, which has no username
-  const pages = named.filter((a) => a.platform === 'facebook')
-  const choice = pages.length > 0 ? pages : named
-  if (choice.length > 1) return 'ambiguous'
-  return choice[0] ?? null
+  const byUsername = () => accounts.find((a) => (a.username ?? '').toLowerCase() === s) ?? null
+  const byName = (): SheetAccount | 'ambiguous' | null => {
+    const named = accounts.filter((a) => a.name.trim().toLowerCase() === s)
+    // a name is first the Page's, which has no username
+    const pages = named.filter((a) => a.platform === 'facebook')
+    const choice = pages.length > 0 ? pages : named
+    if (choice.length > 1) return 'ambiguous'
+    return choice[0] ?? null
+  }
+  return handle ? (byUsername() ?? byName()) : (byName() ?? byUsername())
 }
 
 /** A file's name as the sheet and the computer are matched: any case, one Unicode form. */
@@ -531,7 +536,8 @@ export function sheetRows(
   if (missing.length > 0) return { rows: [], problems: [], missing, leftOut: 0 }
   const cell = (row: string[], c: SheetColumn) => {
     const index = col[c]
-    return index === undefined ? '' : (row[index] ?? '').trim()
+    // a new line inside a cell is a plain one: Excel writes CRLF (test of 0.19.0)
+    return index === undefined ? '' : (row[index] ?? '').replace(/\r\n?/g, '\n').trim()
   }
   const rows: SheetRow[] = []
   const problems: SheetImport['problems'] = []
@@ -590,9 +596,22 @@ export function filesAsked(rows: readonly SheetRow[]): string[] {
   return [...seen.values()]
 }
 
-/** The template to download: the names of the columns and two rows to copy. */
-export const SHEET_TEMPLATE = [
-  'data;ora;testo;account;file;testo_instagram;testo_facebook',
-  '02/12/2026;12:30;"Il pane di segale è tornato";@fornoluce;pane.jpg;;',
-  '03/12/2026;18:00;"Tre focacce, una per giorno";@fornoluce|Forno Luce;focaccia-1.jpg|focaccia-2.jpg;"#focaccia";',
-].join('\r\n')
+/** The day `days` after a `YYYY-MM-DD`, as the sheet writes it: `DD/MM/YYYY`. */
+function sheetDay(today: string, days: number): string {
+  const [y, m, d] = today.split('-').map(Number)
+  const at = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + days))
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `${two(at.getUTCDate())}/${two(at.getUTCMonth() + 1)}/${String(at.getUTCFullYear())}`
+}
+
+/**
+ * The template to download: the names of the columns and two rows to copy, on tomorrow and the
+ * day after `today` (the agency's), so it is never a day gone; plain new lines (test of 0.19.0).
+ */
+export function sheetTemplate(today: string): string {
+  return [
+    'data;ora;testo;account;file;testo_instagram;testo_facebook',
+    `${sheetDay(today, 1)};12:30;"Il pane di segale è tornato";@fornoluce;pane.jpg;;`,
+    `${sheetDay(today, 2)};18:00;"Tre focacce, una per giorno";@fornoluce|Forno Luce;focaccia-1.jpg|focaccia-2.jpg;"#focaccia";`,
+  ].join('\n')
+}

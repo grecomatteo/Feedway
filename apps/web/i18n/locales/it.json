@@ -278,7 +278,7 @@
     "media_in_scheduled_post": "Questo file serve ancora a un post da pubblicare o da riprovare: non si può eliminare adesso",
     "paused_time_passed": "L'ora del post è passata: scegli quando pubblicarlo",
     "target_wrong_state": "Questa destinazione non si può più cambiare così",
-    "bulk_undo_closed": "Non si può più annullare: sono passati più di 10 secondi",
+    "bulk_undo_closed": "Non si può più annullare: sono passati più di 2 minuti",
     "post_trashed": "Questa bozza è stata eliminata: ripristinala per modificarla",
     "post_not_trashed": "Una bozza con qualcosa dentro va prima negli Eliminati: usa «Elimina»",
     "invalid_token": "Il token non è valido, è scaduto o è stato revocato.",
@@ -4054,7 +4054,8 @@
       "split": "Separa il carosello",
       "clearWhen": "Togli giorno e ora (resterà una bozza)",
       "menu": "Altre azioni della riga {n}",
-      "platformTexts": "Con un testo suo per {list}"
+      "platformTexts": "Con un testo suo per {list}",
+      "accountsOff": "1 account del foglio non si può usare ora: la riga va sugli altri | {n} account del foglio non si possono usare ora: la riga va sugli altri"
     },
     "problem": {
       "sending": "File in arrivo",
@@ -4108,7 +4109,7 @@
       "lineNothingToFix": "niente da sistemare",
       "failedLine": "nessuna non creata | 1 non creata | {n} non create",
       "undo": "Annulla",
-      "undoFor": "Annulla ({s} s)",
+      "undoFor": "Annulla ({left})",
       "undoing": "Annullo…",
       "undoFailed": "Non sono riuscito ad annullare: {message}",
       "undoneLine": "Tolti {removed} post. | Tolto 1 post. | Tolti {removed} post.",

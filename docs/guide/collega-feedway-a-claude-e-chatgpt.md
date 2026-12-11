@@ -101,7 +101,7 @@ Si apre una pagina di Feedway, nello stile del pannello, sull'indirizzo del pann
 - «Prepara i post della settimana prossima con queste 4 foto, sulle fasce libere.»
 - «Carica questo calendario come piano editoriale di Forno Luce.»
 
-Prima di programmare, spostare, annullare o eliminare, la chat ti mostra cosa farà e aspetta il tuo sì. Per più post insieme mostra un'anteprima con le righe pronte e quelle da sistemare; dopo la conferma, per pochi secondi, l'anteprima offre **Annulla**.
+Prima di programmare, spostare, annullare o eliminare, la chat ti mostra cosa farà e aspetta il tuo sì. Per più post insieme mostra un'anteprima con le righe pronte e quelle da sistemare; dopo la conferma, per 2 minuti, l'anteprima offre **Annulla**.
 
 **Le anteprime in chat.** Nelle chat che le mostrano (Claude, ChatGPT) Feedway disegna dentro la conversazione il post come uscirà, il calendario del mese e la tabella della programmazione in blocco, con i pulsanti «Programma», «Apri in Feedway» e «Modifica». «Programma» chiede conferma dentro l'anteprima e usa le stesse regole della chat. Dove le anteprime non si vedono (Claude Code), le stesse informazioni arrivano come testo e miniature.
 

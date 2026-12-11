@@ -44,7 +44,7 @@ Senza disco (un'altra chat) si usa `create_upload_link`: la persona apre il link
 2. Proponi una tabella: giorno, ora (sulle fasce del cliente, `next_free_slot`), tipo, foto, caption nello stile del cliente, account.
 3. Dopo il sì: con le foto pronte usa `preview_bulk_schedule` (al massimo 50 righe; le righe senza giorno prendono le fasce libere); per un piano senza foto usa `preview_plan_import`. Non creare prima le bozze una per una con `create_post_draft`: la conferma crea post nuovi e resterebbero doppioni.
 4. Mostra l'anteprima: righe pronte, righe che resteranno bozza e righe con problemi, con il motivo.
-5. Dopo il sì: `confirm_bulk_schedule` o `confirm_plan_import`, poi `get_bulk_import` per l'esito. «Annulla» (`undo_bulk_import`) vale solo per pochi secondi.
+5. Dopo il sì: `confirm_bulk_schedule` o `confirm_plan_import`, poi `get_bulk_import` per l'esito. «Annulla» (`undo_bulk_import`) vale 2 minuti dalla fine.
 
 ## Un calendario da un file
 

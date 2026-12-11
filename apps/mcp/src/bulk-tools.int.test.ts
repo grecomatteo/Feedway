@@ -209,7 +209,7 @@ describe('a month of posts from the chat', () => {
     const importId = confirmed.body['importId']
     await runWorker(importId)
     await env.admin.query(
-      "update bulk_imports set finished_at = now() - interval '1 minute' where id = $1",
+      "update bulk_imports set finished_at = now() - interval '3 minutes' where id = $1",
       [importId],
     )
     const late = await call(agent.client, 'undo_bulk_import', {

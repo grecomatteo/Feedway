@@ -23,6 +23,9 @@ describe('publishErrorCodeOfMeta (the table of §9.5)', () => {
   it('a file Meta could not download is not a wrong file (D-131.2)', () => {
     expect(publishErrorCodeOfMeta(9004, 2207052)).toBe('media_unreachable')
     expect(publishErrorCodeOfMeta(389)).toBe('media_unreachable')
+    // Facebook photos while Feedway's web restarted (test of 0.19.0): not «a wrong file»
+    expect(publishErrorCodeOfMeta(324, 2069019)).toBe('media_unreachable')
+    expect(publishErrorCodeOfMeta(324)).toBe('media_rejected')
   })
   it('a code not in the table, or none, is a generic Meta error', () => {
     expect(publishErrorCodeOfMeta(1)).toBe('meta_error')

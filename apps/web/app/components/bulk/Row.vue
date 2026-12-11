@@ -80,6 +80,14 @@ const rowTargets = computed(() => {
     ...props.targets,
   ]
 })
+// accounts the sheet named that cannot be used now (to reconnect, taken away): said in the row,
+// never dropped in silence (test of 0.19.0); with none left the row says «Scegli l'account»
+const accountsOff = computed(() => {
+  const t0 = props.row.target
+  if (t0?.kind !== 'accounts') return 0
+  const usable = tb.accountsOfRow(props.row).length
+  return usable === 0 ? 0 : t0.ids.length - usable
+})
 const platformTexts = computed(() =>
   [
     props.row.captionInstagram ? t('posts.destinations.kind.instagram') : null,
@@ -225,6 +233,13 @@ const menu = computed(() => [
           data-bulk-platform-texts
         >
           {{ $t('bulk.row.platformTexts', { list: platformTexts.join(', ') }) }}
+        </p>
+        <p
+          v-if="accountsOff > 0"
+          class="mt-1 text-detail text-(--app-warning)"
+          data-bulk-accounts-off
+        >
+          {{ $t('bulk.row.accountsOff', { n: accountsOff }, accountsOff) }}
         </p>
         <p
           v-if="problem"

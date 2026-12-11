@@ -168,3 +168,4 @@ Cose non verificate su Meta vera o sulla VPS che la prova reale della tappa 12 n
 | Firefox e Safari al computer, anche «Stampa o salva PDF» | Prova 0.19.0, passo 15.1 (D-98, D-136) |
 | Uno zip da 2–3 GB | Prova 0.19.0, passo 15.2 (D-110) |
 | CS1 su 3 Instagram e 2 Pagine di clienti veri insieme (provato su 2 Instagram e 1 Pagina di prova) | Prova 0.19.0, passo 8 |
+| Il codice che Meta dà per `page/videos` e per i reel di Facebook quando non scarica il file (oggi 389, dal finto Graph API; la foto ha dato 324/2069019) | Prova 0.19.0, punto 2.1.2 ([Meta](platforms/meta.md)) |
