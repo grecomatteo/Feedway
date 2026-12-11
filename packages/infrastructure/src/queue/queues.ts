@@ -102,7 +102,7 @@ const REGISTRY: { [N in QueueName]: Omit<QueueDefinition<N>, 'name'> } = {
     retention: { retentionSeconds: 7 * 86_400, deleteAfterSeconds: 7 * 86_400 },
   },
   // ids only, a wake-up (ADR 021): the files waiting are in the media table, so a job lost or
-  // dropped after a week loses no file; it may run two long ffmpeg commands
+  // dropped after a week loses no file; it may run three long ffmpeg commands
   'media.process': {
     policy: 'standard',
     scope: 'organization',
@@ -110,7 +110,7 @@ const REGISTRY: { [N in QueueName]: Omit<QueueDefinition<N>, 'name'> } = {
     expireInSeconds: MEDIA_PROCESS_EXPIRE_SECONDS,
   },
   // ids only, a wake-up as `media.process` (plan 07 Task 6): the copies waiting are rows of
-  // media_variants; one copy may be a long ffmpeg command
+  // media_variants; one copy may take two long ffmpeg commands
   'media.publish_copies': {
     policy: 'standard',
     scope: 'organization',

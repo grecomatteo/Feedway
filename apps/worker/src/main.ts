@@ -114,7 +114,15 @@ async function main(): Promise<void> {
         copiesKeptDays: config.mediaRetentionDays,
       },
       media: {
-        ...createMediaTools({ maxVideoPixels: config.media.maxVideoPixels }),
+        ...createMediaTools({
+          maxVideoPixels: config.media.maxVideoPixels,
+          onSlowConversion: (what, durationMs) => {
+            logger.warn(
+              { what, durationMs },
+              'video conversion out of time with medium: running again with veryfast',
+            )
+          },
+        }),
         lock: createAdvisoryLock(lockDb.pool),
         // on the media volume, outside the storage keys: /tmp is memory in the container
         scratch: createMediaScratch({ dir: join(config.mediaRoot, 'work') }),

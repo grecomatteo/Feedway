@@ -98,9 +98,11 @@ export async function encodeWithFallback(
   preset: 'medium' | 'veryfast',
   timeoutMs: number,
   run: (preset: 'medium' | 'veryfast', timeoutMs: number) => Promise<ToolRun>,
+  onFallback?: () => void,
 ): Promise<ToolRun> {
   const first = await run(preset, timeoutMs)
   if (first.outcome !== 'timeout' || preset === 'veryfast') return first
+  onFallback?.()
   return run('veryfast', Math.round(timeoutMs / 2))
 }
 
@@ -169,6 +171,8 @@ const refusal = (run: ToolRun) =>
 export function createFfmpeg(
   commands: FfmpegCommands,
   limits: { maxVideoPixels: number; threads: number },
+  /** told when a conversion runs again with `veryfast`: the VPS is slower than measured */
+  onSlowConversion?: (what: 'reel' | 'fit', durationMs: number) => void,
 ) {
   const input = inputWith(limits.maxVideoPixels)
   // the decoding commands: the preview decodes every frame of the original
@@ -483,6 +487,8 @@ export function createFfmpeg(
             ]
           : ['-c:a', 'copy']
       const encoding = video.mode === 'encode' || plan.audio === 'encode'
+      // a second, faster run starts from zero: the bar shown never goes back
+      let shown = 0
       const runWith = (preset: 'medium' | 'veryfast', timeoutMs: number) =>
         runTool(
           commands.ffmpeg,
@@ -518,14 +524,18 @@ export function createFfmpeg(
             signal: opts.signal,
             onLine: (line) => {
               const match = /^out_time_us=(\d+)$/.exec(line)
-              if (match?.[1] && opts.onProgress && opts.durationMs > 0)
-                opts.onProgress(Math.min(1, Number(match[1]) / 1000 / opts.durationMs))
+              if (match?.[1] && opts.onProgress && opts.durationMs > 0) {
+                shown = Math.max(shown, Math.min(1, Number(match[1]) / 1000 / opts.durationMs))
+                opts.onProgress(shown)
+              }
             },
           },
         )
       const run =
         video.mode === 'encode'
-          ? await encodeWithFallback(encodePreset(opts), videoEncodeTimeoutMs(opts), runWith)
+          ? await encodeWithFallback(encodePreset(opts), videoEncodeTimeoutMs(opts), runWith, () =>
+              onSlowConversion?.('reel', opts.durationMs),
+            )
           : await runWith('veryfast', ffmpegTimeoutMs(opts.durationMs))
       const size =
         video.mode === 'copy'
@@ -588,6 +598,7 @@ export function createFfmpeg(
         ]
       }
       const work = { ...opts, durationMs }
+      let shown = 0
       const runWith = (preset: 'medium' | 'veryfast', timeoutMs: number) =>
         runTool(
           commands.ffmpeg,
@@ -657,12 +668,19 @@ export function createFfmpeg(
             watchStderr: OVER_MAX_PIXELS,
             onLine: (line) => {
               const match = /^out_time_us=(\d+)$/.exec(line)
-              if (match?.[1] && opts.onProgress && durationMs > 0)
-                opts.onProgress(Math.min(1, Number(match[1]) / 1000 / durationMs))
+              if (match?.[1] && opts.onProgress && durationMs > 0) {
+                shown = Math.max(shown, Math.min(1, Number(match[1]) / 1000 / durationMs))
+                opts.onProgress(shown)
+              }
             },
           },
         )
-      const run = await encodeWithFallback(encodePreset(work), videoEncodeTimeoutMs(work), runWith)
+      const run = await encodeWithFallback(
+        encodePreset(work),
+        videoEncodeTimeoutMs(work),
+        runWith,
+        () => onSlowConversion?.('fit', durationMs),
+      )
       if (run.outcome === 'exited' && run.code === 0 && run.stderrMatched)
         return { ok: false, reason: 'unreadable' } as const
       return made(run, output, { mime: 'video/mp4', ...size })
