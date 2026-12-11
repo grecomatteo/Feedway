@@ -170,9 +170,9 @@ test('planned features carry the «In arrivo» mark, shipped ones do not', async
   await expect(page.getByRole('tabpanel')).not.toContainText('In arrivo')
   await expect(page.locator('#cliente .soon-mark')).toHaveCount(1)
   // the client's uploads have shipped (0.20.0), the approvals have not
-  await expect(
-    page.locator('#cliente li').filter({ hasText: 'Materiali caricati dal cliente' }),
-  ).not.toContainText('In arrivo')
+  const uploads = page.locator('#cliente li').filter({ hasText: 'Materiali caricati dal cliente' })
+  await expect(uploads).toHaveCount(1)
+  await expect(uploads).not.toContainText('In arrivo')
   await expect(page.locator('#chat')).toContainText('Feedway anche dalle chat')
   await expect(page.locator('#chat .soon-mark')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Resta avvisato' }).click()
