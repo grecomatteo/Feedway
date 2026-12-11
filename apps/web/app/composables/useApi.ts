@@ -40,8 +40,15 @@ export function useApi() {
     const data = fetchError?.data
     const retry = Number(fetchError?.response?.headers.get('retry-after') ?? '')
     const status = fetchError?.statusCode ?? fetchError?.response?.status ?? 0
-    // no answer at all: the network, not an error of ours with a code to pass on (prova 0.19.0)
-    const code = data?.error?.code ?? data?.code ?? (status === 0 ? 'NETWORK' : 'INTERNAL')
+    // no answer at all: the network, not an error of ours with a code to pass on (prova 0.19.0);
+    // a request this page aborted, or a bug of ours before the request, is not the network
+    const cause = (fetchError as { cause?: { name?: string } } | undefined)?.cause
+    const noAnswer =
+      status === 0 &&
+      fetchError?.name === 'FetchError' &&
+      !fetchError.response &&
+      cause?.name !== 'AbortError'
+    const code = data?.error?.code ?? data?.code ?? (noAnswer ? 'NETWORK' : 'INTERNAL')
     // the agency was suspended while the page was open: the layout shows it once `me` is fresh
     if (code === 'ORGANIZATION_SUSPENDED') void session.load().catch(() => undefined)
     const field = data?.error?.issues?.[0]?.path?.[0]?.toString() ?? null

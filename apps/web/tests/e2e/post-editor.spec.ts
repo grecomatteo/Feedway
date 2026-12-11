@@ -959,6 +959,10 @@ test('on a phone: one bar at the bottom with the state and «Programma», away w
   await page.getByRole('textbox', { name: 'Testo comune' }).focus()
   await keyboard(340)
   await expect(bar).toBeHidden()
+  // from one field to the next with the keyboard still open: the bar does not come back between
+  await page.getByRole('textbox', { name: 'Nuova nota per il team' }).focus()
+  await page.waitForTimeout(200)
+  await expect(bar).toBeHidden()
   await keyboard(0)
   await expect(bar).toBeVisible()
   await expect(bar.locator('[data-schedule]')).toBeVisible()

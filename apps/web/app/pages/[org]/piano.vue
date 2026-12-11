@@ -401,6 +401,13 @@ async function dropDraft(item: PlanItem) {
     await load()
     void tell(t('plan.draftDropped', { title: item.title }), async () => {
       try {
+        // prepared again meanwhile: a second draft would join the new one (review of 0.20.0)
+        await load()
+        const again = items.value.find((i) => i.id === item.id)?.postId
+        if (again && again !== postId) {
+          void tell(t('plan.draftNotRestored', { title: item.title }))
+          return
+        }
         await call('POST', postsRoute(item, 'restore'), { postIds: [postId] })
         await load()
         void tell(t('plan.draftRestored', { title: item.title }))

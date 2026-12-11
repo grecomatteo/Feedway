@@ -141,7 +141,8 @@ const keyboard = ref(0)
  * this width: the layout viewport alone is no measure (a page zoomed out is taller than it).
  */
 const typing = ref(false)
-let tallest = { width: 0, height: 0 }
+/** the tallest visible area seen at each width: turning the phone with the keyboard open keeps it */
+const tallest = new Map<number, number>()
 const writing = () => {
   const el = document.activeElement
   return (
@@ -153,21 +154,30 @@ function measure() {
   const v = window.visualViewport
   keyboard.value = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0
   if (!v) return
-  if (v.width !== tallest.width) tallest = { width: v.width, height: v.height }
-  else tallest.height = Math.max(tallest.height, v.height)
-  typing.value = writing() && tallest.height - v.height > 120
+  const top = Math.max(tallest.get(v.width) ?? 0, v.height)
+  tallest.set(v.width, top)
+  typing.value = writing() && top - v.height > 120
+}
+let frame = 0
+function measureLater() {
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(measure)
 }
 onMounted(() => {
   if (props.placement !== 'bottom') return
   measure()
   window.visualViewport?.addEventListener('resize', measure)
   window.visualViewport?.addEventListener('scroll', measure)
-  document.addEventListener('focusout', measure)
+  // moving from one field to the next: on focusout the focus is on nobody yet
+  document.addEventListener('focusin', measure)
+  document.addEventListener('focusout', measureLater)
 })
 onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', measure)
   window.visualViewport?.removeEventListener('scroll', measure)
-  document.removeEventListener('focusout', measure)
+  document.removeEventListener('focusin', measure)
+  document.removeEventListener('focusout', measureLater)
+  cancelAnimationFrame(frame)
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */

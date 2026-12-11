@@ -3983,6 +3983,7 @@
     },
     "draftDropped": "Bozza di «{title}» eliminata: il contenuto è di nuovo da preparare.",
     "draftRestored": "Bozza di «{title}» ripristinata.",
+    "draftNotRestored": "«{title}» ha già una bozza nuova: quella eliminata resta negli Eliminati del cliente.",
     "removedWithDraft": "Tolto «{title}» dal piano. La bozza è negli Eliminati del cliente.",
     "removeWithDraftTitle": "Togliere «{title}» dal piano ed eliminare la bozza?",
     "removeWithDraftText": "Il contenuto sparisce dal piano. La bozza va negli Eliminati del cliente, da dove si può ripristinare per 30 giorni.",

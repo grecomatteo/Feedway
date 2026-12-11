@@ -373,8 +373,8 @@ export function usePostEditor(opts: {
       report.value = null
       reportMedia.value = []
       const f = failure(e)
-      checksOffline.value = f.status === 0
-      checkProblem.value = f.status === 0 ? null : f.message
+      checksOffline.value = f.code === 'NETWORK'
+      checkProblem.value = checksOffline.value ? null : f.message
     },
     onBusy: (b) => (checking.value = b),
   })
@@ -1026,6 +1026,7 @@ export function usePostEditor(opts: {
   // ---- the page around ----
   function hidden() {
     if (document.visibilityState === 'hidden' && status.value === 'draft') void autosave.flush()
+    else if (document.visibilityState === 'visible' && stalled.value) online()
   }
   /** The network is back: the checks start again, and a draft that could not be saved is saved. */
   function online() {
@@ -1033,6 +1034,37 @@ export function usePostEditor(opts: {
     if (save.value.status === 'failed' && status.value === 'draft' && editable.value)
       void autosave.flush()
   }
+  /**
+   * Feedway unreachable while the phone is online (a restart, a proxy): no «online» ever comes, so
+   * the checks and the save are tried again on their own, waiting longer each time (review 0.20.0).
+   */
+  const stalled = computed(
+    () =>
+      checksOffline.value ||
+      (save.value.status === 'failed' && status.value === 'draft' && editable.value),
+  )
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let retries = 0
+  function retryLater() {
+    clearTimeout(retryTimer)
+    retryTimer = setTimeout(
+      () => {
+        if (!alive || !stalled.value) return
+        retries++
+        online()
+        retryLater()
+      },
+      Math.min(60_000, 5_000 * 2 ** retries),
+    )
+  }
+  watch(stalled, (now) => {
+    if (now) {
+      retryLater()
+      return
+    }
+    clearTimeout(retryTimer)
+    retries = 0
+  })
   onMounted(() => {
     void load()
     document.addEventListener('visibilitychange', hidden)
@@ -1040,6 +1072,7 @@ export function usePostEditor(opts: {
   })
   onBeforeUnmount(() => {
     alive = false
+    clearTimeout(retryTimer)
     document.removeEventListener('visibilitychange', hidden)
     window.removeEventListener('online', online)
     checks.stop()
