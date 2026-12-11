@@ -25,6 +25,8 @@ export interface MediaToolsOptions {
   maxVideoPixels?: number
   /** ffmpeg's threads for the commands that decode a video; 2 by default, with the worker's 1.5 CPU (spec §16.6, D-39) */
   threads?: number
+  /** a conversion ran again with `veryfast` after `medium` ran out of time (review 0.20.0) */
+  onSlowConversion?: (what: 'reel' | 'fit', durationMs: number) => void
 }
 
 export function createMediaTools(options: MediaToolsOptions = {}): {
@@ -37,6 +39,7 @@ export function createMediaTools(options: MediaToolsOptions = {}): {
       ffprobe: options.commands?.ffprobe ?? 'ffprobe',
     },
     { maxVideoPixels: options.maxVideoPixels ?? 4096 * 4096, threads: options.threads ?? 2 },
+    options.onSlowConversion,
   )
   const images = createImageTools()
   const aborted = (signal?: AbortSignal) => signal?.aborted === true

@@ -99,9 +99,11 @@ export const encodePreset = (v: {
 
 /**
  * pg-boss's expiry of `media.process`: longer than the two long commands of a media, the
- * preview and the copy to publish, at their longest (ADR 021: 2 hours and 15 minutes).
+ * preview and the copy to publish, at their longest (ADR 021: 2 hours and 15 minutes), plus the
+ * copy's second run with `veryfast` when `medium` runs out of time, at half its time (review
+ * 0.20.0): 2 hours and 45 minutes.
  */
-export const MEDIA_PROCESS_EXPIRE_SECONDS = 2 * 3600 + 15 * 60
+export const MEDIA_PROCESS_EXPIRE_SECONDS = 2 * 3600 + 45 * 60
 
 /** A command that only reads a header (ffprobe) or a photo. */
 export const PROBE_TIMEOUT_MS = 60_000

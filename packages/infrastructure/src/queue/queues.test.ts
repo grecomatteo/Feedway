@@ -156,10 +156,10 @@ test('a queue definition cannot declare a scope other than its payload scope', (
   expect(wrong.scope).toBe('user')
 })
 
-test('media.process outlives its two long ffmpeg commands (ADR 021)', () => {
-  expect(QUEUES.find((q) => q.name === 'media.process')?.expireInSeconds).toBe(2 * 3600 + 15 * 60)
-  // a copy to publish converts a whole video once at most
+test('media.process outlives its two long ffmpeg commands and the copy run again (ADR 021)', () => {
+  expect(QUEUES.find((q) => q.name === 'media.process')?.expireInSeconds).toBe(2 * 3600 + 45 * 60)
+  // a copy to publish converts a whole video twice at most, the second time at half time
   expect(QUEUES.find((q) => q.name === 'media.publish_copies')?.expireInSeconds).toBe(
-    2 * 3600 + 15 * 60,
+    2 * 3600 + 45 * 60,
   )
 })

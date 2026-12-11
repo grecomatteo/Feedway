@@ -65,7 +65,7 @@ test('a queue that exists takes the options of its definition again (ADR 021)', 
       )
       return res.rows[0]?.expire_seconds
     })
-  expect(await expiry()).toBe(2 * 3600 + 15 * 60)
+  expect(await expiry()).toBe(2 * 3600 + 45 * 60)
   // as a queue created before the option was there
   await withClient(tdb.migratorUrl, (c) =>
     c.query(`update pgboss.queue set expire_seconds = 900 where name = 'media.process'`),
@@ -75,7 +75,7 @@ test('a queue that exists takes the options of its definition again (ADR 021)', 
     runtimeRole: 'app_runtime',
     logger: createLogger({ service: 'migrate', level: 'error' }),
   })
-  expect(await expiry()).toBe(2 * 3600 + 15 * 60)
+  expect(await expiry()).toBe(2 * 3600 + 45 * 60)
 })
 
 test('two platform events with the same key are one (NULLS NOT DISTINCT, plan 11)', async () => {

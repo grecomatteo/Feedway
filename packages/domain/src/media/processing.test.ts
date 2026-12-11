@@ -65,6 +65,8 @@ test('the careful preset only when its whole time fits under the cap, else the f
 
 test('the job outlives the two long commands of a media', () => {
   expect(MEDIA_PROCESS_EXPIRE_SECONDS * 1000).toBeGreaterThan(2 * FFMPEG_TIMEOUT_MAX_MS)
+  // and the copy's second run with veryfast, at half the time (review 0.20.0)
+  expect(MEDIA_PROCESS_EXPIRE_SECONDS * 1000).toBeGreaterThan(2.5 * FFMPEG_TIMEOUT_MAX_MS)
 })
 
 test('the preview is 720p on its short side, even, never enlarged', () => {
