@@ -39,7 +39,7 @@ test('meta integration: the owner saves and tries the app, the admin only reads 
   await addDataKey(org)
   await page.goto(`/${org}/impostazioni`)
   // the menu on the left, on a phone the drop-down above the page
-  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  const phone = (page.viewportSize()?.width ?? 1280) < 1024
   const pick = page.locator('[data-settings-pick]')
   if (phone) {
     await pick.click()

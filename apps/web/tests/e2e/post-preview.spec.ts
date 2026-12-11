@@ -80,7 +80,7 @@ async function clientWithFiles(page: Page) {
 
 async function pickFromLibrary(page: Page, names: string[]) {
   // on a phone the library is in the menu of «Aggiungi»
-  if ((page.viewportSize()?.width ?? 1280) < 768) {
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
     await page.locator('[data-add-file]').click()
     await page.getByRole('menuitem', { name: 'Dalla libreria' }).click()
   } else await page.getByRole('button', { name: 'Dalla libreria' }).click()

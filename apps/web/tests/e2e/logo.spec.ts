@@ -42,7 +42,7 @@ async function shownLogo(page: Page, org: string) {
   return logo
 }
 
-const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
+const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 
 test('the Owner uploads the logo and sees it in the sidebar, whole', async ({
   page,

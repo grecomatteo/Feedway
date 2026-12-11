@@ -257,7 +257,7 @@ const scheduledMenu = computed(() => [
           :class="missing.warn ? '' : 'lg:hidden'"
           aria-hidden="true"
         />
-        <!-- between 768 and 1024 only the icon: the row keeps its buttons whole -->
+        <!-- below 1024 only the icon: the row keeps its buttons whole -->
         <span class="max-lg:sr-only">{{ missing.text }}</span>
       </button>
       <template v-if="draft && e.editable.value">

@@ -14,7 +14,7 @@ const axe = (page: Page) =>
 
 const settingsNav = (page: Page) => page.getByRole('navigation', { name: 'Impostazioni' })
 const group = (page: Page, name: string) => settingsNav(page).getByRole('list', { name })
-const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
+const phone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const MINE = [
   'Profilo e preferenze',
   'Notifiche',
@@ -111,7 +111,7 @@ test('an Owner opens «Impostazioni» from the user menu and finds both groups',
 })
 
 test('on a wide screen the settings start next to the sidebar, with no gap', async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) < 768, 'the sidebar is on a computer')
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, 'the sidebar is on a computer')
   await page.setViewportSize({ width: 1920, height: 1000 })
   const owner = await newPerson('Olga Impostazioni Larghe', 'owner')
   await signInWithTotp(page.request, owner)

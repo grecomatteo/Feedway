@@ -450,7 +450,8 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
                review 11/12) -->
           <span
             role="cell"
-            class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11 max-md:empty:hidden"
+            class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11"
+            :class="stateOf(w) ? '' : 'max-md:hidden'"
           >
             <StatusDot v-if="stateOf(w)" :tone="stateOf(w)!.tone" :label="stateOf(w)!.label" />
             <!-- a column always empty looked broken (D-102.6): «Collegato» quiet, only on a computer -->

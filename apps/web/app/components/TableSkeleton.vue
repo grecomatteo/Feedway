@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The shape of a table of `ListSurface` while it loads: the column heads as they will be, rows of
- * 52 with the picture in the first cell and «⋯» in the last. Below 768 px it is a `ListSkeleton`,
+ * 52 with the picture in the first cell and «⋯» in the last. Below 1024 px it is a `ListSkeleton`,
  * as the table becomes rows there. Screen readers hear `label` once.
  */
 const props = withDefaults(

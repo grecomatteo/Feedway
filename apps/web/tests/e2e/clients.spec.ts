@@ -23,7 +23,7 @@ test.beforeEach(async ({ baseURL, page }) => {
 
 const axe = (page: Page) =>
   new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 /** The list of the clients: a table, whose head a phone hides. */
 const clients = (page: Page) => page.getByRole('table', { name: 'Clienti' })
 const rowOf = (page: Page, name: string) =>

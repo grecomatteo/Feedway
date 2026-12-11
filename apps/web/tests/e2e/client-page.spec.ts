@@ -67,7 +67,7 @@ test('the client page: from Clienti, with its profiles, its tabs and the old add
   await expect(page.getByRole('heading', { level: 1, name: 'Forno Luce' })).toBeVisible()
   // the names of its profiles beside the name on a computer; «Nuovo post» is the shell's, which
   // writes for this client (D-89)
-  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  const phone = (page.viewportSize()?.width ?? 1280) < 1024
   if (!phone) await expect(page.locator('[data-client-head]').getByText('@fornoluce')).toBeVisible()
   await expect(page.getByRole('main').getByRole('link', { name: 'Nuovo post' })).toHaveCount(0)
   await expect(

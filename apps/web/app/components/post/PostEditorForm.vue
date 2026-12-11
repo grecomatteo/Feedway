@@ -120,7 +120,7 @@ watch(
 const previewOpen = ref(false)
 /** One preview at a time: the column from 1024 px, the full screen below (design E3b). */
 const wide = ref(false)
-/** The actions in the row at the top from 768 px, in the bar at the bottom below: in one place
+/** The actions in the row at the top from 1024 px, in the bar at the bottom below: in one place
  *  only, so a button is never there twice. The editor runs only in the browser (ClientOnly). */
 const desktop = ref(window.matchMedia('(min-width: 64rem)').matches)
 let wideQuery: MediaQueryList | null = null
