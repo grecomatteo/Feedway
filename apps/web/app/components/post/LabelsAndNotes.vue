@@ -224,6 +224,8 @@ const initials = (name: string) =>
       >
         <label for="post-note" class="sr-only">{{ $t('posts.notes.label') }}</label>
         <input
+          autocomplete="off"
+          enterkeyhint="send"
           id="post-note"
           v-model="draft"
           type="text"

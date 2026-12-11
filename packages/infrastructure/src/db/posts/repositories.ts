@@ -853,6 +853,20 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
         )
       return new Map(rows.map((r) => [r.id, r.status as PostStatus]))
     },
+    async authors(organizationId, postIds) {
+      if (postIds.length === 0) return new Map()
+      const rows = await db
+        .select({ id: posts.id, createdBy: posts.createdBy })
+        .from(posts)
+        .where(
+          and(
+            eq(posts.organizationId, organizationId),
+            inArray(posts.id, [...postIds]),
+            notTrashed,
+          ),
+        )
+      return new Map(rows.map((r) => [r.id, r.createdBy]))
+    },
     async publishingFacts({ organizationId, accountIds, at, excludePostId }) {
       const facts = {
         recentFingerprints: new Map<string, Set<string>>(),

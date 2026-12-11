@@ -84,7 +84,7 @@ const planOf = (who: Who, postId: string, workspaceId = forno) =>
   call(who, 'GET', `${ws(workspaceId)}/posts/${postId}/plan`)
 const calendar = (from = '2027-01-01', to = '2027-01-31') =>
   ok<{
-    posts: { id: string; marks: string[] }[]
+    posts: { id: string; marks: string[]; markTitle: string | null }[]
     entries: { id: string; source: string; kind: string; data: Record<string, unknown> }[]
   }>(call('viewer', 'GET', `/api/v1/orgs/${org.slug}/calendar?from=${from}&to=${to}`))
 
@@ -262,6 +262,13 @@ describe('the plan', () => {
     const { posts } = await calendar('2027-01-24', '2027-01-24')
     expect(posts.find((p) => p.id === again.postId)?.marks).toEqual(['plan'])
     expect(posts.find((p) => p.id === first)?.marks).toEqual([])
+    // the draft without text is named after the content; the plan says who may delete it
+    expect(posts.find((p) => p.id === again.postId)?.markTitle).toBe('Cestino')
+    expect(posts.find((p) => p.id === first)?.markTitle).toBeNull()
+    expect((await read('viewer')).items.find((i) => i.id === item.id)).toMatchObject({
+      postStatus: 'draft',
+      postCreatedBy: people.editor.userId,
+    })
   })
 
   test('a deleted post frees the content; a removed content leaves its post', async () => {

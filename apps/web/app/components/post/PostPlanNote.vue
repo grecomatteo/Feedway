@@ -10,6 +10,8 @@ import { PLAN_TYPE_ICONS, planDifferences, type PlanItem } from '~/utils/plan'
  * has no row; with the module off the read answers 404 and the row stays away too.
  */
 const props = defineProps<{ editor: PostEditor; client: WorkspaceView }>()
+/** the content read, so the editor names a draft without text after it (prova 0.19.0, 2.2.2) */
+const emit = defineEmits<{ plan: [item: PlanItem | null] }>()
 const org = useOrganization()
 const { call } = useApi()
 const { t } = useI18n()
@@ -28,7 +30,10 @@ watch(
           `/workspaces/${encodeURIComponent(props.client.id)}/posts/${encodeURIComponent(postId)}/plan`,
         ),
       )
-      if (asked === postId) item.value = read.item
+      if (asked === postId) {
+        item.value = read.item
+        emit('plan', read.item)
+      }
     } catch {
       // only a reminder: the post is written the same without it
     }

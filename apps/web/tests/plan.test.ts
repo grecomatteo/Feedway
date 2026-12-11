@@ -26,6 +26,8 @@ const item = (over: Partial<PlanItem>): PlanItem => ({
   title: 'Pane caldo',
   note: '',
   postId: null,
+  postStatus: null,
+  postCreatedBy: null,
   state: 'to_prepare',
   dueAt: '2026-12-11T22:59:00.000Z',
   dueSoonAt: '2026-12-10T10:59:00.000Z',

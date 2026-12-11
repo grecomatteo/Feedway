@@ -111,7 +111,13 @@ export const calendarRoute = defineContract({
     /** the days read: those asked, within a quick filter's */
     from: LocalDate,
     to: LocalDate,
-    posts: z.array(CalendarPost.extend({ marks: z.array(z.string()) })),
+    posts: z.array(
+      CalendarPost.extend({
+        marks: z.array(z.string()),
+        /** the plan's title of a draft prepared from it, shown while the draft has no text */
+        markTitle: z.string().nullable(),
+      }),
+    ),
     entries: z.array(CalendarEntry),
     /** more than 2.000: the rest is left out */
     truncated: z.boolean(),

@@ -32,6 +32,24 @@ const moving = inject(CALENDAR_MOVING, null)
 const draggable = computed(() => moving !== null && props.card.movable)
 const lifted = computed(() => moving?.lifted.value === props.card.id)
 const actions = computed(() => moving?.actionsOf(props.card) ?? [])
+/** a draft this person may send to «Eliminati»: the bin beside the «⋯» (prova 0.19.0, 2.2.2) */
+const trash = computed(() => (props.card.trashable && moving?.trash ? moving.trash : null))
+/** a chip of the month has no room for a bin: «Elimina» stays in its menu */
+const chipActions = computed(() => {
+  const remove = trash.value
+  if (!remove) return actions.value
+  return [
+    ...actions.value,
+    [
+      {
+        label: t('trash.action'),
+        icon: 'i-lucide-trash-2',
+        color: 'error' as const,
+        onSelect: () => remove(props.card),
+      },
+    ],
+  ]
+})
 function lift(event: DragEvent) {
   if (draggable.value) moving?.lift(event, props.card)
   else event.preventDefault()
@@ -97,7 +115,7 @@ const stateClass = computed(() =>
 <template>
   <!-- a chip of the month: its «⋯» at the end on hover and focus, and the same menu on a right
        click (plan 09 Scelta 12, prova 0.15.0): «Sposta…», «Duplica», «Elimina» -->
-  <UContextMenu v-if="size === 'chip'" :items="actions" :disabled="actions.length === 0">
+  <UContextMenu v-if="size === 'chip'" :items="chipActions" :disabled="chipActions.length === 0">
     <div class="group/chip flex min-w-0 items-center">
       <NuxtLink
         :to="card.to"
@@ -141,11 +159,11 @@ const stateClass = computed(() =>
       <!-- beside the chip, not over it: two targets never overlap (WCAG 2.5.8), 24 px; no room taken
            until the pointer or the focus is on the chip, kept while its menu is open -->
       <div
-        v-if="actions.length > 0"
+        v-if="chipActions.length > 0"
         class="w-0 shrink-0 overflow-hidden group-hover/chip:ms-0.5 group-hover/chip:w-6 group-focus-within/chip:ms-0.5 group-focus-within/chip:w-6 has-[[data-state=open]]:ms-0.5 has-[[data-state=open]]:w-6"
         data-card-actions
       >
-        <UDropdownMenu :items="actions" :content="{ align: 'end' }">
+        <UDropdownMenu :items="chipActions" :content="{ align: 'end' }">
           <button
             type="button"
             class="-my-px grid size-6 place-items-center rounded-[5px] text-(--app-text-muted) hover:bg-(--app-nav-hover) hover:text-(--app-text) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) data-[state=open]:bg-(--app-nav-hover)"
@@ -235,11 +253,21 @@ const stateClass = computed(() =>
     </NuxtLink>
     <!-- over the picture, out of the link: shown on hover and focus, always on a touch screen -->
     <div
-      v-if="actions.length > 0"
-      class="absolute top-9 right-3 rounded-control bg-(--app-surface) opacity-0 shadow-1 group-hover/tile:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+      v-if="actions.length > 0 || trash"
+      class="absolute top-9 right-3 flex rounded-control bg-(--app-surface) opacity-0 shadow-1 group-hover/tile:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
       data-card-actions
     >
-      <RowActions :name="card.title" :items="actions" compact />
+      <UButton
+        v-if="trash"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-trash-2"
+        class="size-8 justify-center text-(--app-text-muted) hover:text-(--app-danger) pointer-coarse:size-11"
+        :aria-label="t('trash.actionFor', { name: card.title })"
+        data-card-trash
+        @click="trash(card)"
+      />
+      <RowActions v-if="actions.length > 0" :name="card.title" :items="actions" compact />
     </div>
   </div>
 </template>

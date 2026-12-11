@@ -77,7 +77,14 @@ const errorOf = (field: string) =>
           name="template-body"
           :error="errorOf('body')"
         >
-          <UTextarea v-model="form.body" class="w-full" :rows="5" autoresize maxlength="2200" />
+          <UTextarea
+            autocomplete="off"
+            v-model="form.body"
+            class="w-full"
+            :rows="5"
+            autoresize
+            maxlength="2200"
+          />
         </UFormField>
         <p
           v-if="problem && !['name', 'body'].includes(problem.field)"

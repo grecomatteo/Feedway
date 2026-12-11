@@ -24,3 +24,10 @@ test('without text: the type and the first file', () => {
 test('without text nor a file to name: the type', () => {
   expect(postTitle({ text: '', type: 'story', firstFile: null }, t)).toBe('Storia senza testo')
 })
+
+test('without text, a draft prepared from the plan has the plan’s title', () => {
+  const post = { text: ' ', type: 'story' as const, firstFile: 'IMG_0233' }
+  expect(postTitle({ ...post, markTitle: 'Lievito madre' }, t)).toBe('Lievito madre')
+  expect(postTitle({ ...post, text: 'Pane', markTitle: 'Lievito madre' }, t)).toBe('Pane')
+  expect(postTitle({ ...post, markTitle: null }, t)).toBe('Storia · IMG_0233')
+})

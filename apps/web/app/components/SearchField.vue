@@ -18,6 +18,10 @@ function clear() {
   >
     <UIcon name="i-lucide-search" class="size-[1.125rem] shrink-0 text-(--app-text-muted)" />
     <input
+      autocomplete="off"
+      enterkeyhint="search"
+      autocapitalize="none"
+      autocorrect="off"
       ref="input"
       v-model="model"
       type="search"

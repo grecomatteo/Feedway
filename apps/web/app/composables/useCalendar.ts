@@ -12,7 +12,7 @@ import {
 } from '@app/domain'
 import { LIST_PAGE, periodOf, phoneHint, shiftDate, type PeriodView } from '~/utils/calendar'
 
-export type CalendarPostRow = CalendarPost & { marks: string[] }
+export type CalendarPostRow = CalendarPost & { marks: string[]; markTitle?: string | null }
 
 interface CalendarResponse {
   timeZone: string

@@ -219,13 +219,18 @@ describe('a month of posts from the chat', () => {
     expect(late.body).toMatchObject({ code: 'CONFLICT' })
   })
 
-  test('without free slots the rows without a date cannot be made', async () => {
+  test('a client without time slots says so for the rows without a date', async () => {
     const { agency, agent, videos } = await world()
     const preview = await call(agent.client, 'preview_bulk_schedule', plan(agency, videos))
     expect(preview.body).toMatchObject({ ready: 1, withProblems: 1 })
     expect((preview.body['rows'] as Body[])[1]).toMatchObject({
       status: 'problem',
-      problems: [{ code: 'no_free_slot' }],
+      problems: [
+        {
+          code: 'no_time_slots',
+          message: 'Questo cliente non ha fasce orarie: indica giorno e ora',
+        },
+      ],
     })
   })
 })

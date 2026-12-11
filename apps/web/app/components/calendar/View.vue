@@ -247,7 +247,7 @@ const PLATFORMS = ['instagram', 'facebook'] as const
 // the server's moment while the browser takes over the page the server drew (plan 11 Task 7)
 const now = ref(usePanelMoment().now.value)
 watch([cal.data, cal.drafts], () => (now.value = new Date()))
-function cardOf(p: CalendarPost): CalendarCardInfo {
+function cardOf(p: CalendarPost & { markTitle?: string | null }): CalendarCardInfo {
   const client = clientsById.value.get(p.workspaceId)
   const state = postStateLabel(p, t)
   const note = client?.archivedAt ? null : trashNote(p, now.value)
@@ -441,19 +441,9 @@ async function emptyNow() {
   purgeBusy.value = false
   emptying.value = false
 }
+/** A draft has its bin beside the «⋯» (`trash` below); a post in «Eliminati» its two actions. */
 function trashActions(card: CalendarCardInfo): DropdownMenuItem[][] {
-  if (card.trashable)
-    return [
-      [
-        {
-          label: t('trash.action'),
-          icon: 'i-lucide-trash-2',
-          color: 'error' as const,
-          onSelect: () => void trashCards([card]),
-        },
-      ],
-    ]
-  if (card.handleable)
+  if (card.handleable && card.trashed)
     return [
       [
         {
@@ -476,7 +466,8 @@ provide(CALENDAR_MOVING, {
   actionsOf: (card: CalendarCardInfo) =>
     card.trashed
       ? trashActions(card)
-      : [...mover.moving.actionsOf(card), ...duplicateActions(card), ...trashActions(card)],
+      : [...mover.moving.actionsOf(card), ...duplicateActions(card)],
+  trash: (card: CalendarCardInfo) => void trashCards([card]),
 })
 // the copies show in the calendar once the window closes
 watch(

@@ -144,13 +144,19 @@ onBeforeUnmount(() => {
 })
 
 /** A draft is named by the first line of its text (B12); without one «Nuovo post» until it is
- *  saved, then «Bozza senza testo» (D-102.5). */
+ *  saved, then «Bozza senza testo» (D-102.5). A post asked by its address and not read is no new
+ *  post (prova 0.19.0, 2.3.5). */
+const planTitle = ref<string | null>(null)
 const title = computed(() => {
+  if (e.loadState.value === 'missing') return t('posts.editor.missingTitle')
+  if (e.loadState.value !== 'ready' && props.postId) return t('posts.editor.postTitle')
   if (e.status.value === 'scheduled') return t('posts.editor.scheduledTitle')
   if (e.status.value === 'cancelled') return t('posts.editor.cancelledTitle')
   const text = e.caption.common || e.caption.instagram || e.caption.facebook || ''
   const first = text.trim().split('\n')[0]?.trim()
   if (first) return first
+  // a draft prepared from the plan keeps the content's title until it has a text
+  if (planTitle.value) return planTitle.value
   return e.save.value.postId ? t('posts.editor.untitledDraft') : t('posts.editor.newTitle')
 })
 /** Why this person reads the post and does not change it. */
@@ -505,7 +511,11 @@ const confirmText = computed(() => {
             </p>
           </div>
           <div>
-            <PostPlanNote :editor="editor" :client="client" />
+            <PostPlanNote
+              :editor="editor"
+              :client="client"
+              @plan="planTitle = $event?.title.trim() || null"
+            />
             <PostTypePicker
               :type="e.type.value"
               :kinds="e.kinds.value"
