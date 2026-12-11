@@ -77,12 +77,9 @@ const GLOBAL = global()
  * The video encoding of a copy to publish (D-40): constant quality under a ceiling, with a buffer
  * of one second so the average stays near it (a buffer of two let a short clip pass it by 7%).
  */
-const qualityArgs = (
-  work: { durationMs: number; width: number; height: number; fps: number },
-  maxBitrate: number,
-) => [
+const qualityArgs = (preset: 'medium' | 'veryfast', maxBitrate: number) => [
   '-preset',
-  encodePreset(work),
+  preset,
   '-crf',
   String(REEL_ENCODE.crf),
   '-maxrate',
@@ -90,6 +87,22 @@ const qualityArgs = (
   '-bufsize',
   String(maxBitrate),
 ]
+
+/**
+ * A conversion with the careful preset that runs out of its time goes once more with `veryfast`
+ * (about 4 times faster) and half that time, instead of leaving the file without its copy: the
+ * VPS may be slower than the bench, or busy with another conversion (review 0.20.0, D-40). The
+ * two runs stay within the job's expiry with the preview's.
+ */
+export async function encodeWithFallback(
+  preset: 'medium' | 'veryfast',
+  timeoutMs: number,
+  run: (preset: 'medium' | 'veryfast', timeoutMs: number) => Promise<ToolRun>,
+): Promise<ToolRun> {
+  const first = await run(preset, timeoutMs)
+  if (first.outcome !== 'timeout' || preset === 'veryfast') return first
+  return run('veryfast', Math.round(timeoutMs / 2))
+}
 
 interface ProbeStream {
   codec_type?: string
@@ -423,7 +436,7 @@ export function createFfmpeg(
       if (!source.ok) return source
       const plan = reelPlan(source.source)
       const video = plan.video
-      const videoArgs =
+      const videoArgs = (preset: 'medium' | 'veryfast') =>
         video.mode === 'copy'
           ? [
               '-c:v',
@@ -443,7 +456,7 @@ export function createFfmpeg(
               ].join(','),
               '-c:v',
               'libx264',
-              ...qualityArgs(opts, REEL_ENCODE.maxBitrate),
+              ...qualityArgs(preset, REEL_ENCODE.maxBitrate),
               '-profile:v',
               'high',
               '-level:v',
@@ -470,46 +483,50 @@ export function createFfmpeg(
             ]
           : ['-c:a', 'copy']
       const encoding = video.mode === 'encode' || plan.audio === 'encode'
-      const run = await runTool(
-        commands.ffmpeg,
-        [
-          // a video encoded again is decoded whole, as for the preview (D-39)
-          ...(video.mode === 'encode' ? global(limits.threads) : GLOBAL),
-          ...(video.mode === 'encode' ? decodeInput(path) : input(path)),
-          '-map',
-          '0:v:0',
-          '-map',
-          '0:a:0?',
-          // the place, the device and the dates go; the turn of the picture stays
-          '-map_metadata',
-          '-1',
-          '-map_metadata:s:v',
-          '-1',
-          '-map_metadata:s:a',
-          '-1',
-          '-map_chapters',
-          '-1',
-          ...videoArgs,
-          ...audioArgs,
-          '-movflags',
-          '+faststart',
-          ...(encoding ? ['-progress', 'pipe:1', '-nostats'] : []),
-          '-f',
-          'mp4',
-          '-y',
-          `file:${output}`,
-        ],
-        {
-          timeoutMs:
-            video.mode === 'encode' ? videoEncodeTimeoutMs(opts) : ffmpegTimeoutMs(opts.durationMs),
-          signal: opts.signal,
-          onLine: (line) => {
-            const match = /^out_time_us=(\d+)$/.exec(line)
-            if (match?.[1] && opts.onProgress && opts.durationMs > 0)
-              opts.onProgress(Math.min(1, Number(match[1]) / 1000 / opts.durationMs))
+      const runWith = (preset: 'medium' | 'veryfast', timeoutMs: number) =>
+        runTool(
+          commands.ffmpeg,
+          [
+            // a video encoded again is decoded whole, as for the preview (D-39)
+            ...(video.mode === 'encode' ? global(limits.threads) : GLOBAL),
+            ...(video.mode === 'encode' ? decodeInput(path) : input(path)),
+            '-map',
+            '0:v:0',
+            '-map',
+            '0:a:0?',
+            // the place, the device and the dates go; the turn of the picture stays
+            '-map_metadata',
+            '-1',
+            '-map_metadata:s:v',
+            '-1',
+            '-map_metadata:s:a',
+            '-1',
+            '-map_chapters',
+            '-1',
+            ...videoArgs(preset),
+            ...audioArgs,
+            '-movflags',
+            '+faststart',
+            ...(encoding ? ['-progress', 'pipe:1', '-nostats'] : []),
+            '-f',
+            'mp4',
+            '-y',
+            `file:${output}`,
+          ],
+          {
+            timeoutMs,
+            signal: opts.signal,
+            onLine: (line) => {
+              const match = /^out_time_us=(\d+)$/.exec(line)
+              if (match?.[1] && opts.onProgress && opts.durationMs > 0)
+                opts.onProgress(Math.min(1, Number(match[1]) / 1000 / opts.durationMs))
+            },
           },
-        },
-      )
+        )
+      const run =
+        video.mode === 'encode'
+          ? await encodeWithFallback(encodePreset(opts), videoEncodeTimeoutMs(opts), runWith)
+          : await runWith('veryfast', ffmpegTimeoutMs(opts.durationMs))
       const size =
         video.mode === 'copy'
           ? { width: opts.width, height: opts.height }
@@ -570,79 +587,82 @@ export function createFfmpeg(
           `scale=${String(size.width)}:${String(size.height)}`,
         ]
       }
-      const run = await runTool(
-        commands.ffmpeg,
-        [
-          ...global(limits.threads),
-          ...decodeInput(path),
-          ...(opts.trimMs === null ? [] : ['-t', (opts.trimMs / 1000).toFixed(3)]),
-          '-map',
-          '0:v:0',
-          '-map',
-          '0:a:0?',
-          '-map_metadata',
-          '-1',
-          '-map_metadata:s:v',
-          '-1',
-          '-map_metadata:s:a',
-          '-1',
-          '-map_chapters',
-          '-1',
-          '-vf',
+      const work = { ...opts, durationMs }
+      const runWith = (preset: 'medium' | 'veryfast', timeoutMs: number) =>
+        runTool(
+          commands.ffmpeg,
           [
-            `fps=${String(fps)}`,
-            ...frame,
-            ...(hdr ? TONE_MAP : []),
-            'setsar=1',
-            'format=yuv420p',
-          ].join(','),
-          '-c:v',
-          'libx264',
-          ...qualityArgs({ ...opts, durationMs }, copyMaxBitrate(durationMs, opts.maxBytes)),
-          '-profile:v',
-          'high',
-          '-level:v',
-          '4.2',
-          '-g',
-          String(Math.max(1, Math.round(fps * REEL_ENCODE.gopSeconds))),
-          ...(hdr
-            ? ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709']
-            : []),
-          ...(audio === null
-            ? []
-            : [
-                '-c:a',
-                'aac',
-                '-b:a',
-                String(REEL_ENCODE.audioBitrate),
-                '-ar',
-                String(REEL_ENCODE.sampleRate),
-                '-ac',
-                '2',
-              ]),
-          '-threads',
-          threads,
-          '-movflags',
-          '+faststart',
-          '-progress',
-          'pipe:1',
-          '-nostats',
-          '-f',
-          'mp4',
-          '-y',
-          `file:${output}`,
-        ],
-        {
-          timeoutMs: videoEncodeTimeoutMs({ ...opts, durationMs }),
-          signal: opts.signal,
-          watchStderr: OVER_MAX_PIXELS,
-          onLine: (line) => {
-            const match = /^out_time_us=(\d+)$/.exec(line)
-            if (match?.[1] && opts.onProgress && durationMs > 0)
-              opts.onProgress(Math.min(1, Number(match[1]) / 1000 / durationMs))
+            ...global(limits.threads),
+            ...decodeInput(path),
+            ...(opts.trimMs === null ? [] : ['-t', (opts.trimMs / 1000).toFixed(3)]),
+            '-map',
+            '0:v:0',
+            '-map',
+            '0:a:0?',
+            '-map_metadata',
+            '-1',
+            '-map_metadata:s:v',
+            '-1',
+            '-map_metadata:s:a',
+            '-1',
+            '-map_chapters',
+            '-1',
+            '-vf',
+            [
+              `fps=${String(fps)}`,
+              ...frame,
+              ...(hdr ? TONE_MAP : []),
+              'setsar=1',
+              'format=yuv420p',
+            ].join(','),
+            '-c:v',
+            'libx264',
+            ...qualityArgs(preset, copyMaxBitrate(durationMs, opts.maxBytes)),
+            '-profile:v',
+            'high',
+            '-level:v',
+            '4.2',
+            '-g',
+            String(Math.max(1, Math.round(fps * REEL_ENCODE.gopSeconds))),
+            ...(hdr
+              ? ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709']
+              : []),
+            ...(audio === null
+              ? []
+              : [
+                  '-c:a',
+                  'aac',
+                  '-b:a',
+                  String(REEL_ENCODE.audioBitrate),
+                  '-ar',
+                  String(REEL_ENCODE.sampleRate),
+                  '-ac',
+                  '2',
+                ]),
+            '-threads',
+            threads,
+            '-movflags',
+            '+faststart',
+            '-progress',
+            'pipe:1',
+            '-nostats',
+            '-f',
+            'mp4',
+            '-y',
+            `file:${output}`,
+          ],
+          {
+            timeoutMs,
+            signal: opts.signal,
+            watchStderr: OVER_MAX_PIXELS,
+            onLine: (line) => {
+              const match = /^out_time_us=(\d+)$/.exec(line)
+              if (match?.[1] && opts.onProgress && durationMs > 0)
+                opts.onProgress(Math.min(1, Number(match[1]) / 1000 / durationMs))
+            },
           },
-        },
-      )
+        )
+      const run = await encodeWithFallback(encodePreset(work), videoEncodeTimeoutMs(work), runWith)
       if (run.outcome === 'exited' && run.code === 0 && run.stderrMatched)
         return { ok: false, reason: 'unreadable' } as const
       return made(run, output, { mime: 'video/mp4', ...size })
