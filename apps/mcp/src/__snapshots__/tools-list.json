@@ -3858,7 +3858,7 @@
                   "publish_as_video",
                   "skip_platform"
                 ],
-                "description": "Una delle opzioni dell’avviso."
+                "description": "Una delle opzioni dell’avviso. Ritagliare al centro è `crop` per una foto o una copertina e `crop_center` per un reel: Feedway accetta l’uno per l’altro."
               }
             },
             "required": [
@@ -4101,7 +4101,7 @@
                   "publish_as_video",
                   "skip_platform"
                 ],
-                "description": "Una delle opzioni dell’avviso."
+                "description": "Una delle opzioni dell’avviso. Ritagliare al centro è `crop` per una foto o una copertina e `crop_center` per un reel: Feedway accetta l’uno per l’altro."
               }
             },
             "required": [
@@ -4509,7 +4509,7 @@
                   "publish_as_video",
                   "skip_platform"
                 ],
-                "description": "Una delle opzioni dell’avviso."
+                "description": "Una delle opzioni dell’avviso. Ritagliare al centro è `crop` per una foto o una copertina e `crop_center` per un reel: Feedway accetta l’uno per l’altro."
               }
             },
             "required": [
@@ -4937,7 +4937,7 @@
                       "publish_as_video",
                       "skip_platform"
                     ],
-                    "description": "Una delle opzioni dell’avviso."
+                    "description": "Una delle opzioni dell’avviso. Ritagliare al centro è `crop` per una foto o una copertina e `crop_center` per un reel: Feedway accetta l’uno per l’altro."
                   }
                 },
                 "required": [
@@ -6820,7 +6820,7 @@
                         "publish_as_video",
                         "skip_platform"
                       ],
-                      "description": "Una delle opzioni dell’avviso."
+                      "description": "Una delle opzioni dell’avviso. Ritagliare al centro è `crop` per una foto o una copertina e `crop_center` per un reel: Feedway accetta l’uno per l’altro."
                     }
                   },
                   "required": [
@@ -7549,7 +7549,7 @@
   {
     "name": "undo_bulk_import",
     "title": "Annulla la programmazione in blocco",
-    "description": "Annulla una programmazione in blocco appena finita, come «Annulla» del pannello: elimina i post creati, tranne quelli che qualcuno ha cambiato nel frattempo. Si può solo per pochi secondi dopo la fine (undoUntil di get_bulk_import); dopo, i post si annullano uno per uno con cancel_post o delete_draft. Chiedi conferma alla persona prima.",
+    "description": "Annulla una programmazione in blocco appena finita, come «Annulla» del pannello: elimina i post creati, tranne quelli che qualcuno ha cambiato nel frattempo. Si può solo per 2 minuti dopo la fine (undoUntil di get_bulk_import); dopo, i post si annullano uno per uno con cancel_post o delete_draft. Chiedi conferma alla persona prima.",
     "inputSchema": {
       "type": "object",
       "properties": {

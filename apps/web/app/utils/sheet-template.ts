@@ -1,10 +1,11 @@
 // The template of «Da un foglio» as .xlsx too (Matteo, 29/11), next to the CSV: the same rows,
 // written here without a library (spec §11.6 point 2) as the smallest workbook Excel, Numbers and
 // Google Sheets open: one sheet of texts in the cells, in a zip with its parts stored.
-import { SHEET_TEMPLATE, csvCells } from './sheet-import.ts'
+import { csvCells, sheetTemplate } from './sheet-import.ts'
 
 /** The rows of the template, header first: the CSV's, so the two never differ. */
-export const SHEET_TEMPLATE_ROWS: readonly (readonly string[])[] = csvCells(SHEET_TEMPLATE).rows
+export const sheetTemplateRows = (today: string): readonly (readonly string[])[] =>
+  csvCells(sheetTemplate(today)).rows
 
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 const escape = (text: string) =>
@@ -114,10 +115,8 @@ function zipStored(files: readonly { name: string; data: Uint8Array }[]): Uint8A
   return out
 }
 
-/** The template as an .xlsx: the rows given (the template's by default) in the first sheet. */
-export function templateXlsx(
-  rows: readonly (readonly string[])[] = SHEET_TEMPLATE_ROWS,
-): Uint8Array<ArrayBuffer> {
+/** The template as an .xlsx: the rows given (`sheetTemplateRows`) in the first sheet. */
+export function templateXlsx(rows: readonly (readonly string[])[]): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder()
   const files = [
     ...Object.entries(PARTS).map(([name, text]) => ({ name, data: encoder.encode(text) })),

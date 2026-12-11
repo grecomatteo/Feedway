@@ -145,6 +145,8 @@ export function createFacebookPublishing(deps: Deps): FacebookPublishing {
         message: '(#324) Missing or invalid image file',
         type: 'OAuthException',
         code: 324,
+        // what Meta sent in the test of 0.19.0 while Feedway's web restarted
+        error_subcode: 2069019,
       })
     const publish = params.get('published') !== 'false'
     if (publish && take(deps.scenarios('duplicate_post'))) return duplicate()

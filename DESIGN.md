@@ -496,7 +496,7 @@ Niente tavole su Pencil: Matteo le ha tolte (D-123.1, chiusa il 27/11) e ha appr
 
 - **Pagina a sé** come l'editor (`…/post/in-blocco`), senza barra laterale: in alto «←», il titolo e «Programma N post», l'unico arancio. Prima del primo file l'area «Un file, un post» per trascinare, con «Scegli i file» e «Da un foglio».
 - **Tabella:** una riga per post con miniatura, tipo, testo, account (uno o un gruppo salvato), giorno e ora; sopra la casella per scegliere tutte le righe, «Unisci in un carosello», «Distribuisci sulle fasce libere», «Account per tutte», «Da un foglio» e «⋯». Una riga stretta (telefono, finestra piccola) mette i campi uno sotto l'altro (container query). Il problema di una riga si dice sulla riga; «Programma» spento porta alla prima riga da sistemare.
-- **Riepilogo:** mentre il server crea i post, quanti sono fatti; poi «18 programmati, 2 da sistemare» con l'esito di ogni riga e «Annulla» per 10 secondi, poi «Riprendi la tabella». «Annulla» toglie tutti i post non toccati, programmati compresi (decisione di Matteo, 27/11).
+- **Riepilogo:** mentre il server crea i post, quanti sono fatti; poi «18 programmati, 2 da sistemare» con l'esito di ogni riga e «Annulla» per 2 minuti, poi «Riprendi la tabella». «Annulla» toglie tutti i post non toccati, programmati compresi (decisione di Matteo, 27/11).
 - **«Duplica»:** dal «⋯» di un post, una finestra con fino a 31 date (la prima il giorno dopo all'ora del post), «Duplica come bozze» e «Duplica e programma»; l'esito è lo stesso riepilogo.
 
 ### Griglia di Instagram (D-123.32, 33)

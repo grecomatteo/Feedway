@@ -8,9 +8,10 @@ export const BULK_MAX_ROWS = 50
 
 /**
  * «Annulla» of an import is offered for this long after its end (P5), checked by the server:
- * 10 seconds, as in plan 09 (Matteo, 30/11, after trying 30 in 0.15.1).
+ * 2 minutes (test of 0.19.0, 10/12: from a chat the person must read the answer and reply; it
+ * was 10 seconds). A post already in preparation stays all the same (`untouched`).
  */
-export const BULK_UNDO_WINDOW_MS = 10_000
+export const BULK_UNDO_WINDOW_MS = 120_000
 
 /** «Duplica» copies a post on at most this many dates (Scelta 9). */
 export const DUPLICATE_MAX_DATES = 31

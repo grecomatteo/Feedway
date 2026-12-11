@@ -358,8 +358,8 @@ export const undoBulkImportTool = defineMcpTool({
   title: 'Annulla la programmazione in blocco',
   description: [
     'Annulla una programmazione in blocco appena finita, come «Annulla» del pannello: elimina i',
-    'post creati, tranne quelli che qualcuno ha cambiato nel frattempo. Si può solo per pochi',
-    'secondi dopo la fine (undoUntil di get_bulk_import); dopo, i post si annullano uno per uno',
+    'post creati, tranne quelli che qualcuno ha cambiato nel frattempo. Si può solo per 2',
+    'minuti dopo la fine (undoUntil di get_bulk_import); dopo, i post si annullano uno per uno',
     'con cancel_post o delete_draft. Chiedi conferma alla persona prima.',
   ].join(' '),
   scope: 'schedule',

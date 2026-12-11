@@ -258,6 +258,17 @@ describe('prepare', () => {
     })
   })
 
+  test('a photo Meta cannot fetch (324/2069019) is tried again, never «a wrong file»', async () => {
+    // seen in the test of 0.19.0 while Feedway's web restarted: the file was right
+    mock.scenario('media_download_failed')
+    const err = await failure(publisher.prepare(target('carousel'), files([image()]), ctx()))
+    expect(err).toMatchObject({
+      kind: 'transient',
+      code: 'media_unreachable',
+      platformCode: '324/2069019',
+    })
+  })
+
   test('a photo and a plain video have nothing to prepare but the Page token check', async () => {
     const result = await publisher.prepare(target('photo'), files([image()]), ctx())
     expect(result.outcome).toBe('done')
@@ -330,6 +341,16 @@ describe('publish', () => {
     )
     expect([err.kind, err.code]).toEqual(['uncertain', 'media_unreachable'])
     expect(calls('POST', `/${page}/videos`)).toHaveLength(1)
+  })
+
+  test('a photo Meta cannot fetch on the call that publishes is uncertain, not a wrong file', async () => {
+    mock.scenario('media_download_failed')
+    const err = await failure(publisher.publish(target('photo'), files([image()]), ctx()))
+    expect([err.kind, err.code, err.platformCode]).toEqual([
+      'uncertain',
+      'media_unreachable',
+      '324/2069019',
+    ])
   })
 
   test('a run that stopped after the call is never published again, only searched', async () => {

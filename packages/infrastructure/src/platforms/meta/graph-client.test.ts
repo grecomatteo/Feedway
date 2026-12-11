@@ -221,6 +221,9 @@ describe('error classification', () => {
     // Meta could not download the file (the public host was off in the test of 0.14.0, D-131.2)
     ['9004/2207052', { code: 9004, subcode: 2207052 }, 'transient', 'media_unreachable'],
     ['389', { code: 389 }, 'transient', 'media_unreachable'],
+    // Facebook photos: the file did not download (seen while Feedway's web restarted, 0.19.0)
+    ['324/2069019', { code: 324, subcode: 2069019 }, 'transient', 'media_unreachable'],
+    ['324', { code: 324 }, 'permanent', 'media_rejected'],
     ['9004', { code: 9004 }, 'permanent', 'media_rejected'],
     ['352/2207026', { code: 352, subcode: 2207026 }, 'permanent', 'media_rejected'],
     ['36000/2207004', { code: 36000, subcode: 2207004 }, 'permanent', 'media_rejected'],

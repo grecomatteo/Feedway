@@ -57,6 +57,8 @@ const BY_META_CODE: ReadonlyMap<number, PublishErrorCode> = new Map([
   [324, 'media_rejected'],
   [382, 'media_rejected'],
   [389, 'media_unreachable'],
+  // 324/2069019: a Page photo Meta could not download (test of 0.19.0, Feedway's web restarting)
+  [2069019, 'media_unreachable'],
 ])
 
 /** The Feedway code of a Meta error; Instagram's subcodes (`error_subcode`) count first. */

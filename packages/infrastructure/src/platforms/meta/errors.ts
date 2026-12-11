@@ -83,9 +83,10 @@ export class MetaError extends Error {
 // Instagram's content publishing (Instagram Error Codes, docs/platforms/meta.md §Pubblicazione);
 // Facebook's 324 (image missing or invalid), 382 (video too small)
 const MEDIA_REJECTED_CODES = new Set([9004, 352, 36000, 36001, 36003, 324, 382])
-// Meta could not fetch the file (Instagram's 2207052, Facebook's 389): the file may be right and
+// Meta could not fetch the file (Instagram's 2207052, Facebook's 389, and 324/2069019 for a Page
+// photo, seen while Feedway's web restarted in the test of 0.19.0): the file may be right and
 // Feedway's public host down for a moment, so it is tried again (D-131.2)
-const MEDIA_UNREACHABLE = { subcodes: new Set([2207052]), codes: new Set([389]) }
+const MEDIA_UNREACHABLE = { subcodes: new Set([2207052, 2069019]), codes: new Set([389]) }
 // 2207032 and 2207053 (creation failed: make it again) are server errors, transient below
 const CONTAINER_GONE_SUBCODES = new Set([2207020, 2207008])
 
