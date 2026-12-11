@@ -9,8 +9,8 @@ import { quietGaps } from '~/utils/post-editor'
  * the buttons. At the top a draft has «Salva ed esci» and «Programma su N account» (an Editor
  * only «Salva ed esci»); at the bottom only «Programma» (the draft saves by itself), or «Salva ed
  * esci» for an Editor. A scheduled post has «Annulla programmazione», «Riporta in bozza» and
- * «Salva modifiche»; a cancelled one only «Elimina post». A saved draft has its «⋯» with
- * «Elimina», which sends it to «Eliminati» with no question (plan 09 Scelta 12).
+ * «Salva modifiche»; a cancelled one only «Elimina post». A saved draft has its bin, which sends
+ * it to «Eliminati» with no question (plan 09 Scelta 12).
  */
 const props = withDefaults(
   defineProps<{ editor: PostEditor; accountsCount: number; placement?: 'top' | 'bottom' }>(),
@@ -112,26 +112,15 @@ function scheduleOrShow() {
   else emit('schedule')
 }
 const draft = computed(() => e.status.value === 'draft')
-/** «⋯ → Elimina» of a saved draft this person may change */
-const draftMenu = computed(() =>
-  draft.value && e.editable.value && e.save.value.postId !== null
-    ? [
-        [
-          {
-            label: t('trash.action'),
-            icon: 'i-lucide-trash-2',
-            color: 'error' as const,
-            disabled: e.acting.value === 'delete',
-            onSelect: () => emit('remove'),
-          },
-        ],
-      ]
-    : [],
-)
+/** The bin of a saved draft this person may change: in sight, no question, «Annulla» in the
+ *  notice (plan 09 Scelta 12; prova 0.19.0, 2.2.2: inside the «⋯» nobody found it). */
+const mayTrash = computed(() => draft.value && e.editable.value && e.save.value.postId !== null)
 /** «Bozza salvata» over «alle 11:53», at the bottom on a phone */
 const saved = computed(
   () => e.save.value.status === 'saved' && savedAt.value !== null && !e.save.value.dirty,
 )
+/** The save failed or met another change: the state and its button come first at the bottom. */
+const stuck = computed(() => e.save.value.status === 'failed' || e.save.value.status === 'conflict')
 /** At the bottom, what is missing takes the place of the state, unless the save failed. */
 const showMissing = computed(
   () =>
@@ -142,21 +131,53 @@ const showMissing = computed(
     e.save.value.status !== 'failed' &&
     e.save.value.status !== 'conflict',
 )
-/** How much the open keyboard covers at the bottom: the bar stays above it (plan R7). */
+/** How much the open keyboard covers at the bottom (plan R7). */
 const keyboard = ref(0)
+/**
+ * The keyboard is open: the bar steps aside until it closes. Above the keyboard of an iPhone it
+ * stacked on Safari's own bar and covered «Dove» and the field being written (prova 0.19.0,
+ * 2.2.4); while one writes there is nothing to schedule, and the draft saves by itself. Open
+ * means a field has the focus and the visible area is much lower than the tallest one seen at
+ * this width: the layout viewport alone is no measure (a page zoomed out is taller than it).
+ */
+const typing = ref(false)
+/** the tallest visible area seen at each width: turning the phone with the keyboard open keeps it */
+const tallest = new Map<number, number>()
+const writing = () => {
+  const el = document.activeElement
+  return (
+    el instanceof HTMLElement &&
+    (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+  )
+}
 function measure() {
   const v = window.visualViewport
   keyboard.value = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0
+  if (!v) return
+  const top = Math.max(tallest.get(v.width) ?? 0, v.height)
+  tallest.set(v.width, top)
+  typing.value = writing() && top - v.height > 120
+}
+let frame = 0
+function measureLater() {
+  cancelAnimationFrame(frame)
+  frame = requestAnimationFrame(measure)
 }
 onMounted(() => {
   if (props.placement !== 'bottom') return
   measure()
   window.visualViewport?.addEventListener('resize', measure)
   window.visualViewport?.addEventListener('scroll', measure)
+  // moving from one field to the next: on focusout the focus is on nobody yet
+  document.addEventListener('focusin', measure)
+  document.addEventListener('focusout', measureLater)
 })
 onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', measure)
   window.visualViewport?.removeEventListener('scroll', measure)
+  document.removeEventListener('focusin', measure)
+  document.removeEventListener('focusout', measureLater)
+  cancelAnimationFrame(frame)
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */
@@ -240,12 +261,16 @@ const scheduledMenu = computed(() => [
         <span class="max-lg:sr-only">{{ missing.text }}</span>
       </button>
       <template v-if="draft && e.editable.value">
-        <RowActions
-          v-if="draftMenu.length > 0"
-          :name="''"
-          :label="$t('posts.actions.more')"
-          :items="draftMenu"
-          data-editor-more
+        <UButton
+          v-if="mayTrash"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-trash-2"
+          class="size-11 shrink-0 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
+          :aria-label="$t('posts.actions.trashDraft')"
+          :loading="e.acting.value === 'delete'"
+          data-editor-trash
+          @click="emit('remove')"
         />
         <UButton
           :color="e.may.value.publish ? 'neutral' : 'primary'"
@@ -301,14 +326,17 @@ const scheduledMenu = computed(() => [
   </template>
 
   <!-- at the bottom, on a phone (screens 08, 09 and 11): the state on the left, one button on the
-       right; above the keyboard when it is open -->
+       right; away while the keyboard is open -->
   <div
     v-else
+    v-show="!typing"
     class="sticky z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-(--app-border) bg-(--app-surface) pt-2.5 pe-3 pb-3.5 ps-4"
     :style="{ bottom: `${keyboard}px` }"
     data-action-bar
   >
-    <div class="flex min-w-0 flex-1 items-center gap-2">
+    <!-- a failed save keeps its whole state and «Riprova»: the buttons go to a line of their own
+         rather than squeeze it to nothing on a narrow phone -->
+    <div class="flex flex-1 items-center gap-2" :class="stuck ? 'shrink-0' : 'min-w-0'">
       <button
         v-if="showMissing && missing"
         type="button"
@@ -328,7 +356,10 @@ const scheduledMenu = computed(() => [
       <p
         v-if="saveLine"
         class="flex min-w-0 items-center gap-1.5 text-detail"
-        :class="[saveLine.tone === 'danger' ? TONE.danger : TONE.muted, { 'sr-only': showMissing }]"
+        :class="[
+          saveLine.tone === 'danger' ? TONE.danger : TONE.muted,
+          { 'sr-only': showMissing, 'shrink-0': e.save.value.status === 'failed' },
+        ]"
         role="status"
         data-save-state
       >
@@ -344,6 +375,12 @@ const scheduledMenu = computed(() => [
             $t('posts.save.savedAt', { time: savedAt })
           }}</small>
         </span>
+        <!-- beside «Riprova» the state is two words on one line, never three lines under the
+             button (prova 0.19.0, 2.2.3) -->
+        <span v-else-if="e.save.value.status === 'failed'" class="whitespace-nowrap"
+          ><span aria-hidden="true">{{ $t('posts.save.failedShort') }}</span
+          ><span class="sr-only">{{ saveLine.text }}</span></span
+        >
         <span v-else class="min-w-0">{{ saveLine.text }}</span>
       </p>
       <UButton
@@ -369,12 +406,16 @@ const scheduledMenu = computed(() => [
     </div>
     <div class="ms-auto flex min-w-0 flex-wrap justify-end gap-2">
       <template v-if="draft && e.editable.value">
-        <RowActions
-          v-if="draftMenu.length > 0"
-          :name="''"
-          :label="$t('posts.actions.more')"
-          :items="draftMenu"
-          data-editor-more
+        <UButton
+          v-if="mayTrash"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-trash-2"
+          class="size-11 shrink-0 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
+          :aria-label="$t('posts.actions.trashDraft')"
+          :loading="e.acting.value === 'delete'"
+          data-editor-trash
+          @click="emit('remove')"
         />
         <UButton
           v-if="e.may.value.publish"
@@ -387,7 +428,7 @@ const scheduledMenu = computed(() => [
           @click="scheduleOrShow"
         >
           {{
-            showMissing
+            showMissing || stuck
               ? $t(now ? 'posts.actions.publishShort' : 'posts.actions.scheduleShort')
               : $t(
                   now ? 'posts.actions.publishNow' : 'posts.actions.schedule',

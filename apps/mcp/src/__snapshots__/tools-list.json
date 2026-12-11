@@ -6946,7 +6946,8 @@
                         "account_not_found",
                         "label_not_found",
                         "no_type",
-                        "no_free_slot"
+                        "no_free_slot",
+                        "no_time_slots"
                       ]
                     },
                     "message": {

@@ -331,6 +331,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
               :error="fieldError('privacy', 'privacy.extraText')"
             >
               <UTextarea
+                autocomplete="off"
                 id="org-extra"
                 v-model="form.extraText"
                 class="w-full"

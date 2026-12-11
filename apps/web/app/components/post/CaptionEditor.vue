@@ -198,6 +198,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
             : $t('posts.caption.common')
         }}</label>
         <textarea
+          autocomplete="off"
           id="post-caption-text"
           ref="box"
           v-model="text"

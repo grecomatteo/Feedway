@@ -59,4 +59,8 @@ export const planCalendarEntries: CalendarEntrySource = {
     const items = await tx.plan.findByPostIds(organizationId, postIds)
     return new Set(items.flatMap((i) => (i.postId ? [i.postId] : [])))
   },
+  async markTitles(tx, { organizationId, postIds }) {
+    const items = await tx.plan.findByPostIds(organizationId, postIds)
+    return new Map(items.flatMap((i) => (i.postId && i.title ? [[i.postId, i.title]] : [])))
+  },
 }

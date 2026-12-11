@@ -263,7 +263,8 @@
     "BAD_REQUEST": "Richiesta non valida.",
     "REQUEST_TOO_LARGE": "La richiesta è troppo grande.",
     "UNSUPPORTED_MEDIA_TYPE": "Formato della richiesta non supportato.",
-    "INTERNAL": "Si è verificato un errore. Riprova; se continua, comunica questo codice."
+    "INTERNAL": "Si è verificato un errore. Riprova; se continua, comunica questo codice.",
+    "NETWORK": "Sei senza rete, o Feedway non risponde: riprova quando torna la connessione."
   },
   "errorReasons": {
     "use_existing_factor": "Hai già una passkey o l'app di autenticazione: esci e accedi con quella.",
@@ -2551,7 +2552,7 @@
       "title": "Dove",
       "count": "{on} di {n}",
       "none": "Questo cliente non ha ancora profili collegati.",
-      "search": "Cerca un profilo o un {'@'}nome",
+      "search": "Cerca un profilo",
       "all": "Seleziona tutti",
       "none_": "Togli tutti",
       "inactive": "Disattivato: non si può scegliere.",
@@ -2596,6 +2597,7 @@
       "title": "Controlli",
       "pending": "Nessuna scelta da fare | 1 scelta da fare | {n} scelte da fare",
       "checkFailed": "Controlli non riusciti:",
+      "checksOffline": "Sei senza rete: i controlli ripartono quando torna.",
       "empty": "Scegli i file e gli account: qui vedi cosa esce su ognuno.",
       "unknownAccount": "Account non più del cliente",
       "place": "{n}° posto",
@@ -2646,6 +2648,7 @@
       "saved": "Bozza salvata alle {time}",
       "notYet": "La bozza si salva da sola appena scrivi",
       "failed": "Non salvata: riprova",
+      "failedShort": "Non salvata",
       "retry": "Riprova",
       "conflict": "Modificato da un'altra persona",
       "conflictText": "Il post è stato modificato da un'altra persona: ricarica per vedere la versione nuova. Le tue modifiche restano qui finché non ricarichi: copia il testo se ti serve.",
@@ -2675,7 +2678,8 @@
       "publishNow": "Pubblica | Pubblica su 1 account | Pubblica su {n} account",
       "publishShort": "Pubblica",
       "notPublishable": "Non si può pubblicare così: i controlli hanno trovato qualcosa da sistemare. Lo trovi nel riepilogo.",
-      "more": "Altre azioni del post"
+      "more": "Altre azioni del post",
+      "trashDraft": "Elimina la bozza"
     },
     "confirm": {
       "cancelTitle": "Annullare il post?",
@@ -2697,6 +2701,8 @@
       "cancelledTitle": "Post annullato",
       "loading": "Carico il post…",
       "missing": "Questo post non c'è più, o non è di questo cliente.",
+      "missingTitle": "Post non trovato",
+      "postTitle": "Post",
       "backToPosts": "Torna ai post",
       "loadFailed": "Non riesco ad aprire il post. Ricarica la pagina tra poco.",
       "archived": "Il cliente è archiviato: i suoi post si leggono e non si modificano.",
@@ -2860,7 +2866,7 @@
     "collaborators": {
       "title": "Collaborazione",
       "label": "Invita in collaborazione",
-      "placeholder": "nome utente di Instagram",
+      "placeholder": "profilo Instagram",
       "add": "Aggiungi",
       "chosen": "Invitati in collaborazione",
       "remove": "Togli {name} dagli invitati",
@@ -3971,8 +3977,17 @@
       "move": "Sposta…",
       "prepare": "Prepara questo contenuto",
       "openPost": "Apri il post",
-      "remove": "Togli dal piano"
+      "remove": "Togli dal piano",
+      "dropDraft": "Elimina la bozza",
+      "removeWithDraft": "Togli dal piano ed elimina la bozza"
     },
+    "draftDropped": "Bozza di «{title}» eliminata: il contenuto è di nuovo da preparare.",
+    "draftRestored": "Bozza di «{title}» ripristinata.",
+    "draftNotRestored": "«{title}» ha già una bozza nuova: quella eliminata resta negli Eliminati del cliente.",
+    "removedWithDraft": "Tolto «{title}» dal piano. La bozza è negli Eliminati del cliente.",
+    "removeWithDraftTitle": "Togliere «{title}» dal piano ed eliminare la bozza?",
+    "removeWithDraftText": "Il contenuto sparisce dal piano. La bozza va negli Eliminati del cliente, da dove si può ripristinare per 30 giorni.",
+    "keep": "Annulla",
     "form": {
       "new": "Aggiungi al piano",
       "edit": "Modifica il contenuto",
@@ -4203,6 +4218,7 @@
   },
   "trash": {
     "action": "Elimina",
+    "actionFor": "Elimina {name}",
     "restore": "Ripristina",
     "purge": "Elimina per sempre",
     "empty": "Svuota",

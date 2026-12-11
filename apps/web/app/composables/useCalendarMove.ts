@@ -31,6 +31,9 @@ export interface CalendarMoving {
   drop: (event: DragEvent, date: LocalDate) => void
   /** the card's menu: «Sposta…» where it moves; empty for the others */
   actionsOf: (card: CalendarCardInfo) => DropdownMenuItem[][]
+  /** «Elimina» of a draft, as a bin beside the «⋯» (prova 0.19.0, 2.2.2): only for a draft this
+   *  person may send to «Eliminati» */
+  trash?: (card: CalendarCardInfo) => void
 }
 export const CALENDAR_MOVING: InjectionKey<CalendarMoving | null> = Symbol('calendar-moving')
 

@@ -207,6 +207,7 @@ const footerLines = computed(() => form.footer.trim())
       <SettingsRow :label="$t('brand.footer')" :hint="$t('brand.footerHint')" for="brand-footer">
         <UFormField name="emailFooter" class="w-full" :help="$t('brand.footerHelp')">
           <UTextarea
+            autocomplete="off"
             id="brand-footer"
             v-model="form.footer"
             class="w-full"

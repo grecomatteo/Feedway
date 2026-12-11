@@ -157,6 +157,18 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **MCP** (2.3.12): «ritaglia al centro» si accetta come `crop` o `crop_center` per qualunque avviso sulle proporzioni (foto, copertina, reel), mai con un riquadro; le istruzioni del server dicono come rispondere agli avvisi e che un post non uscito si riprova con `retry_destination`. Ritaglio con riquadro e copertina del reel dalla chat: [dopo la 1.0](dopo-la-1.0.md).
 - **Stato:** scelte provvisorie, da provare con la guida breve della 0.20.0 (i punti non verificati sopra). Nel foglio, un nome senza `@` uguale a quello di due Pagine dice «non è chiaro» anche se un Instagram ha quel nome utente: con `@` si sceglie il profilo.
 
+### Editor, piano e telefono (prova 0.19.0, area E)
+
+- **Origine:** rapporto finale della prova 0.19.0 (10/12/2026), punti 2.1.4, 2.2.2, 2.2.3, 2.2.4, 2.3.1 e 2.3.5; area E di `handoff/tappa-12/HANDOFF-correzioni-0.20.0.md`. Prima e dopo in `handoff/tappa-12/schermate-editor-piano-telefono/`.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **Indirizzo e nome proposti da iOS** (2.1.4): ogni `textarea` e ogni campo di testo libero dichiara `autocomplete` (un test lo controlla), i placeholder non dicono più «nome» («profilo Instagram» per la collaborazione, «Cerca un profilo» in «Dove»), la ricerca ha `enterkeyhint="search"` e niente correttore. Safari decide da sé quando proporre i contatti: sull'iPhone vero è **non verificato**, va nella guida della 0.20.0.
+  2. **Cestino in vista** (2.2.2): nell'editor al posto del «⋯» della bozza, e nelle righe dell'elenco, delle bozze e nelle schede della settimana accanto al «⋯». Nel mese il chip non ha posto: «Elimina» resta nel suo menu. Senza domanda, con «Annulla», come prima.
+  3. **Bozza del piano** (2.2.2): per un contenuto «Preparato» con la bozza, «Elimina la bozza» (con «Annulla»; il contenuto torna da preparare) e «Togli dal piano ed elimina la bozza» (con la conferma; la bozza va negli Eliminati). Una bozza senza testo prende il titolo del contenuto nell'editor e nel calendario; in «Oggi» → «Bozze da finire» no, per ora.
+  4. **Senza rete** (2.2.3): sul telefono «Non salvata» su una riga accanto a «Riprova»; i controlli dicono «Sei senza rete: i controlli ripartono quando torna» e ripartono da soli con la rete, e anche la bozza si salva da sola. In tutto il pannello una richiesta senza risposta dice «Sei senza rete, o Feedway non risponde» invece di «comunica questo codice» senza codice.
+  5. **Tastiera del telefono** (2.2.4): la barra in basso dell'editor si toglie mentre la tastiera è aperta e torna quando si chiude, invece di salire sopra la tastiera dove si sovrapponeva alla barra di Safari e copriva «Dove». Provato con la tastiera simulata in Chromium; con WebKit e sull'iPhone vero **non verificato**.
+  6. **Senza fasce orarie** (2.3.1): nella chat la riga dice «Questo cliente non ha fasce orarie: indica giorno e ora» (codice nuovo `no_time_slots`), «Non ci sono più fasce libere» resta per le fasce tutte occupate.
+- **Stato:** scelta provvisoria.
+
 ## Qualità dei video convertiti
 
 ### D-40 · Conversione dei video da pubblicare (rivista il 10/12/2026)

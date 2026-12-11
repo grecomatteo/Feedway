@@ -200,6 +200,8 @@ export function usePostEditor(opts: {
   /** «Programma» was pressed once: what is missing is then a fault, in red (review 1/12, 22) */
   const tried = ref(false)
   const checkProblem = ref<string | null>(null)
+  /** the checks got no answer: the network is gone, they start again when it comes back */
+  const checksOffline = ref(false)
   /** the answer of a «Programma» or «Salva modifiche» the server refused */
   const actionProblem = ref<string | null>(null)
   const acting = ref<
@@ -364,12 +366,15 @@ export function usePostEditor(opts: {
       report.value = r.report
       reportMedia.value = r.mediaIds
       checkProblem.value = null
+      checksOffline.value = false
     },
     onError: (e) => {
       // the report of an older body is not shown as if it were still true (P2 of the review)
       report.value = null
       reportMedia.value = []
-      checkProblem.value = failure(e).message
+      const f = failure(e)
+      checksOffline.value = f.code === 'NETWORK'
+      checkProblem.value = checksOffline.value ? null : f.message
     },
     onBusy: (b) => (checking.value = b),
   })
@@ -1021,14 +1026,55 @@ export function usePostEditor(opts: {
   // ---- the page around ----
   function hidden() {
     if (document.visibilityState === 'hidden' && status.value === 'draft') void autosave.flush()
+    else if (document.visibilityState === 'visible' && stalled.value) online()
   }
+  /** The network is back: the checks start again, and a draft that could not be saved is saved. */
+  function online() {
+    if (checksOffline.value) askChecks()
+    if (save.value.status === 'failed' && status.value === 'draft' && editable.value)
+      void autosave.flush()
+  }
+  /**
+   * Feedway unreachable while the phone is online (a restart, a proxy): no «online» ever comes, so
+   * the checks and the save are tried again on their own, waiting longer each time (review 0.20.0).
+   */
+  const stalled = computed(
+    () =>
+      checksOffline.value ||
+      (save.value.status === 'failed' && status.value === 'draft' && editable.value),
+  )
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let retries = 0
+  function retryLater() {
+    clearTimeout(retryTimer)
+    retryTimer = setTimeout(
+      () => {
+        if (!alive || !stalled.value) return
+        retries++
+        online()
+        retryLater()
+      },
+      Math.min(60_000, 5_000 * 2 ** retries),
+    )
+  }
+  watch(stalled, (now) => {
+    if (now) {
+      retryLater()
+      return
+    }
+    clearTimeout(retryTimer)
+    retries = 0
+  })
   onMounted(() => {
     void load()
     document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('online', online)
   })
   onBeforeUnmount(() => {
     alive = false
+    clearTimeout(retryTimer)
     document.removeEventListener('visibilitychange', hidden)
+    window.removeEventListener('online', online)
     checks.stop()
     // what is left goes with the leaving (the page asked first if it could not); a file that
     // finishes later waits for this save, so it finds the draft it made (P6 of the review)
@@ -1086,6 +1132,7 @@ export function usePostEditor(opts: {
     reportMedia,
     checking,
     checkProblem,
+    checksOffline,
     actionProblem,
     acting,
     refused,

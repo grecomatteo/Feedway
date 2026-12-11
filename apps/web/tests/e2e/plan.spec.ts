@@ -253,6 +253,77 @@ test('«Prepara» ticks the accounts of a client with one profile, as «Nuovo po
   await expect.poll(() => destinationsOf(second), { timeout: 10_000 }).toBe(accounts.length)
 })
 
+test('a prepared draft: named after the plan, deleted from the plan, or removed with its content', async ({
+  page,
+  isMobile,
+}) => {
+  const owner = await newPerson('Olga Bozza', 'owner')
+  await signInWithTotp(page.request, owner)
+  const org = owner.organizationSlug
+  const client = await newWorkspace(page.request, org, 'Forno Luce')
+  const next = nextMonth()
+  const plan = (title: string, day: number) =>
+    send(page.request, 'POST', `/api/v1/orgs/${org}/plan`, {
+      workspaceId: client.id,
+      localDate: next.day(day),
+      localTime: '11:00',
+      type: 'photo',
+      title,
+    })
+  await plan('Lievito madre', 10)
+  await plan('Grissini al sesamo', 12)
+  const page_ = `/${org}/piano?spazio=${client.slug}&mese=${next.month}`
+  const card = (title: string) => cardsOf(page, isMobile).filter({ hasText: title })
+
+  // «Prepara»: the draft has no text yet, so the editor and the calendar call it after the plan
+  await page.goto(page_)
+  await card('Lievito madre').click()
+  await page.getByRole('menuitem', { name: 'Prepara questo contenuto' }).click()
+  await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/post/[0-9a-f-]{36}`))
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lievito madre')
+  const calendar = await page.request.get(
+    `/api/v1/orgs/${org}/calendar?workspaceId=${client.id}&from=${next.day(1)}&to=${next.day(28)}`,
+  )
+  const posts = ((await calendar.json()) as { posts: { markTitle: string | null }[] }).posts
+  expect(posts.map((p) => p.markTitle)).toEqual(['Lievito madre'])
+
+  // «Elimina la bozza»: the draft goes to «Eliminati», the content is to prepare again
+  await page.goto(page_)
+  await expect(card('Lievito madre')).toHaveAttribute('data-state', 'prepared')
+  await card('Lievito madre').click()
+  await page.getByRole('menuitem', { name: 'Elimina la bozza', exact: true }).click()
+  await expect(page.locator('[data-toast]')).toContainText('Bozza di «Lievito madre» eliminata')
+  await expect(card('Lievito madre')).not.toHaveAttribute('data-state', 'prepared')
+  // «Annulla» gives the draft back, and the content is prepared again
+  await page.locator('[data-toast]').getByRole('button', { name: 'Annulla' }).click()
+  await expect(card('Lievito madre')).toHaveAttribute('data-state', 'prepared')
+
+  // «Togli dal piano ed elimina la bozza» asks first, then does both
+  await card('Lievito madre').click()
+  await page.getByRole('menuitem', { name: 'Togli dal piano ed elimina la bozza' }).click()
+  const ask = page.getByRole('dialog', {
+    name: 'Togliere «Lievito madre» dal piano ed eliminare la bozza?',
+  })
+  await expect(ask).toBeVisible()
+  expect((await axe(page)).violations).toEqual([])
+  await ask.getByRole('button', { name: 'Togli dal piano ed elimina la bozza' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(card('Lievito madre')).toHaveCount(0)
+  await expect(page.locator('[data-toast]')).toContainText('La bozza è negli Eliminati')
+  const trashed = await adminQuery<{ n: string }>(
+    'select count(*) as n from posts where workspace_id = $1 and trashed_at is not null',
+    [client.id],
+  )
+  expect(Number(trashed[0]?.n)).toBe(1)
+
+  // a content still to prepare has neither: nothing to delete
+  await card('Grissini al sesamo').click()
+  await expect(page.getByRole('menuitem', { name: 'Elimina la bozza', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('menuitem', { name: 'Togli dal piano ed elimina la bozza' }),
+  ).toHaveCount(0)
+})
+
 test('a Viewer reads the plan, note included, and changes nothing', async ({
   page,
   browser,

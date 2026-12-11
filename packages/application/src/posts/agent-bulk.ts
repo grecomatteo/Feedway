@@ -48,6 +48,7 @@ export const BULK_ROW_PROBLEMS = [
   'label_not_found',
   'no_type',
   'no_free_slot',
+  'no_time_slots',
 ] as const
 export type BulkRowProblem = (typeof BULK_ROW_PROBLEMS)[number]
 
@@ -71,6 +72,7 @@ const PROBLEM_TEXT: Readonly<Record<BulkRowProblem, string>> = {
   label_not_found: 'Un’etichetta non è del cliente',
   no_type: 'Senza file non si capisce il tipo del post',
   no_free_slot: 'Non ci sono più fasce libere: indica giorno e ora',
+  no_time_slots: 'Questo cliente non ha fasce orarie: indica giorno e ora',
 }
 export const bulkProblemText = (code: BulkRowProblem) => PROBLEM_TEXT[code]
 
@@ -84,12 +86,12 @@ async function freeSlots(
   after: Date,
   timeZone: string,
 ) {
-  if (count === 0) return []
+  if (count === 0) return { hasSlots: true, free: [] }
   const slots = await tx.timeSlots.list(scope)
-  if (slots.length === 0) return []
+  if (slots.length === 0) return { hasSlots: false, free: [] }
   const until = new Date(after.getTime() + (DISTRIBUTE_HORIZON_DAYS + 1) * DAY_MS)
   const taken = await tx.timeSlots.scheduledAt(scope, after, until)
-  return distributeOnSlots(slots, taken, count, after, timeZone)
+  return { hasSlots: true, free: distributeOnSlots(slots, taken, count, after, timeZone) }
 }
 
 /**
@@ -157,10 +159,10 @@ export async function previewBulkSchedule(
         if (type === null && !problems.includes('media_not_found')) problems.push('no_type')
         let when = row.when
         if (when === null) {
-          const free = slots[slot]
+          const free = slots.free[slot]
           slot += 1
           if (free) when = { localDate: free.localDate, localTime: free.localTime }
-          else problems.push('no_free_slot')
+          else problems.push(slots.hasSlots ? 'no_free_slot' : 'no_time_slots')
         }
         const bulkInput: BulkRowInput = {
           type: type ?? 'photo',
