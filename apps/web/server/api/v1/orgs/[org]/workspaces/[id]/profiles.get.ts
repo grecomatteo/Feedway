@@ -8,6 +8,7 @@ export default defineApiRoute(workspaceProfilesRoute, async ({ actor, params }) 
       key: p.key,
       id: p.id,
       accounts: p.accounts.map(workspaceAccountDto(params.org)),
+      scheduledPosts: p.scheduledPosts,
     })),
   }
 })

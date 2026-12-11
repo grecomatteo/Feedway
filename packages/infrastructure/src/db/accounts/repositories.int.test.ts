@@ -177,14 +177,16 @@ test('importing again updates the account, moves the owner and makes it active a
   const account = await inA((tx) =>
     tx.accounts.upsertImported(imported(orgA, first.id, { externalId: 'ig-again' })),
   )
-  expect(await inA((tx) => tx.accounts.markInactive(orgA, first.id, [account.id]))).toBe(1)
+  expect(await inA((tx) => tx.accounts.markInactive(orgA, first.id, [account.id]))).toEqual([
+    account.id,
+  ])
   // already inactive: nothing changes
-  expect(await inA((tx) => tx.accounts.markInactive(orgA, first.id, [account.id]))).toBe(0)
+  expect(await inA((tx) => tx.accounts.markInactive(orgA, first.id, [account.id]))).toEqual([])
   // the old owner cannot close it once another connection has taken it
   await inA((tx) =>
     tx.accounts.upsertImported(imported(orgA, second.id, { externalId: 'ig-again' })),
   )
-  expect(await inA((tx) => tx.accounts.markInactive(orgA, first.id, [account.id]))).toBe(0)
+  expect(await inA((tx) => tx.accounts.markInactive(orgA, first.id, [account.id]))).toEqual([])
   const again = await inA((tx) =>
     tx.accounts.upsertImported(
       imported(orgA, second.id, { externalId: 'ig-again', name: 'Forno Luce Bio' }),

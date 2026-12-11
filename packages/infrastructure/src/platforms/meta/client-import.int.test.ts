@@ -7,8 +7,10 @@ import {
   createWorkspace,
   importAccounts,
   listImportable,
+  listProfiles,
   listProfilesWithoutClient,
   replaceClientAccounts,
+  unassignAccount,
   undoClientImport,
   UNDO_WINDOW_MS,
   type AuthSessionInfo,
@@ -588,7 +590,7 @@ test('«Togli dal cliente»: the profile leaves the client, stays imported and g
       { workspaceId: client.id, remove: forno, add: [] },
       REQ,
     ),
-  ).toEqual({ removed: 2, added: 0 })
+  ).toEqual({ removed: 2, added: 0, unscheduled: 0 })
   expect(await assignmentsOf(organizationId)).toEqual([])
   const log = (await actions(organizationId)).slice(before)
   expect(log).toEqual(['account.unassigned', 'account.unassigned'])
@@ -601,6 +603,75 @@ test('«Togli dal cliente»: the profile leaves the client, stays imported and g
     [organizationId],
   )
   expect(Number(count?.n)).toBe(ALL.length)
+})
+
+/** A post of the client to go out on these accounts, in an hour. */
+async function scheduledPost(workspaceId: string, accountIds: string[]) {
+  const postId = crypto.randomUUID()
+  await admin.query(
+    `insert into posts (id, organization_id, workspace_id, type, status, scheduled_at, options,
+                        created_by, updated_by)
+     values ($1, $2, $3, 'photo', 'scheduled', now() + interval '1 hour',
+             '{"shareToFeed":true,"choices":[]}', $4, $4)`,
+    [postId, owner.organizationId, workspaceId, owner.userId],
+  )
+  for (const accountId of accountIds)
+    await admin.query(
+      `insert into post_targets (id, organization_id, workspace_id, post_id, account_id, status)
+       values ($1, $2, $3, $4, $5, 'scheduled')`,
+      [crypto.randomUUID(), owner.organizationId, workspaceId, postId, accountId],
+    )
+  return postId
+}
+
+const postStatus = async (postId: string) =>
+  (await rows<{ status: string }>('select status from posts where id = $1', [postId]))[0]?.status
+
+test('«Togli dal cliente» with posts to go out: the client says how many, they go back to draft', async () => {
+  const { client, forno, id } = await clientWithProfile()
+  const { organizationId } = owner
+  const studio = id(pages.withoutInstagram)
+  await assignAccount(deps, owner, { workspaceId: client.id, accountId: studio }, REQ)
+  const only = await scheduledPost(client.id, forno)
+  const both = await scheduledPost(client.id, [forno[1] ?? '', studio])
+  const counts = (await listProfiles(deps, owner, { workspaceId: client.id })).map((p) => [
+    p.accounts.length,
+    p.scheduledPosts,
+  ])
+  expect(counts.sort()).toEqual([
+    [1, 1],
+    [2, 2],
+  ])
+  const before = (await actions(organizationId)).length
+  expect(
+    await replaceClientAccounts(
+      deps,
+      owner,
+      { workspaceId: client.id, remove: forno, add: [] },
+      REQ,
+    ),
+  ).toEqual({ removed: 2, added: 0, unscheduled: 2 })
+  expect(await postStatus(only)).toBe('draft')
+  // the other profile of the client still publishes it
+  expect(await postStatus(both)).toBe('scheduled')
+  expect((await actions(organizationId)).slice(before).sort()).toEqual(
+    [
+      'account.unassigned',
+      'account.unassigned',
+      'post.target_cancelled',
+      'post.unscheduled',
+    ].sort(),
+  )
+  const [cancel] = await rows<{ data: unknown }>(
+    `select data from audit_log where organization_id = $1 and action = 'post.target_cancelled'
+       and entity_id = $2`,
+    [organizationId, both],
+  )
+  expect(cancel?.data).toEqual({ accountId: forno[1], reason: 'account_unassigned' })
+  // one account out alone, as the API's DELETE does
+  expect((await listProfiles(deps, owner, { workspaceId: client.id }))[0]?.scheduledPosts).toBe(1)
+  await unassignAccount(deps, owner, { workspaceId: client.id, accountId: studio }, REQ)
+  expect(await postStatus(both)).toBe('draft')
 })
 
 test('«Sostituisci profilo» swaps the accounts in one go, or changes nothing', async () => {
@@ -632,7 +703,7 @@ test('«Sostituisci profilo» swaps the accounts in one go, or changes nothing',
       { workspaceId: client.id, remove: forno, add: [studio] },
       REQ,
     ),
-  ).toEqual({ removed: 2, added: 1 })
+  ).toEqual({ removed: 2, added: 1, unscheduled: 0 })
   expect(await assignmentsOf(organizationId)).toEqual([
     { workspace_id: client.id, external_id: pages.withoutInstagram },
   ])
@@ -645,7 +716,7 @@ test('«Sostituisci profilo» swaps the accounts in one go, or changes nothing',
       { workspaceId: client.id, remove: forno, add: [studio] },
       REQ,
     ),
-  ).toEqual({ removed: 0, added: 0 })
+  ).toEqual({ removed: 0, added: 0, unscheduled: 0 })
   expect(await actions(organizationId)).toHaveLength(before)
 })
 

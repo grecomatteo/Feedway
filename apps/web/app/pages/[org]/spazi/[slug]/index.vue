@@ -184,6 +184,19 @@ const reconnectTo = (p: WorkspaceProfile) => ({
   query: { ...context.value, ...(p.accounts[0] ? { account: p.accounts[0].id } : {}) },
 })
 
+/**
+ * What taking the profile out also does to its posts still to go out, if any: the count of the
+ * list read again when the window opens, so a post scheduled meanwhile is said too.
+ */
+function scheduledOff(p: WorkspaceProfile | null | undefined) {
+  if (!p) return null
+  const n = list.value.find((x) => x.key === p.key)?.scheduledPosts ?? p.scheduledPosts
+  return n > 0 ? t('client.scheduledOff', { name: profileName(p), n }, n) : null
+}
+/** The window's description, read when it opens: the warning too, not only the note shown. */
+const described = (text: string, p: WorkspaceProfile | null | undefined) =>
+  [text, scheduledOff(p)].filter(Boolean).join(' ')
+
 async function change(remove: string[], add: string[], message: string) {
   const c = client.value
   if (!c || busy.value) return false
@@ -191,11 +204,15 @@ async function change(remove: string[], add: string[], message: string) {
   problem.value = null
   done.value = null
   try {
-    await call('POST', org.api(`/workspaces/${encodeURIComponent(c.id)}/accounts/replace`), {
-      remove,
-      add,
-    })
-    done.value = message
+    const { unscheduled } = await call<{ unscheduled: number }>(
+      'POST',
+      org.api(`/workspaces/${encodeURIComponent(c.id)}/accounts/replace`),
+      { remove, add },
+    )
+    done.value =
+      unscheduled > 0
+        ? `${message} ${t('client.unscheduled', { n: unscheduled }, unscheduled)}`
+        : message
     return true
   } catch (e) {
     problem.value = failure(e).message
@@ -263,13 +280,19 @@ function actions(p: WorkspaceProfile): DropdownMenuItem[][] {
     {
       label: t('client.replace'),
       icon: 'i-lucide-replace',
-      onSelect: () => (picking.value = { replace: p }),
+      onSelect: () => {
+        picking.value = { replace: p }
+        void profiles.refresh()
+      },
     },
     {
       label: t('client.remove'),
       icon: 'i-lucide-unlink',
       color: 'error',
-      onSelect: () => (removing.value = p),
+      onSelect: () => {
+        removing.value = p
+        void profiles.refresh()
+      },
     },
   ])
   return groups
@@ -573,17 +596,36 @@ watch(
           client: client?.name ?? '',
         })
       "
-      :description="$t('client.removeText')"
+      :description="described($t('client.removeText'), removing)"
+      :ui="DIALOG_UI"
     >
+      <template #body>
+        <p class="text-(--app-text-muted)">{{ $t('client.removeText') }}</p>
+        <WarningNote
+          v-if="scheduledOff(removing)"
+          :text="scheduledOff(removing) ?? ''"
+          class="mt-3"
+          data-remove-scheduled
+        />
+      </template>
+      <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton class="min-h-control" color="error" :loading="busy" @click="remove">
-            {{ $t('client.remove') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="removing = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="removing = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="error"
+          :loading="busy"
+          @click="remove"
+        >
+          {{ $t('client.remove') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -595,10 +637,12 @@ watch(
           : $t('client.addTitle', { client: client?.name ?? '' })
       "
       :description="picking?.replace ? $t('client.replaceHelp') : $t('client.addHelp')"
+      :announced="picking?.replace ? described($t('client.replaceHelp'), picking.replace) : null"
       :confirm="picking?.replace ? $t('client.replace') : $t('client.add')"
       :profiles="orphans"
       :busy="busy"
       :problem="pickOpen ? problem : null"
+      :warning="scheduledOff(picking?.replace)"
       @pick="picked"
     />
   </div>

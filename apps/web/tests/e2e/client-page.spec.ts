@@ -202,6 +202,44 @@ test('«Togli dal cliente» sends the profile to «Sistemali»; «Sostituisci pr
   await expect(fix.getByText('Forno Luce', { exact: true }).first()).toBeVisible()
 })
 
+test('«Togli dal cliente» says first how many posts to go out lose the profile, then takes them off', async ({
+  page,
+}) => {
+  const { owner, org, client } = await agencyWithClient(page)
+  const instagram = await accountId(org, 'Forno Luce', 'instagram')
+  const [post] = await adminQuery<{ id: string }>(
+    `insert into posts (id, organization_id, workspace_id, type, status, scheduled_at, options,
+                        created_by, updated_by)
+     select gen_random_uuid(), organization_id, id, 'photo', 'scheduled',
+            now() + interval '2 days', '{"shareToFeed":true,"choices":[]}', $2, $2
+     from workspaces where id = $1 returning id`,
+    [client.id, owner.userId],
+  )
+  await adminQuery(
+    `insert into post_targets (id, organization_id, workspace_id, post_id, account_id, status)
+     select gen_random_uuid(), organization_id, workspace_id, id, $2, 'scheduled'
+     from posts where id = $1`,
+    [post?.id, instagram],
+  )
+  await page.goto(`/${org}/spazi/${client.slug}`)
+  await expect(page.locator('[data-ready]')).toHaveCount(1)
+  await profiles(page).getByRole('button', { name: 'Azioni per Forno Luce' }).click()
+  await page.getByRole('menuitem', { name: 'Togli dal cliente' }).click()
+  const ask = page.getByRole('dialog', { name: 'Togliere Forno Luce da Forno Luce?' })
+  await expect(ask.getByRole('note')).toContainText(
+    'Forno Luce ha un post in programma in questo cliente: non uscirà più su questo profilo.',
+  )
+  expect((await axe(page)).violations).toEqual([])
+  await ask.getByRole('button', { name: 'Togli dal cliente' }).click()
+  await expect(
+    page.getByText('Un post in programma non esce più su questo profilo: lo trovi nel calendario.'),
+  ).toBeVisible()
+  const [after] = await adminQuery<{ status: string }>('select status from posts where id = $1', [
+    post?.id,
+  ])
+  expect(after?.status).toBe('draft')
+})
+
 test('who is not Owner or Admin sees the profiles and the people, without the actions', async ({
   page,
   isMobile,

@@ -351,6 +351,25 @@ test('every kind of event gets its words, read now, in the email', async () => {
   ])
 })
 
+test('an account gone from its connection: Owner and Admin are told it is no longer reachable', async () => {
+  const w = await world()
+  await admin.query(
+    'insert into notification_settings (user_id, everything_everywhere) values ($1, true)',
+    [w.ownerId],
+  )
+  await record(w.organizationId, 'account.unhealthy', {
+    accountId: w.accounts.instagram,
+    connectionId: w.connectionId,
+    health: 'gone',
+    problem: null,
+  })
+  const h = harness()
+  await dispatchAndDeliver(h)
+  const [email] = h.mail.sent
+  expect(email?.subject).toMatch(/^Account .* non è più raggiungibile$/)
+  expect(email?.text).toContain('non più raggiungibile, Meta non lo mostra più al collegamento')
+})
+
 test('30 destinations that fail in the same minute are one email per person', async () => {
   const w = await world()
   for (let i = 0; i < 30; i += 1)

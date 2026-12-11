@@ -68,6 +68,11 @@ export interface WorkspaceProfile {
   /** The profile in the address (§14.6): its Instagram account, or its only one. */
   id: string
   accounts: WorkspaceAccount[]
+  /**
+   * The posts of the workspace still to go out on its accounts: «Togli dal cliente» says how
+   * many lose it (Matteo 11/12).
+   */
+  scheduledPosts: number
 }
 
 export const DEFAULT_ACCOUNTS_PAGE = 50
@@ -249,11 +254,56 @@ export async function unassignAccount(
     deps,
     actor,
     input,
-    (tx, current, account) =>
-      tx.workspaceAccounts.unassign(current.organizationId, input.workspaceId, account.id),
+    async (tx, current, account) => {
+      if (
+        !(await tx.workspaceAccounts.unassign(
+          current.organizationId,
+          input.workspaceId,
+          account.id,
+        ))
+      )
+        return false
+      await takeOffAccounts(tx, current, input.workspaceId, [account.id], request)
+      return true
+    },
     'account.unassigned',
     request,
   )
+}
+
+/**
+ * The posts still to go out on accounts just taken out of a client (Matteo 11/12): those going
+ * out only there back to draft, the others without those destinations; the number touched.
+ */
+async function takeOffAccounts(
+  tx: Tx,
+  current: OrgActor,
+  workspaceId: string,
+  accountIds: string[],
+  request: RequestContext,
+): Promise<number> {
+  if (accountIds.length === 0) return 0
+  const scope = { organizationId: current.organizationId, workspaceId }
+  const { drafted, cancelled } = await tx.posts.takeOffAccounts(scope, accountIds, current.userId)
+  const record = (
+    action: 'post.unscheduled' | 'post.target_cancelled',
+    postId: string,
+    data: Record<string, string>,
+  ) =>
+    tx.audit.record({
+      organizationId: current.organizationId,
+      actorId: current.userId,
+      ...auditOrigin(request),
+      action,
+      entity: 'post',
+      entityId: postId,
+      workspaceId,
+      data: { ...data, reason: 'account_unassigned' },
+    })
+  for (const postId of drafted) await record('post.unscheduled', postId, {})
+  for (const { postId, accountId } of cancelled)
+    await record('post.target_cancelled', postId, { accountId })
+  return drafted.length + new Set(cancelled.map((c) => c.postId)).size
 }
 
 /** At most this many accounts on each side of one change: a few profiles' worth. */
@@ -271,7 +321,7 @@ export async function replaceClientAccounts(
   actor: OrgActor,
   input: { workspaceId: string; remove: string[]; add: string[] },
   request: RequestContext,
-): Promise<{ removed: number; added: number }> {
+): Promise<{ removed: number; added: number; unscheduled: number }> {
   const { organizationId } = actor
   if (!can(actor, 'workspace.accounts.assign', { organizationId })) throw cannotAssign()
   const remove = [...new Set(input.remove)]
@@ -292,19 +342,20 @@ export async function replaceClientAccounts(
       if (account === null) throw accountNotFound()
       if (add.includes(id) && !account.active) throw inactiveConflict()
     }
-    let removed = 0
+    const removed: string[] = []
     for (const id of remove)
       if (await tx.workspaceAccounts.unassign(organizationId, workspace.id, id)) {
         await recordAssignment(tx, current, 'account.unassigned', workspace.id, id, request)
-        removed += 1
+        removed.push(id)
       }
+    const unscheduled = await takeOffAccounts(tx, current, workspace.id, removed, request)
     let added = 0
     for (const id of add)
       if (await tx.workspaceAccounts.assign(organizationId, workspace.id, id)) {
         await recordAssignment(tx, current, 'account.assigned', workspace.id, id, request)
         added += 1
       }
-    return { removed, added }
+    return { removed: removed.length, added, unscheduled }
   })
 }
 
@@ -327,9 +378,16 @@ export async function listProfiles(
     if (!workspace || (!seesAllWorkspaces(current) && !current.memberships.has(input.workspaceId)))
       throw workspaceNotFound()
     const accounts = await accountsOfWorkspace(tx, organizationId, workspace.id)
+    const waiting = await tx.posts.scheduledOnAccounts(
+      { organizationId, workspaceId: workspace.id },
+      accounts.map((a) => a.id),
+    )
     return formProfiles(accounts).flatMap((p) => {
       const [first] = p.accounts
-      return first ? [{ key: p.key, id: first.id, accounts: p.accounts }] : []
+      if (!first) return []
+      const ids = new Set(p.accounts.map((a) => a.id))
+      const posts = new Set(waiting.filter((w) => ids.has(w.accountId)).map((w) => w.postId))
+      return [{ key: p.key, id: first.id, accounts: p.accounts, scheduledPosts: posts.size }]
     })
   })
 }

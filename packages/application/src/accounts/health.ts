@@ -219,7 +219,17 @@ export async function syncConnection(
       }
     }
     const inactive = await tx.accounts.markInactive(organizationId, connectionId, gone)
-    return { updated, inactive, pictures }
+    // an account gone from a connection that works (taken from the system user on Meta) is
+    // told to Owner and Admin, once: it is inactive now and a sync never closes it again
+    // (Matteo 11/12)
+    for (const accountId of inactive)
+      await tx.outbox.record({
+        organizationId,
+        type: 'account.unhealthy',
+        payload: { accountId, connectionId, health: 'gone', problem: null },
+        dedupeKey: `${accountId}:gone:${now.toISOString()}`,
+      })
+    return { updated, inactive: inactive.length, pictures }
   })
   if (result === null) return skipped(deps, job, 'connection changed')
   const { pictures, ...counts } = result
