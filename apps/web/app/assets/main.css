@@ -263,19 +263,20 @@
   --pv-link: #e4e6eb;
 }
 
-/* a row that scrolls sideways fades at the edge where more of it is hidden (v-scroll-edges, D-102.8) */
+/* a row that scrolls sideways fades at the edge where more of it is hidden (v-scroll-edges, D-102.8);
+   4.5rem, so a phone reads it as a fade and not as a word cut off (UX review 11/12, Matteo) */
 [data-more-end]:not([data-more-start]) {
-  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 4.5rem), transparent);
 }
 [data-more-start]:not([data-more-end]) {
-  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 4.5rem), transparent);
 }
 [data-more-start][data-more-end] {
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 2.5rem,
-    #000 calc(100% - 2.5rem),
+    #000 4.5rem,
+    #000 calc(100% - 4.5rem),
     transparent
   );
 }

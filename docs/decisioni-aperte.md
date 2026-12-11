@@ -216,10 +216,6 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 
 - **Origine:** revisione chiesta da Matteo l'11/12 dopo i problemi trovati sul telefono nella prova della 0.19.0. Rapporto, prima/dopo e pro e contro in `design/reviews/2026-12-11-leggibilita-ux.md`.
 - **Decisa da Matteo (11/12):** tablet da 768 a 1023 px con il guscio del telefono (opzione A). Fatta nella stessa PR.
-- **Scelte provvisorie** (fatte nella PR, Matteo può cambiarle): titoli dei post su due righe al telefono (Oggi, Elenco); schede del cliente a 14 px; stato del cliente sotto il nome al telefono; area di tocco invisibile di 44 px sugli schermi a tocco; etichette della barra in basso a 12 px; testi di «In blocco» e delle note interne.
-- **Aperte** (proposte, aspettano un sì):
-  1. Libreria al telefono: didascalia corta «● oggi, 18:00» (proposta) o 2 colonne invece di 3.
-  2. Statistiche, scelta del profilo al telefono: sfumatura ai bordi della striscia che scorre.
-  3. Notifiche, persona in più agenzie: «con questi filtri» solo se ha cambiato un filtro.
-  4. Impostazioni → Generali al telefono: anteprima del marchio chiusa sotto «› Anteprima».
-- **Non verificato:** iPhone vero (WebKit) per l'area di tocco e i titoli su due righe.
+- **Decise da Matteo (11/12), una per una con prima/dopo:** tenute schede del cliente a 14 px, stato del cliente sotto il nome, problema di Meta intero, aree di tocco da 44 px, barra in basso a 12 px, «Scegli» in In blocco, freccia di «Cosa può fare ogni ruolo»; fatte didascalia corta in libreria al telefono, sfumatura più lunga delle righe che scorrono, «con questi filtri» solo con un filtro scelto; scartati i titoli su due righe (Oggi, Elenco) e l'anteprima del marchio chiusa.
+- **Scelta provvisoria:** segnaposto delle note interne «Disponibili dopo il primo salvataggio» (nessuna risposta, resta la proposta consigliata).
+- **Non verificato:** iPhone vero (WebKit) per l'area di tocco.

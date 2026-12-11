@@ -22,8 +22,8 @@ Schermate prima/dopo: `/mnt/project-files/design-revisione/2026-12-11-leggibilit
 
 | # | Dove | Problema | Correzione |
 |---|---|---|---|
-| 1 | Oggi (telefono) | Titoli dei post tagliati a ~25 lettere, problema in «Da sistemare» tagliato («nessun post in pro…»), dettaglio delle bozze tagliato | Titoli fino a 2 righe; dettaglio del problema e delle bozze a capo |
-| 2 | Calendario, Elenco (telefono) | Titoli tagliati a ~15 lettere («Il pranzo del giov…») | Titoli fino a 2 righe |
+| 1 | Oggi (telefono) | Problema in «Da sistemare» tagliato («nessun post in pro…»), dettaglio delle bozze tagliato | Dettaglio del problema e delle bozze a capo. I titoli su due righe sono stati provati e scartati da Matteo: restano su una riga |
+| 2 | Calendario, Elenco (telefono) | Titoli tagliati a ~15 lettere | Provati su due righe, scartati da Matteo: restano su una riga |
 | 3 | Schede del cliente (telefono) | La scheda aperta in «Altro» diventava «Cont…», «Statis…», «Perso…» | Schede a 14 px e margini da 6 px (4 px sotto i 380): il nome si legge intero a 360 |
 | 4 | Clienti (telefono) | «Da ricollegare» tagliava «Prossimo: oggi…» | Al telefono lo stato va sotto il nome; al computer non cambia |
 | 5 | Impostazioni → Meta | Il problema del collegamento era tagliato proprio dove dice cosa fare («il token non vale più (revocato o…») | Quando c'è un problema o un'attesa, la riga va a capo |
@@ -47,14 +47,25 @@ Dai 768 px compariva la colonna a sinistra da 240 px e al contenuto restavano 52
 
 Fatto: `--breakpoint-md: 64rem`, le media query di `main.css` e le domande `matchMedia` a 64rem. Dopo: nessuno scorrimento di lato su 44 pagine a 768 e 1024 (schermata `14-tablet-A-fatto.png`). Le prove dell'editor e di Meta che giravano a 768 e 800 «da computer» ora girano a 1024, il computer più stretto.
 
-### Proposte minori (non fatte, chiedono un sì)
+### Scelte di Matteo sulle singole modifiche (11/12)
 
-| Dove | Problema | Proposta | Pro / contro |
-|---|---|---|---|
-| Libreria (telefono, 3 colonne) | «Nel post di oggi, 18:00» tagliato: l'ora si perde | Didascalia corta «● oggi, 18:00» (il resto nel nome per lo screen reader) | Pro: l'informazione utile resta. Contro: «Nel post» si capisce dal pallino solo dopo averlo visto una volta. In alternativa 2 colonne: si legge tutto, ma la metà dei file per schermata |
-| Statistiche, scelta del profilo (telefono) | La striscia scorre di lato senza segno (si vede «F Fo» tagliato) | Sfumatura ai bordi come le schede del cliente (`v-scroll-edges`) | Pro: segue la regola «non scorrono mai di lato senza un segno». Contro: nessuno |
-| Notifiche (persona in 2 agenzie) | Lista vuota dice «Nessuna notifica con questi filtri» anche senza filtri scelti | Contare «questa agenzia» come filtro solo se la persona l'ha cambiato | Pro: frase vera. Contro: nessuno |
-| Impostazioni → Generali (telefono) | Pagina molto lunga: 4 «Salva», l'anteprima del marchio occupa una schermata | Anteprima del marchio chiusa sotto «› Anteprima» | Pro: la pagina si dimezza. Contro: l'anteprima non si vede mentre si sceglie il colore |
+Ogni modifica gli è stata mostrata con prima/dopo, pro e contro e una scelta.
+
+| # | Modifica | Scelta |
+|---|---|---|
+| 1, 2 | Titoli su due righe in Oggi e nell'Elenco | Tornano su una riga |
+| 3 | Schede del cliente a 14 px | Tenuta |
+| 4 | Stato del cliente sotto il nome | Tenuta |
+| 5 | Problema di Meta intero | Tenuta |
+| 6 | Aree di tocco da 44 px | Tenuta |
+| 7 | Barra in basso a 12 px | Tenuta |
+| 8 | «Scegli» in In blocco al telefono | Tenuta |
+| 9 | Segnaposto delle note | Nessuna risposta: resta la proposta consigliata |
+| 10 | Freccia di «Cosa può fare ogni ruolo» | Tenuta |
+| 11 | Libreria al telefono: «● oggi, 18:00» | Fatta |
+| 12 | Sfumatura più lunga dove una striscia continua | Fatta (4,5 rem per tutte le righe che scorrono) |
+| 13 | Notifiche: «con questi filtri» solo con un filtro scelto | Fatta |
+| 14 | Anteprima del marchio chiusa al telefono | Scartata: resta aperta |
 
 ## Cosa resta non verificato
 

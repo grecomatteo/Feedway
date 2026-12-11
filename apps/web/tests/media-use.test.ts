@@ -37,6 +37,13 @@ describe('mediaUseLabel (D-80.7)', () => {
     expect(mediaUseLabel(null, t, now)).toBeNull()
   })
 
+  it('on a phone’s tile, a scheduled post is its day and time alone', () => {
+    expect(mediaUseLabel(use(), t, now, true)).toBe('oggi, 18:00')
+    expect(mediaUseLabel(use({ status: 'draft', scheduledAt: null }), t, now, true)).toBe(
+      'library.inPosts.draft',
+    )
+  })
+
   it('names the scheduled post by its day and time in the post’s zone', () => {
     expect(mediaUseLabel(use(), t, now)).toBe('library.inPosts.scheduled {"when":"oggi, 18:00"}')
     expect(mediaUseLabel(use({ scheduledAt: '2026-11-20T07:00:00Z' }), t, now)).toBe(

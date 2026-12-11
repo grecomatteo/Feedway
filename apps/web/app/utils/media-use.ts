@@ -41,6 +41,8 @@ export function mediaUseLabel(
   use: MediaUseView | null,
   t: Translate,
   now = new Date(),
+  /** a scheduled post by its day and time alone («oggi, 18:00»): the phone's tile (Matteo, 11/12) */
+  short = false,
 ): string | null {
   if (!use) return null
   // the nearest use is a post in «Eliminati» only when every use is (D-124.13)
@@ -48,10 +50,10 @@ export function mediaUseLabel(
     return use.count > 1
       ? t('library.inPosts.trashedMany', { n: use.count })
       : t('library.inPosts.trashed')
-  if (GOING_OUT.has(use.status) && use.scheduledAt)
-    return t('library.inPosts.scheduled', {
-      when: formatRelative(use.scheduledAt, { timeZone: use.timezone, now }),
-    })
+  if (GOING_OUT.has(use.status) && use.scheduledAt) {
+    const when = formatRelative(use.scheduledAt, { timeZone: use.timezone, now })
+    return short ? when : t('library.inPosts.scheduled', { when })
+  }
   if (GONE_OUT.has(use.status) && use.scheduledAt)
     return t('library.inPosts.published', {
       day: formatDate(use.scheduledAt, { timeZone: use.timezone, now }),

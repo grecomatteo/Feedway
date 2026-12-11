@@ -107,8 +107,10 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
 - **I filtri di un elenco stanno in «Filtri»** (icona accanto al filtro a schede), non in tre tendine a tutta larghezza: vale per Notifiche e per ogni elenco nuovo.
 
 - **Il telefono arriva fino a 1024 px** (revisione di leggibilità dell'11/12, Matteo: opzione A). Sotto i 1024 px, quindi anche su un tablet in verticale, il pannello usa il guscio del telefono (barra in alto, barra in basso, contenuto a tutta larghezza) e le misure del dito. La colonna a sinistra parte da 1024. In Tailwind è `--breakpoint-md: 64rem` in `main.css`; nel codice le domande `matchMedia` usano 64rem.
-- **Un titolo di post in un elenco va su due righe al telefono** (Oggi, Elenco del calendario): una riga sola ne mostrava 15–25 lettere.
+- **Un titolo di post in un elenco resta su una riga** (Matteo, 11/12: provate due righe in Oggi e nell'Elenco, scartate per tenere l'elenco compatto).
 - **Un problema non si taglia mai con «…»:** la riga che dice cosa non va e cosa fare va a capo (Meta, Oggi, Clienti).
+- **Nelle miniature della libreria al telefono l'uso è corto:** «● oggi, 18:00» invece di «Nel post di oggi, 18:00» (Matteo, 11/12); lo screen reader legge la frase intera.
+- **La sfumatura di una riga che scorre di lato è di 4,5 rem** (Matteo, 11/12), così al telefono si legge come «continua» e non come una parola tagliata.
 - **Sugli schermi a tocco ogni controllo si prende in 44 px** anche quando si vede più piccolo (caselle, radio, interruttori, pulsanti piccoli): area invisibile `::after` in `main.css`.
 
 ### Impostazioni

@@ -82,7 +82,8 @@ const filtered = computed(
     level.value !== ALL ||
     kind.value !== ALL ||
     workspaceId.value !== null ||
-    (many.value && agency.value === 'this'),
+    // «this agency» is the usual choice, not a filter the person picked (UX review 11/12)
+    (many.value && agency.value !== 'this'),
 )
 
 // the client of `?spazio` is known only once the clients are read: no list without it first
