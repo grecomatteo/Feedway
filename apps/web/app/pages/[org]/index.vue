@@ -516,7 +516,7 @@ const ready = computed(
                       <span class="min-w-0">
                         <NuxtLink
                           :to="postPage(p.workspaceId, p.id)"
-                          class="block truncate font-medium underline-offset-3 hover:underline max-md:line-clamp-2 max-md:whitespace-normal"
+                          class="block truncate font-medium underline-offset-3 hover:underline"
                           >{{ textOf(p) }}</NuxtLink
                         >
                         <!-- a narrow row: the client under the title, as on a phone -->
@@ -589,7 +589,7 @@ const ready = computed(
                     <span class="min-w-0">
                       <NuxtLink
                         :to="postPage(d.workspaceId, d.id)"
-                        class="block truncate font-medium underline-offset-3 hover:underline max-md:line-clamp-2 max-md:whitespace-normal"
+                        class="block truncate font-medium underline-offset-3 hover:underline"
                         >{{ textOf(d) }}</NuxtLink
                       >
                       <span
