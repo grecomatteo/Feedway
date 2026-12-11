@@ -6,7 +6,9 @@
  */
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
-    if (useDeps().config.panelUrl.protocol === 'https:') {
+    // this hook runs before 00.request-id waits for the start: a request in the first seconds
+    // goes without HSTS (the browser keeps it from an earlier answer), never with an error
+    if (depsIfReady()?.config.panelUrl.protocol === 'https:') {
       setResponseHeader(event, 'strict-transport-security', 'max-age=31536000; includeSubDomains')
     }
     setResponseHeader(event, 'permissions-policy', PANEL_PERMISSIONS_POLICY)

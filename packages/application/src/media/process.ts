@@ -190,8 +190,12 @@ async function processMedia(
       await folder.dispose()
     }
   } catch (error) {
-    // a passing failure (storage, database, disk, the job's expiry): retried by the queue, and
-    // not counted against the file
+    // the job's expiry: the attempt stays counted, so a file that always outlives its job ends
+    // `processing_failed` after MEDIA_PROCESS_MAX_ATTEMPTS instead of holding the conversion
+    // lock round after round (review of the 0.20.0)
+    if (signal?.aborted) throw error
+    // a passing failure (storage, database, disk): retried by the queue, and not counted
+    // against the file
     try {
       await deps.uow.run(scope, (tx) => tx.media.releaseAttempt(organizationId, mediaId))
     } catch (release) {

@@ -200,3 +200,44 @@ test('a big file on the link: a piece lost on the way is sent again, from where 
   expect(ranges.filter((r) => r.startsWith('bytes 0-'))).toHaveLength(1)
   expect(ranges.filter((r) => r.startsWith('bytes 16777216-'))).toHaveLength(1)
 })
+
+test('a big file on the link: a piece the server cannot take yet (the old request still open, a slow line cut) waits and goes on (review 0.20.0)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  const { url } = await uploadLink(page)
+  await page.context().clearCookies()
+  await page.goto(url)
+  const body = Buffer.alloc(20 * 1024 * 1024)
+  ;(await readFile(PHOTO)).copy(body)
+  const answered: string[] = []
+  let busy = 0
+  await page.route('**/carica/*/file', async (route) => {
+    const range = route.request().headers()['content-range'] ?? ''
+    // the second piece: first «un file alla volta» (the request lost on the way still held),
+    // then the 408 of a piece that took too long, then it arrives
+    if (range.startsWith('bytes 16777216-') && busy < 2) {
+      busy += 1
+      answered.push(busy === 1 ? '429' : '408')
+      return route.fulfill(
+        busy === 1
+          ? {
+              status: 429,
+              headers: { 'retry-after': '2', 'content-type': 'application/json' },
+              body: JSON.stringify({ code: 'RATE_LIMITED', message: 'Un file alla volta' }),
+            }
+          : { status: 408, body: '' },
+      )
+    }
+    await route.continue()
+  })
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'grande.jpg',
+    mimeType: 'image/jpeg',
+    buffer: body,
+  })
+  const row = page.getByRole('listitem').filter({ hasText: 'grande.jpg' })
+  await expect(row.getByText('Caricato')).toBeVisible({ timeout: 60_000 })
+  expect(answered).toEqual(['429', '408'])
+  await expect(row.getByText('Non caricato')).toHaveCount(0)
+})

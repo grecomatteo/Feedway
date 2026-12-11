@@ -618,3 +618,25 @@ test('a passing failure is retried and does not count against the file', async (
   await wake(d, a, id, 'retry')
   expect(await row(id)).toMatchObject({ status: 'ready', processing_attempts: 1 })
 })
+
+test('a file whose processing outlives the job (its expiry) counts the attempt: it ends failed, never retried forever (review 0.20.0)', async () => {
+  const a = await agency()
+  const id = await waiting(a, await imageFixture('photo.png'), 'png')
+  const expired = new AbortController()
+  expired.abort(new Error('job expired'))
+  const d = deps()
+  // the job's signal is aborted: the tools stop, the job throws and pg-boss tries again
+  await expect(
+    mediaProcess(
+      { id: 'expired', data: { organizationId: a.org, mediaId: id }, signal: expired.signal },
+      d,
+    ),
+  ).rejects.toThrow()
+  expect(await row(id)).toMatchObject({ status: 'processing', processing_attempts: 1 })
+  await admin.query('update media set processing_attempts = 3 where id = $1', [id])
+  await wake(d, a, id, 'after-three')
+  expect(await row(id)).toMatchObject({
+    status: 'failed',
+    failure: { code: 'processing_failed' },
+  })
+})

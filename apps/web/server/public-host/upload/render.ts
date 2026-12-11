@@ -63,7 +63,7 @@ function show(){count.textContent=got+' di '+max;done.hidden=got===0}
 function row(f){var li=document.createElement('li'),n=document.createElement('span'),s=document.createElement('span'),m=document.createElement('div'),b=document.createElement('span');
 n.className='fname';n.textContent=f.name;s.className='fstate';s.textContent=mb(f.size)+' · in attesa';m.className='meter';m.appendChild(b);li.appendChild(n);li.appendChild(s);li.appendChild(m);list.appendChild(li);return{li:li,s:s,m:m,b:b}}
 function fail(r,text){r.s.className='fstate ko';r.s.textContent='Non caricato';r.m.remove();var e=document.createElement('p');e.className='ferr';e.textContent=text;r.li.appendChild(e)}
-function next(){if(busy)return;var item=waiting.shift();if(!item)return;busy=true;var f=item.f,r=item.r,big=f.size>PIECE,tries=0,id=window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();
+function next(){if(busy)return;var item=waiting.shift();if(!item)return;busy=true;var f=item.f,r=item.r,big=f.size>PIECE,tries=0,waits=0,id=window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();
 if(got>=max){fail(r,'Il link ha già tutti i file che può ricevere.');busy=false;return next()}
 function end(){busy=false;next()}
 function send(from){var to=Math.min(from+PIECE,f.size),x=new XMLHttpRequest();x.open('PUT',target);x.setRequestHeader('x-file-name',encodeURIComponent(f.name));
@@ -71,10 +71,11 @@ if(big){x.setRequestHeader('content-range','bytes '+from+'-'+(to-1)+'/'+f.size);
 x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round((big?from+e.loaded:e.loaded)/(big?f.size:e.total)*100);r.b.style.width=p+'%';r.s.textContent=p+'%'}};
 x.onload=function(){var body={};try{body=JSON.parse(x.responseText)}catch(e){}
 if(x.status===202&&typeof body.received==='number'){tries=0;return send(body.received)}
-if(x.status===409&&body.received===0&&from>0){fail(r,'Il caricamento si è interrotto: controlla nella chat se il file è arrivato, altrimenti riprova.');return end()}
+if(x.status===409&&body.received===0&&from>0){fail(r,'Il caricamento si è interrotto: ricarica la pagina per vedere se il file è arrivato, altrimenti riprova.');return end()}
 if(x.status===409&&typeof body.received==='number'&&tries<3){tries++;return send(body.received)}
-if(x.status===201){got=body.received||got+1;r.s.className='fstate ok';r.s.textContent='Caricato';r.m.remove();show()}
-else fail(r,body.message||'Non è stato possibile caricarlo. Riprova.');end()};
+if(x.status===201){got=body.received||got+1;r.s.className='fstate ok';r.s.textContent='Caricato';r.m.remove();show();return end()}
+if((x.status===408||x.status===429||(big&&x.status>=502&&x.status<=504))&&waits<24){waits++;var after=+(x.getResponseHeader('retry-after')||0);r.s.textContent='In attesa: riprende da solo';setTimeout(function(){send(from)},Math.min(Math.max(after,2),60)*1000);return}
+fail(r,body.message||'Non è stato possibile caricarlo. Riprova.');end()};
 x.onerror=function(){if(big&&tries<8){tries++;r.s.textContent='Senza rete: riprende da solo';var again=function(){send(from)};if(navigator.onLine===false)window.addEventListener('online',again,{once:true});else setTimeout(again,Math.min(2000*Math.pow(2,tries-1),30000));return}fail(r,'La connessione si è interrotta. Riprova.');end()};
 x.send(big?f.slice(from,to):f)}
 r.s.textContent='0%';send(0)}
