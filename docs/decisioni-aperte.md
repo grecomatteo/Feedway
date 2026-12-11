@@ -209,3 +209,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Decise da Matteo l'11/12** (fatte, restano qui fino alla prova della 0.20.0):
   7. **Account tolto da un cliente con post in programma:** «Togli dal cliente» e «Sostituisci profilo» dicono prima quanti post in programma ha il profilo in quel cliente. Confermato, i post che dovevano uscire solo lì tornano in bozza; quelli anche per altri profili escono sugli altri e qui si annullano. Vale anche per il `DELETE` dell'API.
   8. **Account sparito da un collegamento che funziona:** quando la sincronizzazione lo chiude, Owner e Admin ricevono la notifica «… non è più raggiungibile» (tipo «Account con un problema», così vale la stessa preferenza). **Non verificato** su Meta vera: da provare togliendo un asset all'utente di sistema in Business Manager.
+
+## Leggibilità e UX di tutte le pagine (11/12/2026)
+
+### Revisione di leggibilità e UX al telefono e sul tablet
+
+- **Origine:** revisione chiesta da Matteo l'11/12 dopo i problemi trovati sul telefono nella prova della 0.19.0. Rapporto, prima/dopo e pro e contro in `design/reviews/2026-12-11-leggibilita-ux.md`.
+- **Decisa da Matteo (11/12):** tablet da 768 a 1023 px con il guscio del telefono (opzione A). Fatta nella stessa PR.
+- **Decise da Matteo (11/12), una per una con prima/dopo:** tenute schede del cliente a 14 px, stato del cliente sotto il nome, problema di Meta intero, aree di tocco da 44 px, barra in basso a 12 px, «Scegli» in In blocco, freccia di «Cosa può fare ogni ruolo»; fatte didascalia corta in libreria al telefono, sfumatura più lunga delle righe che scorrono, «con questi filtri» solo con un filtro scelto; scartati i titoli su due righe (Oggi, Elenco) e l'anteprima del marchio chiusa.
+- **Scelta provvisoria:** segnaposto delle note interne «Disponibili dopo il primo salvataggio» (nessuna risposta, resta la proposta consigliata).
+- **Non verificato:** iPhone vero (WebKit) per l'area di tocco.

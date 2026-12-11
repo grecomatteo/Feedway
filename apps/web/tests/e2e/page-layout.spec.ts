@@ -35,7 +35,7 @@ test('every page of the agency has the same margins and the whole width', async 
     s.workspace(org, { name: 'Forno Luce' }),
   )
   await signInWithTotp(page.request, owner)
-  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  const phone = (page.viewportSize()?.width ?? 1280) < 1024
   const gutter = phone ? 16 : 32
   const pages = [
     `/${org}`,
@@ -75,7 +75,7 @@ test('every page of the agency has the same margins and the whole width', async 
 test('between 1024 and 1280 px nothing runs off the page: Utenti, the client picker (D-102)', async ({
   page,
 }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) < 768, 'the sidebar is on a computer')
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, 'the sidebar is on a computer')
   const owner = await newPerson('Olga Larghezze', 'owner')
   const org = owner.organizationSlug
   const client = await seed(process.env.E2E_DATABASE_URL ?? '', (s) =>

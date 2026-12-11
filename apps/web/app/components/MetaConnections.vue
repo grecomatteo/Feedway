@@ -338,7 +338,11 @@ watch(
                 <span class="block truncate font-semibold">{{
                   c.businessName ?? $t(`socialAccounts.kind.${c.kind}`)
                 }}</span>
-                <span class="block truncate text-detail text-(--app-text-muted)">
+                <!-- a problem is never cut: it says what to do (UX review 11/12) -->
+                <span
+                  class="block text-detail text-(--app-text-muted)"
+                  :class="broken(c.status) || c.status === 'pending' ? '' : 'truncate'"
+                >
                   <!-- with the Business as the title, the kind moves here (B11 of the redesign review) -->
                   <template v-if="c.businessName !== null"
                     >{{ $t(`socialAccounts.kind.${c.kind}`) }} ·

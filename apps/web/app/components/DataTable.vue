@@ -2,7 +2,7 @@
 /**
  * A list with columns, on one card (DESIGN.md «Elenchi e tabelle»). Only data that changes from
  * row to row earns a column. Cells come from `#cell-<key>` slots; the last column is usually
- * `RowActions`, with a heading read only by screen readers. Below 768 px, when `#mobile` is
+ * `RowActions`, with a heading read only by screen readers. Below 1024 px, when `#mobile` is
  * given, the table becomes rows on two levels (`DataRow`): name above, details under.
  */
 export interface DataColumn {

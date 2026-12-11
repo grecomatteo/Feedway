@@ -178,7 +178,7 @@ const oranges = (page: Page) =>
     ).length
   })
 
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const axe = (page: Page) =>
   new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
 

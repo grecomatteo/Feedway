@@ -141,6 +141,28 @@ test('on a phone the lists are in «Filtri», on a computer on the line', async 
   await expect(rows).toHaveCount(1)
 })
 
+// UX review 11/12: with two agencies «this agency» is the usual choice, not a filter, so an empty
+// list explains what arrives here instead of blaming filters the person never picked
+test('with two agencies and no notification the empty list is the usual one', async ({ page }) => {
+  const owner = await newPerson('Olga Due Campanelle', 'owner')
+  const second = randomUUID()
+  await adminQuery(
+    "insert into organizations (id, name, slug, status) values ($1::uuid, 'Agenzia Seconda', $1::text, 'active')",
+    [second],
+  )
+  await adminQuery(
+    "insert into organization_members (organization_id, user_id, role, status) values ($1, $2, 'owner', 'active')",
+    [second, owner.userId],
+  )
+  await signInWithTotp(page.request, owner)
+  await page.goto(`/${owner.organizationSlug}/notifiche`)
+  await expect(page.getByText('Nessuna notifica', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Qui arrivano gli esiti dei post e gli avvisi sugli account.'),
+  ).toBeVisible()
+  await expect(page.getByText('Nessuna notifica con questi filtri')).toHaveCount(0)
+})
+
 test('the choices: channels per kind, quiet hours, the email that always goes', async ({
   page,
 }) => {

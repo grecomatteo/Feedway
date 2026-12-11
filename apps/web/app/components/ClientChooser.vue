@@ -69,7 +69,7 @@ function hover(i: number) {
 const input = ref<HTMLInputElement | null>(null)
 function focusSearch(event: Event) {
   event.preventDefault()
-  if (!window.matchMedia('(max-width: 47.99rem)').matches) input.value?.focus()
+  if (!window.matchMedia('(max-width: 63.99rem)').matches) input.value?.focus()
 }
 </script>
 

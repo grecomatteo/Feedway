@@ -268,7 +268,11 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
         >
           <UIcon name="i-lucide-images" class="size-7 text-(--app-text-muted)" aria-hidden="true" />
           <h2 class="text-[15px]/5 font-semibold">{{ $t('bulk.drop.title') }}</h2>
-          <p class="max-w-prose text-(--app-text-muted)">{{ $t('bulk.drop.text') }}</p>
+          <!-- a finger cannot drag files here: on a touch screen the sentence says to choose them -->
+          <p class="max-w-prose text-(--app-text-muted)">
+            <span class="pointer-coarse:hidden">{{ $t('bulk.drop.text') }}</span>
+            <span class="hidden pointer-coarse:inline">{{ $t('bulk.drop.textTouch') }}</span>
+          </p>
           <div class="flex flex-wrap justify-center gap-2">
             <UButton
               color="neutral"

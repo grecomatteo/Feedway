@@ -22,7 +22,7 @@ test.beforeEach(async ({ baseURL, page }) => {
 
 const axe = (page: Page) =>
   new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 768
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const grid = (page: Page) => page.getByRole('list', { name: 'Libreria' })
 const tile = (page: Page, name: string) =>
   grid(page).getByRole('listitem').filter({ hasText: name })

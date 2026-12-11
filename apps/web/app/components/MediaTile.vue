@@ -69,6 +69,8 @@ const icon = computed(() =>
 )
 /** «Nel post di oggi, 18:00», «In una bozza» (D-18, D-80.7): the use the server decided. */
 const used = computed(() => mediaUseLabel(props.file.usedIn, t))
+// a phone's tile is a third of the screen: «Nel post di oggi, 18:00» lost the time (UX review 11/12)
+const usedShort = computed(() => mediaUseLabel(props.file.usedIn, t, new Date(), true))
 const failedImage = ref(false)
 watch(
   () => props.src,
@@ -207,7 +209,9 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
         data-used-in
       >
         <span class="size-1.5 shrink-0 rounded-full bg-(--app-info)" aria-hidden="true" />
-        <span class="truncate">{{ used }}</span>
+        <span class="truncate max-md:hidden">{{ used }}</span>
+        <span class="truncate md:hidden" aria-hidden="true">{{ usedShort }}</span>
+        <span class="sr-only md:hidden">{{ used }}</span>
       </span>
     </div>
     <!-- the box that chooses the file: at the pointer or the keyboard, always while choosing -->

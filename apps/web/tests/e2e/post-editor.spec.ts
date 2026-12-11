@@ -68,7 +68,7 @@ async function clientWithFiles(page: Page) {
 
 async function pickFromLibrary(page: Page, names: string[]) {
   // on a phone the library is in the menu of «Aggiungi»
-  if ((page.viewportSize()?.width ?? 1280) < 768) {
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
     await page.locator('[data-add-file]').click()
     await page.getByRole('menuitem', { name: 'Dalla libreria' }).click()
   } else await page.getByRole('button', { name: 'Dalla libreria' }).click()
@@ -151,7 +151,7 @@ test('a carousel from the library, reordered, a text for Instagram, one account 
 test('dragging a tile of a carousel by its picture reorders it, with no file added to the post or the library', async ({
   page,
 }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) < 768, 'the whole tile drags with a mouse')
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, 'the whole tile drags with a mouse')
   const { org, client } = await clientWithFiles(page)
   const inLibrary = async () =>
     (
@@ -223,7 +223,7 @@ test('at most 10 files: the library stops at 10, and the files over them are lef
   await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
 
   await pickFromLibrary(page, ['pane.jpg'])
-  if ((page.viewportSize()?.width ?? 1280) < 768) {
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
     await page.locator('[data-add-file]').click()
     await page.getByRole('menuitem', { name: 'Dalla libreria' }).click()
   } else await page.getByRole('button', { name: 'Dalla libreria' }).click()
@@ -588,7 +588,7 @@ test('without network: «Non salvata» on one line beside «Riprova», the check
   await expect(page.getByText('comunica questo codice')).toHaveCount(0)
   await expect(page.getByText('Controlli non riusciti')).toHaveCount(0)
   // on a phone the state is one line, and «Riprova» stands beside it, not over it
-  if ((page.viewportSize()?.width ?? 1280) < 768) {
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
     const retry = page.getByRole('button', { name: 'Riprova' }).filter({ visible: true })
     const [stateBox, retryBox] = await Promise.all([state.boundingBox(), retry.boundingBox()])
     // a narrow phone or a wider font once squeezed «Non salvata» to nothing
@@ -886,11 +886,11 @@ test('a Viewer reads a post: no actions, no library, no thumbnails', async ({ pa
   await other.close()
 })
 
-// the row at the top (Task R5): «Salva ed esci» saves on the way out; the row fits from 768 px
-test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 768 px', async ({
+// the row at the top (Task R5): «Salva ed esci» saves on the way out; the row fits from 1024 px
+test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 1024 px', async ({
   page,
 }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) < 768, 'the row at the top is on a computer')
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, 'the row at the top is on a computer')
   const { org, client } = await clientWithFiles(page)
   await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
   await pickFromLibrary(page, ['pane.jpg'])
@@ -900,8 +900,8 @@ test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 7
   const draftUrl = page.url()
 
   // the widest row: a draft with what is missing and both buttons, at the narrowest computer
-  await page.setViewportSize({ width: 768, height: 900 })
-  await expect(page.getByRole('button', { name: 'Anteprima' })).toBeVisible()
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await expect(page.locator('[data-editor-bar]')).toBeVisible()
   const bar = page.locator('[data-editor-bar]')
   expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
   await expect(scheduleButton(page)).toBeInViewport({ ratio: 1 })
@@ -925,7 +925,7 @@ test('«Salva ed esci» saves the draft and leaves; the row at the top fits at 7
 test('on a phone: one bar at the bottom with the state and «Programma», away while the keyboard is open', async ({
   page,
 }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) >= 768, 'the bar at the bottom is on a phone')
+  test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'the bar at the bottom is on a phone')
   const { org, client } = await clientWithFiles(page)
   await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
   await pickFromLibrary(page, ['pane.jpg'])
@@ -983,7 +983,7 @@ test('«Dalla libreria» with the client’s folders: the last one again, the se
     name: 'sfoglia.jpg',
     folderId: novembre,
   })
-  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  const phone = (page.viewportSize()?.width ?? 1280) < 1024
   await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
   const openPicker = async () => {
     if (phone) {

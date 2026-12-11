@@ -276,9 +276,10 @@ const ready = computed(
             />
             <span class="min-w-0">
               <span class="block font-medium">{{ issueTitle(i) }}</span>
-              <span class="block truncate text-detail text-(--app-text-muted)">{{
-                issueDetail(i)
-              }}</span>
+              <span
+                class="block truncate text-detail text-(--app-text-muted) max-md:whitespace-normal"
+                >{{ issueDetail(i) }}</span
+              >
             </span>
             <UButton
               v-if="i.kind === 'post'"
@@ -591,7 +592,8 @@ const ready = computed(
                         class="block truncate font-medium underline-offset-3 hover:underline"
                         >{{ textOf(d) }}</NuxtLink
                       >
-                      <span class="block truncate text-detail text-(--app-text-muted)"
+                      <span
+                        class="block truncate text-detail text-(--app-text-muted) max-md:whitespace-normal"
                         >{{ clientName(d.workspaceId) }} · {{ missingOf(d) }}</span
                       >
                     </span>

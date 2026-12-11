@@ -402,7 +402,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
         <ListRow
           v-for="w in visible"
           :key="w.id"
-          class="max-xl:grid-cols-[minmax(0,1fr)_auto_auto]"
+          class="max-xl:grid-cols-[minmax(0,1fr)_auto_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
           :data-client="w.slug"
         >
           <span role="cell" class="flex min-w-0 items-center gap-3">
@@ -446,7 +446,13 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
             </template>
             <span v-else class="text-(--app-text-muted)">—</span>
           </span>
-          <span role="cell" class="min-w-0">
+          <!-- phone: the state goes under the name, in the same row, so it never cuts «Prossimo» (UX
+               review 11/12) -->
+          <span
+            role="cell"
+            class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11"
+            :class="stateOf(w) ? '' : 'max-md:hidden'"
+          >
             <StatusDot v-if="stateOf(w)" :tone="stateOf(w)!.tone" :label="stateOf(w)!.label" />
             <!-- a column always empty looked broken (D-102.6): «Collegato» quiet, only on a computer -->
             <StatusDot
@@ -457,7 +463,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
             />
             <span v-else class="text-(--app-text-muted) max-md:hidden">—</span>
           </span>
-          <span role="cell" class="flex justify-end xl:-me-2">
+          <span role="cell" class="flex justify-end max-md:row-span-2 xl:-me-2">
             <RowActions :name="w.name" :items="actions(w)" />
           </span>
         </ListRow>

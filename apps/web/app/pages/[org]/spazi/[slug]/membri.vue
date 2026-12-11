@@ -222,10 +222,15 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             </UButton>
           </form>
           <!-- what each role may do, on request: the names alone say enough most of the time -->
-          <details class="text-detail">
+          <details class="group/roles text-detail">
             <summary
-              class="cursor-pointer text-(--app-text-muted) select-none hover:text-(--app-text)"
+              class="-mx-1 flex min-h-control w-fit cursor-pointer list-none items-center gap-1.5 rounded-control px-1 text-(--app-text-muted) outline-none select-none hover:text-(--app-text) focus-visible:ring-2 focus-visible:ring-(--app-focus) [&::-webkit-details-marker]:hidden"
             >
+              <UIcon
+                name="i-lucide-chevron-right"
+                class="size-4 transition-transform duration-150 group-open/roles:rotate-90 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
               {{ $t('workspaceMembers.rolesHelp') }}
             </summary>
             <RoleExplainer class="mt-2" />

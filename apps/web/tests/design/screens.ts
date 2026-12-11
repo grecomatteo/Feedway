@@ -27,7 +27,7 @@ export interface Screen {
 
 /** Opens a menu of the shell: the client selector or the person's menu, on either size. */
 async function openShell(page: Page, which: 'selector' | 'person') {
-  const phone = (page.viewportSize()?.width ?? 1440) < 768
+  const phone = (page.viewportSize()?.width ?? 1440) < 1024
   const trigger =
     which === 'selector'
       ? page.getByRole('button', { name: /^Contesto:/ }).locator('visible=true')
@@ -59,7 +59,7 @@ const RENAMED: Record<string, string> = {
 /** A new post of Forno Luce, as the editor shows it with these files from the library and text. */
 async function newPost(page: Page, files: string[], caption: string) {
   // on a phone the library is in the menu of «Aggiungi»
-  if ((page.viewportSize()?.width ?? 1440) < 768) {
+  if ((page.viewportSize()?.width ?? 1440) < 1024) {
     await page.locator('[data-add-file]').click()
     await page.getByRole('menuitem', { name: 'Dalla libreria' }).click()
   } else await page.getByRole('button', { name: 'Dalla libreria' }).click()
@@ -541,7 +541,7 @@ export const SCREENS: Screen[] = [
     path: (s) => `/${s.org}/spazi/${s.clients['Forno Luce']?.slug ?? ''}/post/nuovo`,
     prepare: async (page, s) => {
       await folders(page, s)
-      if ((page.viewportSize()?.width ?? 1440) < 768) {
+      if ((page.viewportSize()?.width ?? 1440) < 1024) {
         await page.locator('[data-add-file]').click()
         await page.getByRole('menuitem', { name: 'Dalla libreria' }).click()
       } else await page.getByRole('button', { name: 'Dalla libreria' }).click()

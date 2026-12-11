@@ -158,7 +158,7 @@ const close = () => (open.value = false)
         type="button"
         :disabled="!ready"
         aria-haspopup="menu"
-        class="flex h-[59px] w-full flex-col items-center justify-center gap-[3px] text-[11px] leading-[14px] font-medium text-(--app-text-muted) outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) focus-visible:ring-inset aria-expanded:font-semibold aria-expanded:text-(--app-text) data-[current]:font-semibold data-[current]:text-(--app-text)"
+        class="flex h-[59px] w-full flex-col items-center justify-center gap-[3px] text-[0.75rem] leading-[14px] font-medium text-(--app-text-muted) outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) focus-visible:ring-inset aria-expanded:font-semibold aria-expanded:text-(--app-text) data-[current]:font-semibold data-[current]:text-(--app-text)"
         :data-current="current || undefined"
       >
         <Avatar :name="me.name" :src="me.avatarUrl" kind="person" :size="22" />

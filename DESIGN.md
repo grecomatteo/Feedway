@@ -41,7 +41,7 @@ La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che 
 - **Una colonna per un'informazione:** due colonne che dicono quasi la stessa cosa diventano una («oggi, 12:00 · 3 in programma»), e lo spazio va a quella che serve a riconoscere la riga.
 - **Nell'editor, quello che manca viene prima:** con una scelta da fare o un blocco, «Controlli» stanno sopra l'anteprima.
 - **Etichette:** quadratino di 8 px con l'accento scuro del tema, mai l'arancio del marchio.
-- **Soglie delle colonne** (R10 e D-99): «Oggi» ha due colonne quando la pagina è larga almeno 928 px (container query: un portatile da 1280 con la barra di scorrimento sempre visibile ci sta); l'elenco dei clienti ha le colonne da 1280 px e sotto è a righe come sul telefono; nei post del cliente la colonna «Autore» non c'è tra 768 e 1280 px; in Utenti la colonna «Ultimo accesso» (negli inviti «Scade») non c'è tra 768 e 1280 px (D-102); «Ultimi file» del cliente ha caselle di almeno 104 px che riempiono la riga; con il dettaglio del file aperto la libreria si restringe di quanto è largo il dettaglio (da 1024 px).
+- **Soglie delle colonne** (R10 e D-99): «Oggi» ha due colonne quando la pagina è larga almeno 928 px (container query: un portatile da 1280 con la barra di scorrimento sempre visibile ci sta); l'elenco dei clienti ha le colonne da 1280 px e sotto è a righe come sul telefono; nei post del cliente la colonna «Autore» non c'è tra 1024 e 1280 px; in Utenti la colonna «Ultimo accesso» (negli inviti «Scade») non c'è tra 1024 e 1280 px (D-102); «Ultimi file» del cliente ha caselle di almeno 104 px che riempiono la riga; con il dettaglio del file aperto la libreria si restringe di quanto è largo il dettaglio (da 1024 px).
 - **Nell'editor l'anteprima ha la forma del post** (4:5, 1:1, 1,91:1) e non è più alta dello schermo meno 20 rem, mai più stretta di 16 rem, così a 1440×900 e 1280×800 i «Controlli» si vedono senza scorrere (R10, A1).
 - **Le misure si provano anche a 1280×800 e 1366×768**, i portatili veri, non solo alle misure delle schermate (1440 e 390).
 - **Token:** un token di spazio non si chiama come un'utilità che Tailwind ha già (`block`, `flex`, `full`…), perché ne riscrive la larghezza (`tests/design-tokens.test.ts`).
@@ -105,6 +105,13 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
 - **Le schede di una pagina che non ci stanno sulla riga:** restano visibili le prime tre e le altre vanno in «Altro ▾», a destra, con un menu che si apre sotto. Quando una di quelle è aperta, «Altro» prende il suo nome («Contenuti ▾») e ha la riga arancio. Le schede del cliente si fanno così, e le schede non scorrono mai di lato senza un segno.
 - **La settimana parte da oggi.** I giorni passati senza post diventano una riga sola («lun 16 – mer 18 · nessun post»), che si apre con un tocco.
 - **I filtri di un elenco stanno in «Filtri»** (icona accanto al filtro a schede), non in tre tendine a tutta larghezza: vale per Notifiche e per ogni elenco nuovo.
+
+- **Il telefono arriva fino a 1024 px** (revisione di leggibilità dell'11/12, Matteo: opzione A). Sotto i 1024 px, quindi anche su un tablet in verticale, il pannello usa il guscio del telefono (barra in alto, barra in basso, contenuto a tutta larghezza) e le misure del dito. La colonna a sinistra parte da 1024. In Tailwind è `--breakpoint-md: 64rem` in `main.css`; nel codice le domande `matchMedia` usano 64rem.
+- **Un titolo di post in un elenco resta su una riga** (Matteo, 11/12: provate due righe in Oggi e nell'Elenco, scartate per tenere l'elenco compatto).
+- **Un problema non si taglia mai con «…»:** la riga che dice cosa non va e cosa fare va a capo (Meta, Oggi, Clienti).
+- **Nelle miniature della libreria al telefono l'uso è corto:** «● oggi, 18:00» invece di «Nel post di oggi, 18:00» (Matteo, 11/12); lo screen reader legge la frase intera.
+- **La sfumatura di una riga che scorre di lato è di 4,5 rem** (Matteo, 11/12), così al telefono si legge come «continua» e non come una parola tagliata.
+- **Sugli schermi a tocco ogni controllo si prende in 44 px** anche quando si vede più piccolo (caselle, radio, interruttori, pulsanti piccoli): area invisibile `::after` in `main.css`.
 
 ### Impostazioni
 
@@ -177,7 +184,7 @@ Matteo, dopo la prova della 0.11.0: una struttura sola, con margini e spaziature
 
 - **Scala:** 4, 8, 12, 16, 24, 32, 40, 48 px. I ruoli della pagina sono token in `apps/web/app/assets/main.css` e diventano classi Tailwind:
 
-| Token | Classe | Telefono | Da 640 px | Da 768 px | Uso |
+| Token | Classe | Telefono | Da 640 px | Da 1024 px | Uso |
 |---|---|---|---|---|---|
 | `--spacing-gutter` | `px-gutter` | 16 | 24 | 32 | Margine laterale della pagina (anche la barra in alto del telefono) |
 | `--spacing-page-top` | `pt-page-top` | 24 | 24 | 32 | Sopra il titolo |
@@ -288,7 +295,7 @@ I valori di carta, cartoncino e scanalatura vengono dal riferimento visivo appro
 | Strumenti | Sopra l'elenco, su una riga: filtro a scanalatura (`SegmentedFilter`, per esempio «Attivi 5 · Archiviati 1») e ricerca (`SearchField`). Su telefono la ricerca va sotto il filtro, a tutta larghezza |
 | Superficie | Un solo cartoncino (`card`, bordo `border`, raggio 12) per elenco. Righe separate da un filetto `border`; intestazione delle colonne in `text-muted` 13 px con una linea `border-strong` sotto |
 | Riga (`DataRow`) | 56 px su computer, 64 su telefono, tutte alte uguali. A sinistra foto o iniziali da 32 px (`RowAvatar`), poi il nome in 15 px, che è il collegamento; i dettagli in `text-muted`. Area di tocco di almeno 44 px |
-| Colonne (`DataTable`) | Solo dati che cambiano da riga a riga: una colonna uguale per tutti si toglie. Sotto i 768 px la tabella diventa righe a due livelli: nome sopra, dettagli sotto, stato solo se c'è da agire |
+| Colonne (`DataTable`) | Solo dati che cambiano da riga a riga: una colonna uguale per tutti si toglie. Sotto i 1024 px la tabella diventa righe a due livelli: nome sopra, dettagli sotto, stato solo se c'è da agire |
 | Stato (`StatusDot`) | Pallino da 8 px più una parola (con un alone tenue quando c'è da agire). Neutro (`text-muted`) quando va tutto bene, e spesso non si scrive nemmeno; colore di stato (tabella dei token) solo dove serve agire, sempre con la parola. Verde e blu, per un esito o un programmato da mostrare, colorano solo il pallino: la parola resta del colore del testo |
 | Azioni (`RowActions`) | «⋯» in fondo alla riga, raggiungibile da tastiera, con etichetta «Azioni per <nome>». Un pulsante visibile solo per l'azione che risolve un problema (per esempio «Ricollega») |
 | Caricamento | Scheletri con la forma esatta della riga di quella pagina (`ListSkeleton`, `TableSkeleton`), mai una scritta |

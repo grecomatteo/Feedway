@@ -532,7 +532,7 @@ watch(
   async ([ready, day]) => {
     if (!ready || !day || !import.meta.client) return
     await nextTick()
-    if (window.matchMedia('(max-width: 767px)').matches)
+    if (window.matchMedia('(max-width: 1023px)').matches)
       document.querySelector(`[data-plan-list-day="${day}"]`)?.scrollIntoView({ block: 'start' })
   },
 )
@@ -632,7 +632,7 @@ const ready = computed(
           :title="canEdit ? $t('plan.empty') : $t('plan.emptyRead')"
         />
 
-        <!-- the month, from 768 px -->
+        <!-- the month, from 1024 px -->
         <div
           class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface) max-md:hidden"
           :aria-busy="!loaded || undefined"

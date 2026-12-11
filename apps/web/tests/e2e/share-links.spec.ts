@@ -159,7 +159,7 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
 
 test('fits a phone of 390 and a computer of 1440', async ({ page }) => {
   const { org, client } = await ownerWithClient(page)
-  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  const phone = (page.viewportSize()?.width ?? 1280) < 1024
   await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1440, height: 900 })
   await page.goto(`/${org}/spazi/${client.slug}/calendario`)
   await openShare(page)

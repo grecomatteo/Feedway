@@ -38,14 +38,14 @@ interface ServerRead {
 type FirstRead = Partial<Record<'days' | 'drafts', ServerRead>>
 
 /**
- * The view without one in the address: the month on a computer, the list under 768 px (§11.4).
+ * The view without one in the address: the month on a computer, the list under 1024 px (§11.4).
  * The server does not know the screen: it guesses from the browser's hints (a phone asks for the
  * phone's site), and the browser keeps that guess while it takes over the page, then reads its own
  * width once. A later page reads the width at once.
  */
 function useCalendarFallback() {
   const nuxtApp = useNuxtApp()
-  const narrow = () => window.matchMedia('(max-width: 47.99rem)').matches
+  const narrow = () => window.matchMedia('(max-width: 63.99rem)').matches
   const guess = useState<PeriodView>('calendar-fallback', () => {
     if (import.meta.client) return narrow() ? 'list' : 'month'
     const headers = useRequestHeaders(['sec-ch-ua-mobile', 'user-agent'])
@@ -102,7 +102,7 @@ export function useCalendar(scope: {
   })
 
   const query = computed<CalendarQuery>(() => parseCalendarQuery(route.query))
-  // the month on a computer, the list under 768 px (§11.4); read once, as the page opens
+  // the month on a computer, the list under 1024 px (§11.4); read once, as the page opens
   const fallback = useCalendarFallback()
   const view = computed<PeriodView>(() => {
     const asked = query.value.view
