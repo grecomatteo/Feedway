@@ -1,6 +1,8 @@
 import {
   DomainError,
   distinctCopies,
+  instantToZoned,
+  isTooLate,
   prepareAt,
   recheckAt,
   storedTimeZone,
@@ -31,6 +33,7 @@ import {
   type AgencyOfPosts,
   type PostContent,
   type PostsDeps,
+  type PostWhenInput,
 } from './common.js'
 import { readPost, type PostDto } from './read.js'
 import { noDate, toCheckInput } from './to-check-input.js'
@@ -269,15 +272,28 @@ export async function saveScheduled(
     })
   const scope = { organizationId: post.organizationId, workspaceId: post.workspaceId }
   await tx.posts.lockSchedule(scope.organizationId)
-  const version = await tx.posts.update(
-    scope,
-    post.id,
-    changeOf(post, content, actor.userId, 'scheduled'),
-    post.version,
-  )
+  const change = changeOf(post, content, actor.userId, 'scheduled')
+  // The editor shows the time to the minute: a time it did not change stays the post's own, to
+  // the second (a «Pubblica subito» has seconds; an hour that repeats in October keeps its side).
+  const kept = post.scheduledAt !== null && sameWhen(content.when, post.scheduledAt, post.timezone)
+  if (kept) change.scheduledAt = post.scheduledAt
+  const version = await tx.posts.update(scope, post.id, change, post.version)
   if (version === null) throw versionConflict()
   await writeParts(tx, scope, post.id, content, 'scheduled')
-  return scheduleSaved(tx, deps, actor, organization, scope, post.id, post.scheduledAt)
+  // A post whose time came while it was being prepared (a slow video, «Pubblica subito») is
+  // still edited (P2): it goes at once, as long as it is not late for Meta yet.
+  const at = change.scheduledAt
+  const now = deps.clock.now()
+  const goesNow = kept && at !== null && at.getTime() <= now.getTime() && !isTooLate(at, now)
+  return scheduleSaved(tx, deps, actor, organization, scope, post.id, post.scheduledAt, {
+    now: goesNow,
+  })
+}
+
+function sameWhen(when: PostWhenInput, at: Date, timeZone: string): boolean {
+  if (when === null) return false
+  const local = instantToZoned(at, timeZone)
+  return local.localDate === when.localDate && local.localTime === when.localTime
 }
 
 /** The destinations of the post, all in one state, without fingerprints. */

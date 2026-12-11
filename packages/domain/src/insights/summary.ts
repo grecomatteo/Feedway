@@ -309,10 +309,12 @@ export function summarizeAll(accounts: readonly AccountSummary[]): AllSummary {
       previous: null,
       change: gained === null ? null : { kind: 'count', value: gained },
     },
-    // an account not compared (days missing before) leaves «Tutti» without a change too
-    interactions: accounts.some(
-      (a) => a.numbers.interactions.value !== null && a.numbers.interactions.change === null,
-    )
+    // an account not compared (days missing before) leaves «Tutti» without a change too; one
+    // with nothing then and nothing now has no change of its own and is compared all the same
+    interactions: accounts.some((a) => {
+      const { value, previous, change } = a.numbers.interactions
+      return value !== null && change === null && !(value === 0 && previous === 0)
+    })
       ? { value: interactions, previous: previousInteractions, change: null }
       : withChange(interactions, previousInteractions),
     posts: {

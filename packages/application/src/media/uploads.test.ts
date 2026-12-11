@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { displayName } from './uploads.js'
+import { displayName, fittedName } from './uploads.js'
 
 describe('displayName', () => {
   test.each([
@@ -18,5 +18,17 @@ describe('displayName', () => {
 
   test.each(['', '​‮', 'x'.repeat(256)])('refuses %j', (name) => {
     expect(() => displayName(name)).toThrow(expect.objectContaining({ code: 'VALIDATION' }))
+  })
+})
+
+describe('fittedName (review 0.20.0)', () => {
+  test('a long name from another server is cut to 255, its extension kept', () => {
+    const long = `${'foto-del-forno-'.repeat(30)}.jpeg`
+    const fitted = fittedName(long)
+    expect(fitted).toHaveLength(255)
+    expect(fitted.endsWith('.jpeg')).toBe(true)
+    expect(displayName(fitted)).toBe(fitted)
+    expect(fittedName('corto.png')).toBe('corto.png')
+    expect(fittedName('x'.repeat(300))).toHaveLength(255)
   })
 })

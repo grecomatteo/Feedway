@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { uploadCommand } from '@app/application'
-import { imageFixture, seed } from '@app/infrastructure/testing'
+import { imageFixture, seed, withScope } from '@app/infrastructure/testing'
 import { startApiEnv } from './identity-env.js'
 import type { ApiEnv, Person } from './identity-env.js'
 
@@ -365,6 +365,26 @@ describe('a file in pieces', () => {
     expect(done.status).toBe(201)
     expect(await mediaOf(body.mediaId)).toMatchObject({ original_name: 'dal-disco.png' })
     expect((await piece(declared.file, one, 0, png.length)).status).toBe(404)
+  })
+
+  test('a client archived or an agency without space refuses the first piece, not the last (review 0.20.0)', async () => {
+    const closed = await link({ workspaceId: archived })
+    expect((await piece(closed.file, png.subarray(0, 100), 0, png.length)).status).toBe(404)
+    const full = await link()
+    const limits = (json: string) =>
+      withScope(env.tdb.runtimeUrl, { kind: 'system' }, (c) =>
+        c.query(`update organizations set limits = $2::jsonb where id = $1`, [org.id, json]),
+      )
+    await limits('{"storage_bytes": 10}')
+    try {
+      const r = await piece(full.file, png.subarray(0, 100), 0, png.length)
+      expect(r.status).toBe(409)
+      expect(await r.json()).toMatchObject({ code: 'LIMIT_REACHED' })
+    } finally {
+      await limits('{}')
+    }
+    // with space again the same link takes the file
+    expect((await piece(full.file, png.subarray(0, 100), 0, png.length)).status).toBe(202)
   })
 
   test('a range that says nothing usable, or too much, is refused before any byte lands', async () => {

@@ -290,6 +290,25 @@ describe('the change, «Tutti» and the best posts', () => {
     })
     expect(all.interactions.change).toEqual({ kind: 'percent', value: 100 })
     expect(all.posts.change).toEqual({ kind: 'count', value: 1 })
+    // an account with no interactions then and now has no change of its own, but it is
+    // compared: «Tutti» keeps the change of the others (review 0.20.0)
+    const quiet = {
+      ...one(10, 0, 0, 0),
+      numbers: {
+        followers: { value: 10, previous: null, change: null },
+        interactions: { value: 0, previous: 0, change: null },
+      },
+    } as unknown as Parameters<typeof summarizeAll>[0][number]
+    expect(summarizeAll([one(100, 5, 100, 2), quiet]).interactions.change).toEqual({
+      kind: 'percent',
+      value: 100,
+    })
+    // one without the period before (Meta did not give it) leaves «Tutti» without a change
+    const unread = {
+      ...quiet,
+      numbers: { ...quiet.numbers, interactions: { value: 4, previous: null, change: null } },
+    } as unknown as Parameters<typeof summarizeAll>[0][number]
+    expect(summarizeAll([one(100, 5, 100, 2), unread]).interactions.change).toBeNull()
   })
 
   test('the best posts by a number, those without it last', () => {

@@ -123,9 +123,23 @@ const INVISIBLE = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u
 /** The name as shown, without invisible characters. */
 export function displayName(name: string): string {
   const clean = name.replace(INVISIBLE, '').trim()
-  if (clean.length === 0 || clean.length > 255)
+  if (clean.length === 0 || clean.length > MAX_NAME)
     throw new DomainError('VALIDATION', 'Nome del file non valido', { field: 'name' })
   return clean
+}
+
+const MAX_NAME = 255
+
+/**
+ * A name another server chose (a link's `Content-Disposition`, its path): cut to the 255
+ * characters of a name, its extension kept, so a long one never refuses the file.
+ */
+export function fittedName(name: string): string {
+  const clean = name.replace(INVISIBLE, '').trim()
+  if (clean.length <= MAX_NAME) return clean
+  const dot = clean.lastIndexOf('.')
+  const extension = dot > 0 && clean.length - dot <= 10 ? clean.slice(dot) : ''
+  return `${clean.slice(0, MAX_NAME - extension.length).trimEnd()}${extension}`
 }
 
 /** A workspace whose files may change: the agency active, the workspace not archived. */

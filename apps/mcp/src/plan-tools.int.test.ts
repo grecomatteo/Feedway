@@ -218,9 +218,16 @@ describe('the items one by one', () => {
       title: 'Cornetti caldi',
     })
     expect(changed.body).toMatchObject({ title: 'Cornetti caldi', version: 2 })
-    const moved = await call(agent.client, 'move_plan_item', {
+    // another day only: the time stays (review 0.20.0)
+    const dayOnly = await call(agent.client, 'move_plan_item', {
       itemId,
       version: 2,
+      localDate: '2027-06-13',
+    })
+    expect(dayOnly.body).toMatchObject({ localDate: '2027-06-13', localTime: '09:30', version: 3 })
+    const moved = await call(agent.client, 'move_plan_item', {
+      itemId,
+      version: 3,
       localDate: '2027-06-14',
       localTime: null,
     })

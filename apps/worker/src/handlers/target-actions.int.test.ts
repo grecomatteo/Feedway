@@ -381,6 +381,78 @@ test('a save of a post on its way leaves out the account cancelled by a person, 
   expect((await targetOn(post.postId, fb)).status).toBe('scheduled')
 })
 
+test('«Annulla» of one destination is an edit of the post: an editor open on the old one must read it again (review 0.20.0)', async () => {
+  const { world, post, panel, input } = await setUp()
+  const before = await versionOf(post.postId)
+  await cancelTarget(panel, world.actor, input(world.accounts.facebook), { ip: null })
+  expect(await versionOf(post.postId)).toBe(before + 1)
+  // the editor still shows both accounts: its save would bring the cancelled one back
+  await expect(
+    updatePost(
+      postsDeps(runtime),
+      world.actor,
+      post.postId,
+      {
+        workspaceId: world.workspaceId,
+        version: before,
+        destinations: [
+          { accountId: world.accounts.facebook },
+          { accountId: world.accounts.instagram },
+        ],
+      },
+      { ip: null },
+    ),
+  ).rejects.toMatchObject({ code: 'CONFLICT', details: { reason: 'post_version_conflict' } })
+  expect((await targetOn(post.postId, world.accounts.facebook)).status).toBe('cancelled')
+})
+
+test('a post whose time came while it was prepared is still edited, and keeps its time to the second (review 0.20.0)', async () => {
+  const { world, post } = await setUp()
+  // «Pubblica subito» half a minute ago, a video still being prepared
+  const { rows } = await admin.query<{ scheduled_at: Date }>(
+    `update posts set scheduled_at = date_trunc('second', now()) - interval '30.5 seconds'
+      where id = $1 returning scheduled_at`,
+    [post.postId],
+  )
+  const at = rows[0]?.scheduled_at
+  if (!at) throw new Error('no post')
+  await admin.query(`update post_targets set status = 'preparing' where post_id = $1`, [
+    post.postId,
+  ])
+  const edit = async (when: Date) =>
+    updatePost(
+      postsDeps(runtime),
+      world.actor,
+      post.postId,
+      {
+        workspaceId: world.workspaceId,
+        version: await versionOf(post.postId),
+        caption: { common: 'Il testo corretto' },
+        when: instantToZoned(when, 'Europe/Rome'),
+      },
+      { ip: null },
+    )
+  const saved = await edit(at)
+  expect(saved.caption.common).toBe('Il testo corretto')
+  const after = await admin.query<{ scheduled_at: Date }>(
+    'select scheduled_at from posts where id = $1',
+    [post.postId],
+  )
+  expect(after.rows[0]?.scheduled_at.getTime()).toBe(at.getTime())
+  expect((await targetOn(post.postId, world.accounts.instagram)).status).toBe('scheduled')
+  // past Meta's lateness it is not saved as if it could still go
+  await admin.query(`update posts set scheduled_at = now() - interval '2 hours' where id = $1`, [
+    post.postId,
+  ])
+  const late = await admin.query<{ scheduled_at: Date }>(
+    'select scheduled_at from posts where id = $1',
+    [post.postId],
+  )
+  await expect(edit(late.rows[0]?.scheduled_at ?? new Date())).rejects.toMatchObject({
+    code: 'VALIDATION',
+  })
+})
+
 /** A Publisher of the client who schedules the post: the one the pause looks at (P6). */
 async function scheduledByPublisher(world: PublishingWorld, postId: string): Promise<string> {
   const userId = await seed(tdb.runtimeUrl, async (s) => {
@@ -542,14 +614,17 @@ test('«Annulla» of a post in pause cancels its paused destinations', async () 
     workerDeps(runtime, testClock(plus(at, -15)), host.url),
     'prepare',
   )
+  const paused = await versionOf(post.postId)
   await cancelPaused(
     panel,
     world.actor,
-    { workspaceId: world.workspaceId, postId: post.postId, version: await versionOf(post.postId) },
+    { workspaceId: world.workspaceId, postId: post.postId, version: paused },
     { ip: null },
   )
   expect((await targetsOf(admin, post.postId))[0]?.status).toBe('cancelled')
   expect(await postStatusOf(admin, post.postId)).toBe('cancelled')
+  // an edit of the post, as «Annulla» of one destination (review 0.20.0)
+  expect(await versionOf(post.postId)).toBeGreaterThan(paused)
 })
 
 test('an uncertain call, not found, then «Riprova»: prepared and published', async () => {

@@ -94,6 +94,30 @@ async function movePanel(
   return saved.generation
 }
 
+/**
+ * A person's move of a destination is an edit of the post: its version goes up, so an editor
+ * still open on the old post cannot save the cancelled destination back (the worker's own moves
+ * leave the version alone, P2).
+ */
+async function touchPost(tx: Tx, scope: PostScope, post: PostRecord, userId: string) {
+  const version = await tx.posts.update(
+    scope,
+    post.id,
+    {
+      type: post.type,
+      caption: post.caption,
+      captionByPlatform: post.captionByPlatform,
+      scheduledAt: post.scheduledAt,
+      status: post.status,
+      options: post.options,
+      scheduledBy: post.scheduledBy,
+      updatedBy: userId,
+    },
+    post.version,
+  )
+  if (version === null) throw versionConflict()
+}
+
 async function audit(
   tx: Tx,
   actor: OrgActor,
@@ -259,7 +283,7 @@ export function cancelTarget(
   input: Input,
   request: RequestContext,
 ): Promise<PostDto> {
-  return onPost(deps, actor, input, async (tx, current, post) => {
+  return onPost(deps, actor, input, async (tx, current, post, scope) => {
     if (!mayCancel(current, post)) throw forbidden()
     const target = await lockedTarget(tx, post, input.accountId)
     if (target.status === 'paused' && !mayManage(current, post)) throw forbidden()
@@ -267,6 +291,7 @@ export function cancelTarget(
       throw wrongTargetState(
         'Questa destinazione è già uscita o si sta pubblicando: non si annulla più',
       )
+    await touchPost(tx, scope, post, current.userId)
     await movePanel(tx, target, 'cancelled', {
       nextAttemptAt: null,
       claimedUntil: null,
@@ -372,8 +397,9 @@ export function cancelPaused(
   input: { workspaceId: string; postId: string; version: number },
   request: RequestContext,
 ): Promise<PostDto> {
-  return onPost(deps, actor, input, async (tx, current, post) => {
+  return onPost(deps, actor, input, async (tx, current, post, scope) => {
     const paused = await pausedOf(tx, current, post, input.version)
+    await touchPost(tx, scope, post, current.userId)
     for (const target of paused) {
       await movePanel(tx, target, 'cancelled', {
         nextAttemptAt: null,

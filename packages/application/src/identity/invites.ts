@@ -20,7 +20,7 @@ import type { Translate } from '../ports/translator.js'
 import type { Tx } from '../ports/tx.js'
 import { existingAccountFor } from './activation.js'
 import { activationUrl, type IdentityDeps } from './identity-deps.js'
-import { assertActorSession, assertOneOf, isUuid } from './member-rules.js'
+import { accessTo, assertActorSession, assertOneOf, isUuid } from './member-rules.js'
 import { assertRecentReauth } from './reauth.js'
 import {
   dayAndTime,
@@ -416,29 +416,6 @@ function recordInvite(
     workspaceId: null,
     ...(data === undefined ? {} : { data }),
   })
-}
-
-/**
- * Who handles an open invite. Owner and Admin: every one of the agency. A Member: only the
- * invites they sent themselves (anyone else's is not found, whatever the workspaces), and only
- * while they may still give every workspace role in them (the strictest reading of `can()`):
- * like creating one, a workspace they have no role in is not found, one they may not manage is
- * forbidden.
- */
-function accessTo(actor: OrgActor, invite: InviteRecord): 'ok' | 'not_found' | 'forbidden' {
-  const { organizationId } = actor
-  if (can(actor, 'users.manage', { organizationId })) return 'ok'
-  if (invite.invitedBy !== actor.userId) return 'not_found'
-  if (invite.memberships.length === 0) return 'not_found'
-  if (invite.memberships.some((m) => !actor.memberships.has(m.workspaceId))) return 'not_found'
-  const manages = invite.memberships.every((m) =>
-    can(actor, 'workspace.members.manage', {
-      organizationId,
-      workspaceId: m.workspaceId,
-      assignRole: m.role,
-    }),
-  )
-  return manages ? 'ok' : 'forbidden'
 }
 
 /**

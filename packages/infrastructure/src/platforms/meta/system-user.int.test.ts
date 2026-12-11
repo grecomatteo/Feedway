@@ -430,6 +430,18 @@ test('an account of a working connection stays there; one of an expired connecti
     'other_connection',
   )
   await expect(importing(second, [instagram.shared])).rejects.toMatchObject({ code: 'CONFLICT' })
+  // made inactive under the working one (gone from it, or removed): the second may take it
+  // (review 0.20.0)
+  await admin.query(
+    `update social_accounts set active = false where organization_id = $1 and external_id = $2`,
+    [owner.organizationId, instagram.shared],
+  )
+  const inactive = await listImportable(deps, owner, { connectionId: second })
+  expect(inactive.accounts.find((a) => a.externalId === instagram.shared)?.state).toBe('to_import')
+  await admin.query(
+    `update social_accounts set active = true where organization_id = $1 and external_id = $2`,
+    [owner.organizationId, instagram.shared],
+  )
 
   await admin.query(`update account_connections set status = 'expired' where id = $1`, [first])
   // red under the expired connection: the new owner has not checked it yet
@@ -463,8 +475,18 @@ test('the same system user twice: one connection, the new token, still active', 
     'select token_enc from account_connections where id = $1',
     [id],
   )
+  queued = []
   const again = await connect()
   expect(again).toMatchObject({ outcome: 'replaced', connection: { id, status: 'active' } })
+  // the accounts red under the old token are checked again at once, not the next night
+  // (review 0.20.0)
+  expect(queued).toEqual([
+    {
+      name: 'accounts.health',
+      data: { organizationId: owner.organizationId, connectionId: id },
+      opts: { singletonKey: id },
+    },
+  ])
   expect(again.accounts.find((a) => a.externalId === pages.withInstagram)?.state).toBe('imported')
   const after = await rows<{ token_enc: string; last_refreshed_at: Date | null }>(
     'select token_enc, last_refreshed_at from account_connections where organization_id = $1',

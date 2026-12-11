@@ -310,6 +310,14 @@ async function receivePiece(
         })
       else if (outcome.reason === 'not_declared')
         json(res, 422, { code: 'VALIDATION', message: 'Il file non ha il peso dichiarato' })
+      else if (outcome.reason === 'no_room_organization' || outcome.reason === 'no_room_workspace')
+        json(res, 409, {
+          code: 'LIMIT_REACHED',
+          message:
+            outcome.reason === 'no_room_organization'
+              ? 'L’agenzia ha finito lo spazio per i file'
+              : 'Il cliente ha finito lo spazio per i file',
+        })
       else
         json(res, 404, {
           code: 'NOT_FOUND',
