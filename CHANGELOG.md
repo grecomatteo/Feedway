@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.20.0](https://github.com/grecomatteo/Feedway/compare/v0.19.0...v0.20.0) (2026-12-11)
+
+
+### Novità
+
+* **accounts:** profilo tolto con post in programma e account non più raggiungibile ([#483](https://github.com/grecomatteo/Feedway/issues/483)) ([3f9f7a9](https://github.com/grecomatteo/Feedway/commit/3f9f7a9ae593bd90ea3b86d03d0569d89981efe3))
+* **media:** conversione dei video a qualità costante (CRF 17) ([#475](https://github.com/grecomatteo/Feedway/issues/475)) ([1903348](https://github.com/grecomatteo/Feedway/commit/1903348174ca70eefb993f739a8721f82a67c31b))
+* **media:** una cartella per ogni post nella libreria del cliente ([#474](https://github.com/grecomatteo/Feedway/issues/474)) ([29f5f46](https://github.com/grecomatteo/Feedway/commit/29f5f463be85075d329e56af3844b77be4fab3bc))
+
+
+### Correzioni
+
+* **accounts:** account inattivi importabili da un altro collegamento; controllo subito dopo il nuovo token ([2a6ad5d](https://github.com/grecomatteo/Feedway/commit/2a6ad5dd3d7677f422607cd827d9108d20651b9e))
+* **agenti:** ritaglio al centro dalla chat con crop o crop_center, Riprova nelle istruzioni ([b5534c6](https://github.com/grecomatteo/Feedway/commit/b5534c67638ea732704d6e0cddce77652299c216))
+* **identity:** inviti fermati con l'accesso di chi li ha mandati ([2a6ad5d](https://github.com/grecomatteo/Feedway/commit/2a6ad5dd3d7677f422607cd827d9108d20651b9e))
+* **insights:** «Tutti» con account a zero, primo giorno senza i giorni vuoti, post delle Pagine oltre i primi 50 ([2a6ad5d](https://github.com/grecomatteo/Feedway/commit/2a6ad5dd3d7677f422607cd827d9108d20651b9e))
+* **insights:** periodi parziali detti e correzioni della prova 0.19.0 ([#478](https://github.com/grecomatteo/Feedway/issues/478)) ([8df2619](https://github.com/grecomatteo/Feedway/commit/8df261960af9400011047989f68ab961d0d6d610))
+* **mcp:** schedule_post in un passo senza bozze orfane; move_plan_item tiene l'ora ([2a6ad5d](https://github.com/grecomatteo/Feedway/commit/2a6ad5dd3d7677f422607cd827d9108d20651b9e))
+* **media:** conversione riprovata con veryfast quando medium scade ([#482](https://github.com/grecomatteo/Feedway/issues/482)) ([f2f2d42](https://github.com/grecomatteo/Feedway/commit/f2f2d42194a9d695a892703156cac33d65e359ac))
+* **media:** primo pezzo rifiutato per un cliente archiviato o senza spazio; tentativi dei video scaduti contati ([2a6ad5d](https://github.com/grecomatteo/Feedway/commit/2a6ad5dd3d7677f422607cd827d9108d20651b9e))
+* **media:** riquadro dei caricamenti che si chiude da solo e selezione multipla ([#473](https://github.com/grecomatteo/Feedway/issues/473)) ([90a9ef1](https://github.com/grecomatteo/Feedway/commit/90a9ef1a38fe1e056dcb4096e8fc67667b9f9e6f))
+* **ops:** l'aggiornamento avvia il database prima della migrazione, runbook dalla prova 0.19.0 ([#470](https://github.com/grecomatteo/Feedway/issues/470)) ([f99ce88](https://github.com/grecomatteo/Feedway/commit/f99ce88b079f53e12111b00831bca932b84939dc))
+* **posts:** «Annulla» della programmazione in blocco per 2 minuti, anche dalla chat ([b5534c6](https://github.com/grecomatteo/Feedway/commit/b5534c67638ea732704d6e0cddce77652299c216))
+* **posts:** annullo di una destinazione come modifica del post; post in preparazione con l'ora arrivata ancora correggibile ([2a6ad5d](https://github.com/grecomatteo/Feedway/commit/2a6ad5dd3d7677f422607cd827d9108d20651b9e))
+* **posts:** bozze eliminabili in vista, editor senza rete e tastiera del telefono ([#479](https://github.com/grecomatteo/Feedway/issues/479)) ([0db30fc](https://github.com/grecomatteo/Feedway/commit/0db30fcad31cf818295a93797b0fe8cfc29da153))
+* **posts:** il foglio tiene profilo e Pagina nella stessa cella e dice gli account che non si possono usare ([b5534c6](https://github.com/grecomatteo/Feedway/commit/b5534c67638ea732704d6e0cddce77652299c216))
+* **posts:** il trascinamento nel carosello non aggiunge più doppioni ([#471](https://github.com/grecomatteo/Feedway/issues/471)) ([8d39b67](https://github.com/grecomatteo/Feedway/commit/8d39b67af3b7548f8e3b328d0a3672f49afb7ddc))
+* **posts:** modello del foglio con date future e a capo semplici ([b5534c6](https://github.com/grecomatteo/Feedway/commit/b5534c67638ea732704d6e0cddce77652299c216))
+* **publishing:** una foto di Facebook che Meta non scarica (324/2069019) si riprova da sola ([b5534c6](https://github.com/grecomatteo/Feedway/commit/b5534c67638ea732704d6e0cddce77652299c216))
+* **site:** «Accedi» porta a app.feedway.it e il dominio predefinito è feedway.it ([#469](https://github.com/grecomatteo/Feedway/issues/469)) ([50a4ea1](https://github.com/grecomatteo/Feedway/commit/50a4ea137994c55af60bf4d01b287de4962756de))
+* **site:** email privacy sul dominio feedway.it ([#464](https://github.com/grecomatteo/Feedway/issues/464)) ([13ba31e](https://github.com/grecomatteo/Feedway/commit/13ba31e7f33622a1a3bed263f685cd2e7c9c4f9c))
+* **web:** app installata, anteprime dei link e intestazioni di sicurezza ([#477](https://github.com/grecomatteo/Feedway/issues/477)) ([98f40e3](https://github.com/grecomatteo/Feedway/commit/98f40e3d0f8972fe1267572df7e83693e5693367))
+* **web:** cliente appena creato al primo clic e motivo vero del logo rifiutato ([#472](https://github.com/grecomatteo/Feedway/issues/472)) ([5a5a7d1](https://github.com/grecomatteo/Feedway/commit/5a5a7d121ca339b7a30ae7b064c07f964bc27bcd))
+* **web:** i caricamenti lenti dai link pubblici non si interrompono più dopo 30 secondi ([2a6ad5d](https://github.com/grecomatteo/Feedway/commit/2a6ad5dd3d7677f422607cd827d9108d20651b9e))
+* **web:** leggibilità e UX su telefono e tablet ([#484](https://github.com/grecomatteo/Feedway/issues/484)) ([6d8d0b8](https://github.com/grecomatteo/Feedway/commit/6d8d0b8b6e303e5c7a4db7e687808b548c5619f7))
+
+
+### Documentazione
+
+* **ops:** rilascio della 0.20.0, README e landing ([#485](https://github.com/grecomatteo/Feedway/issues/485)) ([4b3c033](https://github.com/grecomatteo/Feedway/commit/4b3c033689ca77b785f7dcb6fcf548567c6e58d2))
+* **ops:** scelte della 0.20.0 dal rapporto finale della prova 0.19.0 ([#476](https://github.com/grecomatteo/Feedway/issues/476)) ([4ac8b75](https://github.com/grecomatteo/Feedway/commit/4ac8b75c63a89ced5ee5ba3654f0707dbda2bc7c))
+
 ## [0.19.0](https://github.com/grecomatteo/Feedway/compare/v0.18.0...v0.19.0) (2026-12-04)
 
 
