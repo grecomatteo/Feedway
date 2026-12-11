@@ -119,9 +119,9 @@ const mayTrash = computed(() => draft.value && e.editable.value && e.save.value.
 const saved = computed(
   () => e.save.value.status === 'saved' && savedAt.value !== null && !e.save.value.dirty,
 )
-/** At the bottom, what is missing takes the place of the state, unless the save failed. */
 /** The save failed or met another change: the state and its button come first at the bottom. */
 const stuck = computed(() => e.save.value.status === 'failed' || e.save.value.status === 'conflict')
+/** At the bottom, what is missing takes the place of the state, unless the save failed. */
 const showMissing = computed(
   () =>
     !!missing.value &&
