@@ -158,6 +158,23 @@ describe('reading', () => {
     expect(r.all.partialFrom).toBe(first)
     const week = await json<Partial>(call('viewer', 'GET', `${ws()}/insights?period=last_7`))
     expect(week.accounts[0]?.summary.partialFrom).toBeNull()
+    // the older days the history read empty (Meta has nothing there) are not kept days: the
+    // period still starts after the first day with numbers (review 0.20.0)
+    await env.admin.pool.query(
+      `insert into account_stats_daily (organization_id, social_account_id, day, metrics, fetched_at)
+       values ($1, $2, current_date - 20, '{}'::jsonb, now())`,
+      [org.id, ig],
+    )
+    try {
+      const again = await json<Partial>(call('viewer', 'GET', `${ws()}/insights?period=last_28`))
+      expect(again.firstDay).toBe(first)
+      expect(again.accounts[0]?.summary.partialFrom).toBe(first)
+    } finally {
+      await env.admin.pool.query(
+        `delete from account_stats_daily where social_account_id = $1 and day = current_date - 20`,
+        [ig],
+      )
+    }
   })
 
   // review of the 0.19.0, 2.1.5: a period without days after a good round is not a failure

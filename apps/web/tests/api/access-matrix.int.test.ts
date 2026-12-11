@@ -1410,10 +1410,11 @@ async function produceEveryAction() {
   await leave('problem')
   await ok('POST', `${destination}/verified`)
   await leave('scheduled')
+  // «Annulla» of a destination is an edit of the post: its version goes up
   await ok('POST', `${destination}/cancel`)
   await leave('paused')
-  await ok('POST', `${posts}/${ids.post}/resume`, { version: 5 })
-  await ok('POST', `${posts}/${ids.post}/cancel`, { version: 6 })
+  await ok('POST', `${posts}/${ids.post}/resume`, { version: 6 })
+  await ok('POST', `${posts}/${ids.post}/cancel`, { version: 7 })
   // «Eliminati» (plan 09 Task 14): there, back, there again, then for good
   await ok('POST', `${posts}/trash`, { postIds: [ids.post] })
   await ok('POST', `${posts}/restore`, { postIds: [ids.post] })

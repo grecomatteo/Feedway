@@ -204,7 +204,8 @@ async function annotate(
     let state: ImportableState
     if (record?.connectionId === connection.id && record.active) state = 'imported'
     else if (account.problem !== null) state = 'not_importable'
-    else if (record === undefined || record.connectionId === connection.id) state = 'to_import'
+    else if (record === undefined || record.connectionId === connection.id || !record.active)
+      state = 'to_import'
     else {
       const owner = await ownerOf(record.connectionId)
       state = owner === null || canTakeOver(owner, connection) ? 'to_import' : 'other_connection'
@@ -278,7 +279,7 @@ export async function connectWithToken(
   if (!listing.ok) throw listingError(listing.reason)
   const now = deps.clock.now()
 
-  return deps.uow.run(scope, async (tx) => {
+  const result = await deps.uow.run(scope, async (tx): Promise<ConnectWithTokenResult> => {
     await assertStillManages(tx, actor)
     // the same lock as the imports: two pastes of the same user make one connection
     await tx.accounts.lockImport(organizationId)
@@ -345,6 +346,18 @@ export async function connectWithToken(
       accounts: await annotate(tx, organizationId, connection, listing.accounts),
     }
   })
+  // a new token for a connection with accounts: those turned red by the old one are checked
+  // again now, not at the next daily run; a failed queue leaves them to that run
+  if (result.outcome === 'replaced' && result.connection?.status === 'active')
+    try {
+      await queueHealth(deps, { organizationId, connectionId: result.connection.id })
+    } catch (error) {
+      deps.logger.error(
+        { err: error, connectionId: result.connection.id },
+        'health check after the new token not queued',
+      )
+    }
+  return result
 }
 
 interface OpenedConnection {

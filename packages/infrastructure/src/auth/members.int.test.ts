@@ -504,6 +504,59 @@ describe('invites', () => {
     expect((await signIn(userOfB.email)).status).toBe(200)
   })
 
+  test('an invite stops with the access of who sent it: disabled, or no longer managing the workspace (review 0.20.0)', async () => {
+    const w = await world()
+    const manager = await actorOf(w.manager.id, w.orgA)
+    const activate = (url: string) =>
+      activateAccount(deps, {
+        token: tokenOf(url),
+        name: 'Invitata',
+        nickname: null,
+        password: NEW_PASSWORD,
+        ip: null,
+        userAgent: null,
+        sessionUserId: null,
+      })
+    const removed = invite(w.w1, 'publisher')
+    await inviteUser(inviteDeps, manager, fresh(manager), removed, REQ)
+    const resent = invite(w.w1, 'editor')
+    const toResend = await inviteUser(inviteDeps, manager, fresh(manager), resent, REQ)
+    const disabled = invite(w.w1, 'viewer')
+    await inviteUser(inviteDeps, manager, fresh(manager), disabled, REQ)
+    // taken off the workspace: what the invite gives is no longer theirs to give
+    await admin.query('delete from workspace_members where workspace_id = $1 and user_id = $2', [
+      w.w1,
+      w.manager.id,
+    ])
+    await expect(activate(activationLinkIn(mailer.sent, removed.email).url)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    })
+    const users = await admin.query('select id from users where email = $1', [removed.email])
+    expect(users.rowCount).toBe(0)
+    // the Owner sends it again: now it is the Owner's invite, and it works
+    const owner = await actorOf(w.owner.id, w.orgA)
+    await resendInvite(inviteDeps, owner, fresh(owner), toResend.inviteId, REQ)
+    await expect(activate(activationLinkIn(mailer.sent, resent.email).url)).resolves.toBeDefined()
+    // disabled in the agency
+    await admin.query(
+      'insert into workspace_members (organization_id, workspace_id, user_id, role) values ($1, $2, $3, $4)',
+      [w.orgA, w.w1, w.manager.id, 'manager'],
+    )
+    await admin.query(
+      "update organization_members set status = 'disabled' where organization_id = $1 and user_id = $2",
+      [w.orgA, w.manager.id],
+    )
+    await expect(activate(activationLinkIn(mailer.sent, disabled.email).url)).rejects.toMatchObject(
+      { code: 'CONFLICT' },
+    )
+    // active again, the same link works
+    await admin.query(
+      "update organization_members set status = 'active' where organization_id = $1 and user_id = $2",
+      [w.orgA, w.manager.id],
+    )
+    await expect(activate(activationLinkIn(mailer.sent, disabled.email).url)).resolves.toBeDefined()
+  })
+
   test('invite expires after 72 hours', async () => {
     const w = await world()
     const owner = await actorOf(w.owner.id, w.orgA)

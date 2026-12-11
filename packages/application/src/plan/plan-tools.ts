@@ -287,7 +287,8 @@ export const updatePlanItemTool = defineMcpTool({
 export const movePlanItemTool = defineMcpTool({
   name: 'move_plan_item',
   title: 'Sposta un contenuto del piano',
-  description: 'Sposta un contenuto del piano a un altro giorno (e ora), con la versione letta.',
+  description:
+    'Sposta un contenuto del piano a un altro giorno (e ora), con la versione letta. Senza localTime l’ora resta; con localTime null si toglie.',
   scope: 'drafts',
   annotations: { readOnly: false, destructive: false, idempotent: true },
   input: z.strictObject({
@@ -302,7 +303,8 @@ export const movePlanItemTool = defineMcpTool({
       itemId: input.itemId,
       version: input.version,
       localDate: input.localDate,
-      localTime: input.localTime ?? null,
+      // left out, the time stays: «sposta a giovedì» keeps the 9:30
+      ...(input.localTime !== undefined && { localTime: input.localTime }),
     })
     return itemOut(item, call.organization.timeZone)
   },

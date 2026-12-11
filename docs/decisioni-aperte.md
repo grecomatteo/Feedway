@@ -193,3 +193,19 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   5. **Caricamenti grandi (2.2.9):** il pannello aveva già ripresa, stato senza rete, nessun file a metà e avviso prima di uscire: ora lo prova un E2E con rete lenta e caduta. Il link di caricamento riprova un pezzo perso fino a 8 volte (al ritorno della rete, o con attese fino a 30 s), dice «Senza rete: riprende da solo» e chiede prima di lasciare la pagina. Un file sotto i 16 MiB perso a metà resta «Riprova» a mano.
   6. **Telegram (2.3.7):** accanto alla @username il nome che Telegram mostra nelle chat («Nome (@bot)»), letto da `getMe` al salvataggio; per i bot salvati prima della 0.20.0 lo legge il worker una volta, al primo giro dopo l'aggiornamento.
 - **Stato:** scelta provvisoria.
+
+## Revisione critica della 0.20.0
+
+### Revisione di tutti i flussi prima della 0.20.0 (11/12/2026)
+
+- **Origine:** revisione da senior dei flussi e dei casi rari chiesta da Matteo il 10/12, dopo la prova della 0.19.0. Il rapporto completo è in `handoff/tappa-12/REVISIONE-finale.md`, nella cartella condivisa del progetto.
+- **Scelte provvisorie** (tecniche, fatte nella PR della revisione):
+  1. Sugli ingressi pubblici (link di caricamento, link del cliente, `/mcp`, `/m/`) un file mandato a un link di caricamento ha 10 minuti per arrivare (prima 30 secondi, che tagliavano un pezzo da 16 MiB sotto i 4,5 Mbit/s); ogni altra richiesta resta a 30 secondi, così chi manda un byte ogni tanto non tiene occupato un posto dell'ingresso a lungo. Per tutte: 20 secondi per le intestazioni e 60 secondi di silenzio al massimo. Il rischio che resta: fino a 200 file lenti insieme possono occupare l'ingresso per 10 minuti, ma solo con un link di caricamento valido. La pagina del link riprova da sola un pezzo rifiutato con 408, 429 o 502–504, fino a 24 volte. **Non verificato** dietro Cloudflare Tunnel con una linea lenta vera: da provare caricando un video grande dal telefono in 4G.
+  2. «Annulla» di una destinazione e «Annulla» di un post in pausa alzano la versione del post: un editor aperto sulla versione di prima deve rileggerlo, invece di rimettere la destinazione annullata.
+  3. Un post programmato la cui ora è arrivata mentre si preparava (un video lento, «Pubblica subito») si salva ancora entro i 15 minuti di ritardo che Meta accetta, e parte subito; l'ora non cambiata resta quella del post al secondo. Oltre i 15 minuti il salvataggio dice che l'ora è passata, come prima.
+  4. `schedule_post` con `newPost` rifiuta chi non può programmare prima di creare la bozza (prima restava una bozza in più a ogni tentativo). `move_plan_item` senza `localTime` tiene l'ora.
+  5. Gli inviti si fermano con l'accesso di chi li ha mandati: disattivato, non più Admin o non più Manager dello spazio, l'attivazione risponde «Chi ti ha invitato non può più darti questo accesso». «Invia di nuovo» fa dell'invito l'invito di chi lo rimanda, così Owner e Admin lo salvano. Gli inviti del supporto della piattaforma restano validi.
+- **Aperte** (aspettano Matteo, con la proposta):
+  6. **Account tolto da un cliente con post programmati:** oggi i post restano programmati e falliscono all'ora. Proposta: al momento del distacco dire quanti post programmati ha l'account in quel cliente e annullarli con un avviso.
+  7. **Account sparito da un collegamento che funziona** (non più visibile all'utente di sistema): oggi diventa inattivo senza avviso. Proposta: una notifica «Account non più raggiungibile» a Owner e Admin.
+  8. **Conversione `medium` su una VPS lenta:** il tempo massimo è il doppio della decodifica (D-40); con due conversioni insieme su 1,5 CPU il margine misurato resta di circa 2,5 volte. Proposta: lasciare così e, se una conversione scade, riprovarla una volta con `veryfast` invece di fermarla.

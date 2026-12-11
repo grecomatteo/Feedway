@@ -3,11 +3,13 @@ import {
   checkPassword,
   DomainError,
   validateNickname,
+  type OrgActor,
   type OrgRole,
 } from '@app/domain'
 import type { InvitePurpose, InviteRecord } from '../ports/repositories.js'
 import type { Tx } from '../ports/tx.js'
 import { DEFAULT_ORGANIZATION_NAME } from './bootstrap.js'
+import { inviterMayGive } from './member-rules.js'
 import type { IdentityDeps } from './identity-deps.js'
 import { auditOrigin } from '../request-context.js'
 
@@ -190,6 +192,10 @@ async function grant(
         throw new DomainError('CONFLICT', 'Questa agenzia ha già un Owner')
     }
 
+    // checked before the account exists too: who sent it may have lost the right to give it
+    if (invite.purpose === 'invite' && invite.invitedBy !== null && invite.organizationId !== null)
+      await assertInviterMayGive(tx, invite, invite.organizationId, invite.invitedBy)
+
     if (who.kind === 'new') {
       if (invite.reservedUserId !== who.userId) throw linkInvalid()
       await checkResume(tx, invite, who.userId, input)
@@ -249,6 +255,32 @@ async function grant(
     if (!organization) throw new Error('the agency of the invite is gone')
     return { slug: organization.slug, linkUsed }
   })
+}
+
+async function assertInviterMayGive(
+  tx: Tx,
+  invite: InviteRecord,
+  organizationId: string,
+  inviterId: string,
+) {
+  const member = await tx.orgMembers.findWithRoles(organizationId, inviterId)
+  // the platform's support, not in the agency, invites for it
+  if (member === null && (await isPlatformAdmin(tx, inviterId))) return
+  const inviter: OrgActor | null =
+    member?.status === 'active'
+      ? {
+          userId: inviterId,
+          platformRole: null,
+          organizationId,
+          orgRole: member.role,
+          memberships: member.workspaceRoles,
+        }
+      : null
+  if (inviter === null || !inviterMayGive(inviter, invite))
+    throw new DomainError(
+      'CONFLICT',
+      'Chi ti ha invitato non può più darti questo accesso: chiedi un nuovo invito all’agenzia',
+    )
 }
 
 async function isPlatformAdmin(tx: Tx, userId: string): Promise<boolean> {

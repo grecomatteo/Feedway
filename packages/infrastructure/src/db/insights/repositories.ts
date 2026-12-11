@@ -436,6 +436,9 @@ export function drizzleInsights(db: DbExecutor): InsightsRepository {
           and(
             eq(accountStatsDaily.organizationId, organizationId),
             inArray(accountStatsDaily.socialAccountId, [...accountIds]),
+            // a day the history read empty (Meta has nothing that far back), or one with the
+            // followers alone, has no numbers to add up
+            sql`${accountStatsDaily.metrics} <> '{}'::jsonb`,
           ),
         )
         .groupBy(accountStatsDaily.socialAccountId)

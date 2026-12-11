@@ -359,8 +359,9 @@ async function historySteps(
       round.meter,
     )
     await addPosts(round, read.media, () => null)
+    // a next page that is this one again (a time cursor that does not move) ends the list
+    mediaDone = read.next === null || read.next === mediaCursor
     mediaCursor = read.next
-    mediaDone = read.next === null
     await patch({ mediaCursor, mediaDone })
   }
 

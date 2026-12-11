@@ -48,7 +48,12 @@ export type {
 } from './uploads.js'
 export { ORPHAN_PARTS_MIN_AGE_MS, runMediaUploadsCleanup } from './uploads-cleanup.js'
 export type { UploadsCleanupDeps, UploadsCleanupReport } from './uploads-cleanup.js'
-export { MEDIA_PROCESS_LOCK, processNextMedia, wakeMediaProcessing } from './process.js'
+export {
+  MEDIA_PROCESS_LOCK,
+  processNextMedia,
+  wakeMediaProcessing,
+  WorkerStopping,
+} from './process.js'
 export type { MediaProcessDeps, MediaProcessJob, MediaProcessOutcome } from './process.js'
 export { getMediaForRules } from './rules.js'
 export { getMediaForPosts, getMediaForPostsIn } from './for-posts.js'

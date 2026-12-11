@@ -484,7 +484,8 @@ export interface InvitesRepository {
    */
   findOpenForUpdate(organizationId: string, id: string, now: Date): Promise<InviteRecord | null>
   /** A new link for the same invite: the old token stops working. */
-  replaceToken(id: string, tokenHash: Buffer, expiresAt: Date): Promise<void>
+  /** A new link, sent by `invitedBy`: who resends it is who the activation checks. */
+  replaceToken(id: string, tokenHash: Buffer, expiresAt: Date, invitedBy: string): Promise<void>
   /** Ends the link now: it stops working and frees its seat. */
   expire(id: string, at: Date): Promise<void>
   /**

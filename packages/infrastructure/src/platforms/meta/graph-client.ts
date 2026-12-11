@@ -795,9 +795,55 @@ const toMetaPage = <T, U>(
   map: (t: T) => U,
 ): MetaPage<U> => ({
   items: list.data.map(map),
-  // Meta gives `next` only when there is another page; the cursor alone is also on the last one
-  nextCursor: list.paging?.next !== undefined ? (list.paging.cursors?.after ?? null) : null,
+  nextCursor: nextCursorOf(list.paging),
 })
+
+/** The parameters of a time-based `next` page that Feedway sends back (Meta's own names). */
+const TIME_PAGING = ['until', 'since', '__paging_token'] as const
+const TIME_CURSOR = 'time:'
+
+/**
+ * The cursor of the next page; null on the last one. Meta gives `next` only when there is
+ * another page (the cursor alone is also on the last one). A Page's posts read `since` a day
+ * page by time, with no cursors: `next` then carries `until` and `__paging_token`, kept here as
+ * an opaque cursor that `pagingParams` turns back into them.
+ */
+export function nextCursorOf(
+  paging:
+    { cursors?: { after?: string | undefined } | undefined; next?: string | undefined } | undefined,
+): string | null {
+  if (paging?.next === undefined) return null
+  if (paging.cursors?.after !== undefined) return paging.cursors.after
+  let next: URL
+  try {
+    next = new URL(paging.next)
+  } catch {
+    return null
+  }
+  const kept = new URLSearchParams()
+  for (const key of TIME_PAGING) {
+    const value = next.searchParams.get(key)
+    if (value !== null) kept.set(key, value)
+  }
+  return kept.has('until') || kept.has('__paging_token') ? `${TIME_CURSOR}${kept.toString()}` : null
+}
+
+/** The paging of a request: `limit`, and the cursor of `nextCursorOf` as Meta wants it back. */
+export function pagingParams(
+  p: { after?: string; limit?: number } | undefined,
+  defaultLimit: number,
+) {
+  const out: Record<string, string> = { limit: String(p?.limit ?? defaultLimit) }
+  const after = p?.after
+  if (after === undefined) return out
+  if (!after.startsWith(TIME_CURSOR)) return { ...out, after }
+  const kept = new URLSearchParams(after.slice(TIME_CURSOR.length))
+  for (const key of TIME_PAGING) {
+    const value = kept.get(key)
+    if (value !== null) out[key] = value
+  }
+  return out
+}
 
 interface CallSpec {
   /** Stable label for the logs and the recordings, never the address. */
@@ -1030,10 +1076,8 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
     }
   }
 
-  const paging = (p: { after?: string; limit?: number } | undefined): Record<string, string> => ({
-    limit: String(p?.limit ?? DEFAULT_LIMIT),
-    ...(p?.after === undefined ? {} : { after: p.after }),
-  })
+  const paging = (p: { after?: string; limit?: number } | undefined): Record<string, string> =>
+    pagingParams(p, DEFAULT_LIMIT)
 
   return {
     loginDialogUrl({ appId, configId, redirectUri, state }) {
@@ -1709,6 +1753,7 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
           params: {
             fields: 'id,created_time,permalink_url,full_picture',
             since: unixSeconds(since),
+            // a time cursor brings its own `since` and `until`
             ...paging({ limit, ...(after && { after }) }),
           },
           credentials,

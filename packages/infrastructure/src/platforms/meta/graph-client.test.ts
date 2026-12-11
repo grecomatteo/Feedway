@@ -6,7 +6,12 @@ import type { Logger } from '@app/application'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { fixedClock } from '../../testing/index.js'
 import { MetaError, type MetaErrorKind, type MetaErrorReason } from './errors.js'
-import { createMetaGraphClient, type MetaGraphClient } from './graph-client.js'
+import {
+  createMetaGraphClient,
+  nextCursorOf,
+  pagingParams,
+  type MetaGraphClient,
+} from './graph-client.js'
 
 // The client against the fake Graph API (plan 03, Task 3). No database needed: unit project.
 
@@ -472,5 +477,32 @@ describe('META_RECORD_DIR', () => {
       expect(JSON.parse(saved)).toMatchObject({ call: 'debug_token', status: 200 })
       expect(saved).not.toContain(META_MOCK.tokens.systemUser)
     }
+  })
+})
+
+describe('the next page (review 0.20.0)', () => {
+  test('by cursor, only when Meta says there is one', () => {
+    expect(nextCursorOf({ cursors: { after: 'QVFI' }, next: 'https://graph/x?after=QVFI' })).toBe(
+      'QVFI',
+    )
+    expect(nextCursorOf({ cursors: { after: 'QVFI' } })).toBeNull()
+    expect(nextCursorOf(undefined)).toBeNull()
+    expect(pagingParams({ after: 'QVFI', limit: 50 }, 25)).toEqual({ limit: '50', after: 'QVFI' })
+  })
+
+  test('by time, as a Page’s posts since a day: the next page asks the same `until` and token', () => {
+    const next =
+      'https://graph.facebook.com/v25.0/123/published_posts?fields=id&limit=50&since=1764547200&until=1764900000&__paging_token=enc_AdB&access_token=SECRET'
+    const cursor = nextCursorOf({ next })
+    expect(cursor).not.toBeNull()
+    // never the token of the address
+    expect(cursor).not.toContain('SECRET')
+    expect(pagingParams({ after: cursor ?? '', limit: 50 }, 25)).toEqual({
+      limit: '50',
+      since: '1764547200',
+      until: '1764900000',
+      __paging_token: 'enc_AdB',
+    })
+    expect(nextCursorOf({ next: 'https://graph/x?limit=50' })).toBeNull()
   })
 })

@@ -9231,7 +9231,7 @@
   {
     "name": "move_plan_item",
     "title": "Sposta un contenuto del piano",
-    "description": "Sposta un contenuto del piano a un altro giorno (e ora), con la versione letta.",
+    "description": "Sposta un contenuto del piano a un altro giorno (e ora), con la versione letta. Senza localTime l’ora resta; con localTime null si toglie.",
     "inputSchema": {
       "type": "object",
       "properties": {

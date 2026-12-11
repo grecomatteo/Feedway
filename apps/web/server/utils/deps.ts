@@ -52,6 +52,11 @@ export async function depsReady(): Promise<void> {
   await ready
 }
 
+/** The dependencies once ready, else undefined: for code that runs before requests wait. */
+export function depsIfReady(): Deps | undefined {
+  return deps
+}
+
 export function useDeps(): Deps {
   if (!deps) throw new Error('dependencies not initialised')
   return deps

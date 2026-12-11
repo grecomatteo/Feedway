@@ -39,7 +39,7 @@ import { DownloadError, type DownloadedFile, type UrlDownloader } from '../ports
 import { assertActiveOrganization } from '../workspaces/index.js'
 import { mediaDto, openLibrary, type MediaDto } from './library.js'
 import { folderNotFound } from './folders.js'
-import { displayName } from './uploads.js'
+import { displayName, fittedName } from './uploads.js'
 import { activeGrantScopes } from '../agents/index.js'
 
 // Files from an agent (spec agenti e MCP §6.3, §8.6, plan 10 Task M5). A link is asked by the
@@ -647,7 +647,9 @@ export async function uploadLinkTakes(
   deps: { uow: UnitOfWork; clock: Clock; tokens: Pick<TokenService, 'hash'>; limits: ImportLimits },
   token: string,
   sizeBytes: number,
-): Promise<'yes' | 'gone' | 'too_large' | 'not_declared'> {
+): Promise<
+  'yes' | 'gone' | 'too_large' | 'not_declared' | 'no_room_organization' | 'no_room_workspace'
+> {
   if (sizeBytes > Math.max(deps.limits.maxImageBytes, deps.limits.maxVideoBytes)) return 'too_large'
   const location = await linkOfToken(deps, token)
   if (!location) return 'gone'
@@ -656,9 +658,28 @@ export async function uploadLinkTakes(
     const now = deps.clock.now()
     const link = await tx.uploadLinks.find(organizationId, location.id)
     if (!link || link.kind === 'url' || uploadLinkState(link, now) !== 'open') return 'gone'
-    if (!(await linkActor(tx, link, now))) return 'gone'
+    const actor = await linkActor(tx, link, now)
+    if (!actor) return 'gone'
     if (link.kind === 'put' && readDeclaredUpload(link.declared)?.sizeBytes !== sizeBytes)
       return 'not_declared'
+    // An archived client or a full agency would refuse the file only once all of it has crossed
+    // the line: say it at the first piece.
+    const workspace = await openTarget(tx, actor, link.workspaceId, null).catch(
+      (error: unknown) => {
+        if (error instanceof DomainError) return null
+        throw error
+      },
+    )
+    if (!workspace) return 'gone'
+    try {
+      await assertRoom(tx, deps, organizationId, workspace.id, sizeBytes)
+    } catch (error) {
+      if (error instanceof DomainError && error.code === 'LIMIT_REACHED')
+        return error.details?.scope === 'organization'
+          ? 'no_room_organization'
+          : 'no_room_workspace'
+      throw error
+    }
     return 'yes'
   })
 }
@@ -803,7 +824,7 @@ export async function runUrlImport(
       timeoutMs: URL_IMPORT_TIMEOUT_MS,
     })
     host = file.host
-    name ??= file.fileName ?? `${file.host}.file`
+    name ??= fittedName(file.fileName ?? '') || `${file.host}.file`
     const mediaId = await importIntoLibrary(deps, actor, {
       workspaceId: link.workspaceId,
       folderId: link.folderId,

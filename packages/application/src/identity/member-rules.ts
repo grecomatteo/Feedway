@@ -1,6 +1,6 @@
 import { can, DomainError, type OrgActor } from '@app/domain'
 import type { AuthSessionInfo } from '../ports/auth.js'
-import type { OrgMemberRecord } from '../ports/repositories.js'
+import type { InviteRecord, OrgMemberRecord } from '../ports/repositories.js'
 import type { Tx } from '../ports/tx.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -54,4 +54,40 @@ export async function targetMember(
   )
     throw new DomainError('FORBIDDEN', 'Non puoi modificare questo utente')
   return member
+}
+
+/**
+ * Who handles an open invite. Owner and Admin: every one of the agency. A Member: only the
+ * invites they sent themselves (anyone else's is not found, whatever the workspaces), and only
+ * while they may still give every workspace role in them (the strictest reading of `can()`):
+ * like creating one, a workspace they have no role in is not found, one they may not manage is
+ * forbidden.
+ */
+export function accessTo(actor: OrgActor, invite: InviteRecord): 'ok' | 'not_found' | 'forbidden' {
+  const { organizationId } = actor
+  if (can(actor, 'users.manage', { organizationId })) return 'ok'
+  if (invite.invitedBy !== actor.userId) return 'not_found'
+  if (invite.memberships.length === 0) return 'not_found'
+  if (invite.memberships.some((m) => !actor.memberships.has(m.workspaceId))) return 'not_found'
+  const manages = invite.memberships.every((m) =>
+    can(actor, 'workspace.members.manage', {
+      organizationId,
+      workspaceId: m.workspaceId,
+      assignRole: m.role,
+    }),
+  )
+  return manages ? 'ok' : 'forbidden'
+}
+
+/**
+ * Whether who sent the invite may still give what it gives, at the activation: an Admin made a
+ * Member, a Manager taken off the workspace or anyone disabled no longer lets people in.
+ */
+export function inviterMayGive(inviter: OrgActor, invite: InviteRecord): boolean {
+  if (accessTo(inviter, invite) !== 'ok') return false
+  const orgRole = invite.orgRole ?? 'member'
+  return (
+    orgRole === 'member' ||
+    can(inviter, 'users.manage', { organizationId: inviter.organizationId, assignRole: orgRole })
+  )
 }

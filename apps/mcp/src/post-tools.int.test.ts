@@ -52,6 +52,14 @@ const auditOf = async (postId: string) =>
     )
   ).rows
 
+async function countPosts(workspaceId: string): Promise<number> {
+  const { rows } = await env.admin.query<{ n: string }>(
+    'select count(*) as n from posts where workspace_id = $1',
+    [workspaceId],
+  )
+  return Number(rows[0]?.n ?? 0)
+}
+
 describe('a post from the chat', () => {
   test('a draft with its checks, its link and «con Claude»; then scheduled', async () => {
     const { agency, agent, video } = await world()
@@ -342,6 +350,11 @@ describe('limits and permissions', () => {
       version: 1,
     })
     expect(refused.body).toMatchObject({ code: 'FORBIDDEN' })
+    // in one step: refused before a draft is made, so a second try leaves no copies behind
+    const postsBefore = await countPosts(agency.workspaceId)
+    const inOneStep = await call(editor.client, 'schedule_post', { newPost: reel(agency, video) })
+    expect(inOneStep.body).toMatchObject({ code: 'FORBIDDEN' })
+    expect(await countPosts(agency.workspaceId)).toBe(postsBefore)
 
     const viewer = await agentOf(env, agency, { role: 'viewer' })
     const none = await call(viewer.client, 'create_post_draft', reel(agency, video))

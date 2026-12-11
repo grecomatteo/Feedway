@@ -20,7 +20,7 @@ import type { Translate } from '../ports/translator.js'
 import type { Tx } from '../ports/tx.js'
 import { existingAccountFor } from './activation.js'
 import { activationUrl, type IdentityDeps } from './identity-deps.js'
-import { assertActorSession, assertOneOf, isUuid } from './member-rules.js'
+import { accessTo, assertActorSession, assertOneOf, isUuid } from './member-rules.js'
 import { assertRecentReauth } from './reauth.js'
 import {
   dayAndTime,
@@ -419,29 +419,6 @@ function recordInvite(
 }
 
 /**
- * Who handles an open invite. Owner and Admin: every one of the agency. A Member: only the
- * invites they sent themselves (anyone else's is not found, whatever the workspaces), and only
- * while they may still give every workspace role in them (the strictest reading of `can()`):
- * like creating one, a workspace they have no role in is not found, one they may not manage is
- * forbidden.
- */
-function accessTo(actor: OrgActor, invite: InviteRecord): 'ok' | 'not_found' | 'forbidden' {
-  const { organizationId } = actor
-  if (can(actor, 'users.manage', { organizationId })) return 'ok'
-  if (invite.invitedBy !== actor.userId) return 'not_found'
-  if (invite.memberships.length === 0) return 'not_found'
-  if (invite.memberships.some((m) => !actor.memberships.has(m.workspaceId))) return 'not_found'
-  const manages = invite.memberships.every((m) =>
-    can(actor, 'workspace.members.manage', {
-      organizationId,
-      workspaceId: m.workspaceId,
-      assignRole: m.role,
-    }),
-  )
-  return manages ? 'ok' : 'forbidden'
-}
-
-/**
  * An open invite the actor may send again or cancel. Locked (never waiting) when it is about to
  * change: an activation holding it answers `CONFLICT`. An activation already started (an account
  * reserved for it) cannot be undone from here: `CONFLICT`. An Admin invite: only the Owner,
@@ -548,7 +525,8 @@ export async function resendInvite(
       lock: true,
     })
     const expires = new Date(deps.clock.now().getTime() + LINK_TTL_MS.invite)
-    await tx.invites.replaceToken(invite.id, hash, expires)
+    // the email names who resends it, and the activation checks them (review 0.20.0)
+    await tx.invites.replaceToken(invite.id, hash, expires, actor.userId)
     await recordInvite(tx, actor, 'user.invite_resent', invite.id, request)
     const organization = await tx.organizations.findById(organizationId)
     if (!organization) throw new DomainError('NOT_FOUND', 'Agenzia non trovata')

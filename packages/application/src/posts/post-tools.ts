@@ -1,4 +1,4 @@
-import { DomainError, zonedToInstant } from '@app/domain'
+import { DomainError, can, zonedToInstant } from '@app/domain'
 import { z } from 'zod'
 import { postViewData } from './agent-views.js'
 import { agentPostRoom, assertAgentPostRoom } from '../agents/index.js'
@@ -301,6 +301,17 @@ export const schedulePostTool = defineMcpTool({
         throw new DomainError('VALIDATION', 'Per programmare servono il giorno e l’ora', {
           field: 'localDate',
         })
+      // who may not schedule here learns it before a draft is made: a second try would leave
+      // copies of it behind
+      const own = { organizationId: actor.organizationId, workspaceId: fresh.clientId }
+      if (
+        can(actor, 'workspace.view', own) &&
+        !can(actor, 'post.publish', { ...own, ownerId: actor.userId })
+      )
+        throw new DomainError(
+          'FORBIDDEN',
+          'Non puoi programmare post in questo cliente: crea una bozza con create_post_draft, la programma chi può farlo',
+        )
       await assertRoom(ctx, 1)
       draft = await newDraft(ctx, fresh)
     } else {
