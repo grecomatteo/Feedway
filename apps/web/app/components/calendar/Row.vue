@@ -138,7 +138,7 @@ function click(e: MouseEvent) {
             named
             class="text-[14px] text-(--app-text-muted)"
           />
-          <span class="truncate font-medium max-md:line-clamp-2 max-md:whitespace-normal">{{
+          <span class="truncate font-medium">{{
             card.title
           }}</span>
         </span>
