@@ -120,6 +120,8 @@ const saved = computed(
   () => e.save.value.status === 'saved' && savedAt.value !== null && !e.save.value.dirty,
 )
 /** At the bottom, what is missing takes the place of the state, unless the save failed. */
+/** The save failed or met another change: the state and its button come first at the bottom. */
+const stuck = computed(() => e.save.value.status === 'failed' || e.save.value.status === 'conflict')
 const showMissing = computed(
   () =>
     !!missing.value &&
@@ -322,7 +324,9 @@ const scheduledMenu = computed(() => [
     :style="{ bottom: `${keyboard}px` }"
     data-action-bar
   >
-    <div class="flex min-w-0 flex-1 items-center gap-2">
+    <!-- a failed save keeps its whole state and «Riprova»: the buttons go to a line of their own
+         rather than squeeze it to nothing on a narrow phone -->
+    <div class="flex flex-1 items-center gap-2" :class="stuck ? 'shrink-0' : 'min-w-0'">
       <button
         v-if="showMissing && missing"
         type="button"
@@ -342,7 +346,10 @@ const scheduledMenu = computed(() => [
       <p
         v-if="saveLine"
         class="flex min-w-0 items-center gap-1.5 text-detail"
-        :class="[saveLine.tone === 'danger' ? TONE.danger : TONE.muted, { 'sr-only': showMissing }]"
+        :class="[
+          saveLine.tone === 'danger' ? TONE.danger : TONE.muted,
+          { 'sr-only': showMissing, 'shrink-0': e.save.value.status === 'failed' },
+        ]"
         role="status"
         data-save-state
       >
@@ -411,7 +418,7 @@ const scheduledMenu = computed(() => [
           @click="scheduleOrShow"
         >
           {{
-            showMissing
+            showMissing || stuck
               ? $t(now ? 'posts.actions.publishShort' : 'posts.actions.scheduleShort')
               : $t(
                   now ? 'posts.actions.publishNow' : 'posts.actions.schedule',

@@ -579,26 +579,8 @@ test('without network: «Non salvata» on one line beside «Riprova», the check
   const offlineRoute = '**/api/v1/**'
   await page.route(offlineRoute, (route) => route.abort('internetdisconnected'))
   await caption.fill('Senza la rete')
-  // the keyboard closes: on a phone the bar steps aside while one writes
-  await caption.blur()
   const state = saveState(page).filter({ visible: true })
-  try {
-    await expect(state).toContainText('Non salvata', { timeout: 10_000 })
-  } catch (error) {
-    // DEBUG-CI: what the page shows when the state cannot be seen
-    const info = await page.evaluate(() => ({
-      vv: [window.visualViewport?.width, window.visualViewport?.height, window.innerHeight],
-      active: document.activeElement?.tagName,
-      states: [...document.querySelectorAll('[data-save-state]')].map((el) => ({
-        html: el.outerHTML.slice(0, 400),
-        rect: JSON.stringify(el.getBoundingClientRect()),
-        bar: el.closest('[data-action-bar]')?.getAttribute('style'),
-      })),
-    }))
-    console.log('DEBUG-CI', JSON.stringify(info))
-    console.log('DEBUG-CI', await page.locator('body').ariaSnapshot())
-    throw error
-  }
+  await expect(state).toContainText('Non salvata', { timeout: 10_000 })
   const offline = page.locator('[data-checks-offline]')
   await expect(offline).toHaveText('Sei senza rete: i controlli ripartono quando torna.', {
     timeout: 10_000,
@@ -609,6 +591,8 @@ test('without network: «Non salvata» on one line beside «Riprova», the check
   if ((page.viewportSize()?.width ?? 1280) < 768) {
     const retry = page.getByRole('button', { name: 'Riprova' }).filter({ visible: true })
     const [stateBox, retryBox] = await Promise.all([state.boundingBox(), retry.boundingBox()])
+    // a narrow phone or a wider font once squeezed «Non salvata» to nothing
+    expect(stateBox?.width ?? 0).toBeGreaterThan(60)
     expect(stateBox?.height ?? Infinity).toBeLessThanOrEqual(24)
     expect((stateBox?.x ?? Infinity) + (stateBox?.width ?? 0)).toBeLessThanOrEqual(retryBox?.x ?? 0)
   }
