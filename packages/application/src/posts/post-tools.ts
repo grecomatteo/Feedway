@@ -303,11 +303,10 @@ export const schedulePostTool = defineMcpTool({
         })
       // who may not schedule here learns it before a draft is made: a second try would leave
       // copies of it behind
-      const { actor: person } = asPerson(ctx)
-      const own = { organizationId: person.organizationId, workspaceId: fresh.clientId }
+      const own = { organizationId: actor.organizationId, workspaceId: fresh.clientId }
       if (
-        can(person, 'workspace.view', own) &&
-        !can(person, 'post.publish', { ...own, ownerId: person.userId })
+        can(actor, 'workspace.view', own) &&
+        !can(actor, 'post.publish', { ...own, ownerId: actor.userId })
       )
         throw new DomainError(
           'FORBIDDEN',

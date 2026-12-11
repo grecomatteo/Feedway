@@ -525,7 +525,8 @@ export async function resendInvite(
       lock: true,
     })
     const expires = new Date(deps.clock.now().getTime() + LINK_TTL_MS.invite)
-    await tx.invites.replaceToken(invite.id, hash, expires)
+    // the email names who resends it, and the activation checks them (review 0.20.0)
+    await tx.invites.replaceToken(invite.id, hash, expires, actor.userId)
     await recordInvite(tx, actor, 'user.invite_resent', invite.id, request)
     const organization = await tx.organizations.findById(organizationId)
     if (!organization) throw new DomainError('NOT_FOUND', 'Agenzia non trovata')

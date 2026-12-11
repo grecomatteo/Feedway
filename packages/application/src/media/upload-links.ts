@@ -664,7 +664,12 @@ export async function uploadLinkTakes(
       return 'not_declared'
     // An archived client or a full agency would refuse the file only once all of it has crossed
     // the line: say it at the first piece.
-    const workspace = await openTarget(tx, actor, link.workspaceId, null).catch(() => null)
+    const workspace = await openTarget(tx, actor, link.workspaceId, null).catch(
+      (error: unknown) => {
+        if (error instanceof DomainError) return null
+        throw error
+      },
+    )
     if (!workspace) return 'gone'
     try {
       await assertRoom(tx, deps, organizationId, workspace.id, sizeBytes)

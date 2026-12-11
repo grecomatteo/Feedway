@@ -74,7 +74,7 @@ if(x.status===202&&typeof body.received==='number'){tries=0;return send(body.rec
 if(x.status===409&&body.received===0&&from>0){fail(r,'Il caricamento si è interrotto: ricarica la pagina per vedere se il file è arrivato, altrimenti riprova.');return end()}
 if(x.status===409&&typeof body.received==='number'&&tries<3){tries++;return send(body.received)}
 if(x.status===201){got=body.received||got+1;r.s.className='fstate ok';r.s.textContent='Caricato';r.m.remove();show();return end()}
-if((x.status===408||x.status===429||(big&&x.status>=502&&x.status<=504))&&waits<24){waits++;var after=+(x.getResponseHeader('retry-after')||0);r.s.textContent='In attesa: riprende da solo';setTimeout(function(){send(from)},Math.min(Math.max(after,2),60)*1000);return}
+if((x.status===408||x.status===429||(big&&x.status>=502&&x.status<=504))&&waits<24){waits++;var after=parseInt(x.getResponseHeader('retry-after')||'',10);if(!(after>0))after=2;r.s.textContent='In attesa: riprende da solo';setTimeout(function(){send(from)},Math.min(Math.max(after,2),60)*1000);return}
 fail(r,body.message||'Non è stato possibile caricarlo. Riprova.');end()};
 x.onerror=function(){if(big&&tries<8){tries++;r.s.textContent='Senza rete: riprende da solo';var again=function(){send(from)};if(navigator.onLine===false)window.addEventListener('online',again,{once:true});else setTimeout(again,Math.min(2000*Math.pow(2,tries-1),30000));return}fail(r,'La connessione si è interrotta. Riprova.');end()};
 x.send(big?f.slice(from,to):f)}

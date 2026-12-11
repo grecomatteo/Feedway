@@ -519,6 +519,8 @@ describe('invites', () => {
       })
     const removed = invite(w.w1, 'publisher')
     await inviteUser(inviteDeps, manager, fresh(manager), removed, REQ)
+    const resent = invite(w.w1, 'editor')
+    const toResend = await inviteUser(inviteDeps, manager, fresh(manager), resent, REQ)
     const disabled = invite(w.w1, 'viewer')
     await inviteUser(inviteDeps, manager, fresh(manager), disabled, REQ)
     // taken off the workspace: what the invite gives is no longer theirs to give
@@ -531,6 +533,10 @@ describe('invites', () => {
     })
     const users = await admin.query('select id from users where email = $1', [removed.email])
     expect(users.rowCount).toBe(0)
+    // the Owner sends it again: now it is the Owner's invite, and it works
+    const owner = await actorOf(w.owner.id, w.orgA)
+    await resendInvite(inviteDeps, owner, fresh(owner), toResend.inviteId, REQ)
+    await expect(activate(activationLinkIn(mailer.sent, resent.email).url)).resolves.toBeDefined()
     // disabled in the agency
     await admin.query(
       'insert into workspace_members (organization_id, workspace_id, user_id, role) values ($1, $2, $3, $4)',

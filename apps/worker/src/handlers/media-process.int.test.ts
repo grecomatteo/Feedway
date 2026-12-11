@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
-import type { MediaTransformer } from '@app/application'
+import { WorkerStopping, type MediaTransformer } from '@app/application'
 import {
   createAdvisoryLock,
   createDb,
@@ -639,4 +639,22 @@ test('a file whose processing outlives the job (its expiry) counts the attempt: 
     status: 'failed',
     failure: { code: 'processing_failed' },
   })
+})
+
+test('a file stopped by the worker stopping (a deploy) gives its attempt back (review 0.20.0)', async () => {
+  const a = await agency()
+  const id = await waiting(a, await imageFixture('photo.png'), 'png')
+  const stopping = new AbortController()
+  stopping.abort(new WorkerStopping())
+  await expect(
+    mediaProcess(
+      {
+        id: 'stopped',
+        data: { organizationId: a.org, mediaId: id },
+        signal: AbortSignal.any([new AbortController().signal, stopping.signal]),
+      },
+      deps(),
+    ),
+  ).rejects.toThrow()
+  expect(await row(id)).toMatchObject({ status: 'processing', processing_attempts: 0 })
 })

@@ -1,4 +1,4 @@
-import { recordWorkerBeat, wakeMediaProcessing } from '@app/application'
+import { recordWorkerBeat, wakeMediaProcessing, WorkerStopping } from '@app/application'
 import type { JobQueue, JobScheduler, Logger, QueueName } from '@app/application'
 import { CLEANUP_TIME_ZONE, INSIGHTS_COLLECT_HOURS } from '@app/domain'
 import { accountsAvatar } from './handlers/accounts-avatar.js'
@@ -283,7 +283,7 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
 
   return {
     async stop() {
-      stopping.abort()
+      stopping.abort(new WorkerStopping())
       stopHeartbeat()
       stopDatabaseBeat()
       // lets running jobs finish; whatever is still active afterwards is retried after expiry

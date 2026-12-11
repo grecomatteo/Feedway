@@ -30,5 +30,8 @@ describe('fittedName (review 0.20.0)', () => {
     expect(displayName(fitted)).toBe(fitted)
     expect(fittedName('corto.png')).toBe('corto.png')
     expect(fittedName('x'.repeat(300))).toHaveLength(255)
+    // an emoji across the cut goes whole
+    const emoji = fittedName(`${'a'.repeat(254)}😀${'b'.repeat(10)}`)
+    expect(emoji).toBe('a'.repeat(254))
   })
 })

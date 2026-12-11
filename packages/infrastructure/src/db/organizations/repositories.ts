@@ -543,10 +543,10 @@ export function drizzleInvites(db: DbExecutor, ctx: TxContext): InvitesRepositor
         throw error
       }
     },
-    async replaceToken(id, tokenHash, expiresAt) {
+    async replaceToken(id, tokenHash, expiresAt, invitedBy) {
       await db
         .update(invites)
-        .set({ tokenHash, expiresAt })
+        .set({ tokenHash, expiresAt, invitedBy })
         .where(and(eq(invites.id, id), isNull(invites.usedAt)))
     },
     async expire(id, at) {

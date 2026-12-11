@@ -76,6 +76,14 @@ export type MediaProcessOutcome =
     }
 
 /** The lock of the whole installation (ADR 021, Scelta 7). */
+/** The reason of the abort when the worker stops: the file gives its attempt back. */
+export class WorkerStopping extends Error {
+  constructor() {
+    super('the worker is stopping')
+    this.name = 'WorkerStopping'
+  }
+}
+
 export const MEDIA_PROCESS_LOCK = 'media.process'
 /** A worker folder left older than the job's expiry is from a worker that died. */
 const SCRATCH_MAX_AGE_MS = 3 * 3600_000
@@ -192,8 +200,9 @@ async function processMedia(
   } catch (error) {
     // the job's expiry: the attempt stays counted, so a file that always outlives its job ends
     // `processing_failed` after MEDIA_PROCESS_MAX_ATTEMPTS instead of holding the conversion
-    // lock round after round (review of the 0.20.0)
-    if (signal?.aborted) throw error
+    // lock round after round (review of the 0.20.0). A worker that stops (a deploy) gives the
+    // attempt back: the next worker converts the file again
+    if (signal?.aborted && !(signal.reason instanceof WorkerStopping)) throw error
     // a passing failure (storage, database, disk): retried by the queue, and not counted
     // against the file
     try {

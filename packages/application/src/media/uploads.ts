@@ -139,7 +139,10 @@ export function fittedName(name: string): string {
   if (clean.length <= MAX_NAME) return clean
   const dot = clean.lastIndexOf('.')
   const extension = dot > 0 && clean.length - dot <= 10 ? clean.slice(dot) : ''
-  return `${clean.slice(0, MAX_NAME - extension.length).trimEnd()}${extension}`
+  // cut between characters, never inside an emoji's pair
+  let base = clean.slice(0, MAX_NAME - extension.length)
+  if (/[\uD800-\uDBFF]$/.test(base)) base = base.slice(0, -1)
+  return `${base.trimEnd()}${extension}`
 }
 
 /** A workspace whose files may change: the agency active, the workspace not archived. */
