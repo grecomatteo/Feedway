@@ -37,20 +37,20 @@ overrides:
   # once the package that pulls it in ships the fixed version on its own.
   '@esbuild-kit/core-utils>esbuild': 0.28.2
   'fontless>esbuild': 0.28.2
-  '@rollup/plugin-terser>serialize-javascript': 7.1.4
+  '@rollup/plugin-terser>serialize-javascript': 7.1.5
   'fast-uri@>=3.0.0 <3.1.9': 3.1.9
-  'seroval@>=1.5.5 <1.6.11': 1.8.2
+  'seroval@>=1.5.5 <1.6.11': 1.8.5
   'listhen>node-forge': 1.4.4
   # Security advisories of 27/11 on transitive dependencies (Nuxt modules, ESLint, testcontainers).
-  '@nuxt/schema@>=3.5.0 <4.6.4': 4.7.0
-  'minimatch@>=7.0.0 <11.0.1': 11.0.9
-  'glob@>=9.0.0 <14.0.2': 14.0.6
+  '@nuxt/schema@>=3.5.0 <4.6.4': 4.7.1
+  'minimatch@>=7.0.0 <11.0.1': 11.0.10
+  'glob@>=9.0.0 <14.0.2': 14.0.7
   # Advisory of 01/12 (GHSA-ghv9-86vm-4v8m, Windows batch files): ESLint, the MCP SDK, tsx and others.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.2
   # Advisory of 01/12 (GHSA-37g9-w4hg-h9qr, pong flood): ws of Nuxt DevTools, dev only.
   'ws@>=8.0.0 <8.23.0': 8.23.1
   # Advisory of 01/12 (GHSA-25mm-r35j-6hgm, UnpackSync): tar of node-pre-gyp, which Nuxt's build
   # only loads to find native binaries, never to unpack.
-  '@mapbox/node-pre-gyp>tar': 8.0.4
+  '@mapbox/node-pre-gyp>tar': 8.1.3
   # Advisory GHSA-6jpm-p5cq-9q44 (security review 1.0, 10.1): terser of Vite and Nitro, build only.
-  'terser@<5.51.3': 5.51.3
+  'terser@<5.51.3': 5.51.4
