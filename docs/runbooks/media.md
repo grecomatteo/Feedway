@@ -86,7 +86,7 @@ Per spegnerlo, rilancia lo script e rispondi `n`: il nodo si ferma e `PUBLIC_URL
 
 Da un dispositivo **fuori** dalla rete Tailscale (per esempio il telefono con il Wi-Fi spento e Tailscale scollegato):
 
-- `PUBLIC_URL/robots.txt` mostra `Disallow: /`;
+- `PUBLIC_URL/robots.txt` mostra `Disallow: /` per tutti e un gruppo per `facebookexternalhit`, che lascia passare solo `/share/`, `/carica/` e `/m/` (le anteprime dei link nelle chat di Meta);
 - `PUBLIC_URL/` e `PUBLIC_URL/accedi` danno «Not Found»;
 - l'indirizzo di un file (sotto) si apre;
 - `PANEL_URL` non si apre.
