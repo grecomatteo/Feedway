@@ -22,7 +22,7 @@ const props = withDefaults(
   }>(),
   { headingLevel: 3, stay: false },
 )
-const emit = defineEmits<{ done: [] }>()
+const emit = defineEmits<{ done: []; revived: [] }>()
 const { t } = useI18n()
 const { call, failure } = useApi()
 const org = useOrganization()
@@ -40,10 +40,26 @@ interface Row {
   target: { id: string; name: string } | null
 }
 
+/**
+ * A profile of a client whose account is inactive in Feedway and back on Meta (test of 0.20.0,
+ * E.2.4): the import makes it active again and leaves it in its clients. Only its own accounts
+ * that are inactive go: the other half of a pair, working, changes nothing.
+ */
+interface Revive {
+  key: string
+  accounts: ImportableAccount[]
+  name: string
+  externalIds: string[]
+  state: 'idle' | 'sending' | 'done'
+}
+
 const IMPORTABLE = new Set(['to_import', 'imported'])
 const rows = ref<Row[]>([])
 const already = ref<{ key: string; accounts: ImportableAccount[]; name: string }[]>([])
+const revive = ref<Revive[]>([])
 const blocked = computed(() => props.accounts.filter((a) => !IMPORTABLE.has(a.state)))
+/** In a client, and `to_import`: inactive, or of a connection that no longer works. */
+const comesBack = (a: ImportableAccount) => a.inClient && a.state === 'to_import'
 
 function propose() {
   const proposals = proposeClients(props.accounts.filter((a) => IMPORTABLE.has(a.state)))
@@ -58,8 +74,17 @@ function propose() {
       target: null,
     }))
   already.value = proposals
-    .filter((p) => p.inClient)
+    .filter((p) => p.inClient && !p.accounts.some(comesBack))
     .map((p) => ({ key: p.key, accounts: p.accounts, name: p.name }))
+  revive.value = proposals
+    .filter((p) => p.inClient && p.accounts.some(comesBack))
+    .map((p) => ({
+      key: p.key,
+      accounts: p.accounts,
+      name: p.name,
+      externalIds: p.accounts.filter(comesBack).map((a) => a.externalId),
+      state: 'idle',
+    }))
 }
 watch(() => props.accounts, propose, { immediate: true })
 
@@ -88,6 +113,7 @@ const total = computed(
   () =>
     rows.value.length +
     already.value.length +
+    revive.value.length +
     new Set(blocked.value.map((a) => a.pageId ?? a.externalId)).size,
 )
 
@@ -240,6 +266,26 @@ async function submit(mode: 'create' | 'later') {
     problem.value = failure(e).message
   } finally {
     sending.value = null
+  }
+}
+
+/** «Riattiva»: the same import, with no client to create or fill: it stays in its own. */
+const reviveProblem = ref<string | null>(null)
+async function reactivate(r: Revive) {
+  if (r.state !== 'idle' || sending.value !== null) return
+  r.state = 'sending'
+  reviveProblem.value = null
+  try {
+    await call('POST', props.path, { externalIds: r.externalIds, newWorkspaces: [], assignTo: [] })
+    r.state = 'done'
+    await Promise.all([
+      refreshNuxtData(`workspaces-${org.slug.value}`),
+      refreshNuxtData(`accounts-${org.slug.value}`),
+    ])
+    emit('revived')
+  } catch (e) {
+    r.state = 'idle'
+    reviveProblem.value = failure(e).message
   }
 }
 
@@ -399,6 +445,61 @@ const columns = computed<DataColumn[]>(() => [
         </li>
       </template>
     </DataTable>
+
+    <section
+      v-if="revive.length > 0"
+      data-match-revive
+      aria-labelledby="match-revive-title"
+      class="overflow-hidden rounded-xl border border-(--app-border) bg-(--app-surface)"
+    >
+      <div class="bg-(--app-surface-sunken) px-4 py-3">
+        <p id="match-revive-title" class="text-sm font-semibold">
+          {{ $t('clients.match.revive', { n: revive.length }, revive.length) }}
+        </p>
+        <p class="mt-0.5 text-[0.8125rem] text-(--app-text-muted)">
+          {{ $t('clients.match.reviveIntro', revive.length) }}
+        </p>
+      </div>
+      <ul class="divide-y divide-(--app-border)">
+        <li
+          v-for="r in revive"
+          :key="r.key"
+          :data-match-revive-row="r.key"
+          class="flex min-h-16 items-center gap-3 px-4 py-2 md:min-h-14"
+        >
+          <RowAvatar :name="r.name" :src="avatarOf(r)" />
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-semibold">{{ r.name }}</span>
+            <span class="block truncate text-[0.8125rem] text-(--app-text-muted)">{{
+              r.accounts.map(handleOf).join(' · ')
+            }}</span>
+          </span>
+          <span
+            v-if="r.state === 'done'"
+            role="status"
+            class="inline-flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-semibold text-(--app-success)"
+          >
+            <UIcon name="i-lucide-check" class="size-4" aria-hidden="true" />
+            {{ $t('clients.match.revived') }}
+          </span>
+          <UButton
+            v-else
+            class="min-h-11 shrink-0"
+            color="neutral"
+            variant="outline"
+            :loading="r.state === 'sending'"
+            :disabled="sending !== null"
+            :aria-label="$t('clients.match.reviveOf', { name: r.name })"
+            @click="reactivate(r)"
+          >
+            {{ $t('clients.match.reviveAction') }}
+          </UButton>
+        </li>
+      </ul>
+      <p v-if="reviveProblem" role="alert" class="px-4 pb-3 text-(--app-danger)">
+        {{ reviveProblem }}
+      </p>
+    </section>
 
     <div
       v-if="already.length > 0"

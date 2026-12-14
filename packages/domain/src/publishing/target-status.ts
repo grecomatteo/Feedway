@@ -29,7 +29,8 @@ export type TargetStep = (typeof TARGET_STEPS)[number]
 
 /**
  * How one call of a step ended (`target_attempts.outcome`): `done`, `wait` (a container still
- * being processed), or the kind of the error (`PublishError`, Task 4).
+ * being processed, or an uncertain call searched and not found yet), or the kind of the error
+ * (`PublishError`, Task 4).
  */
 export const ATTEMPT_OUTCOMES = ['done', 'wait', 'transient', 'permanent', 'uncertain'] as const
 export type AttemptOutcome = (typeof ATTEMPT_OUTCOMES)[number]

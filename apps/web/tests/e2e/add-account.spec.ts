@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { META_MOCK } from '@app/meta-mock'
-import { metaApp } from './support/meta.ts'
-import { newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { assignAccount, connectedAgency, metaApp, newWorkspace } from './support/meta.ts'
+import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -62,6 +62,54 @@ test('add account: the system user token, then the accounts to import', async ({
   const list = page.getByRole('table', { name: 'Profili' })
   await expect(list).toContainText('Studio Rossi')
   await expect(list).toContainText('Bottega Verde')
+})
+
+test('add account: a profile back on Meta is reactivated in its client (E.2.4)', async ({
+  page,
+}) => {
+  const owner = await newPerson('Olga Riattiva', 'owner')
+  await signInWithTotp(page.request, owner)
+  const org = owner.organizationSlug
+  await connectedAgency(page.request, org)
+  const client = await newWorkspace(page.request, org, 'Forno Luce')
+  const accounts = await adminQuery<{ id: string; platform: string }>(
+    "select id, platform from social_accounts where organization_id = $1 and name = 'Forno Luce'",
+    [org],
+  )
+  for (const a of accounts) await assignAccount(page.request, org, client.id, a.id)
+  // the sync closed its Instagram (taken from the system user on Meta), now given back
+  const ig = accounts.find((a) => a.platform === 'instagram')?.id ?? ''
+  await adminQuery('update social_accounts set active = false where id = $1', [ig])
+
+  await page.goto(`/${org}/impostazioni/integrazioni/meta/aggiungi`)
+  await page.getByRole('radio', { name: /Sì, è nel Business Manager dell'agenzia/ }).check()
+  await page.getByRole('button', { name: 'Cerca nuovi account' }).click()
+  const revive = page.locator('[data-match-revive]')
+  await expect(revive).toContainText('Di nuovo su Meta, da riattivare')
+  await expect(revive).toContainText('Forno Luce')
+  // never among those where «nothing changes»
+  await expect(
+    page.getByRole('list', { name: 'Già nei tuoi clienti, non cambia niente' }),
+  ).toHaveCount(0)
+  await page.mouse.move(0, 0)
+  expect((await axe(page)).violations).toEqual([])
+  if (process.env.E2E_SCREENSHOTS)
+    await revive.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/riattiva-prima.png` })
+  await revive.getByRole('button', { name: 'Riattiva Forno Luce' }).click()
+  await expect(revive.getByRole('status')).toHaveText('Riattivato')
+  if (process.env.E2E_SCREENSHOTS)
+    await revive.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/riattiva-dopo.png` })
+  // active again, in the same client, and no client created
+  expect(
+    await adminQuery<{ active: boolean }>('select active from social_accounts where id = $1', [ig]),
+  ).toEqual([{ active: true }])
+  expect(
+    await adminQuery<{ workspace_id: string }>(
+      'select workspace_id from workspace_accounts where account_id = $1',
+      [ig],
+    ),
+  ).toEqual([{ workspace_id: client.id }])
+  await expect(page).toHaveURL(/\/aggiungi$/)
 })
 
 test('add account: a client with a Business Manager of its own gets a message', async ({
