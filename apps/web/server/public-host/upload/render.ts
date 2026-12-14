@@ -138,14 +138,29 @@ ${script ? `<script>${UPLOAD_SCRIPT}</script>` : ''}
   return { html, csp: cspFor(styles) }
 }
 
-export function renderUploadPage(view: UploadPageView): SharePage {
-  return view.fromPanel ? clientPage(view) : chatPage(view)
+/** Where the page answers: `/carica/<token>`, and the public origin (empty when not set). */
+export interface UploadPaths {
+  base: string
+  origin: string
 }
 
-/** The preview in a chat (2.2.8): who asks, for which client; never a file. */
-const uploadPreview = (view: UploadPageView): LinkPreview => ({
+export function renderUploadPage(view: UploadPageView, paths: UploadPaths): SharePage {
+  return view.fromPanel ? clientPage(view, paths) : chatPage(view, paths)
+}
+
+/**
+ * The preview in a chat (2.2.8): who asks, for which client, and the agency's logo, or Feedway's
+ * icon without one (prova 0.20.0, punto 12); never a file. A crawler needs whole addresses.
+ */
+const uploadPreview = (view: UploadPageView, paths: UploadPaths): LinkPreview => ({
   title: view.agencyName ? `${view.agencyName} ti chiede dei file` : 'Ti chiedono dei file',
   description: `Carica foto e video per ${view.clientName}.`,
+  url: paths.origin ? `${paths.origin}${paths.base}` : null,
+  image: !paths.origin
+    ? null
+    : view.agencyLogo
+      ? { url: `${paths.origin}${paths.base}/logo.webp`, alt: view.agencyName }
+      : { url: `${paths.origin}/share/_/feedway.png`, alt: 'Feedway' },
 })
 
 /** The limits and the end of the link, the same on both pages. */
@@ -162,7 +177,7 @@ const picker = `<div data-js hidden>
  * «Chiedi file al cliente» (2.2.7): the client opens it, so it speaks of the agency that asks
  * and never of the library, its folders or a chat.
  */
-function clientPage(view: UploadPageView): SharePage {
+function clientPage(view: UploadPageView, paths: UploadPaths): SharePage {
   const received = view.received.length
   const asks = view.agencyName
     ? `<strong>${esc(view.agencyName)}</strong> ti chiede`
@@ -173,10 +188,10 @@ ${picker}
 <p class="done" data-done hidden>File arrivati: <strong data-count>${String(received)} di ${String(view.maxFiles)}</strong>. Puoi aggiungerne altri o chiudere la pagina.</p>
 ${limitsLine(view, dayAndTime(view.expiresAt, view.timeZone))}
 </main>`
-  return page(`Carica per ${view.clientName}`, body, true, uploadPreview(view))
+  return page(`Carica per ${view.clientName}`, body, true, uploadPreview(view, paths))
 }
 
-function chatPage(view: UploadPageView): SharePage {
+function chatPage(view: UploadPageView, paths: UploadPaths): SharePage {
   const where = view.folderName
     ? `nella libreria di <strong>${esc(view.clientName)}</strong>, cartella «${esc(view.folderName)}»`
     : `nella libreria di <strong>${esc(view.clientName)}</strong>`
@@ -187,7 +202,7 @@ ${picker}
 <p class="done" data-done hidden>File arrivati: <strong data-count>${String(received)} di ${String(view.maxFiles)}</strong>. Puoi aggiungerne altri o tornare nella chat.</p>
 ${limitsLine(view, `alle ${time(view.expiresAt, view.timeZone)}`)}
 </main>`
-  return page(`Carica per ${view.clientName}`, body, true, uploadPreview(view))
+  return page(`Carica per ${view.clientName}`, body, true, uploadPreview(view, paths))
 }
 
 /** The same page for a link unknown, expired, full or of a person who can no longer upload. */

@@ -155,6 +155,53 @@ describe('the page', () => {
     expect(bodies.size).toBe(1)
     expect([...bodies][0]).toContain('non è più attivo')
   })
+
+  test("the preview in a chat: Feedway's icon, then the agency's logo under the token (punto 12)", async () => {
+    const l = await link()
+    const og = async () =>
+      /<meta property="og:image" content="([^"]+)">/.exec(await (await pub(l.page)).text())?.[1]
+    // without a logo: Feedway's icon, the same for every link
+    expect((await pub(`${l.page}/logo.webp`)).status).toBe(404)
+    expect(await og()).toBe(`${PUBLIC}/share/_/feedway.png`)
+    const icon = await pub('/share/_/feedway.png')
+    expect(icon.status).toBe(200)
+    expect(icon.headers.get('content-type')).toBe('image/png')
+
+    // the owner sets the agency's logo
+    const owner = await env.person(org.id, 'owner')
+    await env.addPasskey(owner.userId)
+    const cookie = await env.strongSignIn(owner)
+    await env.reauth(cookie)
+    const data = new FormData()
+    data.append('file', new Blob([new Uint8Array(png)], { type: 'image/png' }), 'logo.png')
+    const staged = await env.call('POST', `/api/v1/orgs/${org.slug}/logo`, data, { cookie })
+    expect(staged.status, await staged.clone().text()).toBe(200)
+    const { stagingId } = (await staged.json()) as { stagingId: string }
+    const confirmed = await env.call(
+      'POST',
+      `/api/v1/orgs/${org.slug}/logo/confirm`,
+      { stagingId },
+      { cookie },
+    )
+    expect(confirmed.status, await confirmed.clone().text()).toBe(200)
+
+    expect(await og()).toBe(`${PUBLIC}${l.page}/logo.webp`)
+    const logo = await pub(`${l.page}/logo.webp`)
+    expect(logo.status).toBe(200)
+    expect(logo.headers.get('content-type')).toBe('image/webp')
+    expect(
+      Buffer.from(await logo.arrayBuffer())
+        .subarray(8, 12)
+        .toString(),
+    ).toBe('WEBP')
+    expect((await pub(`${l.page}/logo.webp`, { method: 'POST' })).status).toBe(405)
+    // a link that is not open shows nothing, logo included
+    const expired = await link({ expiresInMs: -MINUTE })
+    expect((await pub(`${expired.page}/logo.webp`)).status).toBe(404)
+    expect((await pub(`/carica/${randomBytes(32).toString('base64url')}/logo.webp`)).status).toBe(
+      404,
+    )
+  })
 })
 
 describe('a file sent from the page', () => {
