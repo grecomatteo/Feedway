@@ -369,6 +369,30 @@ describe('the account round', () => {
     expect(await state(accountId)).toBeUndefined()
   })
 
+  // review of #489: a refusal is kept as an empty row, so nobody asks again at every opening
+  test('totals Meta refuses leave an empty row, the mark of a failed attempt', async () => {
+    const { of, accountId } = await caffe()
+    mock.scenario('error', { path: `/${instagram.shared}/insights`, code: 100 })
+    await insightsAccount(
+      {
+        id: 'lavoro',
+        data: {
+          organizationId: of.organizationId,
+          accountId,
+          mode: 'totals',
+          spans: [{ from: '2026-11-01', to: '2026-11-07' }],
+        },
+      },
+      depsAt(NOW),
+    )
+    expect(
+      await rows<{ period: string; metrics: unknown }>(
+        'select period, metrics from account_stats_period where social_account_id = $1',
+        [accountId],
+      ),
+    ).toEqual([{ period: 'custom', metrics: {} }])
+  })
+
   test('«Aggiorna ora» at most once every 5 minutes', async () => {
     const { of, accountId } = await caffe()
     const queue = recordingQueue()

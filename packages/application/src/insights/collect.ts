@@ -215,7 +215,7 @@ export async function requestPostInsightsRefresh(
  * The totals of periods Feedway lacks, asked by an agent (point 7 of the 0.20.0 test): the MCP
  * process holds no key and reaches no internet, so the worker reads them, one job per account.
  * The caller has checked who asks and what they see. Answers how many accounts were queued: an
- * account with a job already waiting adds nothing.
+ * account with a totals job already waiting adds nothing.
  */
 export async function requestPeriodTotals(
   deps: Pick<InsightsSystemDeps, 'queue'>,
@@ -230,7 +230,8 @@ export async function requestPeriodTotals(
     const id = await deps.queue.send(
       'insights.account',
       { organizationId: scope.organizationId, accountId, mode: 'totals', spans },
-      { singletonKey: insightsAccountJobKey(accountId) },
+      // a key of its own: a totals job waiting never takes the round's place
+      { singletonKey: `${insightsAccountJobKey(accountId)}:totals` },
     )
     if (id !== null) queued++
   }

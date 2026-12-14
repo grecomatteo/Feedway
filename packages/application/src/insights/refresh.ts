@@ -14,7 +14,7 @@ import {
   type InsightsSystemDeps,
 } from './collect.js'
 import { openInsights, type InsightsReadDeps } from './read.js'
-import { readPeriodTotals, type TotalsDeps } from './totals.js'
+import { readPeriodTotals, totalsSettled, type TotalsDeps } from './totals.js'
 
 // «Aggiorna ora» (plan 12b, scelta 13; Matteo 4/12), the posts' thumbnails and the totals of a
 // period Feedway lacks (scelta 12), for who sees the client (`insights.read`). The 5 minutes are
@@ -141,7 +141,13 @@ export async function missingPeriodTotals(
             s.to < scope.today &&
             // a period Meta does not total at once is never asked: reach stays «not available»
             spanDays(s) <= INSIGHTS_TOTALS_MAX_DAYS[a.platform] &&
-            !kept.some((k) => k.accountId === a.id && k.fromDay === s.from && k.toDay === s.to),
+            !kept.some(
+              (k) =>
+                k.accountId === a.id &&
+                k.fromDay === s.from &&
+                k.toDay === s.to &&
+                totalsSettled(k, now),
+            ),
         )
         .map((span) => ({ accountId: a.id, span }))
     })

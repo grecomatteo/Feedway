@@ -175,6 +175,60 @@ describe('reading', () => {
     }
   })
 
+  // review of #489: a period Meta refused is not asked again at every call for 6 hours
+  test('get_insights: after a failed attempt the reach is «not available», not asked again', async () => {
+    await env.admin.query(
+      `insert into insights_account_state (organization_id, social_account_id, last_round_at,
+                                           last_status)
+       values ($1, $2, now(), 'ok')`,
+      [agency.organizationId, agency.instagram],
+    )
+    const ask = () =>
+      call(viewer.client, 'get_insights', {
+        clientId: agency.workspaceId,
+        period: 'last_7',
+        accountIds: [agency.instagram],
+      })
+    try {
+      // the first call asks; the worker's refusal leaves an empty row for each span
+      const first = env.sent.length
+      await ask()
+      const job = env.sent[first]?.data as { spans: { from: string; to: string }[] }
+      for (const span of job.spans)
+        await env.admin.query(
+          `insert into account_stats_period (organization_id, social_account_id, period, from_day,
+                                             to_day, metrics, fetched_at)
+           values ($1, $2, 'custom', $3, $4, '{}'::jsonb, now() - interval '1 hour')`,
+          [agency.organizationId, agency.instagram, span.from, span.to],
+        )
+      const before = env.sent.length
+      const r = await ask()
+      expect(r.isError, r.text).toBe(false)
+      expect(env.sent.length).toBe(before)
+      expect(r.body['notes']).toEqual(
+        expect.arrayContaining([expect.stringContaining('Copertura null')]),
+      )
+      expect(r.body['notes']).not.toEqual(
+        expect.arrayContaining([expect.stringContaining('Richiama get_insights')]),
+      )
+      // after 6 hours it is asked again
+      await env.admin.query(
+        `update account_stats_period set fetched_at = now() - interval '7 hours'
+         where social_account_id = $1`,
+        [agency.instagram],
+      )
+      await ask()
+      expect(env.sent.slice(before).map((j) => j.name)).toEqual(['insights.account'])
+    } finally {
+      await env.admin.query('delete from account_stats_period where social_account_id = $1', [
+        agency.instagram,
+      ])
+      await env.admin.query('delete from insights_account_state where social_account_id = $1', [
+        agency.instagram,
+      ])
+    }
+  })
+
   test('get_insights: the views and the contact taps of Instagram say what they count', async () => {
     const r = await call(viewer.client, 'get_insights', { clientId: agency.workspaceId })
     const ig = (r.body['accounts'] as { numbers: Record<string, Numbers> }[])[0]

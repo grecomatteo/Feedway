@@ -31,6 +31,7 @@ import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
 import { currentActor, workspaceNotFound } from '../workspaces/index.js'
 import { HISTORY_REFUSED } from './account.js'
+import { hasTotals } from './totals.js'
 
 // The statistics of a client, of a post, for the page, the report and the export (plan 12b,
 // Task S3). Everything is read from what Feedway keeps: no call to Meta here (the totals of a
@@ -221,7 +222,9 @@ const platformOf = (a: SocialAccountRecord): InsightsPlatform =>
 /** The latest totals kept for exactly a span, by account. */
 function totalsBySpan(rows: readonly AccountPeriodRecord[], span: DaySpan) {
   const out = new Map<string, AccountPeriodRecord>()
-  for (const r of rows)
+  // Meta's totals first: an empty row is a failed attempt (totals.ts), never over a round's
+  const ordered = [...rows].sort((a, b) => Number(hasTotals(b)) - Number(hasTotals(a)))
+  for (const r of ordered)
     if (r.fromDay === span.from && r.toDay === span.to && !out.has(r.accountId))
       out.set(r.accountId, r)
   return out
