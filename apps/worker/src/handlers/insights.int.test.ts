@@ -337,6 +337,38 @@ describe('the account round', () => {
     ).toEqual([])
   })
 
+  // points 7 and 8 of the 0.20.0 test: the totals an agent asks are read here, the MCP process
+  // reaches no Meta; 30 days across the change to winter time are taken (721 hours)
+  test('the totals of the periods an agent asked are read and kept as custom', async () => {
+    const { of, accountId } = await caffe()
+    await insightsAccount(
+      {
+        id: 'lavoro',
+        data: {
+          organizationId: of.organizationId,
+          accountId,
+          mode: 'totals',
+          spans: [
+            { from: '2026-10-02', to: '2026-10-31' },
+            { from: 'not-a-day', to: '2026-10-31' },
+          ],
+        },
+      },
+      depsAt(NOW),
+    )
+    const kept = await rows<{ period: string; from_day: string; to_day: string; reach: number }>(
+      `select period, to_char(from_day, 'YYYY-MM-DD') as from_day,
+              to_char(to_day, 'YYYY-MM-DD') as to_day, metrics -> 'reach' as reach
+       from account_stats_period where social_account_id = $1`,
+      [accountId],
+    )
+    expect(kept.map(({ reach, ...k }) => ({ ...k, reach: typeof reach }))).toEqual([
+      { period: 'custom', from_day: '2026-10-02', to_day: '2026-10-31', reach: 'number' },
+    ])
+    // only the totals: no round, so no state written
+    expect(await state(accountId)).toBeUndefined()
+  })
+
   test('«Aggiorna ora» at most once every 5 minutes', async () => {
     const { of, accountId } = await caffe()
     const queue = recordingQueue()

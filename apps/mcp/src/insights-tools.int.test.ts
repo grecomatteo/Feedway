@@ -132,6 +132,62 @@ describe('reading', () => {
     )
   })
 
+  // point 7 of the 0.20.0 test: the MCP process reaches no Meta, so the worker reads the reach
+  test('get_insights: a reach Feedway lacks is asked to the worker, and the agent is told', async () => {
+    await env.admin.query(
+      `insert into insights_account_state (organization_id, social_account_id, last_round_at,
+                                           last_status)
+       values ($1, $2, now(), 'ok')`,
+      [agency.organizationId, agency.instagram],
+    )
+    try {
+      const before = env.sent.length
+      const r = await call(viewer.client, 'get_insights', {
+        clientId: agency.workspaceId,
+        period: 'last_7',
+        accountIds: [agency.instagram],
+      })
+      expect(r.isError, r.text).toBe(false)
+      const ig = (r.body['accounts'] as { numbers: Record<string, Numbers> }[])[0]
+      expect(ig?.numbers['reach']?.value).toBeNull()
+      const jobs = env.sent.slice(before)
+      expect(jobs).toEqual([
+        {
+          name: 'insights.account',
+          data: {
+            organizationId: agency.organizationId,
+            accountId: agency.instagram,
+            mode: 'totals',
+            spans: [
+              expect.objectContaining({ from: expect.any(String) as unknown }),
+              expect.objectContaining({ from: expect.any(String) as unknown }),
+            ],
+          },
+        },
+      ])
+      expect(r.body['notes']).toEqual(
+        expect.arrayContaining([expect.stringContaining('Richiama get_insights')]),
+      )
+    } finally {
+      await env.admin.query('delete from insights_account_state where social_account_id = $1', [
+        agency.instagram,
+      ])
+    }
+  })
+
+  test('get_insights: the views and the contact taps of Instagram say what they count', async () => {
+    const r = await call(viewer.client, 'get_insights', { clientId: agency.workspaceId })
+    const ig = (r.body['accounts'] as { numbers: Record<string, Numbers> }[])[0]
+    expect(ig?.numbers).toHaveProperty('contactTaps')
+    expect(ig?.numbers).not.toHaveProperty('linkClicks')
+    expect(r.body['notes']).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('solo quelle su Instagram'),
+        expect.stringContaining('Meta non dà i clic sul link in biografia'),
+      ]),
+    )
+  })
+
   test('a period that ends after today, or custom without its days, is refused', async () => {
     const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)
     const future = await call(viewer.client, 'get_insights', {

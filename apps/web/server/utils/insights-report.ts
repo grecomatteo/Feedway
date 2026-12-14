@@ -115,7 +115,7 @@ function accountBlocks(a: InsightsAccountView, sections: Set<string>): Block[] {
         ? tile('Visite al profilo', s.numbers.profileVisits)
         : tile('Post pubblicati', s.posts),
       a.platform === 'instagram'
-        ? tile('Clic sul link', s.numbers.linkClicks)
+        ? tile('Tocchi sui contatti', s.numbers.contactTaps)
         : tile('Storie e post', { value: s.posts.value, previous: null, change: null }),
     ]
     out.push({ html: `<div class="tiles t3">${tiles.join('')}</div>`, mm: 46 })
@@ -349,13 +349,19 @@ export function renderInsightsReport(report: InsightsReport, sources: ReportSour
       }),
     )
   }
+  // what Instagram's numbers count (points 15 and 16 of the 0.20.0 test)
+  const instagram = data.accounts.some((a) => a.platform === 'instagram')
   blocks.push({
     html: `<section class="notes"><h3>Come leggere i numeri</h3><p><b>Visualizzazioni:</b> quante volte i contenuti sono stati visti, anche più volte dalla stessa persona. <b>Copertura:</b> quante persone diverse li hanno visti: per questo non si somma tra giorni né tra Instagram e Facebook.</p><p><b>Interazioni:</b> mi piace, commenti, condivisioni e salvataggi. I numeri sono quelli di Meta e possono arrivare con 2 giorni di ritardo.${
       data.platformDays
         ? ' I giorni delle Pagine Facebook sono quelli di Meta, che li chiude alle 9 del mattino ora italiana.'
         : ''
-    } «Prima: N» al posto della variazione: il numero del periodo prima, troppo piccolo per una percentuale.</p></section>`,
-    mm: 30,
+    } «Prima: N» al posto della variazione: il numero del periodo prima, troppo piccolo per una percentuale.</p>${
+      instagram
+        ? '<p><b>Instagram:</b> le visualizzazioni sono solo quelle su Instagram; l’app di Instagram aggiunge anche quelle su Facebook, quindi lì il totale può essere più alto. <b>Tocchi sui contatti:</b> indirizzo, chiamata, email e messaggio del profilo; Meta non dà i clic sul link in biografia.</p>'
+        : ''
+    }</section>`,
+    mm: instagram ? 40 : 30,
   })
 
   const pages = packPages(blocks)

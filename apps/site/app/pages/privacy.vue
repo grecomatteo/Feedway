@@ -172,9 +172,9 @@ const PERMISSIONS = [
       <li>
         se chi collega concede i permessi delle statistiche, i <strong>numeri aggregati</strong>
         che Meta dà per la Pagina o l’account (follower, visualizzazioni, copertura, interazioni,
-        visite al profilo, clic sul link) e per i suoi post e storie (con identificativo, tipo,
-        data, link e una piccola anteprima), per mostrarli all’agenzia e al cliente nei report. Sono
-        solo totali: nessun dato delle singole persone che seguono o interagiscono.
+        visite al profilo, tocchi sui contatti) e per i suoi post e storie (con identificativo,
+        tipo, data, link e una piccola anteprima), per mostrarli all’agenzia e al cliente nei
+        report. Sono solo totali: nessun dato delle singole persone che seguono o interagiscono.
       </li>
     </ul>
     <p>

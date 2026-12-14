@@ -35,7 +35,7 @@ const AccountSummary = z.object({
     reach: NumberWithChange,
     interactions: NumberWithChange,
     profileVisits: NumberWithChange,
-    linkClicks: NumberWithChange,
+    contactTaps: NumberWithChange,
   }),
   followersGained: Count.nullable(),
   followersFrom: Count.nullable(),

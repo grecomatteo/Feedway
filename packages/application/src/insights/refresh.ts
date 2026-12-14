@@ -1,6 +1,5 @@
 import {
   DomainError,
-  dayBounds,
   INSIGHTS_TOTALS_MAX_DAYS,
   insightsReadAllowed,
   spanDays,
@@ -8,15 +7,14 @@ import {
   type OrgActor,
 } from '@app/domain'
 import { isUuid } from '../identity/index.js'
-import type { Logger } from '../ports/logger.js'
 import type { Storage, StoredObject } from '../ports/storage.js'
-import { openInsightsTarget, recordInsightsLoad, type InsightsJobDeps } from './access.js'
 import {
   requestAccountInsightsRefresh,
   requestPostInsightsRefresh,
   type InsightsSystemDeps,
 } from './collect.js'
 import { openInsights, type InsightsReadDeps } from './read.js'
+import { readPeriodTotals, type TotalsDeps } from './totals.js'
 
 // «Aggiorna ora» (plan 12b, scelta 13; Matteo 4/12), the posts' thumbnails and the totals of a
 // period Feedway lacks (scelta 12), for who sees the client (`insights.read`). The 5 minutes are
@@ -104,22 +102,24 @@ export async function getInsightsThumbnail(
   return deps.storage.get(row.thumbnailKey)
 }
 
+/** A period's totals Feedway lacks for an account (scelta 12). */
+export interface MissingTotals {
+  accountId: string
+  span: DaySpan
+}
+
 /**
- * The totals of periods Feedway lacks (scelta 12: reach is never a sum of days), asked to Meta
- * when the page or the report needs them: only for a period Meta takes whole, with the usage
- * under 50%, and kept as `custom`. A reading that fails leaves reach «not available». Answers
- * how many totals were saved: none, and the page needs no second read.
+ * The periods' totals the page or the report needs and Feedway lacks, for who sees the client:
+ * only for a past period Meta takes whole, of an account already read and not refused.
  */
-export async function fillPeriodTotals(
-  deps: InsightsReadDeps &
-    Pick<InsightsJobDeps, 'readers' | 'connectors' | 'tokens'> & { logger: Logger },
+export async function missingPeriodTotals(
+  deps: InsightsReadDeps,
   actor: OrgActor,
   input: { workspaceId: string; spans: readonly DaySpan[]; accountIds?: readonly string[] },
-): Promise<number> {
+): Promise<MissingTotals[]> {
   const now = deps.clock.now()
   const { organizationId } = actor
-  let saved = 0
-  const missing = await deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
+  return deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
     const scope = await openInsights(tx, actor, input.workspaceId, now)
     const accounts = scope.accounts.filter(
       (a) => input.accountIds === undefined || input.accountIds.includes(a.id),
@@ -143,62 +143,29 @@ export async function fillPeriodTotals(
             spanDays(s) <= INSIGHTS_TOTALS_MAX_DAYS[a.platform] &&
             !kept.some((k) => k.accountId === a.id && k.fromDay === s.from && k.toDay === s.to),
         )
-        .map((span) => ({ accountId: a.id, span, timeZone: scope.timeZone }))
+        .map((span) => ({ accountId: a.id, span }))
     })
   })
-  for (const m of missing) {
-    try {
-      const target = await deps.uow.run({ organizationId, userId: null }, (tx) =>
-        openInsightsTarget(tx, deps, organizationId, m.accountId),
-      )
-      if (typeof target === 'string' || !insightsReadAllowed(target.usage, now)) {
-        // said in the log: «non disponibile» on the page must have a reason to find (review of
-        // the 0.19.0, 2.1.5)
-        deps.logger.warn(
-          {
-            accountId: m.accountId,
-            span: m.span,
-            reason: typeof target === 'string' ? target : 'usage_high',
-          },
-          'insights: the totals of a period were not asked',
-        )
-        continue
-      }
-      const session = target.open()
-      if (spanDays(m.span) > session.maxTotalsDays) {
-        deps.logger.warn(
-          { accountId: m.accountId, span: m.span, reason: 'too_long' },
-          'insights: the totals of a period were not asked',
-        )
-        continue
-      }
-      const { start, end } = dayBounds(m.span.from, m.span.to, m.timeZone)
-      const read = await session.totals({ since: start, until: end })
-      const at = deps.clock.now()
-      const kept = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
-        await recordInsightsLoad(tx, organizationId, m.accountId, read.load, at)
-        if (!read.ok) return false
-        await tx.insights.savePeriod(
-          organizationId,
-          m.accountId,
-          { period: 'custom', fromDay: m.span.from, toDay: m.span.to, metrics: read.value },
-          at,
-        )
-        return true
-      })
-      if (kept) saved++
-      else
-        deps.logger.warn(
-          { accountId: m.accountId, span: m.span, reason: read.ok ? null : read.reason },
-          'insights: Meta refused the totals of a period',
-        )
-    } catch (error) {
-      // reach stays «not available» for this period: the rest of the page is shown
-      deps.logger.warn(
-        { err: error, accountId: m.accountId, span: m.span },
-        'insights: the totals of a period were not read',
-      )
-    }
-  }
+}
+
+/**
+ * The totals of periods Feedway lacks (scelta 12: reach is never a sum of days), asked to Meta
+ * when the page or the report needs them, in the web process. Answers how many totals were
+ * saved: none, and the page needs no second read.
+ */
+export async function fillPeriodTotals(
+  deps: TotalsDeps,
+  actor: OrgActor,
+  input: { workspaceId: string; spans: readonly DaySpan[]; accountIds?: readonly string[] },
+): Promise<number> {
+  const missing = await missingPeriodTotals(deps, actor, input)
+  let saved = 0
+  for (const accountId of new Set(missing.map((m) => m.accountId)))
+    saved += await readPeriodTotals(
+      deps,
+      actor.organizationId,
+      accountId,
+      missing.filter((m) => m.accountId === accountId).map((m) => m.span),
+    )
   return saved
 }

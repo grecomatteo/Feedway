@@ -61,12 +61,15 @@ interface JobDefinitions {
 /**
  * One account's statistics (plan 12b, Task S2): `round` the 6-hourly round (followers, last
  * days, periods, new posts, a piece of the history), `stories` the stories up now (every hour),
- * `refresh` «Aggiorna ora» (the round without the history).
+ * `refresh` «Aggiorna ora» (the round without the history), `totals` the periods' totals.
  */
-export interface InsightsAccountJobData {
-  accountId: string
-  mode: 'round' | 'stories' | 'refresh'
-}
+export type InsightsAccountJobData =
+  | { accountId: string; mode: 'round' | 'stories' | 'refresh' }
+  /**
+   * The totals of periods Feedway lacks, asked by an agent (point 7 of the 0.20.0 test): the
+   * MCP process holds no key and reaches no internet, so the worker asks Meta.
+   */
+  | { accountId: string; mode: 'totals'; spans: { from: string; to: string }[] }
 
 /** One post's statistics: its `post_stats` id; `force` reads it before its time («Aggiorna ora»). */
 export interface InsightsPostJobData {
