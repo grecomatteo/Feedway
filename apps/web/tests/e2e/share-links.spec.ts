@@ -145,6 +145,10 @@ test('creates a link, copies it once, and revokes it', async ({ page, context })
   await expect(
     panel(page).getByRole('list', { name: 'Non più attivi' }).locator('[data-share-link]'),
   ).toHaveAttribute('data-state', 'revoked')
+  // how long an ended link stays in the list (prova 0.20.0, punto 14)
+  await expect(panel(page).locator('[data-share-kept]')).toHaveText(
+    'Restano qui 30 giorni dopo la scadenza o la revoca, poi spariscono.',
+  )
   const [stored] = await adminQuery<{ revoked: boolean }>(
     "select revoked_at is not null as revoked from share_links where label = 'Per Marco e Anna'",
   )
