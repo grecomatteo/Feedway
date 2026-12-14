@@ -1665,6 +1665,7 @@
       "reviveAction": "Riattiva",
       "reviveOf": "Riattiva {name}",
       "revived": "Riattivato",
+      "revivedOf": "{name} riattivato: pubblica di nuovo.",
       "already": "Già nei tuoi clienti, non cambia niente",
       "alreadyCount": "{n} già nei tuoi clienti",
       "blocked": "Non si possono importare",

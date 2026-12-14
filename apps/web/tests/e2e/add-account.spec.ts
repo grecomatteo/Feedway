@@ -96,7 +96,9 @@ test('add account: a profile back on Meta is reactivated in its client (E.2.4)',
   if (process.env.E2E_SCREENSHOTS)
     await revive.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/riattiva-prima.png` })
   await revive.getByRole('button', { name: 'Riattiva Forno Luce' }).click()
-  await expect(revive.getByRole('status')).toHaveText('Riattivato')
+  await expect(revive.locator('[data-match-revived]')).toHaveText('Riattivato')
+  await expect(revive.getByRole('status')).toHaveText('Forno Luce riattivato: pubblica di nuovo.')
+  await expect(page.locator('#match-revive-title')).toBeFocused()
   if (process.env.E2E_SCREENSHOTS)
     await revive.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/riattiva-dopo.png` })
   // active again, in the same client, and no client created

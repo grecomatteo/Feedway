@@ -7,7 +7,7 @@ const post = (
 ) =>
   ({
     status: over.status ?? 'publishing',
-    scheduledAt: over.scheduledAt === undefined ? '2026-12-15T09:59:00Z' : over.scheduledAt,
+    scheduledAt: over.scheduledAt === undefined ? '2020-01-01T10:00:00Z' : over.scheduledAt,
     destinations: (over.destinations ?? ['preparing']).map((status) => ({ status })),
   }) as unknown as Editable
 

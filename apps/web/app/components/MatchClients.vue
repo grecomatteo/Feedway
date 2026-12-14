@@ -271,6 +271,9 @@ async function submit(mode: 'create' | 'later') {
 
 /** «Riattiva»: the same import, with no client to create or fill: it stays in its own. */
 const reviveProblem = ref<string | null>(null)
+/** Said by screen readers once a profile is back; the focus goes to the section's title. */
+const reviveSaid = ref('')
+const reviveTitle = ref<HTMLElement | null>(null)
 async function reactivate(r: Revive) {
   if (r.state !== 'idle' || sending.value !== null) return
   r.state = 'sending'
@@ -278,6 +281,9 @@ async function reactivate(r: Revive) {
   try {
     await call('POST', props.path, { externalIds: r.externalIds, newWorkspaces: [], assignTo: [] })
     r.state = 'done'
+    reviveSaid.value = t('clients.match.revivedOf', { name: r.name })
+    await nextTick()
+    reviveTitle.value?.focus()
     await Promise.all([
       refreshNuxtData(`workspaces-${org.slug.value}`),
       refreshNuxtData(`accounts-${org.slug.value}`),
@@ -453,7 +459,12 @@ const columns = computed<DataColumn[]>(() => [
       class="overflow-hidden rounded-xl border border-(--app-border) bg-(--app-surface)"
     >
       <div class="bg-(--app-surface-sunken) px-4 py-3">
-        <p id="match-revive-title" class="text-sm font-semibold">
+        <p
+          id="match-revive-title"
+          ref="reviveTitle"
+          tabindex="-1"
+          class="text-sm font-semibold outline-none"
+        >
           {{ $t('clients.match.revive', { n: revive.length }, revive.length) }}
         </p>
         <p class="mt-0.5 text-[0.8125rem] text-(--app-text-muted)">
@@ -476,7 +487,7 @@ const columns = computed<DataColumn[]>(() => [
           </span>
           <span
             v-if="r.state === 'done'"
-            role="status"
+            data-match-revived
             class="inline-flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-semibold text-(--app-success)"
           >
             <UIcon name="i-lucide-check" class="size-4" aria-hidden="true" />
@@ -496,6 +507,7 @@ const columns = computed<DataColumn[]>(() => [
           </UButton>
         </li>
       </ul>
+      <p role="status" class="sr-only">{{ reviveSaid }}</p>
       <p v-if="reviveProblem" role="alert" class="px-4 pb-3 text-(--app-danger)">
         {{ reviveProblem }}
       </p>
