@@ -220,3 +220,23 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Decise da Matteo (11/12), una per una con prima/dopo:** tenute schede del cliente a 14 px, stato del cliente sotto il nome, problema di Meta intero, aree di tocco da 44 px, barra in basso a 12 px, «Scegli» in In blocco, freccia di «Cosa può fare ogni ruolo»; fatte didascalia corta in libreria al telefono, sfumatura più lunga delle righe che scorrono, «con questi filtri» solo con un filtro scelto; scartati i titoli su due righe (Oggi, Elenco) e l'anteprima del marchio chiusa.
 - **Scelta provvisoria:** segnaposto delle note interne «Disponibili dopo il primo salvataggio» (nessuna risposta, resta la proposta consigliata).
 - **Non verificato:** iPhone vero (WebKit) per l'area di tocco.
+
+## Link pubblici e tastiera dell'iPhone (0.21.0)
+
+### Link pubblici e tastiera dell'iPhone (prova 0.20.0, punti 12, 13, 14, 17 e 18 ridotto)
+
+- **Origine:** esiti della prova 0.20.0 (`handoff/tappa-12/ESITI-prova-0.20.0.md`), punti 12, 13, 14 e 17; per il 18, la scelta di Matteo «Niente app per ora» (14/12/2026) su `handoff/tappa-12/VALUTAZIONE-app-iphone.md`.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **Anteprima su Facebook** (13): `robots.txt` dell'host pubblico ha un gruppo per `facebookexternalhit` che lascia passare solo `/share/`, `/carica/` e `/m/`; per tutti gli altri resta `Disallow: /`, e le pagine restano `noindex`. Che il debugger di Facebook, Messenger e i messaggi di Instagram mostrino l'anteprima è **non verificato**: va nella guida della 0.21.0.
+  2. **Immagine del link «Chiedi file al cliente»** (12): il logo dell'agenzia, servito sotto il token del link (`/carica/<token>/logo.webp`, solo finché il link è aperto); senza logo, l'icona di Feedway (`/share/_/feedway.png`, 512 px). Mai foto o file del cliente. L'anteprima del link del calendario senza logo resta senza immagine, come prima.
+  3. **Link non più attivi** (14): la pulizia notturna li toglie 30 giorni dopo la scadenza o la revoca (prima 365); sotto «Non più attivi» c'è scritto. Nient'altro legge la riga dopo: il registro attività tiene già solo un mese.
+  4. **Indirizzo di casa sopra la tastiera** (17): sugli iPhone e iPad ogni campo in cui si scrive ha `spellcheck="false"`, se non dice altro. Indizio: sull'iPhone vero l'indirizzo non compariva in «Collaborazione», l'unico campo senza correttore. La tastiera continua a correggere e a mettere le maiuscole; sparisce solo la sottolineatura rossa. Se l'indirizzo compare ancora, il passo dopo è `autocapitalize`. **Non verificato** sull'iPhone vero.
+  5. **Campo coperto dalla barra** (17 e 18): quando la tastiera si apre, la pagina sale quanto basta perché tutto il riquadro del campo (nel testo del post anche «Inserisci» e il contatore) resti sopra la barra; un campo più alto dello spazio libero resta a Safari, che segue il cursore. **Non verificato** sull'iPhone vero.
+  6. **Chiudere la tastiera toccando fuori** (18): sugli iPhone e iPad un tocco (non uno scorrimento) fuori dal campo, su niente che agisce, chiude la tastiera. Provato in Chromium con il nome di un iPhone; sull'iPhone vero **non verificato**.
+- **Stato:** scelta provvisoria.
+
+### App iPhone vera (punto 18): da riparlarne dopo la 1.0
+
+- **Origine:** punto 18 della prova 0.20.0 (la barra sopra la tastiera dell'iPhone, in tutto Feedway). Valutazione in `handoff/tappa-12/VALUTAZIONE-app-iphone.md`: per un sito la barra non si toglie; un'app «guscio» (Capacitor) la toglie, con 99 $ all'anno di account Apple, 1–2 giorni per una prova e 1–2 settimane per un'app privata con TestFlight.
+- **Opzioni:** prova piccola sul solo iPhone di Matteo; app privata per Matteo e i soci con TestFlight; App Store (rischio di rifiuto per «funzionalità minima»); restare sulla web app.
+- **Stato:** Matteo ha scelto «Niente app per ora» (14/12/2026): restano i ritocchi della web app qui sopra. Da riparlarne dopo la 1.0.

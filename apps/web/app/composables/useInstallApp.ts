@@ -1,3 +1,5 @@
+import { isAppleTouch } from '~/utils/apple-keyboard'
+
 /**
  * «Installa l'app» in the person's menu (plan 10, Task 8, choice 11). Where the browser offers
  * the install (Chrome on Android, `beforeinstallprompt`) the entry opens its prompt; on an iPhone
@@ -9,9 +11,7 @@ export function useInstallApp() {
   const hydrated = useHydrated()
   const apple = computed(() => {
     if (!hydrated.value) return false
-    const { userAgent, maxTouchPoints } = navigator
-    // an iPad says it is a Mac: only its touch screen gives it away
-    return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)
+    return isAppleTouch(navigator)
   })
   const offer = computed<'prompt' | 'steps' | null>(() => {
     if (pwa.isPWAInstalled !== false) return null
