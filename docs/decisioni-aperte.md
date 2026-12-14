@@ -223,7 +223,7 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 
 ## Link pubblici e tastiera dell'iPhone (0.21.0)
 
-### Link pubblici e tastiera dell'iPhone (prova 0.20.0, punti 12, 13, 14, 17 e 18 ridotto)
+### Scelte per i punti 12, 13, 14, 17 e 18 ridotto della prova 0.20.0
 
 - **Origine:** esiti della prova 0.20.0 (`handoff/tappa-12/ESITI-prova-0.20.0.md`), punti 12, 13, 14 e 17; per il 18, la scelta di Matteo «Niente app per ora» (14/12/2026) su `handoff/tappa-12/VALUTAZIONE-app-iphone.md`.
 - **Scelte provvisorie** (tecniche, Matteo può cambiarle):
@@ -233,6 +233,7 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   4. **Indirizzo di casa sopra la tastiera** (17): sugli iPhone e iPad ogni campo in cui si scrive ha `spellcheck="false"`, se non dice altro. Indizio: sull'iPhone vero l'indirizzo non compariva in «Collaborazione», l'unico campo senza correttore. La tastiera continua a correggere e a mettere le maiuscole; sparisce solo la sottolineatura rossa. Se l'indirizzo compare ancora, il passo dopo è `autocapitalize`. **Non verificato** sull'iPhone vero.
   5. **Campo coperto dalla barra** (17 e 18): quando la tastiera si apre, la pagina sale quanto basta perché tutto il riquadro del campo (nel testo del post anche «Inserisci» e il contatore) resti sopra la barra; un campo più alto dello spazio libero resta a Safari, che segue il cursore. **Non verificato** sull'iPhone vero.
   6. **Chiudere la tastiera toccando fuori** (18): sugli iPhone e iPad un tocco (non uno scorrimento) fuori dal campo, su niente che agisce, chiude la tastiera. Provato in Chromium con il nome di un iPhone; sull'iPhone vero **non verificato**.
+  7. **Anteprime dei link e limiti per indirizzo:** il logo del link di caricamento conta nello stesso budget della pagina (300 richieste in 10 minuti per indirizzo). Il crawler di Facebook arriva da indirizzi condivisi tra tutte le agenzie: con molti link incollati insieme potrebbe ricevere un 429 e mostrare l'anteprima senza immagine. Per ora basta così; se succede, al logo si dà un budget suo.
 - **Stato:** scelta provvisoria.
 
 ### App iPhone vera (punto 18): da riparlarne dopo la 1.0

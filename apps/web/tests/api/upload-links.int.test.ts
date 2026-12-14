@@ -35,6 +35,7 @@ interface LinkOpts {
   folderId?: string | null
   connectionId?: string | null
   createdBy?: string
+  orgId?: string
 }
 
 /** A link as the use case makes it: only the token's SHA-256 is stored. */
@@ -49,7 +50,7 @@ async function link(opts: LinkOpts = {}) {
      values ($1, $2, $3, $4, $5, $6, 'Claude', $7, $8, $9, $10, $11)`,
     [
       id,
-      org.id,
+      opts.orgId ?? org.id,
       opts.workspaceId ?? forno,
       opts.folderId ?? null,
       opts.createdBy ?? manager.userId,
@@ -195,6 +196,25 @@ describe('the page', () => {
         .toString(),
     ).toBe('WEBP')
     expect((await pub(`${l.page}/logo.webp`, { method: 'POST' })).status).toBe(405)
+    // another agency's link never reaches this logo: it shows its own, or Feedway's icon
+    const other = await env.agency()
+    const otherPerson = await env.person(other.id, 'member')
+    const otherClient = await seed(env.tdb.runtimeUrl, async (s) => {
+      const ws = await s.workspace(other.id, { name: 'Altro forno' })
+      await s.workspaceMember(other.id, ws, otherPerson.userId, 'manager')
+      return ws
+    })
+    const theirs = await link({
+      workspaceId: otherClient,
+      createdBy: otherPerson.userId,
+      orgId: other.id,
+    })
+    expect((await pub(`${theirs.page}/logo.webp`)).status).toBe(404)
+    expect(
+      /<meta property="og:image" content="([^"]+)">/.exec(
+        await (await pub(theirs.page)).text(),
+      )?.[1],
+    ).toBe(`${PUBLIC}/share/_/feedway.png`)
     // a link that is not open shows nothing, logo included
     const expired = await link({ expiresInMs: -MINUTE })
     expect((await pub(`${expired.page}/logo.webp`)).status).toBe(404)

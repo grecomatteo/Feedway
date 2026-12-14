@@ -19,7 +19,7 @@ import {
  *    only the red underline goes. **Not verified** on an iPhone (docs/decisioni-aperte.md).
  * 2. The field being written stays above the keyboard: Safari brings the cursor into view, and
  *    its bar covered «Inserisci» and the counter at the foot of the post's text. A field's box
- *    is its `[data-keyboard-box]`, or the field itself.
+ *    is its `[data-keyboard-box]`, or the field itself; fields of a dialog are left to Safari.
  * 3. A tap outside a field, on nothing that acts, closes the keyboard, as in an app.
  *
  * Set once the page is hydrated: an attribute added before would differ from the server's HTML.
@@ -45,6 +45,9 @@ function quietSpellchecker(root: Element) {
     if (!field.hasAttribute('spellcheck')) field.setAttribute('spellcheck', 'false')
 }
 
+/** Fixed above the page: scrolling the window would not move their fields. */
+const IN_OVERLAY = '[role="dialog"], [role="alertdialog"]'
+
 const writing = (el: Element | null): el is HTMLElement =>
   el instanceof HTMLElement && el.matches(TYPING_FIELD)
 
@@ -58,7 +61,9 @@ function keepAboveKeyboard() {
     // after Safari's own scroll to the cursor
     frame = requestAnimationFrame(() => {
       const field = document.activeElement
-      if (!writing(field)) return
+      // a pinch or Safari's zoom on focus is no keyboard; a dialog is fixed, the page behind it
+      // would scroll instead of the field (review of #487)
+      if (!writing(field) || view.scale !== 1 || field.closest(IN_OVERLAY)) return
       const box = (field.closest(KEYBOARD_BOX) ?? field).getBoundingClientRect()
       const by = liftAboveKeyboard(box, view)
       if (by > 0) window.scrollBy({ top: by, behavior: 'smooth' })

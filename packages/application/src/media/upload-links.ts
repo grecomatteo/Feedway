@@ -596,10 +596,6 @@ export interface UploadPageView {
   limits: { maxImageBytes: number; maxVideoBytes: number }
 }
 
-/**
- * The page of a link, or null for a token unknown, expired, full, of another kind, or of a person
- * who can no longer upload there: one answer for all, as the client's link does.
- */
 /** The link of a page and its client, or null when the page would answer «non più attivo». */
 async function openPageLink(tx: Tx, organizationId: string, linkId: string, now: Date) {
   const link = await tx.uploadLinks.find(organizationId, linkId)
@@ -610,6 +606,10 @@ async function openPageLink(tx: Tx, organizationId: string, linkId: string, now:
   return workspace ? { link, workspace } : null
 }
 
+/**
+ * The page of a link, or null for a token unknown, expired, full, of another kind, or of a person
+ * who can no longer upload there: one answer for all, as the client's link does.
+ */
 export async function openUploadPage(
   deps: { uow: UnitOfWork; clock: Clock; tokens: Pick<TokenService, 'hash'>; limits: ImportLimits },
   token: string,
