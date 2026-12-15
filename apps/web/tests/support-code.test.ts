@@ -14,3 +14,18 @@ test('other errors and missing or malformed ids leave the message alone', () => 
   expect(withSupportCode('Errore.', 'INTERNAL', undefined)).toBe('Errore.')
   expect(withSupportCode('Errore.', 'INTERNAL', '<script>')).toBe('Errore.')
 })
+
+test('without a request id the message still carries a code: the status or the error name', () => {
+  // prova 0.20.0, punto 19: «comunica questo codice» and then no code at all
+  expect(withSupportCode('Errore.', 'INTERNAL', undefined, 'HTTP502')).toBe(
+    'Errore. Codice: HTTP502',
+  )
+  expect(withSupportCode('Errore.', 'INTERNAL', undefined, 'TypeError')).toBe(
+    'Errore. Codice: TypeError',
+  )
+  expect(withSupportCode('Errore.', 'INTERNAL', ID, 'TypeError')).toBe(`Errore. Codice: ${ID}`)
+  expect(withSupportCode('Errore.', 'INTERNAL', undefined, '<b>x</b>')).toBe('Errore.')
+  expect(withSupportCode('Troppi tentativi.', 'RATE_LIMITED', undefined, 'HTTP429')).toBe(
+    'Troppi tentativi.',
+  )
+})

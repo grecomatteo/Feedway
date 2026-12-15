@@ -41,12 +41,11 @@ async function continueSignedIn() {
 }
 
 /** Passkeys in the email field's suggestions, while the page is open. */
-let autofill: AbortController | null = null
+const autofill = new AbortController()
 let autofillRun: Promise<void> | null = null
 onMounted(() => {
   autofillRun = (async () => {
-    if (!(await passkey.autofillSupported())) return
-    autofill = new AbortController()
+    if (!(await passkey.autofillSupported()) || autofill.signal.aborted) return
     try {
       await passkey.authenticate({ autofill: true, signal: autofill.signal })
       await continueSignedIn()
@@ -55,23 +54,31 @@ onMounted(() => {
     }
   })()
 })
-onBeforeUnmount(() => autofill?.abort())
+onBeforeUnmount(() => autofill.abort())
+
+/**
+ * How long the button waits for the suggestion's request to close. A password manager in the
+ * browser's place (Bitwarden on Brave, prova 0.20.0, punto 19) may never settle it.
+ */
+const AUTOFILL_CLOSE_MS = 1_500
 
 async function withPasskey() {
-  autofill?.abort()
+  autofill.abort()
   // the server keeps one challenge per browser: the suggestion's request must end before the
   // button asks for its own, or the later answer replaces it ("Challenge not found")
   sending.value = 'passkey'
   problem.value = null
-  await autofillRun
+  await Promise.race([
+    autofillRun,
+    new Promise((resolve) => setTimeout(resolve, AUTOFILL_CLOSE_MS)),
+  ])
   try {
+    // a refusal at once (the suggestion still closing) is tried again inside
     await passkey.authenticate()
     await continueSignedIn()
   } catch (e) {
-    problem.value =
-      e instanceof DOMException || (e instanceof Error && e.message === 'passkey not used')
-        ? { ...failure(null), message: t('signIn.passkeyCancelled') }
-        : failure(e)
+    const message = passkey.ceremonyProblem(e, t('signIn.passkeyCancelled'))
+    problem.value = message === null ? failure(e) : { ...failure(null), message }
   } finally {
     sending.value = null
   }

@@ -271,6 +271,17 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Verificato, nessuna modifica:** la modifica salvata mentre il worker passa a «in pubblicazione» (seguito del punto 11). Il pannello blocca la riga del post (`FOR UPDATE`) prima di leggere le destinazioni, e il worker blocca la stessa riga prima di cambiare una destinazione (`lockTarget`): le due cose vanno una dopo l'altra, e in READ COMMITTED chi arriva secondo legge lo stato nuovo.
 - **Stato:** scelte provvisorie, da provare con la guida della 0.21.0.
 
+### Accesso con passkey su Brave con Bitwarden (prova 0.20.0, punto 19)
+
+- **Origine:** messaggio di Matteo del 15/12/2026, aggiunto agli esiti della 0.20.0 come punto 19: su Brave con Bitwarden «Accedi con una passkey» a volte va subito in errore («comunica questo codice», ma senza codice); il server risponde sempre bene.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **Errore riconosciuto per nome:** ogni rifiuto della finestra della passkey (`navigator.credentials`) diventa un errore nostro con il nome di quello del browser, anche quando arriva da un'estensione (prima contava solo `instanceof DOMException`). `NotAllowedError`, `AbortError` e nessuna passkey scelta sono «annullato»; gli altri dicono «La passkey non si è aperta…» con il nome come codice. Vale per accesso, conferma dell'identità, attivazione, secondo fattore e aggiunta di una passkey.
+  2. **Un secondo tentativo:** se il browser rifiuta il pulsante in meno di 1 secondo (prima che una persona possa chiudere la finestra), la stessa richiesta si ripete una volta dopo 0,3 s, senza chiedere una nuova sfida al server. La richiesta del campo email non si ripete mai.
+  3. **Richiesta del campo email:** si chiude anche se il pulsante arriva prima che sia partita; il pulsante la aspetta al più 1,5 s, perché un gestore di password può non chiuderla mai.
+  4. **Codice sempre presente:** un errore inatteso senza numero della richiesta mostra come codice lo stato HTTP (`HTTP502`) o il nome dell'errore del browser.
+- **Non verificato** su Brave con Bitwarden veri: provato con un'imitazione nel test e2e (richiesta del campo email che non si chiude mai, primo rifiuto immediato con un errore che non è una `DOMException`).
+- **Stato:** scelte provvisorie, da provare con la guida della prova (E.9).
+
 ## Numeri mostrati ai clienti (0.21.0)
 
 ### Statistiche dopo la prova della 0.20.0 (punti 7, 8, 9, 15 e 16)

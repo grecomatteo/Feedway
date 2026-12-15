@@ -465,3 +465,57 @@ test('a passkey cancelled and the link expired: the second factor page asks a pa
   await page.getByRole('button', { name: "Usa l'app di autenticazione" }).click()
   await expect(page.getByLabel('Codice di 6 cifre')).toBeVisible()
 })
+
+/**
+ * Bitwarden on Brave (prova 0.20.0, punto 19): it answers in the browser's place, never closes
+ * the email field's request, and refuses the button's first request at once with an error of its
+ * own, not a DOMException of the page. `always`: every request of the button is refused.
+ */
+async function passwordManagerInTheWay(page: Page, always: boolean) {
+  await page.addInitScript((refuseEvery) => {
+    const original = navigator.credentials.get.bind(navigator.credentials)
+    let refused = false
+    navigator.credentials.get = (options) => {
+      if (options?.mediation === 'conditional') return new Promise(() => undefined)
+      if (refuseEvery) return Promise.reject(new Error('extension failed'))
+      if (!refused) {
+        refused = true
+        return Promise.reject(
+          Object.assign(new Error('request pending'), { name: 'NotAllowedError' }),
+        )
+      }
+      return original(options)
+    }
+  }, always)
+}
+
+/** A member with a passkey on this page's authenticator, signed out. */
+async function memberWithPasskey(page: Page) {
+  await addVirtualAuthenticator(page)
+  await ownAddress(page)
+  const person = await newMember()
+  await signInFromPage(page, person)
+  await page.getByRole('button', { name: 'Crea una passkey' }).click()
+  await expect(page).toHaveURL(new RegExp(`/${person.organizationSlug}$`))
+  await page.context().clearCookies()
+  return person
+}
+
+test('the passkey button signs in even when a password manager holds the suggestion', async ({
+  page,
+}) => {
+  const person = await memberWithPasskey(page)
+  await passwordManagerInTheWay(page, false)
+  await page.goto('/accedi')
+  await page.getByRole('button', { name: 'Accedi con una passkey' }).click()
+  await expect(page).toHaveURL(new RegExp(`/${person.organizationSlug}$`))
+})
+
+test('a passkey refused by the browser says so with a code to pass on', async ({ page }) => {
+  await memberWithPasskey(page)
+  await passwordManagerInTheWay(page, true)
+  await page.goto('/accedi')
+  await page.getByRole('button', { name: 'Accedi con una passkey' }).click()
+  await expect(page.getByText('La passkey non si è aperta.')).toContainText('Codice: Error')
+  await expect(page.getByRole('button', { name: 'Accedi con una passkey' })).toBeEnabled()
+})

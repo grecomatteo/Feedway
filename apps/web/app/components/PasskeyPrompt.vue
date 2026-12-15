@@ -15,7 +15,7 @@ async function create() {
     await passkey.register(t('passkeyPrompt.defaultName'))
     emit('done')
   } catch (e) {
-    problem.value = e instanceof DOMException ? t('passkeyPrompt.cancelled') : failure(e).message
+    problem.value = passkey.ceremonyProblem(e, t('passkeyPrompt.cancelled')) ?? failure(e).message
   } finally {
     sending.value = false
   }

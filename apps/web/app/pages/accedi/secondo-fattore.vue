@@ -57,7 +57,7 @@ async function withPasskey() {
     // the role requires a second factor and this passkey is the only one
     choice.value = 'backup'
   } catch (e) {
-    problem.value = e instanceof DOMException ? t('passkeyPrompt.cancelled') : failure(e).message
+    problem.value = passkey.ceremonyProblem(e, t('passkeyPrompt.cancelled')) ?? failure(e).message
   } finally {
     sending.value = false
   }

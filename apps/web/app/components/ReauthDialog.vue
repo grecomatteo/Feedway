@@ -36,7 +36,7 @@ async function confirm(how: 'password' | 'passkey') {
     open.value = false
   } catch (e) {
     problem.value =
-      e instanceof DOMException ? t('security.passkeys.cancelled') : failure(e).message
+      passkey.ceremonyProblem(e, t('security.passkeys.cancelled')) ?? failure(e).message
   } finally {
     sending.value = false
   }
