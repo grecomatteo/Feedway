@@ -100,11 +100,14 @@ export async function classified<T>(
 /**
  * Errors of a call that publishes that say Meta refused before doing anything: safe to try
  * again. Any other transient answer may come after the post went out: uncertain (D-105.11).
+ * A file Meta could not fetch (324/2069019, 389, 2207052) is refused before the post exists: no
+ * file, no post (test of 0.20.0, E.3.3).
  */
 export const REFUSED_BEFORE_ACTING: ReadonlySet<MetaErrorReason> = new Set([
   'rate_limited',
   'blocked',
   'media_not_ready',
+  'media_unreachable',
   'quota_exhausted',
 ])
 

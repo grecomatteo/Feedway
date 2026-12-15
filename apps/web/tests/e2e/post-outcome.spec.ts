@@ -247,6 +247,33 @@ test('a post in preparation: «Modifica» opens the editor and saves it as a sch
   await expect(page.locator('[data-outcome-edit]')).toHaveCount(0)
 })
 
+test('after «Pubblica subito», while the reel is prepared: «Modifica», and the new text is saved (E.3.2)', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'the same page on the phone')
+  const { org, client, ig, photo } = await clientWithPhoto(page)
+  const postId = await publishedNow(page, org, client.id, photo, [ig])
+  // the worker is preparing it: the post's time has come, nothing is out yet
+  await worker(postId, ig, 'preparing')
+  await postIs(postId, 'publishing')
+  await page.goto(`/${org}/spazi/${client.slug}/post/${postId}`)
+  await expect(page.locator('[data-outcome-state]')).toHaveText('In pubblicazione')
+  await page.locator('[data-outcome-edit]').click()
+  const text = page.getByRole('textbox', { name: 'Testo comune' })
+  await expect(text).toHaveValue('Focaccia appena sfornata')
+  await text.fill('Focaccia appena sfornata, con il rosmarino')
+  await page.getByRole('button', { name: 'Salva modifiche' }).first().click()
+  await expect(page.locator('[data-toast]')).toContainText('Modifiche salvate')
+  await expect
+    .poll(
+      async () =>
+        (
+          await adminQuery<{ caption: string }>('select caption from posts where id = $1', [postId])
+        )[0]?.caption,
+    )
+    .toBe('Focaccia appena sfornata, con il rosmarino')
+})
+
 test('on a phone: the outcome under the post, with the bar at the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const { org, client, ig, fb, photo } = await clientWithPhoto(page)

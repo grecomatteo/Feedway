@@ -71,14 +71,16 @@ const job = (world: PublishingWorld, t: Pick<TargetRow, 'id' | 'generation'>) =>
   generation: t.generation,
 })
 
-async function setUp(opts: { at?: Date; accounts?: 'both' | 'instagram' } = {}) {
+async function setUp(opts: { at?: Date; accounts?: 'both' | 'instagram' | 'facebook' } = {}) {
   const world = await publishingWorld(tdb, runtime)
   const photo = await readyPhoto(tdb, runtime, admin, world)
   const at = opts.at ?? inMinutes(40)
   const accounts =
     opts.accounts === 'instagram'
       ? [world.accounts.instagram]
-      : [world.accounts.facebook, world.accounts.instagram]
+      : opts.accounts === 'facebook'
+        ? [world.accounts.facebook]
+        : [world.accounts.facebook, world.accounts.instagram]
   const post = await scheduledPost(runtime, world, { at, mediaIds: [photo], accounts })
   return { world, photo, at, post }
 }
@@ -448,6 +450,25 @@ test('Meta that cannot download the file (the public host down for a moment) tri
   clock.set(new Date(clock.now().getTime() + MINUTE))
   await prepareTarget(workerDeps(runtime, clock, host.url), job(world, retrying as TargetRow))
   expect((await targetsOf(admin, post.postId))[0]).toMatchObject({ status: 'ready', attempts: 0 })
+})
+
+test('a Page photo Meta cannot fetch at its time (the web restarting) goes out by itself (E.3.3)', async () => {
+  const { world, at, post } = await setUp({ accounts: 'facebook' })
+  const clock = testClock(new Date(at.getTime() - 15 * MINUTE))
+  await runSteps(world, post.postId, clock, 'prepare')
+  clock.set(at)
+  // 324/2069019 on the call that publishes: no file, no post, never an uncertain search
+  mock.scenario('media_download_failed', { times: 1 })
+  await runSteps(world, post.postId, clock, 'publish')
+  const [retrying] = await targetsOf(admin, post.postId)
+  expect(retrying).toMatchObject({
+    status: 'retrying',
+    step: 'publish',
+    last_error_code: 'media_unreachable',
+  })
+  clock.set(new Date(at.getTime() + MINUTE))
+  await publishTarget(workerDeps(runtime, clock, host.url), job(world, retrying as TargetRow))
+  expect((await targetsOf(admin, post.postId))[0]?.status).toBe('published')
 })
 
 test('CS1: six destinations of one agency at the same time all go out within the minute', async () => {

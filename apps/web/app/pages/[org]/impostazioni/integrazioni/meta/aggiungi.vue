@@ -354,6 +354,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             :path="org.api(`/connections/${connectionId}/import`)"
             :heading-level="4"
             @done="importedDone"
+            @revived="importedDone"
           />
         </section>
 
