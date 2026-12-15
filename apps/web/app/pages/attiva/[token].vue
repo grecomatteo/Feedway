@@ -152,10 +152,10 @@ async function leaveOther() {
 }
 
 function problemOf(e: unknown): ApiFailure {
-  const f =
-    e instanceof DOMException
-      ? { ...failure(null), message: t('activate.passkeyCancelled') }
-      : failure(e)
+  const passkeyMessage = passkey.ceremonyProblem(e, t('activate.passkeyCancelled'), {
+    signIn: true,
+  })
+  const f = passkeyMessage === null ? failure(e) : { ...failure(null), message: passkeyMessage }
   return f.field === 'password' && f.code === 'VALIDATION'
     ? { ...f, message: t('activate.weakPassword') }
     : f

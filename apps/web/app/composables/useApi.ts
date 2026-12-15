@@ -64,6 +64,7 @@ export function useApi() {
         message === '' ? i18n.t('errors.INTERNAL') : message,
         code,
         data?.error?.requestId,
+        status > 0 ? `HTTP${String(status)}` : (error as { name?: string } | null)?.name,
       ),
       field,
       status,

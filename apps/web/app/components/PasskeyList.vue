@@ -38,7 +38,7 @@ async function run(key: string, action: () => Promise<void>, success: string) {
   } catch (e) {
     if (e instanceof ReauthCancelled) return
     problem.value =
-      e instanceof DOMException ? t('security.passkeys.cancelled') : failure(e).message
+      passkey.ceremonyProblem(e, t('security.passkeys.cancelled')) ?? failure(e).message
   } finally {
     sending.value = null
   }

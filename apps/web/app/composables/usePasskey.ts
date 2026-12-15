@@ -1,4 +1,10 @@
 /// <reference lib="dom" />
+import {
+  ceremonyError,
+  isPasskeyCancel,
+  PasskeyCeremonyError,
+  withQuickRetry,
+} from '../utils/passkey-error'
 
 /** base64url ⇄ bytes, as the WebAuthn options and answers of the server are written. */
 const toBytes = (value: string): ArrayBuffer =>
@@ -24,6 +30,7 @@ const descriptors = (list: CredentialDescriptorJson[] | undefined) =>
  */
 export function usePasskey() {
   const { call } = useApi()
+  const { t } = useI18n()
   const supported = () => typeof window !== 'undefined' && 'PublicKeyCredential' in window
 
   /** A new passkey for the signed-in person; returns its credential id. */
@@ -35,15 +42,19 @@ export function usePasskey() {
         excludeCredentials?: CredentialDescriptorJson[]
       }
     >('GET', '/api/auth/passkey/generate-register-options')
-    const credential = (await navigator.credentials.create({
-      publicKey: {
-        ...options,
-        challenge: toBytes(options.challenge),
-        user: { ...options.user, id: toBytes(options.user.id) },
-        excludeCredentials: descriptors(options.excludeCredentials),
-      },
-    })) as PublicKeyCredential | null
-    if (!credential) throw new Error('passkey not created')
+    const credential = (await navigator.credentials
+      .create({
+        publicKey: {
+          ...options,
+          challenge: toBytes(options.challenge),
+          user: { ...options.user, id: toBytes(options.user.id) },
+          excludeCredentials: descriptors(options.excludeCredentials),
+        },
+      })
+      .catch((e: unknown) => {
+        throw ceremonyError(e)
+      })) as PublicKeyCredential | null
+    if (!credential) throw new PasskeyCeremonyError('NoCredential')
     const response = credential.response as AuthenticatorAttestationResponse
     await call('POST', '/api/auth/passkey/verify-registration', {
       name,
@@ -89,7 +100,9 @@ export function usePasskey() {
         allowCredentials?: CredentialDescriptorJson[]
       }
     >('GET', '/api/auth/passkey/generate-authenticate-options')
-    const credential = (await navigator.credentials.get({
+    // the page left or the button took over while the options were on their way
+    if (opts.signal?.aborted === true) throw new PasskeyCeremonyError('AbortError')
+    const request: CredentialRequestOptions = {
       publicKey: {
         ...options,
         challenge: toBytes(options.challenge),
@@ -101,12 +114,21 @@ export function usePasskey() {
             : [{ id: opts.only, type: 'public-key' }],
         ),
       },
-      ...(opts.autofill === true
-        ? { mediation: 'conditional' as CredentialMediationRequirement }
-        : {}),
+      ...(opts.autofill === true ? { mediation: 'conditional' } : {}),
       ...(opts.signal ? { signal: opts.signal } : {}),
-    })) as PublicKeyCredential | null
-    if (!credential) throw new Error('passkey not used')
+    }
+    const ask = () =>
+      navigator.credentials.get(request).catch((e: unknown) => {
+        throw ceremonyError(e)
+      })
+    // the suggestion waits for the person: only a window opened by a button is tried again
+    const credential = (await (opts.autofill === true
+      ? ask()
+      : withQuickRetry(ask))) as PublicKeyCredential | null
+    if (!credential) throw new PasskeyCeremonyError('NoCredential')
+    // a password manager may answer an aborted suggestion anyway: posting it would use up the
+    // challenge of the button that took over
+    if (opts.signal?.aborted === true) throw new PasskeyCeremonyError('AbortError')
     const response = credential.response as AuthenticatorAssertionResponse
     await call(
       'POST',
@@ -129,5 +151,21 @@ export function usePasskey() {
     )
   }
 
-  return { supported, autofillSupported, register, authenticate }
+  /**
+   * The text for a refusal of the passkey window: `cancelled` when the person closed it, else a
+   * message with the browser's error name as its code. `null` for any other error (the server's).
+   * `signIn`: the page offers the password as the other way in, so the message names it.
+   */
+  function ceremonyProblem(
+    error: unknown,
+    cancelled: string,
+    opts: { signIn?: boolean } = {},
+  ): string | null {
+    if (!(error instanceof PasskeyCeremonyError)) return null
+    if (isPasskeyCancel(error)) return cancelled
+    const key = opts.signIn === true ? 'errors.PASSKEY_SIGN_IN_FAILED' : 'errors.PASSKEY_FAILED'
+    return t(key, { code: error.browserName })
+  }
+
+  return { supported, autofillSupported, register, authenticate, ceremonyProblem }
 }
