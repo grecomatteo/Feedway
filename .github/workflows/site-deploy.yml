@@ -101,7 +101,7 @@ jobs:
       - run: pnpm --filter @app/site generate
         env:
           SITE_PREVIEW: '1'
-      # the pages, and the demo function with the one file it imports (wrangler bundles them)
+      # the pages, and the demo function with the files it imports (wrangler bundles them)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-preview
@@ -111,6 +111,7 @@ jobs:
             apps/site/.output/public
             apps/site/functions
             apps/site/shared/demo-request.ts
+            apps/site/shared/demo-limit.ts
 
   preview:
     needs: preview-build
