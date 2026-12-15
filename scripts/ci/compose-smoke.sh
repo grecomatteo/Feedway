@@ -94,7 +94,8 @@ check "media volume is writable by the app user" media_writable
 # On its own port only robots.txt and /m/ answer, whatever Host says; the panel answers no /m/.
 public_entry() {
   local headers
-  [ "$(curl -fsS http://127.0.0.1:3001/robots.txt)" = "$(printf 'User-agent: *\nDisallow: /')" ] &&
+  # only Facebook's link previews may read the links' pages (prova 0.20.0, C.4.4)
+  [ "$(curl -fsS http://127.0.0.1:3001/robots.txt)" = "$(printf 'User-agent: facebookexternalhit\nAllow: /share/\nAllow: /carica/\nAllow: /m/\nDisallow: /\n\nUser-agent: *\nDisallow: /')" ] &&
     [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: localhost:3000' http://127.0.0.1:3001/api/ready)" = 404 ] &&
     [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3001/m/$(printf 'a%.0s' $(seq 1 32)).jpg")" = 404 ] &&
     [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3000/m/$(printf 'a%.0s' $(seq 1 32)).jpg")" = 404 ] &&

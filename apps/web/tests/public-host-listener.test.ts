@@ -192,3 +192,14 @@ test('on Funnel a forged CF-Connecting-IP changes nothing', async () => {
   expect((await fetch(`${host.url}/nulla`, as('198.51.100.2'))).status).toBe(404)
   expect((await fetch(`${host.url}/nulla`, as('198.51.100.3'))).status).toBe(429)
 })
+
+test("robots.txt lets Facebook's link previews in and keeps every other crawler out (C.4.4)", async () => {
+  const host = await hostWithSlowLookups()
+  host.open()
+  const robots = await (await fetch(`${host.url}/robots.txt`)).text()
+  // Facebook's crawler obeys robots.txt: without its own group the Debugger and Messenger read
+  // nothing; the pages stay `noindex` by their header and meta tag
+  expect(robots).toBe(
+    'User-agent: facebookexternalhit\nAllow: /share/\nAllow: /carica/\nAllow: /m/\nDisallow: /\n\nUser-agent: *\nDisallow: /\n',
+  )
+})

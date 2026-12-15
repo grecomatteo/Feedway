@@ -17,7 +17,7 @@ import type { ResolvedShareLink } from '@app/application'
 import { parseByteRange } from '../../utils/byte-range.js'
 import type { Deps } from '../../utils/deps.js'
 import { sendMedia, text } from '../respond.js'
-import { FEEDWAY_MARK_SVG } from './feedway-mark.js'
+import { FEEDWAY_ICON_PNG, FEEDWAY_MARK_SVG } from './feedway-mark.js'
 import { renderClientCalendar, renderClientPost, renderGone, renderPasswordForm } from './render.js'
 import type { SharePage } from './render.js'
 
@@ -111,6 +111,12 @@ function allow(res: ServerResponse, methods: string, head: boolean) {
   text(res, 405, 'Method Not Allowed', head)
 }
 
+/** Feedway's own files under `/share/_/`, the same for every link. */
+const FEEDWAY_FILES: Record<string, { type: string; body: string | Buffer } | undefined> = {
+  'feedway.svg': { type: 'image/svg+xml', body: FEEDWAY_MARK_SVG },
+  'feedway.png': { type: 'image/png', body: FEEDWAY_ICON_PNG },
+}
+
 /** The answer to a request under `/share/`. */
 export async function serveShare(
   req: IncomingMessage,
@@ -125,7 +131,9 @@ export async function serveShare(
   res.setHeader('cross-origin-resource-policy', 'same-origin')
   const [token = '', ...rest] = input.path.slice(SHARE_PREFIX.length).split('/')
   if (token === '_') {
-    if (rest.join('/') !== 'feedway.svg') {
+    // the mark of the footer, and the icon of a link's preview in a chat (prova 0.20.0, punto 12)
+    const own = FEEDWAY_FILES[rest.join('/')]
+    if (!own) {
       text(res, 404, 'Not Found', head)
       return
     }
@@ -134,10 +142,10 @@ export async function serveShare(
       return
     }
     res.statusCode = 200
-    res.setHeader('content-type', 'image/svg+xml')
+    res.setHeader('content-type', own.type)
     res.setHeader('cache-control', 'public, max-age=86400')
-    res.setHeader('content-length', Buffer.byteLength(FEEDWAY_MARK_SVG))
-    res.end(head ? undefined : FEEDWAY_MARK_SVG)
+    res.setHeader('content-length', Buffer.byteLength(own.body))
+    res.end(head ? undefined : own.body)
     return
   }
   const isPage = rest.length === 0 || (rest.length === 1 && rest[0] === '')

@@ -13,7 +13,7 @@ describe('maintenanceCutoffs', () => {
     expect(c.deliveriesBefore).toEqual(at('2026-11-02T03:15:00Z'))
     expect(c.outboxBefore).toEqual(at('2026-11-02T03:15:00Z'))
     expect(c.outboxKeyedBefore).toEqual(at('2025-12-02T03:15:00Z'))
-    expect(c.shareLinksBefore).toEqual(at('2025-12-02T03:15:00Z'))
+    expect(c.shareLinksBefore).toEqual(at('2026-11-02T03:15:00Z'))
     expect(c.bulkImportRowsBefore).toEqual(at('2026-11-02T03:15:00Z'))
     expect(c.uploadLinksBefore).toEqual(at('2026-11-25T03:15:00Z'))
     expect(c.auditBefore).toEqual(at('2026-11-01T03:15:00Z'))

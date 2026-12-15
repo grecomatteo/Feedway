@@ -113,6 +113,7 @@ function remove(i: number) {
         class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-text)"
         novalidate
         @submit.prevent="submit"
+        data-keyboard-box
       >
         <label for="post-collaborator" class="sr-only">{{ $t('posts.collaborators.label') }}</label>
         <span class="text-(--app-text-muted)" aria-hidden="true">@</span>

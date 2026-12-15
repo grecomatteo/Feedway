@@ -4316,6 +4316,7 @@
     "empty": "Ancora nessun link. Creane uno e mandalo al cliente: vedrà il suo calendario, anche dal telefono.",
     "active": "Attivi · {n}",
     "stopped": "Non più attivi",
+    "stoppedKept": "Restano qui {n} giorni dopo la scadenza o la revoca, poi spariscono.",
     "archived": "Il cliente è archiviato: i suoi link si possono solo revocare.",
     "full": "Questo cliente ha già {n} link attivi, il massimo: revocane uno per crearne un altro.",
     "new": "Nuovo link",
