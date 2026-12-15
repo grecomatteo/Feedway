@@ -77,7 +77,7 @@ async function withPasskey() {
     await passkey.authenticate()
     await continueSignedIn()
   } catch (e) {
-    const message = passkey.ceremonyProblem(e, t('signIn.passkeyCancelled'))
+    const message = passkey.ceremonyProblem(e, t('signIn.passkeyCancelled'), { signIn: true })
     problem.value = message === null ? failure(e) : { ...failure(null), message }
   } finally {
     sending.value = null

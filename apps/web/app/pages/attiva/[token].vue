@@ -152,7 +152,9 @@ async function leaveOther() {
 }
 
 function problemOf(e: unknown): ApiFailure {
-  const passkeyMessage = passkey.ceremonyProblem(e, t('activate.passkeyCancelled'))
+  const passkeyMessage = passkey.ceremonyProblem(e, t('activate.passkeyCancelled'), {
+    signIn: true,
+  })
   const f = passkeyMessage === null ? failure(e) : { ...failure(null), message: passkeyMessage }
   return f.field === 'password' && f.code === 'VALIDATION'
     ? { ...f, message: t('activate.weakPassword') }

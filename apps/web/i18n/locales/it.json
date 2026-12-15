@@ -265,7 +265,8 @@
     "UNSUPPORTED_MEDIA_TYPE": "Formato della richiesta non supportato.",
     "INTERNAL": "Si è verificato un errore. Riprova; se continua, comunica questo codice.",
     "NETWORK": "Sei senza rete, o Feedway non risponde: riprova quando torna la connessione.",
-    "PASSKEY_FAILED": "La passkey non si è aperta. Riprova, oppure usa la password; se continua, comunica questo codice. Codice: {code}"
+    "PASSKEY_FAILED": "La passkey non si è aperta. Riprova; se continua, comunica questo codice. Codice: {code}",
+    "PASSKEY_SIGN_IN_FAILED": "La passkey non si è aperta. Riprova, oppure usa la password; se continua, comunica questo codice. Codice: {code}"
   },
   "errorReasons": {
     "use_existing_factor": "Hai già una passkey o l'app di autenticazione: esci e accedi con quella.",

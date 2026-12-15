@@ -126,6 +126,9 @@ export function usePasskey() {
       ? ask()
       : withQuickRetry(ask))) as PublicKeyCredential | null
     if (!credential) throw new PasskeyCeremonyError('NoCredential')
+    // a password manager may answer an aborted suggestion anyway: posting it would use up the
+    // challenge of the button that took over
+    if (opts.signal?.aborted === true) throw new PasskeyCeremonyError('AbortError')
     const response = credential.response as AuthenticatorAssertionResponse
     await call(
       'POST',
@@ -151,12 +154,17 @@ export function usePasskey() {
   /**
    * The text for a refusal of the passkey window: `cancelled` when the person closed it, else a
    * message with the browser's error name as its code. `null` for any other error (the server's).
+   * `signIn`: the page offers the password as the other way in, so the message names it.
    */
-  function ceremonyProblem(error: unknown, cancelled: string): string | null {
+  function ceremonyProblem(
+    error: unknown,
+    cancelled: string,
+    opts: { signIn?: boolean } = {},
+  ): string | null {
     if (!(error instanceof PasskeyCeremonyError)) return null
-    return isPasskeyCancel(error)
-      ? cancelled
-      : t('errors.PASSKEY_FAILED', { code: error.browserName })
+    if (isPasskeyCancel(error)) return cancelled
+    const key = opts.signIn === true ? 'errors.PASSKEY_SIGN_IN_FAILED' : 'errors.PASSKEY_FAILED'
+    return t(key, { code: error.browserName })
   }
 
   return { supported, autofillSupported, register, authenticate, ceremonyProblem }
