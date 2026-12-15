@@ -35,17 +35,16 @@ const IN_PANEL_REACH = new Set<TargetStatus>([
 ])
 
 /**
- * A post in preparation still changed in the editor as a scheduled one (P2, review R13): before
- * its time, and with no destination being published or out yet. The same rule as the server's
+ * A post in preparation still changed in the editor as a scheduled one (P2, review R13): with no
+ * destination being published or out yet, also once its time has come (a long reel after
+ * «Pubblica subito», test of 0.20.0, E.3.2). The same rule as the server's
  * `isScheduledForPanel`, which answers 409 when it no longer holds.
  */
 export const isPanelEditable = (
   post: Pick<PostResponse, 'status' | 'scheduledAt' | 'destinations'>,
-  now = Date.now(),
 ) =>
   (post.status === 'scheduled' || post.status === 'publishing') &&
   post.scheduledAt !== null &&
-  new Date(post.scheduledAt).getTime() > now &&
   post.destinations.every((d) => IN_PANEL_REACH.has(d.status))
 
 /** A post past «Programmato» (Scelta 6). */

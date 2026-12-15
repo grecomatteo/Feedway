@@ -307,7 +307,14 @@ export async function searchTarget(deps: PublishingWorkerDeps, data: TargetJob):
       workspaceId: target.workspaceId,
       targetId: target.id,
       step: target.step === 'recheck' ? 'recheck' : 'publish',
-      outcome: 'error' in answer ? (error?.kind ?? 'transient') : 'done',
+      // «done» only when the post is there: a search that found nothing is not a publication,
+      // and the page of the outcome would say «Pubblicato» for it (test of 0.20.0, point 3)
+      outcome:
+        'error' in answer
+          ? (error?.kind ?? 'transient')
+          : target.step === 'recheck' || answer.found
+            ? 'done'
+            : 'wait',
       errorCode: 'error' in answer ? (error?.code ?? 'token_invalid') : null,
       metaErrorCode: error?.platformCode ?? null,
       durationMs,

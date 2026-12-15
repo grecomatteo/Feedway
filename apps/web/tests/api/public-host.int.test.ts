@@ -11,6 +11,9 @@ import type { ApiEnv, Person } from './identity-env.js'
 // no cookie, and the panel answers none of it; the entry is told by the port, never by `Host`.
 
 const PUBLIC = 'https://media.example.ts.net'
+/** Only Facebook's link previews may read the links' pages (prova 0.20.0, C.4.4). */
+const ROBOTS =
+  'User-agent: facebookexternalhit\nAllow: /share/\nAllow: /carica/\nAllow: /m/\nDisallow: /\n\nUser-agent: *\nDisallow: /\n'
 
 let env: ApiEnv
 let org: { id: string; slug: string }
@@ -329,7 +332,7 @@ describe('what the public entry never serves', () => {
     const r = await pub('/robots.txt')
     expect(r.status).toBe(200)
     expect(r.headers.get('content-type')).toBe('text/plain; charset=utf-8')
-    expect(await r.text()).toBe('User-agent: *\nDisallow: /\n')
+    expect(await r.text()).toBe(ROBOTS)
     expect(r.headers.getSetCookie()).toEqual([])
   })
 })

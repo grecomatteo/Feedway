@@ -152,7 +152,7 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 
 ### Pubblicazione, foglio e MCP (prova 0.19.0, punti 2.1.2, 2.1.3, 2.2.5, 2.3.10 e 2.3.12)
 
-- **Facebook 324/2069019** (2.1.2): una foto della Pagina che Meta non scarica è `transient`/`media_unreachable` come 389 e 2207052 (D-131.2): si riprova da sola e, finiti i tentativi, il messaggio dice che Meta non è riuscita a scaricare il file. Sulla chiamata che pubblica resta incerta e si cerca prima di riprovare. 324 senza sottocodice resta «file rifiutato». **Non verificato** su Meta: se 2069019 vale anche per altri motivi, e i codici di `page/videos` e dei reel di Facebook con l'host spento (oggi 389, dal finto Graph API); tabella in `docs/platforms/meta.md`.
+- **Facebook 324/2069019** (2.1.2): una foto della Pagina che Meta non scarica è `transient`/`media_unreachable` come 389 e 2207052 (D-131.2): si riprova da sola e, finiti i tentativi, il messaggio dice che Meta non è riuscita a scaricare il file. Sulla chiamata che pubblica era incerta; dalla 0.21.0 si riprova da sola anche lì (prova 0.20.0, punto 1, sotto). 324 senza sottocodice resta «file rifiutato». **Non verificato** su Meta: se 2069019 vale anche per altri motivi, e i codici di `page/videos` e dei reel di Facebook con l'host spento (oggi 389, dal finto Graph API); tabella in `docs/platforms/meta.md`.
 - **Foglio con più account in una cella** (2.1.3): la causa era la lettura del nome, non la tabella: `Waytest3` senza `@` trovava il nome utente dell'Instagram (`waytest3`, maiuscole a parte) prima del nome della Pagina. Ora con `@` conta prima il nome utente, senza `@` prima il nome (quello della Pagina per primo). Scelta provvisoria: ogni tipo va su Instagram e Facebook, quindi l'avviso della riga riguarda gli account che non si possono usare ora (da ricollegare o con un errore): «1 account del foglio non si può usare ora: la riga va sugli altri». Gli a capo dentro le celle diventano LF; il modello scaricato ha domani e dopodomani nel fuso dell'agenzia, con gli a capo LF.
 - **Annullare un'importazione** (2.2.5): 2 minuti dalla fine, dal pannello («Annulla (1:59)») e dalla chat; un post già in preparazione resta, come prima. Aggiornati specifica (§11.6), istruzioni del server MCP e descrizione di `undo_bulk_import`.
 - **MCP** (2.3.12): «ritaglia al centro» si accetta come `crop` o `crop_center` per qualunque avviso sulle proporzioni (foto, copertina, reel), mai con un riquadro; le istruzioni del server dicono come rispondere agli avvisi e che un post non uscito si riprova con `retry_destination`. Ritaglio con riquadro e copertina del reel dalla chat: [dopo la 1.0](dopo-la-1.0.md).
@@ -220,6 +220,40 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Decise da Matteo (11/12), una per una con prima/dopo:** tenute schede del cliente a 14 px, stato del cliente sotto il nome, problema di Meta intero, aree di tocco da 44 px, barra in basso a 12 px, «Scegli» in In blocco, freccia di «Cosa può fare ogni ruolo»; fatte didascalia corta in libreria al telefono, sfumatura più lunga delle righe che scorrono, «con questi filtri» solo con un filtro scelto; scartati i titoli su due righe (Oggi, Elenco) e l'anteprima del marchio chiusa.
 - **Scelta provvisoria:** segnaposto delle note interne «Disponibili dopo il primo salvataggio» (nessuna risposta, resta la proposta consigliata).
 - **Non verificato:** iPhone vero (WebKit) per l'area di tocco.
+
+## Link pubblici e tastiera dell'iPhone (0.21.0)
+
+### Scelte per i punti 12, 13, 14, 17 e 18 ridotto della prova 0.20.0
+
+- **Origine:** esiti della prova 0.20.0 (`handoff/tappa-12/ESITI-prova-0.20.0.md`), punti 12, 13, 14 e 17; per il 18, la scelta di Matteo «Niente app per ora» (14/12/2026) su `handoff/tappa-12/VALUTAZIONE-app-iphone.md`.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **Anteprima su Facebook** (13): `robots.txt` dell'host pubblico ha un gruppo per `facebookexternalhit` che lascia passare solo `/share/`, `/carica/` e `/m/`; per tutti gli altri resta `Disallow: /`, e le pagine restano `noindex`. Che il debugger di Facebook, Messenger e i messaggi di Instagram mostrino l'anteprima è **non verificato**: va nella guida della 0.21.0.
+  2. **Immagine del link «Chiedi file al cliente»** (12): il logo dell'agenzia, servito sotto il token del link (`/carica/<token>/logo.webp`, solo finché il link è aperto); senza logo, l'icona di Feedway (`/share/_/feedway.png`, 512 px). Mai foto o file del cliente. L'anteprima del link del calendario senza logo resta senza immagine, come prima.
+  3. **Link non più attivi** (14): la pulizia notturna li toglie 30 giorni dopo la scadenza o la revoca (prima 365); sotto «Non più attivi» c'è scritto. Nient'altro legge la riga dopo: il registro attività tiene già solo un mese.
+  4. **Indirizzo di casa sopra la tastiera** (17): sugli iPhone e iPad ogni campo in cui si scrive ha `spellcheck="false"`, se non dice altro. Indizio: sull'iPhone vero l'indirizzo non compariva in «Collaborazione», l'unico campo senza correttore. La tastiera continua a correggere e a mettere le maiuscole; sparisce solo la sottolineatura rossa. Se l'indirizzo compare ancora, il passo dopo è `autocapitalize`. **Non verificato** sull'iPhone vero.
+  5. **Campo coperto dalla barra** (17 e 18): quando la tastiera si apre, la pagina sale quanto basta perché tutto il riquadro del campo (nel testo del post anche «Inserisci» e il contatore) resti sopra la barra; un campo più alto dello spazio libero resta a Safari, che segue il cursore. **Non verificato** sull'iPhone vero.
+  6. **Chiudere la tastiera toccando fuori** (18): sugli iPhone e iPad un tocco (non uno scorrimento) fuori dal campo, su niente che agisce, chiude la tastiera. Provato in Chromium con il nome di un iPhone; sull'iPhone vero **non verificato**.
+  7. **Anteprime dei link e limiti per indirizzo:** il logo del link di caricamento conta nello stesso budget della pagina (300 richieste in 10 minuti per indirizzo). Il crawler di Facebook arriva da indirizzi condivisi tra tutte le agenzie: con molti link incollati insieme potrebbe ricevere un 429 e mostrare l'anteprima senza immagine. Per ora basta così; se succede, al logo si dà un budget suo.
+- **Stato:** scelta provvisoria.
+
+### App iPhone vera (punto 18): da riparlarne dopo la 1.0
+
+- **Origine:** punto 18 della prova 0.20.0 (la barra sopra la tastiera dell'iPhone, in tutto Feedway). Valutazione in `handoff/tappa-12/VALUTAZIONE-app-iphone.md`: per un sito la barra non si toglie; un'app «guscio» (Capacitor) la toglie, con 99 $ all'anno di account Apple, 1–2 giorni per una prova e 1–2 settimane per un'app privata con TestFlight.
+- **Opzioni:** prova piccola sul solo iPhone di Matteo; app privata per Matteo e i soci con TestFlight; App Store (rischio di rifiuto per «funzionalità minima»); restare sulla web app.
+- **Stato:** Matteo ha scelto «Niente app per ora» (14/12/2026): restano i ritocchi della web app qui sopra. Da riparlarne dopo la 1.0.
+
+## Correzioni dopo la prova della 0.20.0 (0.21.0)
+
+### Profili e pubblicazione (prova 0.20.0, punti 11, 1, 2 e 3)
+
+- **Origine:** `handoff/tappa-12/ESITI-prova-0.20.0.md`, punti 11 (E.2.4), 1 (E.3.3), 2 (E.3.2) e 3.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **Riattivare un profilo** (punto 11): in «Abbina ai clienti», un profilo che è in un cliente e ha un account inattivo (o di un collegamento che non funziona più) sta a parte, in «Di nuovo su Meta, da riattivare», con «Riattiva» su ogni riga. Si importano solo i suoi account da riattivare, senza creare né cambiare clienti: restano nei loro clienti con i loro post. Un Instagram nuovo collegato a una Pagina già in un cliente resta com'era (in «Già nei tuoi clienti»): non è un difetto segnalato.
+  2. **Foto o video che Meta non scarica sulla chiamata che pubblica** (punto 1): `media_unreachable` (324/2069019, 389, 2207052) è un rifiuto prima di agire, come il limite di Meta: si riprova da solo, senza la ricerca incerta. Se Meta usasse quei codici anche dopo aver creato il post, nascerebbe un doppione: **non verificato** su Meta vera, ma senza file il post non può esistere.
+  3. **«Modifica» dopo «Pubblica subito»** (punto 2): il pannello la mostra finché nessuna destinazione è in pubblicazione o uscita, anche dopo l'ora del post, come già il server.
+  4. **Cronologia** (punto 3): una ricerca che non trova il post si registra come `wait`, non come `done`; «Pubblicato su…» compare solo quando il post c'è.
+- **Da valutare** (non fatto qui): con un profilo inattivo «Oggi» dice «Niente da sistemare» e la scheda del cliente mostra un profilo in meno senza spiegare perché (punto 11).
+- **Stato:** scelte provvisorie, da provare con la guida della 0.21.0 (E.2.4 con @waytest4, E.3.2, E.3.3).
 
 ## Numeri mostrati ai clienti (0.21.0)
 

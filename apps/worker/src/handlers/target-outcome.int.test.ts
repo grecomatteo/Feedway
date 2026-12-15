@@ -156,6 +156,12 @@ test('an uncertain call that published: found by the search, then verified and c
   expect(found).toMatchObject({ status: 'published', step: 'verify', attempts: 0 })
   expect(found.external_post_id).not.toBeNull()
   expect(await postStatusOf(admin, post.postId)).toBe('published')
+  // the search that found it is the one «done» of the step: the activity says «Pubblicato» once
+  const attempts = await admin.query<{ outcome: string }>(
+    "select outcome from target_attempts where target_id = $1 and step = 'publish'",
+    [ready.id],
+  )
+  expect(attempts.rows.map((a) => a.outcome).sort()).toEqual(['done', 'uncertain'])
 
   const [verify] = sentOf(deps, 'target.verify', ready.id)
   clock.set((verify?.opts as { startAfter: Date }).startAfter)
@@ -199,8 +205,8 @@ test('an uncertain call that did not publish: three searches, then failed with u
     "select step, outcome from target_attempts where target_id = $1 and step = 'publish'",
     [ready.id],
   )
-  // the call, and the three searches
-  expect(attempts.rows).toHaveLength(4)
+  // the call, and the three searches: none says «done», the post never came out (0.20.0, point 3)
+  expect(attempts.rows.map((a) => a.outcome).sort()).toEqual(['uncertain', 'wait', 'wait', 'wait'])
 })
 
 test('a worker stopped during the call: the reconciler takes it as uncertain, then searches it', async () => {

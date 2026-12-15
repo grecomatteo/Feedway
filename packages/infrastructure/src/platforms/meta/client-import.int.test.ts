@@ -10,6 +10,7 @@ import {
   listProfiles,
   listProfilesWithoutClient,
   replaceClientAccounts,
+  syncConnection,
   unassignAccount,
   undoClientImport,
   UNDO_WINDOW_MS,
@@ -490,6 +491,57 @@ test('an account already in a client is marked, so it is not proposed', async ()
   expect(inClient[pages.withoutInstagram]).toBe(true)
   expect(inClient[instagram.agencyOnly]).toBe(false)
   expect(inClient[instagram.ofPage]).toBe(false)
+})
+
+test('a profile taken off Meta and given back: inactive, then active again in its client (E.2.4)', async () => {
+  const connectionId = await connect()
+  const { created } = await importAccounts(
+    deps,
+    owner,
+    {
+      connectionId,
+      externalIds: [pages.withInstagram, instagram.ofPage],
+      newWorkspaces: [{ name: 'Forno Luce', externalIds: [pages.withInstagram, instagram.ofPage] }],
+    },
+    REQ,
+  )
+  const client = created[0]?.id
+  const active = async () =>
+    Object.fromEntries(
+      (
+        await rows<{ external_id: string; active: boolean }>(
+          'select external_id, active from social_accounts where organization_id = $1',
+          [owner.organizationId],
+        )
+      ).map((r) => [r.external_id, r.active]),
+    )
+  // taken from the system user on Meta: the sync closes it, and it stays in its client
+  mock.scenario('asset_removed', { id: instagram.ofPage })
+  try {
+    await syncConnection(deps, { organizationId: owner.organizationId, connectionId })
+  } finally {
+    mock.scenario('default')
+  }
+  expect(await active()).toEqual({ [pages.withInstagram]: true, [instagram.ofPage]: false })
+  // given back on Meta: found again, in a client, and to import (the panel's «Riattiva»)
+  const { accounts } = await listImportable(deps, owner, { connectionId })
+  const found = Object.fromEntries(accounts.map((a) => [a.externalId, [a.state, a.inClient]]))
+  expect(found[instagram.ofPage]).toEqual(['to_import', true])
+  expect(found[pages.withInstagram]).toEqual(['imported', true])
+  // «Riattiva» imports it alone, with no client: active, in the same client, nothing created
+  const again = await importAccounts(
+    deps,
+    owner,
+    { connectionId, externalIds: [instagram.ofPage] },
+    REQ,
+  )
+  expect(again.created).toEqual([])
+  expect(await active()).toEqual({ [pages.withInstagram]: true, [instagram.ofPage]: true })
+  expect((await assignmentsOf(owner.organizationId)).map((a) => a.workspace_id)).toEqual([
+    client,
+    client,
+  ])
+  expect((await workspacesOf(owner.organizationId)).map((w) => w.name)).toEqual(['Forno Luce'])
 })
 
 test('a Member neither sees «Sistemali» nor creates a client from a profile', async () => {

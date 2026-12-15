@@ -332,25 +332,33 @@ describe('publish', () => {
     expect(calls('POST', `/${page}/photos`)).toHaveLength(1)
   })
 
-  test('a file Meta cannot fetch on the call that publishes is uncertain: it is searched first', async () => {
+  test('a file Meta cannot fetch on the call that publishes is tried again: nothing came out', async () => {
     const t = target('reel', { asVideo: true })
     const prepared = await publisher.prepare(t, files([video()]), ctx())
     mock.scenario('media_download_failed')
     const err = await failure(
       publisher.publish({ ...t, metaIds: prepared.metaIds }, files([video()]), ctx()),
     )
-    expect([err.kind, err.code]).toEqual(['uncertain', 'media_unreachable'])
+    expect([err.kind, err.code]).toEqual(['transient', 'media_unreachable'])
     expect(calls('POST', `/${page}/videos`)).toHaveLength(1)
+    expect(saved.at(-1)).toMatchObject({ publishingAt: null })
   })
 
-  test('a photo Meta cannot fetch on the call that publishes is uncertain, not a wrong file', async () => {
-    mock.scenario('media_download_failed')
-    const err = await failure(publisher.publish(target('photo'), files([image()]), ctx()))
+  test('a photo Meta cannot fetch on the call that publishes (324/2069019) goes out at the next try', async () => {
+    // the test of 0.20.0 (E.3.3): the web restarted at the post's time, the photo was right
+    const t = target('photo')
+    mock.scenario('media_download_failed', { times: 1 })
+    const err = await failure(publisher.publish(t, files([image()]), ctx()))
     expect([err.kind, err.code, err.platformCode]).toEqual([
-      'uncertain',
+      'transient',
       'media_unreachable',
       '324/2069019',
     ])
+    const after = saved.at(-1) ?? null
+    expect(after).toMatchObject({ publishingAt: null })
+    const out = await publisher.publish({ ...t, metaIds: after }, files([image()]), ctx())
+    expect(out.outcome).toBe('done')
+    expect(calls('POST', `/${page}/photos`)).toHaveLength(2)
   })
 
   test('a run that stopped after the call is never published again, only searched', async () => {

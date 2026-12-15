@@ -29,7 +29,7 @@ import type { JobQueue } from '../ports/job-queue.js'
 import type { Logger } from '../ports/logger.js'
 import type { RateLimiter } from '../ports/rate-limiter.js'
 import type { NewSha256 } from '../ports/sha256.js'
-import type { Storage } from '../ports/storage.js'
+import type { Storage, StoredObject } from '../ports/storage.js'
 import type { TokenService } from '../ports/token-service.js'
 import type { Tx } from '../ports/tx.js'
 import type { UnitOfWork } from '../ports/unit-of-work.js'
@@ -581,6 +581,8 @@ export interface UploadPageView {
   clientName: string
   /** the agency's: «Studio Riva ti chiede dei file» */
   agencyName: string
+  /** the agency has a logo: the preview of the link in a chat shows it (prova 0.20.0, punto 12) */
+  agencyLogo: boolean
   /** asked from the panel, for the client: the page speaks to them, not to the chat's person */
   fromPanel: boolean
   agentName: string
@@ -592,6 +594,16 @@ export interface UploadPageView {
   /** the agency's zone (IANA): «il link scade alle 18:30» */
   timeZone: string
   limits: { maxImageBytes: number; maxVideoBytes: number }
+}
+
+/** The link of a page and its client, or null when the page would answer «non più attivo». */
+async function openPageLink(tx: Tx, organizationId: string, linkId: string, now: Date) {
+  const link = await tx.uploadLinks.find(organizationId, linkId)
+  if (link?.kind !== 'page' || uploadLinkState(link, now) !== 'open') return null
+  const actor = await linkActor(tx, link, now)
+  if (!actor) return null
+  const workspace = await openTarget(tx, actor, link.workspaceId, null).catch(() => null)
+  return workspace ? { link, workspace } : null
 }
 
 /**
@@ -606,12 +618,9 @@ export async function openUploadPage(
   if (!location) return null
   const { organizationId } = location
   return deps.uow.run({ organizationId, userId: null }, async (tx) => {
-    const link = await tx.uploadLinks.find(organizationId, location.id)
-    if (link?.kind !== 'page' || uploadLinkState(link, deps.clock.now()) !== 'open') return null
-    const actor = await linkActor(tx, link, deps.clock.now())
-    if (!actor) return null
-    const workspace = await openTarget(tx, actor, link.workspaceId, null).catch(() => null)
-    if (!workspace) return null
+    const open = await openPageLink(tx, organizationId, location.id, deps.clock.now())
+    if (!open) return null
+    const { link, workspace } = open
     const folders =
       link.folderId === null ? [] : await tx.media.listFolders(organizationId, workspace.id)
     const received: string[] = []
@@ -623,6 +632,7 @@ export async function openUploadPage(
     return {
       clientName: workspace.name,
       agencyName: organization?.name ?? '',
+      agencyLogo: (await tx.branding.logoKey(organizationId)) !== null,
       fromPanel: link.connectionId === null && link.clientName === PANEL_LINK_CLIENT_NAME,
       agentName: link.clientName,
       folderName: folders.find((f) => f.id === link.folderId)?.name ?? null,
@@ -636,6 +646,27 @@ export async function openUploadPage(
       },
     }
   })
+}
+
+/**
+ * The agency's logo (256 px WebP) for the preview of an open page link in a chat (prova 0.20.0,
+ * punto 12): under the link's token, checked as the page is; never a file of the client. Null
+ * for a link the page would not open, or an agency without a logo.
+ */
+export async function readUploadLinkLogo(
+  deps: { uow: UnitOfWork; clock: Clock; tokens: Pick<TokenService, 'hash'>; storage: Storage },
+  token: string,
+): Promise<{ object: StoredObject; hash: string } | null> {
+  const location = await linkOfToken(deps, token)
+  if (!location) return null
+  const { organizationId } = location
+  const key = await deps.uow.run({ organizationId, userId: null }, async (tx) => {
+    const open = await openPageLink(tx, organizationId, location.id, deps.clock.now())
+    return open ? tx.branding.logoKey(organizationId) : null
+  })
+  if (key === null) return null
+  const object = await deps.storage.get(`${key}.webp`)
+  return object ? { object, hash: key.slice(key.lastIndexOf('/') + 1) } : null
 }
 
 /**
