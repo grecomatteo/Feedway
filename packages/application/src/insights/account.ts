@@ -8,6 +8,7 @@ import {
   INSIGHTS_REREAD_DAYS,
   insightsReadAllowed,
   instantToZoned,
+  isLocalDate,
   nextHistoryDays,
   nextPostFetchAt,
   periodsToRead,
@@ -32,6 +33,7 @@ import {
   type InsightsSkip,
   type InsightsTarget,
 } from './access.js'
+import { readPeriodTotals } from './totals.js'
 import { storeThumbnails } from './thumbnails.js'
 
 // `insights.account` (plan 12b, Task S2, scelte 7 e 9; Matteo 4/12: «ogni 6 ore»): one account's
@@ -55,6 +57,8 @@ export type InsightsAccountOutcome =
       newPosts: number
       historyCalls: number
     }
+  /** the periods' totals an agent asked for (mode `totals`): how many were saved */
+  | { outcome: 'totals'; saved: number }
 
 /** The posts a round lists back to, at most: the last round, less two days of margin. */
 const LIST_MARGIN_DAYS = 2
@@ -443,6 +447,15 @@ export async function collectAccountInsights(
   if (!isUuid(job.organizationId)) throw new Error('insights job without organizationId')
   if (!isUuid(job.accountId)) throw new Error('insights job without accountId')
   const { organizationId, accountId } = job
+  if (job.mode === 'totals') {
+    const spans = job.spans.filter(
+      (s) => isLocalDate(s.from) && isLocalDate(s.to) && s.from <= s.to,
+    )
+    return {
+      outcome: 'totals',
+      saved: await readPeriodTotals(deps, organizationId, accountId, spans),
+    }
+  }
   const scope = { organizationId, userId: null }
   const now = deps.clock.now()
 

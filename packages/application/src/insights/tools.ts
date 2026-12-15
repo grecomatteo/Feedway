@@ -3,6 +3,8 @@ import {
   DomainError,
   INSIGHTS_REFRESH_EVERY_MINUTES,
   INSIGHTS_VIEW_PERIODS,
+  INSIGHTS_CONTACT_TAPS_NOTE,
+  INSIGHTS_INSTAGRAM_VIEWS_NOTE,
   INTERACTION_KINDS,
   POST_NUMBERS,
   TOP_POSTS_ORDERS,
@@ -32,7 +34,8 @@ import {
   type InsightsPeriodInput,
   type PostInsightsTargetView,
 } from './read.js'
-import { fillPeriodTotals, refreshClientInsights, refreshPostInsights } from './refresh.js'
+import { requestPeriodTotals } from './collect.js'
+import { missingPeriodTotals, refreshClientInsights, refreshPostInsights } from './refresh.js'
 import { INSIGHTS_SECTIONS } from './settings.js'
 
 // The statistics for an agent (plan 12b, Task S5): the same use cases as the panel's page, with
@@ -97,7 +100,11 @@ function periodOf(input: {
   return { kind: (input.period ?? 'last_28') as Exclude<InsightsPeriodInput['kind'], 'custom'> }
 }
 
-/** The page's reading, with the reach of a period Feedway lacks asked once, as the page does. */
+/**
+ * The page's reading. The reach of a period Feedway lacks is asked to Meta by the worker (the
+ * MCP process reaches no internet, point 7 of the 0.20.0 test): `totalsAsked` says the agent to
+ * call again in a minute.
+ */
 async function readInsights(
   services: McpServices,
   call: AgentCall,
@@ -107,22 +114,24 @@ async function readInsights(
     accountIds?: readonly string[]
     order?: (typeof TOP_POSTS_ORDERS)[number]
   },
-): Promise<ClientInsightsDto> {
-  const deps = { ...services, ...services.insights }
-  const first = await getClientInsights(deps, call.actor, input)
-  const missingReach = first.accounts.some(
+): Promise<{ dto: ClientInsightsDto; totalsAsked: boolean }> {
+  const dto = await getClientInsights(services, call.actor, input)
+  const missingReach = dto.accounts.some(
     (a) =>
       a.status === 'ok' &&
       (a.summary.numbers.reach.value === null || a.summary.numbers.reach.previous === null),
   )
-  if (!missingReach) return first
-  const span = periodSpan(input.period, first.today)
-  const saved = await fillPeriodTotals(deps, call.actor, {
+  if (!missingReach) return { dto, totalsAsked: false }
+  const span = periodSpan(input.period, dto.today)
+  const missing = await missingPeriodTotals(services, call.actor, {
     workspaceId: input.workspaceId,
     spans: [span, previousPeriod(span)],
     ...(input.accountIds ? { accountIds: input.accountIds } : {}),
   })
-  return saved === 0 ? first : getClientInsights(deps, call.actor, input)
+  if (missing.length === 0) return { dto, totalsAsked: false }
+  await requestPeriodTotals(services, { organizationId: call.actor.organizationId }, missing)
+  // a job of the account already waiting drops this one: the next call asks again
+  return { dto, totalsAsked: true }
 }
 
 const changeSchema = z
@@ -228,17 +237,43 @@ function topPostOf(
   }
 }
 
+const INSTAGRAM_VIEWS_NOTE = `${INSIGHTS_INSTAGRAM_VIEWS_NOTE} Dillo alla persona quando riporti le visualizzazioni.`
+const CONTACT_TAPS_NOTE = `contactTaps = ${INSIGHTS_CONTACT_TAPS_NOTE} Non chiamarli clic sul link.`
+const TOTALS_ASKED_NOTE =
+  'La copertura di questo periodo non è ancora in Feedway (reach null): Feedway l’ha appena chiesta a Meta. Richiama get_insights tra un paio di minuti; fino ad allora di’ alla persona che la copertura arriva a breve, non che manca.'
+const REACH_MISSING_NOTE =
+  'Copertura null: Meta non la dà per questo periodo (Instagram al massimo 30 giorni, Pagine 93, e non per il giorno in corso) oppure la lettura non è riuscita. Dillo alla persona come «non disponibile».'
+
 const notesOf = (
-  dto: Pick<ClientInsightsDto, 'platformDays'> & { all?: { partialFrom: string | null } },
-) => [
-  META_NUMBERS_NOTE,
-  ...(dto.platformDays ? [FACEBOOK_DAYS_NOTE] : []),
-  ...(dto.all?.partialFrom
-    ? [
-        `Periodo parziale: per almeno un account Feedway ha i giorni solo dal ${dto.all.partialFrom} (partialFrom di ogni account). Le somme dei giorni non sono del periodo intero.`,
-      ]
-    : []),
-]
+  dto: Pick<ClientInsightsDto, 'platformDays' | 'accounts'> & {
+    all?: { partialFrom: string | null }
+  },
+  /** the reach of the period: asked to Meta now, not asked, or not shown (the top posts) */
+  totals: 'asked' | 'none' | 'not_shown',
+) => {
+  const reachMissing = dto.accounts.some(
+    (a) =>
+      a.status === 'ok' &&
+      (a.summary.numbers.reach.value === null || a.summary.numbers.reach.previous === null),
+  )
+  const instagram = dto.accounts.some((a) => a.platform === 'instagram')
+  return [
+    META_NUMBERS_NOTE,
+    ...(dto.platformDays ? [FACEBOOK_DAYS_NOTE] : []),
+    ...(instagram ? [INSTAGRAM_VIEWS_NOTE] : []),
+    ...(instagram && totals !== 'not_shown' ? [CONTACT_TAPS_NOTE] : []),
+    ...(totals === 'asked'
+      ? [TOTALS_ASKED_NOTE]
+      : totals === 'none' && reachMissing
+        ? [REACH_MISSING_NOTE]
+        : []),
+    ...(dto.all?.partialFrom
+      ? [
+          `Periodo parziale: per almeno un account Feedway ha i giorni solo dal ${dto.all.partialFrom} (partialFrom di ogni account). Le somme dei giorni non sono del periodo intero.`,
+        ]
+      : []),
+  ]
+}
 
 const statisticsUrl = (services: McpServices, call: AgentCall, slug: string) =>
   panelLink(services, call, `spazi/${slug}/statistiche`)
@@ -248,7 +283,7 @@ export const getInsightsTool = defineMcpTool({
   title: 'Leggi le statistiche di un cliente',
   description: [
     'Le statistiche dei profili Instagram e delle Pagine Facebook di un cliente in un periodo:',
-    'follower, visualizzazioni, copertura, interazioni, visite al profilo e clic sul link, con la',
+    'follower, visualizzazioni, copertura, interazioni, visite al profilo e tocchi sui contatti, con la',
     'variazione sul periodo prima lungo uguale, le interazioni per tipo, i post per tipo e le',
     'serie giornaliere. Periodo: last_28 se manca, oppure from e to. Esempio: «come è andato',
     'Forno Luce a novembre?» → period last_month. I numeri sono di Meta e possono arrivare con 48',
@@ -281,7 +316,7 @@ export const getInsightsTool = defineMcpTool({
   view: { app: 'insights', data: () => Promise.resolve({}) },
   async run({ call, services }, input) {
     const client = await clientOf(services, call, input.clientId)
-    const dto = await readInsights(services, call, {
+    const { dto, totalsAsked } = await readInsights(services, call, {
       workspaceId: client.id,
       period: periodOf(input),
       ...(input.accountIds ? { accountIds: input.accountIds } : {}),
@@ -320,7 +355,7 @@ export const getInsightsTool = defineMcpTool({
         interactions: numberOf(dto.all.interactions),
         posts: numberOf(dto.all.posts),
       },
-      notes: notesOf(dto),
+      notes: notesOf(dto, totalsAsked ? 'asked' : 'none'),
       panelUrl: statisticsUrl(services, call, client.slug),
     }
   },
@@ -368,7 +403,7 @@ export const getTopPostsTool = defineMcpTool({
       posts: dto.topPosts
         .slice(0, input.limit ?? 5)
         .map((p) => topPostOf(services, call, client.slug, p)),
-      notes: notesOf(dto),
+      notes: notesOf(dto, 'not_shown'),
       panelUrl: statisticsUrl(services, call, client.slug),
     }
   },

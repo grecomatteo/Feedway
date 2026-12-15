@@ -254,3 +254,16 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   4. **Cronologia** (punto 3): una ricerca che non trova il post si registra come `wait`, non come `done`; «Pubblicato su…» compare solo quando il post c'è.
 - **Da valutare** (non fatto qui): con un profilo inattivo «Oggi» dice «Niente da sistemare» e la scheda del cliente mostra un profilo in meno senza spiegare perché (punto 11).
 - **Stato:** scelte provvisorie, da provare con la guida della 0.21.0 (E.2.4 con @waytest4, E.3.2, E.3.3).
+
+## Numeri mostrati ai clienti (0.21.0)
+
+### Statistiche dopo la prova della 0.20.0 (punti 7, 8, 9, 15 e 16)
+
+- **Origine:** esiti della prova 0.20.0 (`handoff/tappa-12/ESITI-prova-0.20.0.md`), punti 7, 8, 9, 15 e 16.
+- **Scelte provvisorie** (Matteo può cambiarle):
+  1. **«Clic sul link» diventa «Tocchi sui contatti»** (punto 15): Meta definisce `profile_links_taps` come tocchi su indirizzo, chiamata, email e messaggio, e non dà una metrica per il link in biografia. Il numero resta, con il nome giusto e una frase che lo spiega, nel pannello, nel PDF, nel CSV e nella chat (campo `contactTaps` al posto di `linkClicks`). Alternativa: toglierlo per Instagram.
+  2. **Visualizzazioni «solo Instagram»** (punto 16): una frase sotto i numeri nel pannello, in «Come leggere i numeri» del PDF, sotto i numeri del profilo nel link del cliente e nelle note di `get_insights`.
+  3. **30 giorni a cavallo del cambio dell'ora** (punto 8): Meta conta il limite in secondi, quindi 721 ore sono rifiutate. Un periodo così si chiede a Meta un'ora dopo l'inizio (dall'01:00 del primo giorno): un'ora di notte su un mese. Vale per Instagram e per le Pagine.
+  4. **Copertura chiesta dalla chat** (punto 7): il processo della chat non ha la chiave né l'accesso a internet (scelta di sicurezza), quindi non poteva chiedere i totali a Meta e la copertura restava vuota senza motivo. Ora li chiede il worker (`insights.account` con `mode: 'totals'`) e `get_insights` dice all'agente di richiamarlo tra un paio di minuti; una copertura che manca per altri motivi è spiegata nelle note. Un tentativo non riuscito (Meta rifiuta, uso alto, account non apribile) lascia una riga vuota: per 6 ore il periodo non si richiede, né dal pannello né dalla chat, e la chat dice «non disponibile» invece di «richiama». Il lavoro dei totali ha una chiave sua, quindi non toglie il posto al giro delle 6 ore.
+- **Da osservare** (punto 9): le Pagine fermate dal limite di Meta (codice 4) il 13/12 alle 23:00 e il 14/12 alle 11:00. Il codice 4 è il limite dell'app, non del profilo; Feedway lo tratta già come «riprova al giro dopo», e il giro dopo è andato bene. Ipotesi **non verificata**: le chiamate della cronologia delle Pagine (fino a 150 per notte, F.6) fatte con il token dell'utente di sistema contano sul limite dell'app. Servono le righe `account insights` del worker di quelle ore con `calls` e `historyCalls` per capirlo.
+- **Stato:** 1–4 provvisorie; 9 da osservare nella prova della 0.21.0.

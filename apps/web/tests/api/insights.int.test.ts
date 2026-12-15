@@ -308,6 +308,8 @@ describe('the CSV', () => {
     expect(r.headers.get('content-disposition')).toMatch(/Statistiche-.*\.csv/)
     expect(r.text).toContain(`'=HYPERLINK`)
     expect(r.text).not.toMatch(/(^|;)=HYPERLINK/m)
+    // Meta's profile_links_taps are the contact buttons, not the link in the bio (point 15)
+    expect(r.text.split('\n')[0]).toContain('"Tocchi sui contatti"')
   })
 
   // review of the 0.19.0, 2.3.2: «'@caiazzaedilizia» with its apostrophe in Excel
@@ -381,6 +383,22 @@ describe('the report', () => {
     expect(r.text).toContain('Forno Luce')
     expect(r.text).not.toContain('<script>alert')
     expect(r.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; co.')
+    // what Instagram's numbers count, for the client too (points 15 and 16 of the 0.20.0 test)
+  })
+
+  // points 15 and 16 of the 0.20.0 test: what Instagram's numbers count, for the client too
+  test('an Instagram profile: «Tocchi sui contatti», and its views said of Instagram only', async () => {
+    const saved = await call('manager', 'PUT', `${ws()}/insights/settings`, {
+      accounts: [ig],
+      sections: ['numbers'],
+      note: '',
+    })
+    expect(saved.status, saved.text).toBe(200)
+    const r = await call('viewer', 'GET', `/stampa/${org.slug}/${forno}/report?periodo=last_28`)
+    expect(r.status, r.text.slice(0, 300)).toBe(200)
+    expect(r.text).toContain('Tocchi sui contatti')
+    expect(r.text).not.toContain('Clic sul link')
+    expect(r.text).toContain('le visualizzazioni sono solo quelle su Instagram')
   })
 
   test('a profile of another client named in the address is left out', async () => {

@@ -235,12 +235,22 @@ function daysOf(fromDay: string, toDay: string, max: number): string[] {
   return Array.from({ length: count }, (_, i) => addDays(fromDay, i))
 }
 
-/** A totals range, refused before any call when it is empty or longer than Meta takes. */
-function checkRange(since: Date, until: Date, maxDays: number): void {
+/**
+ * A totals range as Meta takes it, refused before any call when it is empty or longer than Meta
+ * takes. Meta counts the limit in seconds: 30 days across the change to winter time are 721
+ * hours and Instagram refuses them with code 100 (point 8 of the 0.20.0 test, 2–31 October),
+ * while 720 hours pass. Such a range starts one hour later: an hour of the night out of a month.
+ */
+export function totalsRange(
+  since: Date,
+  until: Date,
+  maxDays: number,
+): { since: Date; until: Date } {
   const ms = until.getTime() - since.getTime()
-  // one hour more: a range from midnight to midnight across the change to winter time
-  if (!(ms > 0) || ms > maxDays * DAY_MS + 3_600_000)
+  const max = maxDays * DAY_MS
+  if (!(ms > 0) || ms > max + 3_600_000)
     throw new RangeError(`totals take 1 to ${String(maxDays)} days`)
+  return ms > max ? { since: new Date(until.getTime() - max), until } : { since, until }
 }
 
 /**
@@ -290,9 +300,10 @@ function instagramSession(
       })
     },
 
-    totals({ since, until }) {
+    totals(range) {
+      let since: Date, until: Date
       try {
-        checkRange(since, until, IG_MAX_RANGE_DAYS)
+        ;({ since, until } = totalsRange(range.since, range.until, IG_MAX_RANGE_DAYS))
       } catch (error) {
         return refuse(error)
       }
@@ -445,9 +456,10 @@ function facebookSession(
       })
     },
 
-    totals({ since, until }) {
+    totals(range) {
+      let since: Date, until: Date
       try {
-        checkRange(since, until, PAGE_MAX_RANGE_DAYS)
+        ;({ since, until } = totalsRange(range.since, range.until, PAGE_MAX_RANGE_DAYS))
       } catch (error) {
         return refuse(error)
       }

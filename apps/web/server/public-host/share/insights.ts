@@ -1,5 +1,5 @@
 import type { LinkInsights, LinkInsightsAccount, LinkInsightsPost } from '@app/application'
-import type { NumberWithChange } from '@app/domain'
+import { INSIGHTS_INSTAGRAM_VIEWS_NOTE, type NumberWithChange } from '@app/domain'
 import { changeLabel, esc, full, lineChart, trendOf } from '../../../shared/charts/index.js'
 
 // The statistics in the client's link (plan 12b, scelta 2; tavola 08): under the client's name,
@@ -122,7 +122,12 @@ function accountBlock(a: LinkInsightsAccount, sections: ReadonlySet<string>): st
         tile('Visualizzazioni', s.numbers.views),
         tile('Copertura', s.numbers.reach),
         tile('Interazioni', s.numbers.interactions),
-      ].join('')}</div>`,
+      ].join('')}</div>${
+        // the Instagram app adds the views on Facebook (point 16 of the 0.20.0 test)
+        a.platform === 'instagram'
+          ? `<p class="muted small">${esc(INSIGHTS_INSTAGRAM_VIEWS_NOTE)}</p>`
+          : ''
+      }`,
     )
   const labels = s.series.days.map(dayShort)
   const boxes: string[] = []

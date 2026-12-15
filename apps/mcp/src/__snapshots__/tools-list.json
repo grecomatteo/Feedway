@@ -9490,7 +9490,7 @@
   {
     "name": "get_insights",
     "title": "Leggi le statistiche di un cliente",
-    "description": "Le statistiche dei profili Instagram e delle Pagine Facebook di un cliente in un periodo: follower, visualizzazioni, copertura, interazioni, visite al profilo e clic sul link, con la variazione sul periodo prima lungo uguale, le interazioni per tipo, i post per tipo e le serie giornaliere. Periodo: last_28 se manca, oppure from e to. Esempio: «come è andato Forno Luce a novembre?» → period last_month. I numeri sono di Meta e possono arrivare con 48 ore di ritardo: dillo alla persona. La copertura non si somma tra account o giorni. Per i post migliori usa get_top_posts.",
+    "description": "Le statistiche dei profili Instagram e delle Pagine Facebook di un cliente in un periodo: follower, visualizzazioni, copertura, interazioni, visite al profilo e tocchi sui contatti, con la variazione sul periodo prima lungo uguale, le interazioni per tipo, i post per tipo e le serie giornaliere. Periodo: last_28 se manca, oppure from e to. Esempio: «come è andato Forno Luce a novembre?» → period last_month. I numeri sono di Meta e possono arrivare con 48 ore di ritardo: dillo alla persona. La copertura non si somma tra account o giorni. Per i post migliori usa get_top_posts.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -9989,7 +9989,7 @@
                     ],
                     "additionalProperties": false
                   },
-                  "linkClicks": {
+                  "contactTaps": {
                     "type": "object",
                     "properties": {
                       "value": {
@@ -10049,7 +10049,7 @@
                   "reach",
                   "interactions",
                   "profileVisits",
-                  "linkClicks"
+                  "contactTaps"
                 ],
                 "additionalProperties": false
               },

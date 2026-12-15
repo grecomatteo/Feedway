@@ -4617,7 +4617,7 @@
       "reach": "Copertura",
       "interactions": "Interazioni",
       "profileVisits": "Visite al profilo",
-      "linkClicks": "Clic sul link",
+      "contactTaps": "Tocchi sui contatti",
       "posts": "Post pubblicati"
     },
     "notAvailable": "non disponibile",
@@ -4626,6 +4626,8 @@
     "compareOne": "Confronto con il giorno prima ({range}).",
     "notSummed": "Visualizzazioni e copertura non si sommano tra profili: sono nella tabella.",
     "fewFollowers": "Sotto i 100 follower Meta non dice quanti hanno smesso di seguire.",
+    "instagramViews": "Visualizzazioni solo su Instagram: l’app di Instagram aggiunge anche quelle su Facebook.",
+    "contactTaps": "Tocchi sui contatti: indirizzo, chiamata, email e messaggio; Meta non conta i clic sul link in biografia.",
     "platformDays": "I giorni delle Pagine Facebook sono quelli di Meta (ora del Pacifico, fino a 9 ore di differenza).",
     "readAt": "Aggiornate {when}",
     "readNever": "Non ancora lette",

@@ -71,7 +71,7 @@ describe("Meta's names", () => {
   test('each panel number from its name, a missing one is not a zero', () => {
     expect(dailyNumber('instagram', 'views', { views: 10 })).toBe(10)
     expect(dailyNumber('instagram', 'interactions', { total_interactions: 4 })).toBe(4)
-    expect(dailyNumber('instagram', 'linkClicks', { profile_links_taps: 2 })).toBe(2)
+    expect(dailyNumber('instagram', 'contactTaps', { profile_links_taps: 2 })).toBe(2)
     expect(dailyNumber('instagram', 'profileVisits', { profile_views: 3 })).toBe(3)
     expect(dailyNumber('instagram', 'saves', { saves: 1 })).toBe(1)
     expect(dailyNumber('facebook', 'views', { page_media_view: 7 })).toBe(7)

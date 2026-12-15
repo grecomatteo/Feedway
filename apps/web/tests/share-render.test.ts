@@ -453,6 +453,8 @@ describe('the statistics in the link', () => {
     expect(section).toContain('<h2 id="stats-h">Statistiche</h2>')
     expect(section).toContain('Ultimi 28 giorni')
     expect(section).toContain('Visualizzazioni')
+    // the Instagram app adds the views on Facebook (point 16 of the 0.20.0 test)
+    expect(section).toContain('sono solo quelle su Instagram')
     expect(section).toContain('Forno &lt;script&gt;')
     expect(section).not.toContain('<script>')
     expect(section).toContain('class="fw-chart"')

@@ -27,7 +27,7 @@ const COLUMNS: { title: string; key: DailyNumber | 'followers' | 'reach' }[] = [
   { title: 'Condivisioni', key: 'shares' },
   { title: 'Salvataggi', key: 'saves' },
   { title: 'Visite al profilo', key: 'profileVisits' },
-  { title: 'Clic sul link', key: 'linkClicks' },
+  { title: 'Tocchi sui contatti', key: 'contactTaps' },
 ]
 
 /** A text cell: quoted, and with `'` in front when a spreadsheet would read it as a formula. */

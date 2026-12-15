@@ -241,7 +241,7 @@ export function summarizeAccount(input: AccountInput): AccountSummary {
       reach,
       interactions: sum('interactions'),
       profileVisits: sum('profileVisits'),
-      linkClicks: sum('linkClicks'),
+      contactTaps: sum('contactTaps'),
     },
     followersGained: gained,
     followersFrom: startValue,

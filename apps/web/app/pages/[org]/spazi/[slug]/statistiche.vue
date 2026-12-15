@@ -200,7 +200,7 @@ const tiles = computed<Tile[]>(() => {
     const s = one.value.summary
     const keys =
       one.value.platform === 'instagram'
-        ? (['followers', 'views', 'reach', 'interactions', 'profileVisits', 'linkClicks'] as const)
+        ? (['followers', 'views', 'reach', 'interactions', 'profileVisits', 'contactTaps'] as const)
         : (['followers', 'views', 'reach', 'interactions'] as const)
     const list: Tile[] = keys.map((k) => ({
       key: k,
@@ -240,6 +240,12 @@ const tilesNote = computed(() => {
     )
   if (!one.value && accounts.value.length > 1) parts.push(t('insights.notSummed'))
   if (one.value?.fewFollowers) parts.push(t('insights.fewFollowers'))
+  // what Instagram's numbers count (points 15 and 16 of the 0.20.0 test)
+  const instagram = one.value
+    ? one.value.platform === 'instagram'
+    : accounts.value.some((a) => a.platform === 'instagram')
+  if (instagram) parts.push(t('insights.instagramViews'))
+  if (one.value?.platform === 'instagram') parts.push(t('insights.contactTaps'))
   if (d.platformDays && (!one.value || one.value.platform === 'facebook'))
     parts.push(t('insights.platformDays'))
   return parts.join(' ')

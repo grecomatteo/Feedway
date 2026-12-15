@@ -11,7 +11,7 @@ export const ACCOUNT_NUMBERS = [
   'reach',
   'interactions',
   'profileVisits',
-  'linkClicks',
+  'contactTaps',
 ] as const
 export type AccountNumber = (typeof ACCOUNT_NUMBERS)[number]
 
@@ -27,7 +27,7 @@ const DAILY_SOURCES: Record<InsightsPlatform, Partial<Record<DailyNumber, string
     views: 'views',
     interactions: 'total_interactions',
     profileVisits: 'profile_views',
-    linkClicks: 'profile_links_taps',
+    contactTaps: 'profile_links_taps',
     likes: 'likes',
     comments: 'comments',
     shares: 'shares',
@@ -124,3 +124,17 @@ export function postNumbers(
   }
   return out
 }
+
+/**
+ * Instagram's views are the account's on Instagram only; the Instagram app adds those on
+ * Facebook (point 16 of the 0.20.0 test), so its total is higher: said beside the number.
+ */
+export const INSIGHTS_INSTAGRAM_VIEWS_NOTE =
+  'Le visualizzazioni di Instagram sono solo quelle su Instagram: l’app di Instagram aggiunge anche quelle su Facebook, quindi lì il totale può essere più alto.'
+
+/**
+ * `profile_links_taps` counts the taps on the profile's address, call, email and message buttons,
+ * not on the link in the bio, which Meta does not give (point 15 of the 0.20.0 test).
+ */
+export const INSIGHTS_CONTACT_TAPS_NOTE =
+  'Tocchi sui contatti: indirizzo, chiamata, email e messaggio del profilo Instagram. Meta non dà i clic sul link in biografia.'

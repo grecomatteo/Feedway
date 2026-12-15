@@ -520,7 +520,7 @@ test('the statistics of a client: six numbers with their change, the views as a 
             reach: n(null),
             interactions: n(930, { kind: 'percent', value: -4 }),
             profileVisits: n(210),
-            linkClicks: n(14),
+            contactTaps: n(14),
           },
           series: { days, followers: [], views: [400, 520, null, 610, 580, 700], reach: [] },
         },

@@ -187,6 +187,22 @@ describe('Instagram: a metric Meta dropped, ranges and stories', () => {
     expect(mock.calls()).toHaveLength(0)
   })
 
+  test('30 days across the change to winter time (721 hours) start one hour later', async () => {
+    // 2–31 October in Rome: 22:00 UTC of 1 October to 23:00 UTC of 31 October (point 8, 0.20.0)
+    const read = ok(
+      await igSession().totals({
+        since: new Date('2026-10-01T22:00:00Z'),
+        until: new Date('2026-10-31T23:00:00Z'),
+      }),
+    )
+    expect(read.value.reach).toBeTypeOf('number')
+    const calls = mock.calls().filter((c) => c.path === `/${ig}/insights`)
+    expect(calls[0]?.params).toMatchObject({
+      since: String(Date.parse('2026-10-01T23:00:00Z') / 1000),
+      until: String(Date.parse('2026-10-31T23:00:00Z') / 1000),
+    })
+  })
+
   test('a refusal of every metric is not «not available»: the reading fails', async () => {
     mock.scenario('error', { path: `/${ig}/insights`, code: 100 })
     const read = await igSession().totals({
