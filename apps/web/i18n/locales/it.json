@@ -690,6 +690,7 @@
       "count": ", 1 cosa da sistemare | , {n} cose da sistemare",
       "profile": {
         "reconnect": "{name} da ricollegare",
+        "inactive": "{name} non è più raggiungibile su Meta",
         "error": "{name} ha un problema",
         "warning": "{name} da controllare"
       },
@@ -700,6 +701,8 @@
       },
       "scheduled": "nessun post in programma su {where} | 1 post in programma su {where} | {n} post in programma su {where}",
       "reconnectOf": "Ricollega {name}",
+      "reactivate": "Riattiva",
+      "reactivateOf": "Riattiva {name}",
       "openClient": "Apri il cliente",
       "retry": "Riprova",
       "retryOf": "Riprova a preparare {name}",
@@ -858,6 +861,7 @@
     "noMatch": "Nessun cliente con questo nome",
     "problem": {
       "reconnect": "un profilo da ricollegare",
+      "inactive": "un profilo non più raggiungibile",
       "error": "un profilo con un problema",
       "warning": "un profilo da controllare",
       "media": "un file non caricato",
@@ -1747,6 +1751,7 @@
     "linked": "Collegato",
     "quota": "{used} su {total}",
     "neverSynced": "Mai sincronizzato",
+    "inactive": "{name} non è più raggiungibile su Meta: non pubblica e non è tra i profili finché non lo riattivi da Impostazioni → Meta.",
     "profilesLoadError": "Non siamo riusciti a caricare i profili del cliente.",
     "noProfiles": "Questo cliente non ha ancora profili",
     "noProfilesAdd": "Aggiungi uno dei profili trovati che non sono ancora in un cliente.",
@@ -4215,6 +4220,7 @@
       "problem": {
         "date": "il giorno «{value}» non è una data (scrivi GG/MM/AAAA)",
         "time": "l'ora «{value}» non è un'ora (scrivi HH:MM)",
+        "noTime": "c'è il giorno ma manca l'ora (scrivi HH:MM, oppure togli anche il giorno e scegli la data nella tabella)",
         "account": "l'account «{value}» non è del cliente",
         "ambiguousAccount": "più account del cliente si chiamano «{value}»: scrivi lo username di Instagram, oppure lascia la cella vuota e scegli l'account nella tabella",
         "noFile": "manca il file",

@@ -471,6 +471,7 @@ export interface SheetRow {
 export type SheetRowProblem =
   | { code: 'date'; value: string }
   | { code: 'time'; value: string }
+  | { code: 'noTime' }
   | { code: 'account'; value: string }
   | { code: 'ambiguousAccount'; value: string }
   | { code: 'noFile' }
@@ -557,6 +558,8 @@ export function sheetRows(
         ? parseSheetTime(dateText)
         : null
     if (timeText && !localTime) say({ code: 'time', value: timeText })
+    // a day without its time is not guessed: the chat stops too (test of 0.20.0, C.3.4)
+    else if (localDate && !localTime) say({ code: 'noTime' })
     const accountIds: string[] = []
     for (const name of splitList(cell(row, 'account'))) {
       const account = accountOf(name, accounts)
@@ -576,7 +579,7 @@ export function sheetRows(
     }
     rows.push({
       line,
-      when: localDate ? { localDate, localTime: localTime ?? '12:00' } : null,
+      when: localDate && localTime ? { localDate, localTime } : null,
       caption: cell(row, 'caption'),
       captionInstagram: cell(row, 'captionInstagram') || null,
       captionFacebook: cell(row, 'captionFacebook') || null,

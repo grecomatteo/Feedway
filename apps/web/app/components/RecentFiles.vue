@@ -13,12 +13,42 @@ const { call } = useApi()
 const base = computed(() => org.api(`/workspaces/${encodeURIComponent(props.workspace.id)}`))
 const page = ref<{ items: LibraryFile[]; usedBytes: number } | null>(null)
 const failed = ref(false)
-onMounted(async () => {
+async function load() {
   try {
     page.value = await call('GET', `${base.value}/media?limit=6`)
+    failed.value = false
   } catch {
-    failed.value = true
+    // a list already shown stays: the next round tries again
+    if (!page.value) failed.value = true
   }
+}
+/** Files arrive from the chat, a client's link or another tab too (test of 0.20.0, minor). */
+const REFRESH_MS = 30_000
+const PREPARING_MS = 5_000
+let timer: ReturnType<typeof setTimeout> | undefined
+function again() {
+  clearTimeout(timer)
+  const preparing = page.value?.items.some((f) => f.status === 'processing') ?? false
+  timer = setTimeout(
+    () => {
+      if (document.visibilityState === 'visible') void load().finally(again)
+      else again()
+    },
+    preparing ? PREPARING_MS : REFRESH_MS,
+  )
+}
+function shown() {
+  if (document.visibilityState === 'visible') void load().finally(again)
+}
+// a file uploaded from this tab is in the list as soon as the library has it
+useUploads(props.workspace.id, { onChange: () => void load() })
+onMounted(() => {
+  void load().finally(again)
+  document.addEventListener('visibilitychange', shown)
+})
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  document.removeEventListener('visibilitychange', shown)
 })
 const thumb = (f: LibraryFile) => {
   const variant = thumbnailOf(f)

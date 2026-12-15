@@ -3,7 +3,7 @@ import { postCheckRoute } from '@app/contracts'
 
 export default defineApiRoute(
   postCheckRoute,
-  async ({ actor, params, body }) => {
+  async ({ actor, params, body, event }) => {
     const { shareToFeed, instagramCollaborators, cover, caption, postId, choices, ...rest } = body
     const { invalidChoices, ...report } = await checkPost(useDeps(), actor, {
       ...rest,
@@ -28,6 +28,8 @@ export default defineApiRoute(
           message: INVALID_CHOICE_MESSAGE,
         })),
       })
+    // the server's own time, beside the browser's (test of 0.20.0, point 5: 26.8 s seen, 5 s here)
+    setServerTiming(event)
     return { ...report, scheduledAt: report.scheduledAt?.toISOString() ?? null }
   },
   { rateLimit: { ...POST_CHECKS_RATE_LIMIT, by: 'user' } },

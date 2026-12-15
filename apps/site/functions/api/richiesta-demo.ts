@@ -4,8 +4,10 @@
 //   DEMO_MAIL  send_email binding whose destination is Matteo's verified address
 //   DEMO_FROM  sender on the site's domain, e.g. demo@<dominio>
 //   DEMO_TO    Matteo's verified address (a secret, never in the repository)
+//   DEMO_LIMIT KV namespace that counts the requests (shared/demo-limit.ts); without it, no limit
 // @ts-expect-error: module provided by the Workers runtime
 import { EmailMessage as UntypedEmailMessage } from 'cloudflare:email'
+import { takeDemoSlot, type DemoLimitStore } from '../../shared/demo-limit.ts'
 import { buildDemoEmail, parseDemoRequest } from '../../shared/demo-request.ts'
 
 // The runtime class, typed by hand: (from, to, raw RFC 5322 message).
@@ -15,6 +17,7 @@ interface Env {
   DEMO_MAIL: { send(message: unknown): Promise<void> }
   DEMO_FROM: string
   DEMO_TO: string
+  DEMO_LIMIT?: DemoLimitStore
 }
 
 interface Context {
@@ -36,6 +39,13 @@ export async function onRequestPost({ request, env }: Context): Promise<Response
   // a bot gets the same answer as a person, so it learns nothing
   if (!parsed.ok && parsed.reason === 'spam') return reply(wantsJson, 200, { ok: true })
   if (!parsed.ok) return reply(wantsJson, 422, parsed)
+  // too many from one address or in a day: the same words as a send that failed («riprova»)
+  const slot = await takeDemoSlot(
+    env.DEMO_LIMIT,
+    request.headers.get('cf-connecting-ip'),
+    Date.now(),
+  )
+  if (slot !== 'ok') return reply(wantsJson, 429, { ok: false, reason: 'unavailable' })
 
   const host = env.DEMO_FROM.split('@')[1] ?? 'feedway'
   const raw = buildDemoEmail(parsed.request, {

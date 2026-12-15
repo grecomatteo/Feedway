@@ -116,7 +116,8 @@ export const AgendaIssue = z.discriminatedUnion('kind', [
     /** its Facebook Page's name, or its only account's */
     name: z.string(),
     platform: Platform,
-    link: z.enum(['reconnect', 'error', 'warning']),
+    /** `inactive`: no longer given by Meta, still in the client (test of 0.20.0, point 11) */
+    link: z.enum(['reconnect', 'inactive', 'error', 'warning']),
     /** scheduled posts from `from` that go to one of its accounts */
     scheduled: z.number().int(),
   }),

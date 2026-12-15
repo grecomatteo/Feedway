@@ -104,6 +104,24 @@ test('the server repeats the checks: 4 names block, without Instagram they warn'
   expect(await check(['forno'], [fbForno])).toEqual(['warning collaborators_without_instagram'])
 })
 
+test("the checks say their server time, to tell it from the browser's (0.20.0, point 5)", async () => {
+  const r = await env.call(
+    'POST',
+    `/api/v1/orgs/${org.slug}/workspaces/${forno}/post-checks`,
+    {
+      type: 'photo',
+      mediaIds: [],
+      caption: { common: 'Pane' },
+      destinations: [{ accountId: igForno }],
+      when: { mode: 'now' },
+      choices: [],
+    },
+    { cookie: cookies.editor },
+  )
+  expect(r.status).toBe(200)
+  expect(r.headers.get('server-timing')).toMatch(/^app;dur=\d+$/)
+})
+
 /** A post out on Instagram with an invitation the worker sent. */
 async function publishedWithInvitation(dropped = false): Promise<string> {
   const id = randomUUID()

@@ -521,7 +521,19 @@ export async function collectAccountInsights(
     status === 'ok' && round.historyRefused ? HISTORY_REFUSED : status,
   )
   if (status !== 'ok')
-    deps.logger.info({ organizationId, accountId, mode: job.mode, status }, 'insights stopped')
+    // the calls made and Meta's last counters, to tell the app's limit (code 4) from the
+    // account's (test of 0.20.0, point 9)
+    deps.logger.info(
+      {
+        organizationId,
+        accountId,
+        mode: job.mode,
+        status,
+        calls: round.meter.calls,
+        load: round.meter.load,
+      },
+      'insights stopped',
+    )
   else if (round.historyRefused)
     deps.logger.info({ organizationId, accountId }, 'insights history refused by the platform')
   return { outcome: 'read', status, calls: round.meter.calls, newPosts, historyCalls }

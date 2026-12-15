@@ -297,8 +297,14 @@ const ready = computed(
                 color="neutral"
                 variant="outline"
                 size="sm"
-                :aria-label="$t('today.issues.reconnectOf', { name: i.name })"
-                >{{ $t('workspaces.reconnect') }}</UButton
+                :aria-label="
+                  i.link === 'inactive'
+                    ? $t('today.issues.reactivateOf', { name: i.name })
+                    : $t('today.issues.reconnectOf', { name: i.name })
+                "
+                >{{
+                  i.link === 'inactive' ? $t('today.issues.reactivate') : $t('workspaces.reconnect')
+                }}</UButton
               >
               <UButton
                 v-else

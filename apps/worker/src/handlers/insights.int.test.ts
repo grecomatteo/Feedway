@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto'
 import pg from 'pg'
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import { removeOrphanFiles, requestAccountInsightsRefresh } from '@app/application'
 import { INSIGHTS_HISTORY_CALLS_PER_DAY, nextPostFetchAt } from '@app/domain'
 import type { Runtime } from '@app/infrastructure'
@@ -295,8 +295,17 @@ describe('the account round', () => {
   test('with the usage at 50% the round stops, and the next one reads nothing', async () => {
     const { of, accountId } = await caffe()
     mock.scenario('usage_high', { business: 60 })
+    const said = vi.spyOn(runtime.logger, 'info')
     await round(of, accountId)
     expect(await state(accountId)).toMatchObject({ last_status: 'waiting' })
+    // the stop says the calls made and Meta's counters (test of 0.20.0, point 9)
+    const stopped = said.mock.calls.find((c) => c[1] === 'insights stopped')?.[0]
+    said.mockRestore()
+    expect(stopped).toMatchObject({
+      status: 'waiting',
+      calls: expect.any(Number) as number,
+      load: expect.objectContaining({ accountPercent: expect.any(Number) as number }) as object,
+    })
     mock.scenario('default')
     const before = graphCalls()
     await round(of, accountId, new Date(NOW.getTime() + 10 * 60_000))
