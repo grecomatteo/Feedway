@@ -3562,9 +3562,11 @@
                     "type": "string",
                     "enum": [
                       "reconnect",
+                      "inactive",
                       "error",
                       "warning"
-                    ]
+                    ],
+                    "description": "inactive: Meta non dà più l’account, che non pubblica finché non viene riattivato da Impostazioni → Meta."
                   },
                   "scheduledPosts": {
                     "type": "number"
