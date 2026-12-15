@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.21.0](https://github.com/grecomatteo/Feedway/compare/v0.20.0...v0.21.0) (2026-12-15)
+
+
+### Novità
+
+* **media:** logo dell'agenzia nell'anteprima del link «Chiedi file al cliente» ([558278b](https://github.com/grecomatteo/Feedway/commit/558278b9a4edbb341b8efdbcfa51c5b7fe9f4d0d))
+
+
+### Correzioni
+
+* **accounts,posts:** riattivare un profilo tornato su Meta e correzioni della pubblicazione ([#488](https://github.com/grecomatteo/Feedway/issues/488)) ([5c3ba82](https://github.com/grecomatteo/Feedway/commit/5c3ba827fc237443a3d98c8b9a148351b484f124))
+* altri punti della prova 0.20.0 (file pronti, foglio senza ora, modulo demo, minori) ([#491](https://github.com/grecomatteo/Feedway/issues/491)) ([02680ce](https://github.com/grecomatteo/Feedway/commit/02680ce659091c93ac7db709932cc4a99413c493))
+* **insights:** numeri giusti per i clienti dopo la prova della 0.20.0 ([#489](https://github.com/grecomatteo/Feedway/issues/489)) ([ac2e022](https://github.com/grecomatteo/Feedway/commit/ac2e022132aa7d483e3dc63326b71a37b80c5d8d))
+* **sharing:** link del cliente non più attivi tolti dopo 30 giorni ([558278b](https://github.com/grecomatteo/Feedway/commit/558278b9a4edbb341b8efdbcfa51c5b7fe9f4d0d))
+* **web:** anteprima dei link letta da Facebook (robots.txt) ([558278b](https://github.com/grecomatteo/Feedway/commit/558278b9a4edbb341b8efdbcfa51c5b7fe9f4d0d))
+* **web:** tastiera dell'iPhone senza indirizzo, campo sopra la barra, chiusura toccando fuori ([558278b](https://github.com/grecomatteo/Feedway/commit/558278b9a4edbb341b8efdbcfa51c5b7fe9f4d0d))
+
+
+### Documentazione
+
+* **ops:** rilascio della 0.21.0, README e guida della prova ([#492](https://github.com/grecomatteo/Feedway/issues/492)) ([d3d5978](https://github.com/grecomatteo/Feedway/commit/d3d59782a6d10fb4a984860bfbebe676d60296cb))
+
 ## [0.20.0](https://github.com/grecomatteo/Feedway/compare/v0.19.0...v0.20.0) (2026-12-11)
 
 
