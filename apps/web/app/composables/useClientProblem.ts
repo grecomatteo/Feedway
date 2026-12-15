@@ -7,7 +7,7 @@ import type { WorkspaceView } from '~/composables/useOrganization'
  * the client selector and of the window «Per quale cliente?» (revisione 1.0, 12 e 13).
  */
 export type ClientProblem =
-  'notOut' | 'reconnect' | 'error' | 'warning' | 'paused' | 'postProblem' | 'media'
+  'notOut' | 'reconnect' | 'inactive' | 'error' | 'warning' | 'paused' | 'postProblem' | 'media'
 
 export function useClientProblem() {
   const issues = useAgendaIssues()
@@ -17,7 +17,9 @@ export function useClientProblem() {
     const posts = clientPostTrouble(items, w.id)
     if (posts?.status === 'notOut') return 'notOut'
     const links = own.flatMap((i) => (i.kind === 'profile' ? [i.link] : []))
-    const link = (['reconnect', 'error', 'warning'] as const).find((l) => links.includes(l))
+    const link = (['reconnect', 'inactive', 'error', 'warning'] as const).find((l) =>
+      links.includes(l),
+    )
     if (link) return link
     if (posts) return posts.status === 'paused' ? 'paused' : 'postProblem'
     return own.length > 0 ? 'media' : null

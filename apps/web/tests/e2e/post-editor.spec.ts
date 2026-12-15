@@ -418,6 +418,32 @@ test('a file still being prepared: «In attesa del file 2», no false blocks (D-
   await expect(scheduleButton(page)).toBeDisabled()
 })
 
+test('a file sent from the chat or a link: the editor sees it ready without a reload (0.20.0, 4)', async ({
+  page,
+}) => {
+  const { org, client, owner } = await clientWithFiles(page)
+  const id = await libraryFile(org, client.id, owner.userId, {
+    kind: 'image',
+    name: 'dalla-chat.jpg',
+    status: 'processing',
+  })
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await pickFromLibrary(page, ['dalla-chat.jpg'])
+  const summary = page.locator('[data-checks]').locator('visible=true')
+  await expect(summary.locator('[data-outcome="media_processing"]')).toBeVisible({
+    timeout: 15_000,
+  })
+  // the worker finishes it: no upload of this tab follows it
+  await adminQuery(
+    `update media set status = 'ready', progress = null,
+            checks = '{"fixes":[],"warnings":[]}'::jsonb where id = $1`,
+    [id],
+  )
+  await expect(summary.locator('[data-outcome="media_processing"]')).toHaveCount(0, {
+    timeout: 20_000,
+  })
+})
+
 test('a post of an archived client: the summary says why, never «Controlli non riusciti» (D-80.5)', async ({
   page,
 }) => {
@@ -614,6 +640,45 @@ test('a post that is not there: «Post non trovato», never «Nuovo post» (prov
   await page.goto(`/${org}/spazi/${client.slug}/post/00000000-0000-4000-8000-000000000000`)
   await expect(page.getByRole('alert')).toContainText("Questo post non c'è più")
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Post non trovato')
+  // the tab says it too, not «Modifica il post» (test of 0.20.0, minor)
+  await expect(page).toHaveTitle(/^Post non trovato · Forno Luce/)
+})
+
+test('on the computer the state of the save is whole beside a long title (0.20.0, minor)', async ({
+  page,
+}) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 1024, 'the state is written on the computer')
+  const { org, client } = await clientWithFiles(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await page
+    .getByRole('textbox', { name: 'Testo comune' })
+    .fill('Il pane di segale è tornato in forno con la farina del mulino di Sanseverino, da oggi')
+  const state = page.locator('[data-save-state]').first()
+  await expect(state).toContainText('Bozza salvata alle', { timeout: 10_000 })
+  const text = state.locator('span').first()
+  const cut = await text.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
+  expect(cut).toBe(false)
+})
+
+test('on the phone a long title takes two lines before «…» (0.20.0, minor)', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 768, 'the phone')
+  const { org, client } = await clientWithFiles(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await page
+    .getByRole('textbox', { name: 'Testo comune' })
+    .fill('Il pane di segale è tornato in forno con la farina del mulino')
+  const title = page.getByRole('heading', { level: 1 })
+  await expect(title).toHaveText('Il pane di segale è tornato in forno con la farina del mulino')
+  const box = await title.evaluate((el) => ({
+    lines: Math.round(
+      el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+    ),
+    clamp: getComputedStyle(el).webkitLineClamp,
+  }))
+  // two lines, then «…» only for what does not fit in them
+  expect(box).toEqual({ lines: 2, clamp: '2' })
+  // the bar keeps its height
+  expect((await page.locator('[data-editor-bar]').boundingBox())?.height).toBeLessThanOrEqual(53)
 })
 
 test('a save that reached the server but lost its answer: the next one is not a conflict (D-120.1)', async ({

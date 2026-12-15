@@ -28,6 +28,13 @@ const { client, profiles, refreshClients } = useClientPage()
 const { data: withoutClient, refresh: refreshWithoutClient } = useProfilesWithoutClient()
 
 const list = computed(() => instagramFirst(profiles.data.value?.items ?? []))
+/** Its accounts Meta no longer gives, from «Da sistemare» (test of 0.20.0, point 11). */
+const issuesRead = useAgendaIssues()
+const inactiveAccounts = computed(() =>
+  (issuesRead.data.value?.items ?? []).flatMap((i) =>
+    i.kind === 'profile' && i.link === 'inactive' && i.workspaceId === client.value?.id ? [i] : [],
+  ),
+)
 const archived = computed(() => (client.value?.archivedAt ?? null) !== null)
 /** The actions on the profiles: Owner and Admin, on a client that is not archived (§10.2). */
 const canChange = computed(() => org.may.value.assignAccounts && !archived.value)
@@ -441,6 +448,24 @@ watch(
               {{ $t('client.add') }}
             </UButton>
           </SectionHead>
+          <!-- an account Meta no longer gives is in no profile: said here, not just missing -->
+          <div
+            v-for="a in inactiveAccounts"
+            :key="a.profileKey"
+            class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
+            data-inactive-account
+          >
+            <WarningNote class="min-w-0 flex-1" :text="$t('client.inactive', { name: a.name })" />
+            <UButton
+              v-if="org.may.value.manageAccounts"
+              :to="org.to('/impostazioni/integrazioni/meta')"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              :aria-label="$t('today.issues.reactivateOf', { name: a.name })"
+              >{{ $t('today.issues.reactivate') }}</UButton
+            >
+          </div>
           <ListSkeleton
             v-if="!profiles.data.value && !profiles.error.value"
             :label="$t('client.loading')"

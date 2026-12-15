@@ -110,14 +110,13 @@ describe('the sample sheets', () => {
     ])
   })
 
-  test('Google Sheets (CSV): English names, a row without time at noon, one without day', async () => {
+  test('Google Sheets (CSV): English names, a day without time stops its row (0.20.0, C.3.4), one without day', async () => {
     const out = sheetRows(await readSheet(sample('google-fogli.csv')), ACCOUNTS, 50)
     expect(out.rows.map((r) => [r.when, r.caption])).toEqual([
       [{ localDate: '2026-12-05', localTime: '12:30' }, 'Rye bread, fresh'],
-      [{ localDate: '2026-12-06', localTime: '12:00' }, 'Senza ora'],
       [null, 'Senza data'],
     ])
-    expect(out.problems).toEqual([])
+    expect(out.problems).toEqual([{ line: 3, problem: { code: 'noTime' } }])
   })
 
   test('Excel (.xlsx): shared and rich texts, serial dates, a day and a time in one cell, a missing file', async () => {
@@ -146,8 +145,9 @@ describe('the sample sheets', () => {
     const out = sheetRows(cells, ACCOUNTS, 50)
     expect(out.rows.map((r) => [r.line, r.when, r.caption, r.accountIds])).toEqual([
       [2, { localDate: '2026-12-11', localTime: '12:30' }, 'Pane & focaccia', ['ig']],
-      [4, { localDate: '2026-12-12', localTime: '12:00' }, 'Riga dopo una vuota', ['fb']],
     ])
+    // the row after an empty one keeps its number; its day has no time
+    expect(out.problems).toEqual([{ line: 4, problem: { code: 'noTime' } }])
   })
 })
 

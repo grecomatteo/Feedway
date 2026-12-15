@@ -140,7 +140,6 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Aspettano Matteo** (si lavora sulla proposta finché non risponde):
   1. **Post di solo testo su Facebook** (domanda 2.4.2): non è nella specifica, che ha Foto, Carosello, Reel e Storia. Proposta: dopo la 1.0. Alternativa: un tipo «Testo» solo per le Pagine nella 0.20.0.
   2. **Sicurezza della VPS** (rapporto, sezione 7): riavvio per il kernel con i 35 pacchetti in un'ora senza post in uscita; porta 22 chiusa al pubblico dopo aver provato l'accesso dalla tailnet da PC e telefono, con `PermitRootLogin no`, `X11Forwarding no`, `MaxAuthTries 3`; `rpcbind` spento. Proposta: sì a tutto, lo fa la chat della VPS.
-  3. **Modulo «Richiedi una demo»** (sezione 7, punto 1): proposta una regola di rate limiting di Cloudflare su `POST /api/richiesta-demo` (nessun codice). Alternativa: Turnstile, con una chiave e la CSP del sito da cambiare.
 - **Scelte provvisorie** (Matteo può cambiarle; le modifiche visibili gliele mostra il thread con prima e dopo):
   4. **Storico delle statistiche** (2.1.1): i giorni dell'account si leggono prima dei numeri dei post vecchi, così arrivano alla prima notte; un periodo che comincia prima del primo giorno raccolto dice «parziale: dati dal …» nel pannello, nel PDF, nel CSV, nel link del cliente e in `get_insights`. Non si mescolano i totali di Meta con le somme dei giorni. I numeri dei post vecchi restano a 150 chiamate per notte.
   8. **Variazioni con numeri piccoli** (2.2.6): con il valore di prima sotto 50, «prima: N» al posto della percentuale.
@@ -252,8 +251,24 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   2. **Foto o video che Meta non scarica sulla chiamata che pubblica** (punto 1): `media_unreachable` (324/2069019, 389, 2207052) è un rifiuto prima di agire, come il limite di Meta: si riprova da solo, senza la ricerca incerta. Se Meta usasse quei codici anche dopo aver creato il post, nascerebbe un doppione: **non verificato** su Meta vera, ma senza file il post non può esistere.
   3. **«Modifica» dopo «Pubblica subito»** (punto 2): il pannello la mostra finché nessuna destinazione è in pubblicazione o uscita, anche dopo l'ora del post, come già il server.
   4. **Cronologia** (punto 3): una ricerca che non trova il post si registra come `wait`, non come `done`; «Pubblicato su…» compare solo quando il post c'è.
-- **Da valutare** (non fatto qui): con un profilo inattivo «Oggi» dice «Niente da sistemare» e la scheda del cliente mostra un profilo in meno senza spiegare perché (punto 11).
+- **Profilo inattivo in «Oggi» e nella scheda del cliente:** fatto con le correzioni del gruppo 4 (sezione qui sotto).
 - **Stato:** scelte provvisorie, da provare con la guida della 0.21.0 (E.2.4 con @waytest4, E.3.2, E.3.3).
+
+### Altri punti della prova 0.20.0 (4, 5, 6, 9, 10 e minori)
+
+- **Origine:** `handoff/tappa-12/ESITI-prova-0.20.0.md`, punti 4, 5, 6, 9, 10 e i minori; più due seguiti del punto 11.
+- **Scelte provvisorie** (tecniche, Matteo può cambiarle):
+  1. **File dalla chat o da un link** (punto 4): l'editor chiede da sé, ogni 3 secondi e poi ogni 10, lo stato dei file «In preparazione» che non ha caricato lui, finché sono pronti o non riusciti. «Ultimi file» della Panoramica si rilegge ogni 30 secondi (5 se un file è in preparazione), quando la scheda torna visibile e quando un caricamento della stessa scheda finisce.
+  2. **Foglio in blocco senza ora** (punto 6, C.3.4): una riga con il giorno e senza l'ora non entra, con l'avviso «c'è il giorno ma manca l'ora», come fa la chat. Prima prendeva le 12:00 in silenzio.
+  3. **Limite del modulo «Richiedi una demo»** (punto 10, B.6): Turnstile scartato perché il sito promette niente cookie e funziona anche senza JavaScript; la funzione conta le richieste in uno spazio KV (5 all'ora per indirizzo, 50 al giorno in tutto), con l'indirizzo solo come impronta per due ore. Chi supera il limite legge «Riprova tra qualche minuto». Il tetto di 50 al giorno è comune: un attacco da molti indirizzi può fermare anche le richieste vere fino a mezzanotte (UTC); si accetta per proteggere la casella. Matteo crea lo spazio e l'associazione `DEMO_LIMIT` (runbook `sito-pubblico.md`, passo 3.5); senza, il modulo va senza limite. Scelta mostrata a Matteo con una domanda; si lavora sul tetto invisibile finché non risponde.
+  4. **Profilo inattivo** (seguito del punto 11): in «Oggi» compare «<nome> non è più raggiungibile su Meta» con «Riattiva» (va a Impostazioni → Meta), anche nella chat (`list_issues`, `link: inactive`) e nel pallino del cliente; nella scheda del cliente una nota sopra i profili lo dice.
+  5. **Minori:** il titolo della scheda del browser dice «Post non trovato»; lo stato del salvataggio sul computer non si tronca più (si accorcia il titolo); sul telefono il titolo del post va su due righe prima dei puntini.
+- **Non corretti, da misurare nella prova della 0.21.0:**
+  - **Controlli lenti con un video grande** (punto 5): il registro del web misura il tempo dall'arrivo della richiesta alla risposta (al massimo 5 s), quindi i 22 s in più sono prima del server (coda del browser o rete). Ora `POST …/post-checks` risponde con `Server-Timing`, e la guida dice come leggere nel browser attesa, server e scaricamento. Si corregge dopo, con la misura.
+  - **Limite di Meta sulle Pagine (codice 4)** (punto 9): vedi «Numeri mostrati ai clienti»; il registro `insights stopped` ora scrive anche le chiamate fatte e l'uso dell'app e dell'account letti da Meta.
+  - **Prima apertura delle statistiche lenta (6–9 s):** non toccata qui; da rimisurare dopo le modifiche ai totali della 0.21.0.
+- **Verificato, nessuna modifica:** la modifica salvata mentre il worker passa a «in pubblicazione» (seguito del punto 11). Il pannello blocca la riga del post (`FOR UPDATE`) prima di leggere le destinazioni, e il worker blocca la stessa riga prima di cambiare una destinazione (`lockTarget`): le due cose vanno una dopo l'altra, e in READ COMMITTED chi arriva secondo legge lo stato nuovo.
+- **Stato:** scelte provvisorie, da provare con la guida della 0.21.0.
 
 ## Numeri mostrati ai clienti (0.21.0)
 

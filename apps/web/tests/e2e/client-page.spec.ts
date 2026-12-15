@@ -300,6 +300,33 @@ test('in Panoramica a file that did not succeed is marked in red, with its word'
   expect((await axe(page)).violations).toEqual([])
 })
 
+test('«Ultimi file» follows by itself a file sent from the chat or a link (0.20.0, minor)', async ({
+  page,
+}) => {
+  const { owner, org, client } = await agencyWithClient(page)
+  await libraryFile(org, client.id, owner.userId, { kind: 'image', name: 'pane.jpg' })
+  await page.goto(`/${org}/spazi/${client.slug}`)
+  const recent = page.getByRole('list', { name: 'Ultimi file' })
+  await expect(recent.getByRole('listitem')).toHaveCount(1)
+  // a file in preparation is asked again every few seconds, without a reload
+  const id = await libraryFile(org, client.id, owner.userId, {
+    kind: 'image',
+    name: 'dalla-chat.jpg',
+    status: 'processing',
+  })
+  // the tab shown again reads the list
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(recent.getByRole('listitem')).toHaveCount(2)
+  await expect(recent.getByRole('link', { name: /^dalla-chat\.jpg, / })).toBeVisible()
+  await adminQuery(
+    'update media set status = \'failed\', failure = \'{"code":"unreadable"}\' where id = $1',
+    [id],
+  )
+  await expect(recent.getByRole('link', { name: 'dalla-chat.jpg, Non riuscito' })).toBeVisible({
+    timeout: 15_000,
+  })
+})
+
 test('an archived client: nothing planned, and no error from the agenda', async ({ page }) => {
   const { org, client } = await agencyWithClient(page)
   await adminQuery('update workspaces set archived_at = now() where id = $1', [client.id])

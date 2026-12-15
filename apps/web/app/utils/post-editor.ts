@@ -467,6 +467,10 @@ export function createCheckRunner<B, R>(o: {
     stop() {
       clearTimeout(timer)
     },
+    /** The next request checks even with the body last sent: a file it names changed state. */
+    forget() {
+      lastSent = null
+    },
   }
 }
 

@@ -1,6 +1,5 @@
 import {
   DomainError,
-  PROFILE_LINKS,
   can,
   fileTitle,
   type OrgActor,
@@ -9,7 +8,11 @@ import {
   type PublishingPostStatus,
   type TargetStatus,
 } from '@app/domain'
-import { getAccountPlatforms, getClientProfiles } from '../accounts/index.js'
+import {
+  getAccountPlatforms,
+  getClientProfiles,
+  getInactiveClientAccounts,
+} from '../accounts/index.js'
 import { isUuid } from '../identity/index.js'
 import { getFailedMedia, getMediaForPostsIn, type PostMediaView } from '../media/index.js'
 import type { Clock } from '../ports/clock.js'
@@ -126,8 +129,11 @@ export type AgendaIssueDto =
       /** the profile's name: its Facebook Page, or its only account */
       name: string
       platform: Platform
-      /** what the link asks, as on the clients' page */
-      link: 'reconnect' | 'error' | 'warning'
+      /**
+       * what the link asks, as on the clients' page; `inactive`: an account Meta no longer gives,
+       * still in the client, which publishes nothing until reactivated (test of 0.20.0, 11)
+       */
+      link: 'reconnect' | 'inactive' | 'error' | 'warning'
       /** scheduled posts from now that go to one of its accounts */
       scheduled: number
     }
@@ -383,6 +389,9 @@ export async function listDraftsToFinish(
   })
 }
 
+/** The profiles of «Da sistemare», the one that asks the most first. */
+const ISSUE_LINKS = ['reconnect', 'inactive', 'error', 'warning'] as const
+
 /**
  * «Da sistemare»: the posts that did not go out, then those paused or with a problem (plan 07
  * Scelta 8), the profiles whose link asks for a hand (worst first) and the files the worker could
@@ -399,11 +408,21 @@ export async function listAgendaIssues(
   return deps.uow.run({ organizationId, userId: actor.userId }, async (tx) => {
     const { current, ids } = await clientsOf(tx, actor, input.workspaceId)
     const profiles = await getClientProfiles(tx, current)
-    const asking = ids.flatMap((workspaceId) =>
-      (profiles.get(workspaceId) ?? []).flatMap((p) =>
+    const inactive = await getInactiveClientAccounts(tx, current)
+    const asking: {
+      workspaceId: string
+      p: { key: string; accounts: { id: string; platform: Platform; name: string }[] }
+      link: 'reconnect' | 'inactive' | 'error' | 'warning'
+    }[] = ids.flatMap((workspaceId) => [
+      ...(profiles.get(workspaceId) ?? []).flatMap((p) =>
         p.link === 'ok' ? [] : [{ workspaceId, p, link: p.link }],
       ),
-    )
+      ...(inactive.get(workspaceId) ?? []).map((a) => ({
+        workspaceId,
+        p: { key: `account:${a.id}`, accounts: [a] },
+        link: 'inactive' as const,
+      })),
+    ])
     // the posts each profile holds up, read in one go for all of them
     const targets = await tx.posts.scheduledTargets(
       organizationId,
@@ -430,7 +449,7 @@ export async function listAgendaIssues(
         ).size,
       })
     }
-    profileIssues.sort((a, b) => PROFILE_LINKS.indexOf(a.link) - PROFILE_LINKS.indexOf(b.link))
+    profileIssues.sort((a, b) => ISSUE_LINKS.indexOf(a.link) - ISSUE_LINKS.indexOf(b.link))
     const postIssues = await postIssuesOf(tx, current, ids)
     const files = await getFailedMedia(tx, current, ids)
     return {

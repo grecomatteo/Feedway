@@ -470,6 +470,39 @@ export async function getClientProfiles(
 }
 
 /**
+ * The inactive accounts still assigned to a visible client, by workspace id: Meta no longer
+ * gives them (taken off the system user, the Page deleted). They are in no profile, so «Oggi»
+ * and the client's page say them apart (test of 0.20.0, point 11).
+ */
+export async function getInactiveClientAccounts(
+  tx: Tx,
+  current: OrgActor,
+): Promise<Map<string, { id: string; platform: Platform; name: string }[]>> {
+  const { organizationId } = current
+  const seesAll = seesAllWorkspaces(current)
+  const inactive = (
+    await tx.accounts.list(
+      organizationId,
+      seesAll ? {} : { workspaceIds: [...current.memberships.keys()] },
+    )
+  ).filter((a) => !a.active)
+  const byWorkspace = new Map<string, { id: string; platform: Platform; name: string }[]>()
+  if (inactive.length === 0) return byWorkspace
+  const byId = new Map(inactive.map((a) => [a.id, a]))
+  for (const { accountId, workspaceId } of await tx.workspaceAccounts.listForAccounts(
+    organizationId,
+    [...byId.keys()],
+  )) {
+    const a = byId.get(accountId)
+    if (!a || !(seesAll || current.memberships.has(workspaceId))) continue
+    const list = byWorkspace.get(workspaceId) ?? []
+    list.push({ id: a.id, platform: a.platform, name: a.name })
+    byWorkspace.set(workspaceId, list)
+  }
+  return byWorkspace
+}
+
+/**
  * The client's logo in its link and its print (plan 10 P11): the picture of its first profile
  * (the first with Instagram, else the first), as copied into the storage (`<key>.webp`). null:
  * no active profile with a picture; the link shows the client's name. Read without a person,

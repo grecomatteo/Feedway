@@ -147,6 +147,12 @@ onBeforeUnmount(() => {
  *  saved, then «Bozza senza testo» (D-102.5). A post asked by its address and not read is no new
  *  post (prova 0.19.0, 2.3.5). */
 const planTitle = ref<string | null>(null)
+// the tab of a post that is not there says so, as the page (test of 0.20.0, minor)
+useHead(() =>
+  e.loadState.value === 'missing'
+    ? { title: `${t('posts.editor.missingTitle')} · ${props.client.name}` }
+    : {},
+)
 const title = computed(() => {
   if (e.loadState.value === 'missing') return t('posts.editor.missingTitle')
   if (e.loadState.value !== 'ready' && props.postId) return t('posts.editor.postTitle')
@@ -363,7 +369,7 @@ const confirmText = computed(() => {
       <h1
         ref="heading"
         tabindex="-1"
-        class="min-w-0 shrink truncate text-[0.9375rem] leading-5 tracking-[-0.01em] outline-none max-md:text-base"
+        class="min-w-0 shrink truncate text-[0.9375rem] leading-5 tracking-[-0.01em] outline-none max-md:line-clamp-2 max-md:text-base max-md:whitespace-normal max-md:wrap-anywhere"
       >
         {{ title }}
       </h1>

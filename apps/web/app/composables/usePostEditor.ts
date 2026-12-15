@@ -423,6 +423,69 @@ export function usePostEditor(opts: {
   let alive = true
 
   /**
+   * The files of the post still being prepared that no upload of this tab follows: sent from
+   * the chat or from a client's link (test of 0.20.0, point 4). Asked every few seconds until
+   * ready or failed, so the tile and the checks follow without a reload.
+   */
+  const foreignProcessing = computed(() =>
+    entries.value.flatMap((entry) =>
+      entry.file && entry.file.status === 'processing' && !uploadItem(entry) ? [entry.file.id] : [],
+    ),
+  )
+  let watchingFiles = false
+  const isAlive = () => alive
+  async function followForeignFiles() {
+    if (watchingFiles) return
+    watchingFiles = true
+    let misses = 0
+    // deleted meanwhile: the checks say it; the others are still asked
+    const gone = new Set<string>()
+    const asked = () => foreignProcessing.value.filter((id) => !gone.has(id))
+    try {
+      for (let round = 0; alive && asked().length > 0; round++) {
+        await new Promise((r) => setTimeout(r, round < 10 ? 3000 : 10_000))
+        for (const id of asked()) {
+          // the editor closed during the wait
+          if (!isAlive()) return
+          try {
+            const media = await call<MediaDto>('GET', `${base}/media/${encodeURIComponent(id)}`)
+            for (const entry of entries.value)
+              if (entry.file?.id === media.id && entry.file.status !== media.status)
+                entry.file = fromMedia(media)
+          } catch (error) {
+            const status = failure(error).status
+            if (status === 404) gone.add(id)
+            // no longer allowed: nothing more to ask
+            else if (status === 401 || status === 403) return
+            // a network that stays down stops asking after a few minutes
+            else if (++misses > 30) return
+          }
+        }
+      }
+    } finally {
+      watchingFiles = false
+    }
+  }
+  // a file of the post settled, whoever said it (this poll, an upload, a save's answer): the
+  // checks run again even with the same body, since the server's answer is what changes
+  watch(
+    () => entries.value.flatMap((e) => (e.file ? [{ id: e.file.id, status: e.file.status }] : [])),
+    (now, before) => {
+      const was = new Map(before.map((f) => [f.id, f.status]))
+      if (now.some((f) => was.get(f.id) === 'processing' && f.status !== 'processing')) {
+        checks.forget()
+        askChecks()
+      }
+    },
+  )
+  watch(
+    () => foreignProcessing.value.join(','),
+    (ids) => {
+      if (ids !== '' && import.meta.client) void followForeignFiles()
+    },
+  )
+
+  /**
    * Files from the computer into the post; into `folderId` of the library when given (D-103).
    * Only as many as fit in the 10 of a post (D-118): the others are not sent, and said.
    */

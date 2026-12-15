@@ -454,6 +454,17 @@ describe('the checks while writing (Scelta 8, D-57)', () => {
     expect(seen).toEqual([{ a: 2 }])
   })
 
+  test('after `forget` the same body is checked again: a file it names is ready now (0.20.0, 4)', async () => {
+    const run = vi.fn((b: unknown) => Promise.resolve(b))
+    const c = createCheckRunner({ run, onReport: () => undefined })
+    c.request({ mediaIds: ['m'] })
+    await vi.advanceTimersByTimeAsync(500)
+    c.forget()
+    c.request({ mediaIds: ['m'] })
+    await vi.advanceTimersByTimeAsync(500)
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
   test('an answer older than a failure is thrown away: the error stays (P2 c of the review)', async () => {
     const calls: { ok: (v: string) => void; fail: (e: Error) => void }[] = []
     const run = vi.fn(() => new Promise<string>((ok, fail) => calls.push({ ok, fail })))

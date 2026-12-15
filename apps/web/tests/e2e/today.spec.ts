@@ -192,6 +192,38 @@ test('the client of the selector narrows the page', async ({ page }) => {
   await expect(section(page, 'Clienti recenti')).toHaveCount(0)
 })
 
+test('an account Meta no longer gives: «Riattiva» in Oggi, and said on its client (0.20.0, 11)', async ({
+  page,
+}) => {
+  const { org, osteria } = await agency(page, 'Olga Inattivo')
+  await adminQuery(
+    "update social_accounts set active = false where organization_id = $1 and name = 'Osteria Prova'",
+    [org],
+  )
+  await page.goto(`/${org}?spazio=${osteria.slug}`)
+  await expect(page.locator('[data-ready]')).toHaveCount(1)
+  const row = section(page, 'Da sistemare').locator('[data-issue="profile"]')
+  await expect(row).toContainText('Osteria Prova non è più raggiungibile su Meta')
+  await expect(row.getByRole('link', { name: 'Riattiva Osteria Prova' })).toHaveAttribute(
+    'href',
+    `/${org}/impostazioni/integrazioni/meta`,
+  )
+  if (process.env.E2E_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.E2E_SCREENSHOTS}/${test.info().project.name}-oggi-inattivo.png`,
+    })
+
+  await page.goto(`/${org}/spazi/${osteria.slug}`)
+  const note = page.locator('[data-inactive-account]')
+  await expect(note).toContainText('Osteria Prova non è più raggiungibile su Meta')
+  await expect(note.getByRole('link', { name: 'Riattiva Osteria Prova' })).toBeVisible()
+  if (process.env.E2E_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.E2E_SCREENSHOTS}/${test.info().project.name}-cliente-inattivo.png`,
+    })
+  expect((await axe(page)).violations).toEqual([])
+})
+
 test('nothing to fix and nothing going out: one calm line each', async ({ page }) => {
   const owner = await newPerson('Olga Vuota', 'owner')
   await signInWithTotp(page.request, owner)

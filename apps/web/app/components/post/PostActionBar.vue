@@ -209,7 +209,7 @@ const scheduledMenu = computed(() => [
   <template v-if="placement === 'top'">
     <p
       v-if="saveLine"
-      class="ms-2 flex min-w-0 items-center gap-1.5 text-detail"
+      class="ms-2 flex shrink-0 items-center gap-1.5 text-detail"
       :class="saveLine.tone === 'danger' ? TONE.danger : TONE.muted"
       role="status"
       data-save-state
@@ -220,7 +220,8 @@ const scheduledMenu = computed(() => [
         :class="TONE[saveLine.tone]"
         aria-hidden="true"
       />
-      <span class="truncate max-lg:sr-only">{{ saveLine.text }}</span>
+      <!-- whole on the computer: the title beside it shortens instead (test of 0.20.0, minor) -->
+      <span class="whitespace-nowrap max-lg:sr-only">{{ saveLine.text }}</span>
       <UButton
         v-if="e.save.value.status === 'failed'"
         color="neutral"

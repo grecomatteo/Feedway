@@ -26,6 +26,7 @@ export {
   getClientLogoAccount,
   getClientLogoKey,
   getClientProfiles,
+  getInactiveClientAccounts,
   listAccounts,
   listProfiles,
   MAX_PROFILE_CHANGE,

@@ -443,6 +443,30 @@ describe('issues', () => {
     const gino_ = await get<IssuesJson>('owner', `/agenda/issues?workspaceId=${gino}`)
     expect(gino_.items).toEqual([expect.objectContaining({ kind: 'media', mediaId: inGino })])
   })
+
+  test('an account Meta no longer gives, still in its client, is said apart (0.20.0, point 11)', async () => {
+    const gone = await seed(env.tdb.runtimeUrl, (s) =>
+      s.account(org.id, { platform: 'instagram', workspaceIds: [gino] }),
+    )
+    await env.admin.pool.query(`update social_accounts set active = false where id = $1`, [gone])
+    try {
+      const { items } = await get<IssuesJson>('owner', `/agenda/issues?workspaceId=${gino}`)
+      expect(items).toContainEqual({
+        kind: 'profile',
+        workspaceId: gino,
+        profileKey: `account:${gone}`,
+        name: expect.any(String) as string,
+        platform: 'instagram',
+        link: 'inactive',
+        scheduled: 0,
+      })
+      // who does not see the client does not see it either
+      const editor = await get<IssuesJson>('editor', '/agenda/issues')
+      expect(editor.items.some((i) => i.workspaceId === gino)).toBe(false)
+    } finally {
+      await env.admin.pool.query(`delete from workspace_accounts where account_id = $1`, [gone])
+    }
+  })
 })
 
 describe('posts that need a hand', () => {

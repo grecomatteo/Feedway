@@ -329,7 +329,11 @@ export const listIssuesTool = defineMcpTool({
           clientId: z.string(),
           name: personText(),
           platform: z.enum(PLATFORMS),
-          link: z.enum(['reconnect', 'error', 'warning']),
+          link: z
+            .enum(['reconnect', 'inactive', 'error', 'warning'])
+            .describe(
+              'inactive: Meta non dà più l’account, che non pubblica finché non viene riattivato da Impostazioni → Meta.',
+            ),
           scheduledPosts: z.number(),
         }),
         z.strictObject({
