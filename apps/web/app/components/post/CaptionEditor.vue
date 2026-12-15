@@ -164,7 +164,9 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
       {{ $t('posts.caption.story') }}
     </p>
     <template v-else>
+      <!-- the whole box, «Inserisci» and the counters included, stays above an iPhone's keyboard -->
       <div
+        data-keyboard-box
         class="overflow-hidden rounded-control border border-(--app-field-border) bg-(--app-surface) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--app-focus)"
       >
         <div

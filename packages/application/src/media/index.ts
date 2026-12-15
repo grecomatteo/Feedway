@@ -91,6 +91,7 @@ export {
   importIntoLibrary,
   importMediaFromUrl,
   openUploadPage,
+  readUploadLinkLogo,
   receiveUploadLinkFile,
   uploadLinkTakes,
   runUrlImport,

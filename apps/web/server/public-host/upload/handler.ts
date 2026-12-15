@@ -1,9 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createReadStream } from 'node:fs'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { join } from 'node:path'
 import {
   UPLOAD_LINK_PATH,
   openUploadPage,
+  readUploadLinkLogo,
   receiveUploadLinkFile,
   uploadLinkTakes,
 } from '@app/application'
@@ -112,7 +115,12 @@ export async function serveUpload(
   const [token = '', ...rest] = input.path.slice(UPLOAD_PREFIX.length).split('/')
   const isPage = rest.length === 0 || (rest.length === 1 && rest[0] === '')
   const isFile = rest.length === 1 && rest[0] === 'file'
+  const isLogo = rest.length === 1 && rest[0] === 'logo.webp'
   const media = deps.config.media
+  if (isLogo) {
+    await serveLogo(res, deps, { token, method, address: input.address })
+    return
+  }
   if (isPage) {
     if (method !== 'GET' && !head) {
       allow(res, 'GET, HEAD', head)
@@ -138,8 +146,12 @@ export async function serveUpload(
       },
       TOKEN.test(token) ? token : '',
     )
+    const paths = {
+      base: `${UPLOAD_PREFIX}${token}`,
+      origin: deps.config.publicUrl?.origin ?? '',
+    }
     if (!view) html(res, 404, renderUploadGone(), head)
-    else html(res, 200, renderUploadPage(view), head)
+    else html(res, 200, renderUploadPage(view, paths), head)
     return
   }
   if (!isFile) {
@@ -230,6 +242,48 @@ export async function serveUpload(
     arriving.delete(token)
     await piece?.done()
   }
+}
+
+/**
+ * The agency's logo for the preview of the link in a chat (prova 0.20.0, punto 12), checked as
+ * the page is; 404 for a link that is not open or an agency without a logo.
+ */
+async function serveLogo(
+  res: ServerResponse,
+  deps: Deps,
+  input: { token: string; method: string; address: string | null },
+): Promise<void> {
+  const head = input.method === 'HEAD'
+  if (input.method !== 'GET' && !head) {
+    allow(res, 'GET, HEAD', head)
+    return
+  }
+  const wait = await limited(deps, input.address, 'page')
+  if (wait !== null) {
+    res.setHeader('retry-after', String(wait))
+    text(res, 429, 'Too Many Requests', head)
+    return
+  }
+  const logo = await readUploadLinkLogo(
+    { uow: deps.uow, clock: deps.clock, tokens: deps.tokens, storage: deps.storage },
+    TOKEN.test(input.token) ? input.token : '',
+  )
+  if (!logo) {
+    text(res, 404, 'Not Found', head)
+    return
+  }
+  res.statusCode = 200
+  res.setHeader('content-type', 'image/webp')
+  res.setHeader('cache-control', 'private, no-cache')
+  res.setHeader('etag', `"${logo.hash}"`)
+  res.setHeader('content-length', logo.object.size)
+  const body = logo.object.body as AsyncIterable<Uint8Array> & { destroy?: () => void }
+  if (head) {
+    body.destroy?.()
+    res.end()
+    return
+  }
+  await pipeline(Readable.from(body), res)
 }
 
 /**

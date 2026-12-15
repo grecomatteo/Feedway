@@ -257,9 +257,9 @@ test('the activity log keeps a month, and the notices the anonymization reads ba
 test("client links, imports' rows and upload links go after their time", async () => {
   const link = (end: object) => shareLink(a.organizationId, wsA, a.ownerId, end)
   const s = {
-    revokedOld: await link({ revokedAt: ago(366 * DAY) }),
-    expiredOld: await link({ expiresAt: ago(366 * DAY) }),
-    revokedRecent: await link({ revokedAt: ago(364 * DAY) }),
+    revokedOld: await link({ revokedAt: ago(31 * DAY) }),
+    expiredOld: await link({ expiresAt: ago(31 * DAY) }),
+    revokedRecent: await link({ revokedAt: ago(29 * DAY) }),
     active: await link({}),
     activeLong: await link({ expiresAt: new Date(NOW.getTime() + 30 * DAY) }),
   }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ShareLinkDto } from '@app/contracts'
-import { SHARE_LINKS_PER_WORKSPACE, localDateOf } from '@app/domain'
+import { ENDED_SHARE_LINK_DAYS, SHARE_LINKS_PER_WORKSPACE, localDateOf } from '@app/domain'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { WorkspaceView } from '~/composables/useOrganization'
 import {
@@ -326,7 +326,12 @@ const ui = computed(() => ({
               </ul>
             </section>
             <section v-if="stopped.length > 0" class="grid gap-2">
-              <h3 class="font-semibold text-(--app-text-muted)">{{ $t('share.stopped') }}</h3>
+              <div>
+                <h3 class="font-semibold text-(--app-text-muted)">{{ $t('share.stopped') }}</h3>
+                <p class="text-detail text-(--app-text-muted)" data-share-kept>
+                  {{ $t('share.stoppedKept', { n: ENDED_SHARE_LINK_DAYS }) }}
+                </p>
+              </div>
               <ul
                 :aria-label="$t('share.stopped')"
                 class="divide-y divide-(--app-border) rounded-card border border-(--app-border)"

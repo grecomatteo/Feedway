@@ -33,7 +33,24 @@ const MAX_LOOKUPS = 3
 /** Lookups of one address waiting their turn; beyond, a 503. */
 const MAX_WAITING_PER_ADDRESS = 10
 const RETRY_AFTER_SECONDS = '5'
-const ROBOTS = 'User-agent: *\nDisallow: /\n'
+/**
+ * Nothing to crawl, except Facebook's previews of a link pasted in a chat (prova 0.20.0, C.4.4):
+ * `facebookexternalhit` obeys robots.txt, and without a group of its own the Debugger, Messenger
+ * and Instagram's messages show an empty card. Only the pages of the links, their pictures and
+ * the files Meta publishes (Meta asks hosts to let it in, docs/platforms/meta.md); everything
+ * stays `noindex` (`X-Robots-Tag` and the meta tag). WhatsApp and Telegram do not ask.
+ */
+const ROBOTS = [
+  'User-agent: facebookexternalhit',
+  'Allow: /share/',
+  'Allow: /carica/',
+  'Allow: /m/',
+  'Disallow: /',
+  '',
+  'User-agent: *',
+  'Disallow: /',
+  '',
+].join('\n')
 
 /** On every answer, errors included: nothing to run, sniff, frame or index. */
 function baseHeaders(res: ServerResponse, hsts: boolean) {

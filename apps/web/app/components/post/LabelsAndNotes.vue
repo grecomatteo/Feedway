@@ -221,6 +221,7 @@ const initials = (name: string) =>
         class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-text)"
         novalidate
         @submit.prevent="add"
+        data-keyboard-box
       >
         <label for="post-note" class="sr-only">{{ $t('posts.notes.label') }}</label>
         <input
@@ -232,7 +233,7 @@ const initials = (name: string) =>
           maxlength="2000"
           :disabled="!postId"
           :placeholder="postId ? $t('posts.notes.placeholder') : $t('posts.notes.beforeDraft')"
-          class="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-(--app-text-muted) disabled:cursor-not-allowed"
+          class="h-full min-w-0 flex-1 bg-transparent outline-none! placeholder:text-(--app-text-muted) disabled:cursor-not-allowed"
         />
         <!-- only once there is something to add (screen 08: an empty field); Enter adds too -->
         <UButton

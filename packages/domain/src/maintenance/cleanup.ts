@@ -4,6 +4,13 @@
 const HOUR_MS = 3600_000
 const DAY_MS = 24 * HOUR_MS
 
+/**
+ * Days a client's link stays in the list after it expired or was revoked (prova 0.20.0, punto
+ * 14; Matteo: «spariscono prima»): the panel writes it under «Non più attivi». Nothing else reads
+ * the row afterwards, and the activity log keeps its own month.
+ */
+export const ENDED_SHARE_LINK_DAYS = 30
+
 export const MAINTENANCE_KEEP = {
   /** a notification read this long ago goes */
   notificationsReadMs: 90 * DAY_MS,
@@ -19,7 +26,7 @@ export const MAINTENANCE_KEEP = {
    */
   outboxKeyedMs: 365 * DAY_MS,
   /** a client's link expired or revoked */
-  shareLinksMs: 365 * DAY_MS,
+  shareLinksMs: ENDED_SHARE_LINK_DAYS * DAY_MS,
   /** the rows of an import in bulk that ended; its summary stays */
   bulkImportRowsMs: 30 * DAY_MS,
   /** an upload link past its expiry */
