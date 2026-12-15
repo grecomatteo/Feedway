@@ -433,14 +433,20 @@ export function usePostEditor(opts: {
     ),
   )
   let watchingFiles = false
+  const isAlive = () => alive
   async function followForeignFiles() {
     if (watchingFiles) return
     watchingFiles = true
     let misses = 0
+    // deleted meanwhile: the checks say it; the others are still asked
+    const gone = new Set<string>()
+    const asked = () => foreignProcessing.value.filter((id) => !gone.has(id))
     try {
-      for (let round = 0; alive && foreignProcessing.value.length > 0; round++) {
+      for (let round = 0; alive && asked().length > 0; round++) {
         await new Promise((r) => setTimeout(r, round < 10 ? 3000 : 10_000))
-        for (const id of foreignProcessing.value) {
+        for (const id of asked()) {
+          // the editor closed during the wait
+          if (!isAlive()) return
           try {
             const media = await call<MediaDto>('GET', `${base}/media/${encodeURIComponent(id)}`)
             for (const entry of entries.value)
@@ -448,10 +454,11 @@ export function usePostEditor(opts: {
                 entry.file = fromMedia(media)
           } catch (error) {
             const status = failure(error).status
-            // deleted meanwhile, or no longer allowed: the checks say the rest
-            if (status === 404 || status === 401 || status === 403) return
+            if (status === 404) gone.add(id)
+            // no longer allowed: nothing more to ask
+            else if (status === 401 || status === 403) return
             // a network that stays down stops asking after a few minutes
-            if (++misses > 30) return
+            else if (++misses > 30) return
           }
         }
       }
@@ -462,19 +469,19 @@ export function usePostEditor(opts: {
   // a file of the post settled, whoever said it (this poll, an upload, a save's answer): the
   // checks run again even with the same body, since the server's answer is what changes
   watch(
-    () => entries.value.map((e) => e.file?.status ?? '').join(','),
+    () => entries.value.flatMap((e) => (e.file ? [{ id: e.file.id, status: e.file.status }] : [])),
     (now, before) => {
-      const was = before.split(',')
-      if (now.split(',').some((s, i) => was[i] === 'processing' && s !== 'processing')) {
+      const was = new Map(before.map((f) => [f.id, f.status]))
+      if (now.some((f) => was.get(f.id) === 'processing' && f.status !== 'processing')) {
         checks.forget()
         askChecks()
       }
     },
   )
   watch(
-    () => foreignProcessing.value.length,
-    (n) => {
-      if (n > 0 && import.meta.client) void followForeignFiles()
+    () => foreignProcessing.value.join(','),
+    (ids) => {
+      if (ids !== '' && import.meta.client) void followForeignFiles()
     },
   )
 

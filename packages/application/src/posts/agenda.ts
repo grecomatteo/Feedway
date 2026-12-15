@@ -389,15 +389,15 @@ export async function listDraftsToFinish(
   })
 }
 
+/** The profiles of «Da sistemare», the one that asks the most first. */
+const ISSUE_LINKS = ['reconnect', 'inactive', 'error', 'warning'] as const
+
 /**
  * «Da sistemare»: the posts that did not go out, then those paused or with a problem (plan 07
  * Scelta 8), the profiles whose link asks for a hand (worst first) and the files the worker could
  * not prepare (latest first). Every member of a client sees its posts: the Viewer opens the
  * outcome to read it.
  */
-/** The profiles of «Da sistemare», the one that asks the most first. */
-const ISSUE_LINKS = ['reconnect', 'inactive', 'error', 'warning'] as const
-
 export async function listAgendaIssues(
   deps: { uow: UnitOfWork; clock: Clock },
   actor: OrgActor,

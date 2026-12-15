@@ -26,8 +26,10 @@ async function load() {
 const REFRESH_MS = 30_000
 const PREPARING_MS = 5_000
 let timer: ReturnType<typeof setTimeout> | undefined
+let stopped = false
 function again() {
   clearTimeout(timer)
+  if (stopped) return
   const preparing = page.value?.items.some((f) => f.status === 'processing') ?? false
   timer = setTimeout(
     () => {
@@ -38,6 +40,7 @@ function again() {
   )
 }
 function shown() {
+  if (stopped) return
   if (document.visibilityState === 'visible') void load().finally(again)
 }
 // a file uploaded from this tab is in the list as soon as the library has it
@@ -47,6 +50,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', shown)
 })
 onBeforeUnmount(() => {
+  stopped = true
   clearTimeout(timer)
   document.removeEventListener('visibilitychange', shown)
 })

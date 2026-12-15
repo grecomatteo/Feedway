@@ -2,7 +2,7 @@
  * The limit of the «Richiedi una demo» form (test of 0.20.0, B.6 and point 10): Cloudflare's
  * free plan has one rate limiting rule (already used by `pub`) and gives no rate limiter to Pages
  * Functions, so the function counts the requests itself in a KV namespace. Invisible to people
- * and without cookies, as the site promises; the address is kept only as a hash, for an hour.
+ * and without cookies, as the site promises; the address is kept only as a hash, for two hours.
  *
  * KV is eventually consistent (about a minute between locations): the counts are a brake on a
  * flood, not an exact limit. Only sends that passed the other checks are counted, so the daily
