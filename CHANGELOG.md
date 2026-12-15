@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/grecomatteo/Feedway/compare/v0.21.0...v0.21.1) (2026-12-15)
+
+
+### Correzioni
+
+* **web:** accesso con passkey su Brave con un gestore di password ([#493](https://github.com/grecomatteo/Feedway/issues/493)) ([84b2aec](https://github.com/grecomatteo/Feedway/commit/84b2aec932add36a19aca17a5102e87aa44c03f3))
+
 ## [0.21.0](https://github.com/grecomatteo/Feedway/compare/v0.20.0...v0.21.0) (2026-12-15)
 
 
