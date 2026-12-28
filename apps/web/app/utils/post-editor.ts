@@ -479,11 +479,20 @@ export function createCheckRunner<B, R>(o: {
 /**
  * The page of a new post becomes the page of its draft without a new page: the draft's id keeps
  * the key of the page that made it, so the editor stays mounted (and its uploads with it).
+ * Each opening of «Nuovo post» has a key of its own: with one key for all of them, «Nuovo post»
+ * from the draft or the outcome of a post made in this tab changed the address and nothing else.
  */
 const editorAliases = new Map<string, string>()
-export const editorKeyOf = (postId: string) => editorAliases.get(postId) ?? postId
-export function keepEditorKey(postId: string, from: string) {
-  editorAliases.set(postId, from)
+let newPostPage = 0
+export const editorKeyOf = (postId: string) =>
+  editorAliases.get(postId) ?? (postId === 'nuovo' ? `nuovo-${String(newPostPage)}` : postId)
+/** The draft just made on the page of «Nuovo post» keeps that page's key. */
+export function keepEditorKey(postId: string) {
+  editorAliases.set(postId, editorKeyOf('nuovo'))
+}
+/** A navigation that opens «Nuovo post»: a new page, not the one of the last draft made. */
+export function openingNewPost() {
+  newPostPage++
 }
 
 // ---- «Quando» ----

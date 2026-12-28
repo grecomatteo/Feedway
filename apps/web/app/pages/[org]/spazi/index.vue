@@ -52,8 +52,16 @@ const stateOf = (w: WorkspaceView): { tone: StatusTone; label: string } | null =
   if (postState?.tone === 'danger') return postState
   const link = linkOf(w)
   if (link !== 'ok') return { tone: TONE[link], label: t(`workspaces.link.${link}`) }
+  // an account Meta no longer gives is not among the profiles: read from the agenda's issues, as
+  // the client selector does (prova 0.21.0, 2)
+  if (w.archivedAt === null && unreachable(w))
+    return { tone: 'warning', label: t('workspaces.link.inactive') }
   return postState
 }
+const unreachable = (w: WorkspaceView) =>
+  (issues.data.value?.items ?? []).some(
+    (i) => i.workspaceId === w.id && i.kind === 'profile' && i.link === 'inactive',
+  )
 
 // ---- profiles: the first two accounts, the Instagram ones first, then «+N» for the others
 const PROFILES_SHOWN = 2

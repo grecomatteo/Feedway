@@ -159,6 +159,29 @@ const seek = (event: Event) => {
 /** The strip: eight frames spread over the video, each one in the middle of its eighth. */
 const STRIP = 8
 const stripAt = (i: number) => ((timing.value.durationMs / STRIP) * (i + 0.5)) / 1000
+// the frames of the strip load one after another: eight reads of the same video at once held
+// the connection, and the checks of the post waited behind them (prova 0.21.0, 6). The next one
+// starts when this one has its frame, or after a few seconds if no frame comes
+const FRAME_WAIT_MS = 3_000
+const stripShown = ref(1)
+let frameWait: ReturnType<typeof setTimeout> | undefined
+function nextFrame(i: number) {
+  if (i !== stripShown.value || i >= STRIP) return
+  clearTimeout(frameWait)
+  stripShown.value = i + 1
+  frameWait = setTimeout(() => nextFrame(i + 1), FRAME_WAIT_MS)
+}
+watch(
+  [videoSrc, image],
+  ([src, chosen]) => {
+    clearTimeout(frameWait)
+    stripShown.value = 1
+    // only while the strip shows: back from an image, the frames load one by one again
+    if (src && !chosen) frameWait = setTimeout(() => nextFrame(1), FRAME_WAIT_MS)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => clearTimeout(frameWait))
 /** Where the cursor stands on the strip, from 0 to 1. */
 const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
 </script>
@@ -176,7 +199,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
           :src="videoSrc"
           muted
           playsinline
-          preload="auto"
+          preload="metadata"
           class="size-full object-cover"
           aria-hidden="true"
           @loadedmetadata="seek"
@@ -198,15 +221,20 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
             aria-hidden="true"
           >
             <template v-if="videoSrc && !image">
-              <video
-                v-for="i in STRIP"
-                :key="i"
-                :src="`${videoSrc}#t=${stripAt(i - 1)}`"
-                muted
-                playsinline
-                preload="metadata"
-                class="size-full object-cover"
-              />
+              <template v-for="i in STRIP" :key="i">
+                <video
+                  v-if="i <= stripShown"
+                  :src="`${videoSrc}#t=${stripAt(i - 1)}`"
+                  muted
+                  playsinline
+                  preload="metadata"
+                  class="size-full object-cover"
+                  data-cover-strip-frame
+                  @loadeddata="nextFrame(i)"
+                  @error="nextFrame(i)"
+                />
+                <span v-else />
+              </template>
             </template>
           </div>
           <input

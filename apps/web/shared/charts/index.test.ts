@@ -75,3 +75,29 @@ describe('the line chart', () => {
     expect(svg).not.toContain('Infinity')
   })
 })
+
+// prova 0.21.0, 8: an account with 0 followers drew its axis from −1
+describe('the axis of the followers', () => {
+  const axis = (values: number[]) =>
+    [
+      ...lineChart({
+        title: 'Follower',
+        labels: values.map((_, i) => String(i + 1)),
+        series: [{ name: 'Follower', values, slot: 1 }],
+        fromMin: true,
+        width: 318,
+        height: 170,
+        xLabels: 3,
+      }).matchAll(/text-anchor="end" class="tick">([^<]*)</g),
+    ].map((m) => m[1])
+
+  test('never under 0 with no followers, and still two lines', () => {
+    const ticks = axis([0, 0, 0])
+    expect(ticks.some((t) => t?.startsWith('−') || t?.startsWith('-'))).toBe(false)
+    expect(ticks.length).toBeGreaterThanOrEqual(2)
+  })
+
+  test('near the minimum when there are some', () => {
+    expect(axis([5200, 5214, 5230])[0]).not.toBe('0')
+  })
+})
