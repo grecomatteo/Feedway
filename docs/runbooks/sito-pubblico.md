@@ -28,7 +28,7 @@ I passi segnati **(non verificato)** sono scritti dalla documentazione di Cloudf
 
 ## 2. Token e account nei segreti di GitHub
 
-1. Su Cloudflare: icona del profilo → **Profilo → Token API → Crea token → Modello personalizzato**. Permessi: **Account → Cloudflare Pages → Modifica**. Risorse dell'account: solo il tuo account. Crea e copia il token (si vede una volta sola). **Non incollarlo in chat.**
+1. Su Cloudflare: icona del profilo → **Profilo → Token API → Crea token → Modello personalizzato**. Permessi: **Account → Cloudflare Pages → Modifica**, nient'altro: lo usano anche le anteprime delle PR. Il Worker del modulo ha un token suo (passo 3). Risorse dell'account: solo il tuo account. Crea e copia il token (si vede una volta sola). **Non incollarlo in chat.**
 2. L'ID dell'account è nella colonna di destra della pagina iniziale del dominio, o in **Workers e Pages → Panoramica**.
 3. Su GitHub, nel repository: **Settings → Secrets and variables → Actions**:
    - scheda **Secrets**: `CLOUDFLARE_API_TOKEN` (il token) e `CLOUDFLARE_ACCOUNT_ID` (l'ID);
@@ -41,13 +41,16 @@ Il modulo manda un'email a te con Cloudflare Email Routing, e Email Routing funz
 
 1. **Dominio su Cloudflare:** **Aggiungi un dominio**, poi cambia i nameserver presso chi te l'ha venduto con quelli che Cloudflare indica. Aspetta che risulti «Attivo».
 2. **Email Routing:** nel dominio, **Email → Email Routing → Inizia**. Aggiungi il tuo indirizzo come **indirizzo di destinazione** e confermalo dal link che ti arriva.
-3. **Binding nella funzione:** **Workers e Pages → feedway → Impostazioni → Associazioni (Bindings) → Aggiungi → Invia email** **(non verificato: che le funzioni di Pages abbiano questo binding, ADR 016)**:
-   - nome della variabile: `DEMO_MAIL`;
-   - indirizzo di destinazione: il tuo indirizzo verificato.
-   Se il binding «Invia email» non c'è tra quelli di Pages, fermati e scrivilo in D-122: la soluzione è un piccolo Worker che la funzione chiama, da fare in una PR.
-4. **Variabili della funzione:** **Impostazioni → Variabili e segreti**, per l'ambiente di produzione:
-   - `DEMO_FROM` (testo): il mittente sul tuo dominio, per esempio `demo@tuodominio.it`;
-   - `DEMO_TO` (segreto): il tuo indirizzo verificato.
+3. **Il Worker che manda l'email:** le funzioni di Pages non hanno l'associazione «Invia email» (prova 0.21.1, punto 14: nel pannello non c'è), quindi l'email la manda un piccolo Worker, `feedway-demo-mail` (`apps/site/workers/demo-mail`), che il workflow «Sito pubblico» pubblica insieme al sito. Non ha un indirizzo pubblico: lo raggiunge solo la funzione del sito.
+   - **Un secondo token, solo per il Worker:** **Profilo → Token API → Crea token → Modello personalizzato**, permessi **Account → Workers Scripts → Modifica**, solo il tuo account. Su GitHub, scheda **Secrets**: `CLOUDFLARE_WORKERS_TOKEN`. È separato da `CLOUDFLARE_API_TOKEN` perché quello lo usano anche le anteprime delle PR, e un token che può cambiare ogni Worker dell'account non deve stare lì. Senza questo segreto il workflow non pubblica il Worker e lo segnala con un avviso.
+   - Il primo giro del workflow dopo il token finisce **rosso** al passo «Modulo della demo», perché mancano ancora le impostazioni qui sotto e il passo 4: è previsto. Il sito si pubblica lo stesso.
+   - Dopo quel giro: **Workers e Pages → feedway-demo-mail → Impostazioni → Variabili e segreti → Aggiungi**:
+     - `DEMO_FROM` (testo): il mittente sul tuo dominio, per esempio `demo@tuodominio.it`;
+     - `DEMO_TO` (segreto): il tuo indirizzo di destinazione verificato in Email Routing.
+     Salva e distribuisci **(non verificato: i nomi dei menu)**. L'associazione `MAIL` («Invia email») la crea il workflow, senza indirizzo nel repository: Email Routing manda solo verso indirizzi verificati dell'account.
+4. **Associazione nella funzione:** **Workers e Pages → feedway → Impostazioni → Associazioni (Bindings) → Aggiungi → Associazione al servizio (Service binding)**, per l'ambiente di produzione: nome della variabile `DEMO_MAILER`, servizio `feedway-demo-mail` **(non verificato: il nome del menu)**. Le vecchie variabili `DEMO_FROM` e `DEMO_TO` del progetto Pages, se ci sono, non servono più. Poi rilancia il workflow «Sito pubblico», perché l'associazione vale dalla pubblicazione successiva.
+   - Alla fine il workflow chiede alla funzione se il modulo può inviare (`GET /api/richiesta-demo`, non manda niente) e si ferma in rosso se manca l'associazione o un'impostazione del Worker. Lo stesso controllo lo fai a mano aprendo `https://<sito>/api/richiesta-demo`: deve rispondere `{"ready":true}`. La risposta resta in cache per un minuto: dopo una modifica aspetta un minuto prima di ricontrollare.
+   - Se un'impostazione manca, chi compila il modulo legge «Non siamo riusciti a inviare la richiesta» (mai un errore di Cloudflare) e nei log del Worker o della funzione c'è una riga `demo mail:` o `demo form:` che dice cosa manca.
 5. **Limite di invii:** il piano gratuito di Cloudflare ha una sola regola di limitazione, già usata da `pub` (prova 0.20.0, B.6), quindi il limite lo tiene la funzione in uno spazio KV: al massimo 5 richieste all'ora per indirizzo e 50 al giorno in tutto (`apps/site/shared/demo-limit.ts`). Senza lo spazio il modulo funziona lo stesso, ma senza limite.
    - **Workers e Pages → KV → Crea uno spazio dei nomi** (namespace), nome `feedway-demo-limit`. **(non verificato: i nomi dei menu)**
    - **Workers e Pages → feedway → Impostazioni → Associazioni (Bindings) → Aggiungi → Spazio dei nomi KV**: nome della variabile `DEMO_LIMIT`, spazio `feedway-demo-limit`, per l'ambiente di produzione. Poi rilancia il workflow «Sito pubblico» (o l'ultimo deploy) perché l'associazione valga.
@@ -95,4 +98,4 @@ Il resto del passaggio a Live è nella guida [Portare l'app Meta in Live](meta-a
 - Strumenti per sviluppatori del browser → Applicazione → Cookie: nessun cookie per il sito.
 - `https://<sito>/robots.txt` e `/sitemap.xml` rispondono.
 - Con il telefono in tema scuro il sito è scuro; `https://<sito>/una-pagina-che-non-esiste` mostra «Questa pagina non c’è».
-- Il modulo della demo manda l'email (solo con il passo 3 fatto).
+- `https://<sito>/api/richiesta-demo` risponde `{"ready":true}` e il modulo della demo manda l'email (solo con il passo 3 fatto).
