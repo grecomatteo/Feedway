@@ -3,9 +3,9 @@ import { newWorkspace } from './support/meta.ts'
 import { newPerson, signInWithTotp } from './support/people.ts'
 
 // The keyboard of an iPhone in the web app (prova 0.20.0, punti 17 e 18; Matteo: «Niente app per
-// ora»). On Apple's touch screens every field written in has its spellchecker off, so Safari
-// stops proposing the home address (not verified on a real iPhone); a tap outside a field, on
-// nothing that acts, closes the keyboard; a tap at the foot of the post's text keeps it. Chromium
+// ora»). On Apple's touch screens the fields keep their spellchecker, which corrects as one
+// types (prova 0.21.0, C.5.2); a tap outside a field, on nothing that acts, closes the keyboard;
+// a tap at the foot of the post's text keeps it. Chromium
 // with an iPhone's user agent: the keyboard itself is iOS's, and the real iPhone is in the guide.
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
@@ -59,10 +59,13 @@ test.describe('on an iPhone', () => {
     hasTouch: true,
   })
 
-  test('the fields have no spellchecker; a tap outside closes the keyboard', async ({ page }) => {
+  test('the fields keep their spellchecker; a tap outside closes the keyboard', async ({
+    page,
+  }) => {
     const caption = await newPost(page)
-    await expect(caption).toHaveAttribute('spellcheck', 'false')
-    await expect(page.locator('#post-note')).toHaveAttribute('spellcheck', 'false')
+    // spellcheck="false" took the iPhone's corrector away and kept the address (prova 0.21.0)
+    await expect(caption).not.toHaveAttribute('spellcheck', 'false')
+    await expect(page.locator('#post-note')).not.toHaveAttribute('spellcheck', 'false')
 
     await caption.tap()
     await expect.poll(() => focusedId(page)).toBe('post-caption-text')
