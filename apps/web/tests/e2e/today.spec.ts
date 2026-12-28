@@ -222,6 +222,17 @@ test('an account Meta no longer gives: «Riattiva» in Oggi, and said on its cli
       path: `${process.env.E2E_SCREENSHOTS}/${test.info().project.name}-cliente-inattivo.png`,
     })
   expect((await axe(page)).violations).toEqual([])
+
+  // «Clienti» says it too, as the selector does: not «Collegato» (prova 0.21.0, 2)
+  await page.goto(`/${org}/spazi`)
+  await expect(page.locator('[data-ready]')).toHaveCount(1)
+  const client = page
+    .getByRole('table', { name: 'Clienti' })
+    .getByRole('row')
+    .filter({ has: page.getByRole('link', { name: 'Osteria Prova', exact: true }) })
+  await expect(client.getByText('Non raggiungibile')).toBeVisible()
+  await expect(client.locator('[data-tone="warning"]')).toHaveCount(1)
+  await expect(client.locator('[data-linked]')).toHaveCount(0)
 })
 
 test('nothing to fix and nothing going out: one calm line each', async ({ page }) => {
