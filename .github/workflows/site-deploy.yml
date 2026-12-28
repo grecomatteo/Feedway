@@ -97,7 +97,7 @@ jobs:
       - if: steps.secrets.outputs.ready == 'true'
         run: |
           # the function keeps its answer for a minute (shared/demo-function.ts): 90 s covers it
-          for attempt in 1 2 3 4 5 6 7 8 9; do
+          for _ in 1 2 3 4 5 6 7 8 9; do
             code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/api/richiesta-demo" || true)"
             [ "$code" = 200 ] && { echo "Modulo della demo: pronto."; exit 0; }
             sleep 10
