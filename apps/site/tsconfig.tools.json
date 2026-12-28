@@ -1,5 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2024", "DOM", "DOM.Iterable"] },
-  "include": ["shared/**/*.ts", "functions/**/*.ts", "tests/**/*.ts", "app/**/*.ts"]
+  "include": [
+    "shared/**/*.ts",
+    "functions/**/*.ts",
+    "workers/**/*.ts",
+    "tests/**/*.ts",
+    "app/**/*.ts"
+  ]
 }

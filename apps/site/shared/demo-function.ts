@@ -1,0 +1,131 @@
+/**
+ * The Pages Function of the «Richiedi una demo» form (ADR 016): it checks the form, applies the
+ * limit and hands the request to the mail Worker (shared/demo-mailer.ts) through the service
+ * binding DEMO_MAILER. It stores nothing and sets no cookie. Whatever is missing or fails, the
+ * person gets «Non siamo riusciti a inviare la richiesta», never a Cloudflare error page
+ * (prova 0.21.1, point 14: error 1101 when a setting was missing).
+ */
+import { takeDemoSlot, type DemoLimitStore } from './demo-limit.ts'
+import { MAILER_HEALTH_PATH, MAILER_SEND_PATH } from './demo-mailer.ts'
+import { parseDemoRequest } from './demo-request.ts'
+
+/** The part of a service binding the function uses. */
+export interface DemoMailer {
+  fetch(input: string, init?: RequestInit): Promise<Response>
+}
+
+export interface DemoFunctionEnv {
+  /** Service binding to the feedway-demo-mail Worker. */
+  DEMO_MAILER?: DemoMailer
+  /** KV namespace that counts the requests; without it, no limit. */
+  DEMO_LIMIT?: DemoLimitStore
+}
+
+// the host is ignored by a service binding: the request goes straight to the Worker
+const MAILER_ORIGIN = 'https://demo-mail.internal'
+
+type Body = { ok: boolean; reason?: string; errors?: unknown }
+
+export async function handleDemoPost(
+  request: Request,
+  env: DemoFunctionEnv,
+  now: number,
+): Promise<Response> {
+  const wantsJson = (request.headers.get('accept') ?? '').includes('application/json')
+  try {
+    return await post(request, env, now, wantsJson)
+  } catch (error) {
+    console.error(`demo form: unexpected failure: ${error instanceof Error ? error.name : 'error'}`)
+    return reply(wantsJson, 502, { ok: false, reason: 'unavailable' })
+  }
+}
+
+async function post(
+  request: Request,
+  env: DemoFunctionEnv,
+  now: number,
+  wantsJson: boolean,
+): Promise<Response> {
+  let input: Record<string, unknown>
+  try {
+    // the form is urlencoded, both from the browser (no JS) and from the page's fetch
+    input = Object.fromEntries(new URLSearchParams(await request.text()))
+  } catch {
+    return reply(wantsJson, 400, { ok: false, reason: 'invalid', errors: {} })
+  }
+
+  const parsed = parseDemoRequest(input, now)
+  // a bot gets the same answer as a person, so it learns nothing
+  if (!parsed.ok && parsed.reason === 'spam') return reply(wantsJson, 200, { ok: true })
+  if (!parsed.ok) return reply(wantsJson, 422, parsed)
+
+  // before the limit, so a missing setting does not use up anybody's requests
+  const mailer = env.DEMO_MAILER
+  if (typeof mailer?.fetch !== 'function') {
+    console.error('demo form: the DEMO_MAILER service binding is missing')
+    return reply(wantsJson, 503, { ok: false, reason: 'unavailable' })
+  }
+
+  // too many from one address or in a day: the same words as a send that failed («riprova»)
+  const slot = await takeDemoSlot(env.DEMO_LIMIT, request.headers.get('cf-connecting-ip'), now)
+  if (slot !== 'ok') return reply(wantsJson, 429, { ok: false, reason: 'unavailable' })
+
+  let status: number
+  try {
+    const res = await mailer.fetch(`${MAILER_ORIGIN}${MAILER_SEND_PATH}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(parsed.request),
+    })
+    status = res.status
+  } catch {
+    status = 0
+  }
+  if (status !== 200) {
+    console.error(
+      `demo form: the mail worker answered ${status === 0 ? 'nothing' : String(status)}`,
+    )
+    return reply(wantsJson, 502, { ok: false, reason: 'unavailable' })
+  }
+  return reply(wantsJson, 200, { ok: true })
+}
+
+/**
+ * GET /api/richiesta-demo: whether the form can send, without sending anything. The site
+ * workflow calls it after every publication. The answer names nothing of the configuration.
+ */
+export async function handleDemoCheck(env: DemoFunctionEnv): Promise<Response> {
+  let ready = false
+  if (typeof env.DEMO_MAILER?.fetch === 'function') {
+    try {
+      const res = await env.DEMO_MAILER.fetch(`${MAILER_ORIGIN}${MAILER_HEALTH_PATH}`)
+      ready = res.status === 200
+    } catch {
+      ready = false
+    }
+  }
+  if (!ready) console.error('demo form: not ready (service binding or mail worker settings)')
+  return new Response(JSON.stringify({ ready }), {
+    status: ready ? 200 : 503,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  })
+}
+
+/** With JavaScript the page reads JSON; without it, the browser follows a redirect. */
+function reply(json: boolean, status: number, body: Body): Response {
+  if (json) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+    })
+  }
+  const target = body.ok
+    ? '/richiedi-una-demo/inviata'
+    : body.reason === 'unavailable'
+      ? '/richiedi-una-demo/non-inviata'
+      : '/richiedi-una-demo/da-correggere'
+  return new Response(null, {
+    status: 303,
+    headers: { location: target, 'cache-control': 'no-store' },
+  })
+}
