@@ -48,3 +48,30 @@ export const TAP_SLOP = 10
 
 /** The box to keep above the keyboard: the field's own `[data-keyboard-box]`, or the field. */
 export const KEYBOARD_BOX = '[data-keyboard-box]'
+
+/**
+ * What a press leaves the focus in the field for, so the keyboard stays open: a button marked
+ * `[data-keeps-keyboard]` («Inserisci», «Aggiungi» of the notes) and a menu opened from one.
+ */
+export const HOLDS_FOCUS = '[data-keeps-keyboard], [role="menu"]'
+
+/** The visible area this much lower than the tallest seen at its width: a keyboard is open. */
+export const KEYBOARD_MIN_HEIGHT = 120
+
+/**
+ * Whether the bar at the foot of the editor steps aside for the keyboard: a field has the focus
+ * and the visible area is lower than the tallest seen. Once aside it stays so until the area is
+ * tall again, even with no field focused: the focus leaves before the keyboard has gone, and the
+ * bar came back for a frame in the middle of the page, at the keyboard's height (prova 0.21.0,
+ * D.2.2). `settled`: the time for the keyboard to go is over, the focus alone counts again.
+ */
+export function barStepsAside(state: {
+  writing: boolean
+  wasAside: boolean
+  tallest: number
+  height: number
+  settled?: boolean
+}): boolean {
+  const low = state.tallest - state.height > KEYBOARD_MIN_HEIGHT
+  return low && (state.writing || (state.wasAside && !state.settled))
+}

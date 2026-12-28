@@ -261,6 +261,10 @@ test('after «Pubblica subito», while the reel is prepared: «Modifica», and t
   await page.locator('[data-outcome-edit]').click()
   const text = page.getByRole('textbox', { name: 'Testo comune' })
   await expect(text).toHaveValue('Focaccia appena sfornata')
+  // its time has gone by, but the save sends it at once: no «Data già passata», no account
+  // «Bloccato» (prova 0.21.0, 1)
+  await expect(page.locator('[data-checks] [data-destination]').first()).toBeVisible()
+  await expect(page.locator('[data-outcome="scheduled_in_past"]')).toHaveCount(0)
   await text.fill('Focaccia appena sfornata, con il rosmarino')
   await page.getByRole('button', { name: 'Salva modifiche' }).first().click()
   await expect(page.locator('[data-toast]')).toContainText('Modifiche salvate')

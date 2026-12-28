@@ -4781,5 +4781,26 @@
     "until": "Il link vale fino al {when}, per {n} file al massimo. Lo vedi solo ora: copialo prima di chiudere.",
     "retry": "Riprova",
     "done": "Fatto"
+  },
+  "keyboardTrial": {
+    "title": "Prova della tastiera dell'iPhone",
+    "intro": "Una pagina di prova, solo per l'iPhone: ogni riquadro è un campo scritto in un modo diverso. In ognuno tocca il campo e scrivi «ciao cone va », con lo spazio alla fine.",
+    "look": "Per ogni riquadro annota tre cose:",
+    "lookAddress": "sopra la tastiera compare l'indirizzo di casa o «Inserisci info»?",
+    "lookCorrect": "«cone» diventa «come»?",
+    "lookCapital": "la «c» iniziale diventa maiuscola?",
+    "temporary": "La pagina sparisce quando sapremo quale campo va bene.",
+    "field": "Riquadro {n}",
+    "variants": {
+      "caption": "Testo del post, com'è adesso nell'editor.",
+      "captionSpellcheck": "Testo del post com'era nella 0.21.1, col correttore spento.",
+      "captionSearch": "Testo del post con il nome «search».",
+      "captionNoCapitals": "Testo del post senza le maiuscole automatiche.",
+      "captionForm": "Testo del post dentro un modulo suo.",
+      "note": "Nota interna, com'è adesso nell'editor.",
+      "noteSearch": "Nota interna con il nome «search».",
+      "noteNoCapitals": "Nota interna senza le maiuscole automatiche.",
+      "collaborator": "Collaborazione, com'è adesso nell'editor (lì l'indirizzo non compariva)."
+    }
   }
 }

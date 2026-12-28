@@ -1,4 +1,5 @@
 import {
+  HOLDS_FOCUS,
   KEEPS_KEYBOARD,
   KEYBOARD_BOX,
   TAP_SLOP,
@@ -12,38 +13,28 @@ import {
  * per ora»). iOS keeps its bar above the keyboard for a website; three things make it less in
  * the way, on Apple's touch screens only:
  *
- * 1. Safari proposes the person's home address above the keyboard («Inserisci info») and
- *    ignores `autocomplete="off"`. On the iPhone it did not in «Collaborazione», the one field
- *    with the spellchecker off: every field written in gets `spellcheck="false"` unless it says
- *    otherwise. The keyboard still corrects and capitalizes (`autocorrect`, `autocapitalize`);
- *    only the red underline goes. **Not verified** on an iPhone (docs/decisioni-aperte.md).
- * 2. The field being written stays above the keyboard: Safari brings the cursor into view, and
+ * 1. The field being written stays above the keyboard: Safari brings the cursor into view, and
  *    its bar covered «Inserisci» and the counter at the foot of the post's text. A field's box
  *    is its `[data-keyboard-box]`, or the field itself; fields of a dialog are left to Safari.
- * 3. A tap outside a field, on nothing that acts, closes the keyboard, as in an app.
+ * 2. A tap outside a field, on nothing that acts, closes the keyboard, as in an app.
+ * 3. A tap on what keeps the keyboard (`[data-keeps-keyboard]`, «Inserisci» and «Aggiungi», or a
+ *    menu opened from one) leaves the focus in the field: Safari moves it on the press, and the
+ *    keyboard closed under «Inserisci» (prova 0.21.0, D.2.3).
  *
- * Set once the page is hydrated: an attribute added before would differ from the server's HTML.
+ * Until 0.21.1 every field also got `spellcheck="false"`, to keep the home address away: on the
+ * iPhone the address still came, and the keyboard stopped correcting the post's text (prova
+ * 0.21.0, C.5.1–C.5.3). WebKit turns `spellcheck="false"` into a keyboard with no spell checking
+ * (`UITextSpellCheckingTypeNo` in `WKContentViewInteraction.mm`). The address is still open
+ * (docs/decisioni-aperte.md): `/account/prova-tastiera` tries the candidates side by side.
  */
 export default defineNuxtPlugin((nuxtApp) => {
   if (!isAppleTouch(navigator)) return
   nuxtApp.hook('app:mounted', () => {
-    quietSpellchecker(document.body)
-    new MutationObserver((changes) => {
-      for (const change of changes)
-        for (const node of change.addedNodes) if (node instanceof Element) quietSpellchecker(node)
-    }).observe(document.body, { childList: true, subtree: true })
     keepAboveKeyboard()
     closeOnTapOutside()
+    holdFocusOnPress()
   })
 })
-
-/** A field that does not choose its spellchecker gets it off (point 1). */
-function quietSpellchecker(root: Element) {
-  const fields = root.matches(TYPING_FIELD) ? [root] : []
-  fields.push(...root.querySelectorAll(TYPING_FIELD))
-  for (const field of fields)
-    if (!field.hasAttribute('spellcheck')) field.setAttribute('spellcheck', 'false')
-}
 
 /** Fixed above the page: scrolling the window would not move their fields. */
 const IN_OVERLAY = '[role="dialog"], [role="alertdialog"]'
@@ -51,7 +42,7 @@ const IN_OVERLAY = '[role="dialog"], [role="alertdialog"]'
 const writing = (el: Element | null): el is HTMLElement =>
   el instanceof HTMLElement && el.matches(TYPING_FIELD)
 
-/** Point 2: when the keyboard opens or changes height, the field's box goes above it. */
+/** Point 1: when the keyboard opens or changes height, the field's box goes above it. */
 function keepAboveKeyboard() {
   const view = window.visualViewport
   if (!view) return
@@ -73,7 +64,7 @@ function keepAboveKeyboard() {
   document.addEventListener('focusin', () => setTimeout(lift, 300))
 }
 
-/** Point 3: a tap (not a scroll) outside the field, on nothing that acts, closes the keyboard. */
+/** Point 2: a tap (not a scroll) outside the field, on nothing that acts, closes the keyboard. */
 function closeOnTapOutside() {
   let start: { x: number; y: number } | null = null
   document.addEventListener(
@@ -102,4 +93,16 @@ function closeOnTapOutside() {
     },
     { passive: true },
   )
+}
+
+/**
+ * Point 3: the press on a button moves the focus off the field, and the keyboard closes. Held
+ * back, the button still gets its click: «Inserisci» opens its menu, «Aggiungi» adds the note.
+ */
+function holdFocusOnPress() {
+  document.addEventListener('mousedown', (event) => {
+    const target = event.target instanceof Element ? event.target : null
+    if (!target?.closest(HOLDS_FOCUS) || target.closest(TYPING_FIELD)) return
+    if (writing(document.activeElement)) event.preventDefault()
+  })
 }

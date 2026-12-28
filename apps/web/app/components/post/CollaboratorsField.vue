@@ -110,7 +110,7 @@ function remove(i: number) {
       </ul>
       <form
         v-if="mayAdd"
-        class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-text)"
+        class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-focus)"
         novalidate
         @submit.prevent="submit"
         data-keyboard-box

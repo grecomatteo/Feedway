@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { devices, expect, test, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
 import { assignAccount, connectedAgency, newWorkspace } from './support/meta.ts'
 import {
@@ -658,6 +658,11 @@ test('on the computer the state of the save is whole beside a long title (0.20.0
   const text = state.locator('span').first()
   const cut = await text.evaluate((el) => el.scrollWidth > el.clientWidth + 1)
   expect(cut).toBe(false)
+  // the client's name keeps its place beside the long title (prova 0.21.0, 7)
+  const name = page.locator('[data-editor-client]')
+  await expect(name).toContainText('Forno Luce')
+  const shown = await name.locator('.truncate').evaluate((el) => el.clientWidth)
+  expect(shown).toBeGreaterThan(40)
 })
 
 test('on the phone a long title takes two lines before «…» (0.20.0, minor)', async ({ page }) => {
@@ -1028,9 +1033,55 @@ test('on a phone: one bar at the bottom with the state and «Programma», away w
   await page.getByRole('textbox', { name: 'Nuova nota per il team' }).focus()
   await page.waitForTimeout(200)
   await expect(bar).toBeHidden()
+  // the focus leaves before the keyboard has gone: the bar does not come back in the middle of
+  // the page, at the keyboard's height (prova 0.21.0, D.2.2)
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  })
+  await page.waitForTimeout(200)
+  await expect(bar).toBeHidden()
   await keyboard(0)
   await expect(bar).toBeVisible()
   await expect(bar.locator('[data-schedule]')).toBeVisible()
+})
+
+test('on an iPhone «Inserisci» and its menu leave the focus in the text: the keyboard stays open (prova 0.21.0, D.2.3)', async ({
+  browser,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-light', 'one phone is enough: the same code')
+  const iphone = await browser.newContext({
+    ...devices['iPhone 15'],
+    baseURL: process.env.E2E_BASE_URL ?? '',
+    serviceWorkers: 'block',
+  })
+  const page = await iphone.newPage()
+  const { org, client } = await clientWithFiles(page)
+  const made = await page.request.post(
+    `/api/v1/orgs/${org}/workspaces/${client.id}/caption-templates`,
+    {
+      headers: { origin: new URL(process.env.E2E_BASE_URL ?? '').origin, 'x-app-request': '1' },
+      data: { kind: 'signature', name: 'Firma del forno', body: 'Forno Luce' },
+    },
+  )
+  expect(made.ok()).toBe(true)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  const text = page.getByRole('textbox', { name: 'Testo comune' })
+  await text.tap()
+  await text.fill('Il pane di oggi')
+  const typing = () => page.evaluate(() => document.activeElement?.id === 'post-caption-text')
+  expect(await typing()).toBe(true)
+  await page.getByRole('button', { name: 'Inserisci' }).tap()
+  const item = page.getByRole('menuitem', { name: /Firma del forno/ })
+  await expect(item).toBeVisible()
+  // the menu opened without taking the focus from the text
+  expect(await typing()).toBe(true)
+  await item.tap()
+  await expect(text).toHaveValue(/Il pane di oggi\s+Forno Luce/)
+  await expect(item).toBeHidden()
+  expect(await typing()).toBe(true)
+  // the post's text keeps the iPhone's corrector: no spellcheck="false" on it (C.5.2)
+  await expect(text).not.toHaveAttribute('spellcheck', 'false')
+  await iphone.close()
 })
 
 test('«Dalla libreria» with the client’s folders: the last one again, the search in it or everywhere, «Carica» into it (D-103)', async ({

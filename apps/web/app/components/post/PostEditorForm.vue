@@ -361,7 +361,12 @@ const confirmText = computed(() => {
         class="shrink-0"
         :aria-label="$t('posts.editor.backTo', { name: client.name })"
       />
-      <span class="flex min-w-0 shrink items-center gap-2 max-lg:hidden">
+      <!-- the client keeps its place: a long title shortens, not the client's name (prova
+           0.21.0, 7); a long name shortens too, at a quarter of the row at most -->
+      <span
+        class="flex max-w-[min(14rem,25vw)] min-w-0 shrink-0 items-center gap-2 max-lg:hidden"
+        data-editor-client
+      >
         <Avatar :name="client.name" :src="client.photoUrl" :size="22" />
         <span class="truncate text-(--app-text-muted)">{{ client.name }}</span>
       </span>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PostEditor } from '~/composables/usePostEditor'
+import { barStepsAside } from '~/utils/apple-keyboard'
 import { quietGaps } from '~/utils/post-editor'
 
 /**
@@ -150,34 +151,47 @@ const writing = () => {
     (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
   )
 }
-function measure() {
+function measure(settled = false) {
   const v = window.visualViewport
   keyboard.value = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0
   if (!v) return
   const top = Math.max(tallest.get(v.width) ?? 0, v.height)
   tallest.set(v.width, top)
-  typing.value = writing() && top - v.height > 120
+  typing.value = barStepsAside({
+    writing: writing(),
+    wasAside: typing.value,
+    tallest: top,
+    height: v.height,
+    settled,
+  })
 }
+const onViewport = () => measure()
 let frame = 0
+/** the keyboard closes in about a third of a second; past this the focus alone counts */
+const KEYBOARD_GONE_MS = 1000
+let settle: ReturnType<typeof setTimeout> | undefined
 function measureLater() {
   cancelAnimationFrame(frame)
-  frame = requestAnimationFrame(measure)
+  frame = requestAnimationFrame(() => measure())
+  clearTimeout(settle)
+  settle = setTimeout(() => measure(true), KEYBOARD_GONE_MS)
 }
 onMounted(() => {
   if (props.placement !== 'bottom') return
   measure()
-  window.visualViewport?.addEventListener('resize', measure)
-  window.visualViewport?.addEventListener('scroll', measure)
+  window.visualViewport?.addEventListener('resize', onViewport)
+  window.visualViewport?.addEventListener('scroll', onViewport)
   // moving from one field to the next: on focusout the focus is on nobody yet
-  document.addEventListener('focusin', measure)
+  document.addEventListener('focusin', onViewport)
   document.addEventListener('focusout', measureLater)
 })
 onBeforeUnmount(() => {
-  window.visualViewport?.removeEventListener('resize', measure)
-  window.visualViewport?.removeEventListener('scroll', measure)
-  document.removeEventListener('focusin', measure)
+  window.visualViewport?.removeEventListener('resize', onViewport)
+  window.visualViewport?.removeEventListener('scroll', onViewport)
+  document.removeEventListener('focusin', onViewport)
   document.removeEventListener('focusout', measureLater)
   cancelAnimationFrame(frame)
+  clearTimeout(settle)
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */

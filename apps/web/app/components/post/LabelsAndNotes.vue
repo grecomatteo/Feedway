@@ -218,7 +218,7 @@ const initials = (name: string) =>
       </div>
       <form
         v-if="mayWrite"
-        class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-text)"
+        class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-focus)"
         novalidate
         @submit.prevent="add"
         data-keyboard-box
@@ -244,6 +244,7 @@ const initials = (name: string) =>
           size="sm"
           :loading="sending"
           :disabled="!postId || draft.trim() === ''"
+          data-keeps-keyboard
         >
           {{ $t('posts.notes.add') }}
         </UButton>
