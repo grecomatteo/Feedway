@@ -116,22 +116,68 @@ describe('handleDemoPost', () => {
   })
 })
 
+const check = () => new Request('https://feedway.it/api/richiesta-demo')
+
+/** An in-memory stand-in for caches.default. */
+function memoryCache() {
+  const entries = new Map<string, Response>()
+  return {
+    entries,
+    match: (req: Request) => Promise.resolve(entries.get(req.url)?.clone()),
+    put: (req: Request, res: Response) => {
+      entries.set(req.url, res)
+      return Promise.resolve()
+    },
+  }
+}
+
 describe('handleDemoCheck', () => {
   it('is ready when the worker says its configuration is complete', async () => {
     const m = mailer(answer('{"ready":true}'))
-    const res = await handleDemoCheck({ DEMO_MAILER: m })
+    const res = await handleDemoCheck(check(), { DEMO_MAILER: m })
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ ready: true })
     expect(new URL(m.calls[0]?.url ?? '').pathname).toBe('/health')
   })
 
   it('is not ready without the worker, or when the worker misses a setting', async () => {
-    const error = quiet()
-    expect((await handleDemoCheck({})).status).toBe(503)
-    const res = await handleDemoCheck({ DEMO_MAILER: mailer(answer('{"ready":false}', 503)) })
+    expect((await handleDemoCheck(check(), {})).status).toBe(503)
+    const res = await handleDemoCheck(check(), {
+      DEMO_MAILER: mailer(answer('{"ready":false}', 503)),
+    })
     expect(res.status).toBe(503)
     // the public answer names nothing of the configuration
     expect(await res.json()).toEqual({ ready: false })
-    error.mockRestore()
+  })
+
+  it('asks the worker once a minute at most, whatever the query', async () => {
+    const cache = memoryCache()
+    const m = mailer(answer('{"ready":false}', 503))
+    const env: DemoFunctionEnv = { DEMO_MAILER: m }
+    expect((await handleDemoCheck(check(), env, cache)).status).toBe(503)
+    const again = await handleDemoCheck(
+      new Request('https://feedway.it/api/richiesta-demo?x=1'),
+      env,
+      cache,
+    )
+    expect(again.status).toBe(503)
+    expect(again.headers.get('cache-control')).toBe('no-store')
+    expect(m.calls).toHaveLength(1)
+    expect(
+      cache.entries.get('https://feedway.it/api/richiesta-demo')?.headers.get('cache-control'),
+    ).toBe('public, max-age=60')
+  })
+
+  it('still answers when the cache fails', async () => {
+    const broken = {
+      match: () => Promise.reject(new Error('no cache')),
+      put: () => Promise.reject(new Error('no cache')),
+    }
+    const res = await handleDemoCheck(
+      check(),
+      { DEMO_MAILER: mailer(answer('{"ready":true}')) },
+      broken,
+    )
+    expect(res.status).toBe(200)
   })
 })

@@ -90,11 +90,34 @@ async function post(
   return reply(wantsJson, 200, { ok: true })
 }
 
+/** The part of the Cache API the readiness check uses (`caches.default` in Cloudflare). */
+export interface DemoCheckCache {
+  match(request: Request): Promise<Response | undefined>
+  put(request: Request, response: Response): Promise<void>
+}
+
+/** How long a readiness answer is reused, so repeated GETs do not reach the Worker. */
+export const CHECK_CACHE_SECONDS = 60
+
 /**
  * GET /api/richiesta-demo: whether the form can send, without sending anything. The site
- * workflow calls it after every publication. The answer names nothing of the configuration.
+ * workflow calls it after every publication. The answer names nothing of the configuration; the
+ * Worker logs what is missing. Kept for a minute in the cache of the location that answered.
  */
-export async function handleDemoCheck(env: DemoFunctionEnv): Promise<Response> {
+export async function handleDemoCheck(
+  request: Request,
+  env: DemoFunctionEnv,
+  cache?: DemoCheckCache,
+): Promise<Response> {
+  // the query is left out, so ?x=1 cannot step around the cache
+  const key = new Request(new URL(new URL(request.url).pathname, request.url).toString())
+  try {
+    const cached = await cache?.match(key)
+    if (cached) return readiness(((await cached.json()) as { ready?: unknown }).ready === true)
+  } catch {
+    // no cache, or an entry that does not read: ask the Worker
+  }
+
   let ready = false
   if (typeof env.DEMO_MAILER?.fetch === 'function') {
     try {
@@ -104,7 +127,24 @@ export async function handleDemoCheck(env: DemoFunctionEnv): Promise<Response> {
       ready = false
     }
   }
-  if (!ready) console.error('demo form: not ready (service binding or mail worker settings)')
+  try {
+    // stored as a 200 the cache keeps for a minute; the status is rebuilt from the body
+    await cache?.put(
+      key,
+      new Response(JSON.stringify({ ready }), {
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': `public, max-age=${String(CHECK_CACHE_SECONDS)}`,
+        },
+      }),
+    )
+  } catch {
+    // not cached: the next GET asks the Worker again
+  }
+  return readiness(ready)
+}
+
+function readiness(ready: boolean): Response {
   return new Response(JSON.stringify({ ready }), {
     status: ready ? 200 : 503,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },

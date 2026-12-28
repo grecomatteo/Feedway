@@ -78,19 +78,26 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm dlx wrangler@4.20.0 pages deploy .output/public --project-name "$SITE_PROJECT" --branch main --commit-dirty=true
-      # the Worker that sends the demo email (Pages Functions have no send_email binding); the
-      # token needs Workers Scripts: Edit too (docs/runbooks/sito-pubblico.md §2)
+      # the Worker that sends the demo email (Pages Functions have no send_email binding). It has
+      # a token of its own (Workers Scripts: Edit): CLOUDFLARE_API_TOKEN, which the PR previews
+      # also use, stays limited to Pages (docs/runbooks/sito-pubblico.md §2 and §3)
       - if: steps.secrets.outputs.ready == 'true'
         working-directory: apps/site
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm dlx wrangler@4.20.0 deploy --config workers/demo-mail/wrangler.jsonc
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Manca il segreto CLOUDFLARE_WORKERS_TOKEN: il Worker del modulo della demo non si pubblica (docs/runbooks/sito-pubblico.md §3)."
+            exit 0
+          fi
+          pnpm dlx wrangler@4.20.0 deploy --config workers/demo-mail/wrangler.jsonc
       # prova 0.21.1, point 14: the form answered error 1101 and nobody knew. The check sends
       # nothing: it asks the function whether the binding and the Worker's settings are there
       - if: steps.secrets.outputs.ready == 'true'
         run: |
-          for attempt in 1 2 3 4 5 6; do
+          # the function keeps its answer for a minute (shared/demo-function.ts): 90 s covers it
+          for attempt in 1 2 3 4 5 6 7 8 9; do
             code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/api/richiesta-demo" || true)"
             [ "$code" = 200 ] && { echo "Modulo della demo: pronto."; exit 0; }
             sleep 10

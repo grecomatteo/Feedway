@@ -5,6 +5,7 @@
 import {
   handleDemoCheck,
   handleDemoPost,
+  type DemoCheckCache,
   type DemoFunctionEnv,
 } from '../../shared/demo-function.ts'
 
@@ -18,6 +19,8 @@ export function onRequestPost({ request, env }: Context): Promise<Response> {
 }
 
 /** Whether the form can send, without sending: checked by the «Sito pubblico» workflow. */
-export function onRequestGet({ env }: Context): Promise<Response> {
-  return handleDemoCheck(env)
+export function onRequestGet({ request, env }: Context): Promise<Response> {
+  // caches.default exists only in the Workers runtime
+  const cache = (globalThis as { caches?: { default?: DemoCheckCache } }).caches?.default
+  return handleDemoCheck(request, env, cache)
 }
