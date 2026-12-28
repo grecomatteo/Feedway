@@ -913,7 +913,8 @@
     "link": {
       "reconnect": "Da ricollegare",
       "error": "Con problema",
-      "warning": "Attenzione"
+      "warning": "Attenzione",
+      "inactive": "Non raggiungibile"
     },
     "reconnect": "Ricollega",
     "reconnectOf": "Ricollega i profili di {name}",

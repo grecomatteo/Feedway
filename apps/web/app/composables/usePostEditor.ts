@@ -331,7 +331,7 @@ export function usePostEditor(opts: {
       // not while the person leaves: the new address would cancel where they are going
       if (s.postId && !opts.postId && !replaced && !leaving) {
         replaced = true
-        keepEditorKey(s.postId, 'nuovo')
+        keepEditorKey(s.postId)
         void navigateTo(
           {
             path: org.to(

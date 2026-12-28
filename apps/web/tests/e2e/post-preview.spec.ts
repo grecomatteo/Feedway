@@ -392,6 +392,8 @@ test("a reel's cover: a frame with the keyboard, an image dropped, a video refus
   await expect(page.locator('[data-entry]')).toHaveAccessibleName(/impasto\.mov/)
   const section = page.locator('[data-cover]')
   await expect(section.getByRole('heading', { name: 'Copertina' })).toBeVisible()
+  // the strip's frames load one after another, not eight at once (prova 0.21.0, 6)
+  await expect(section.locator('[data-cover-strip-frame]')).toHaveCount(8, { timeout: 10_000 })
   // no cover chosen yet: Facebook and Instagram both start from the first frame
   await expect(section.locator('[data-cover-facebook]')).toHaveCount(0)
   const frame = section.getByRole('slider', { name: 'Scegli un fotogramma' })

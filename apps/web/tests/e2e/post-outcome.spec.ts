@@ -154,6 +154,37 @@ test('«Pubblica subito»: the question with the accounts, then the outcome; one
   ).toBeVisible()
 })
 
+test('«Pubblica subito» from a new post, then «Nuovo post» from its outcome: an empty editor', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'the sidebar of the computer')
+  const { org, client } = await clientWithPhoto(page)
+  const newPost = page.getByRole('link', { name: 'Nuovo post', exact: true })
+  const caption = page.getByRole('textbox', { name: 'Testo comune' })
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await page.getByRole('button', { name: 'Dalla libreria' }).click()
+  const library = page.getByRole('dialog', { name: 'Scegli dalla libreria' })
+  await library.getByRole('button', { name: 'pane.jpg' }).click()
+  await library.getByRole('button', { name: /^Aggiungi/ }).click()
+  await caption.fill('La focaccia del martedì')
+  // the draft is made and the address becomes its own: the same editor
+  await expect(page).toHaveURL(/\/post\/(?!nuovo)[^/?]+$/)
+  await page.locator('[data-when-mode="now"]').click()
+  const button = page.locator('[data-schedule]')
+  await expect(button).toBeEnabled({ timeout: 15_000 })
+  await button.click()
+  await page
+    .getByRole('dialog', { name: 'Pubblicare adesso?' })
+    .locator('[data-publish-now-confirm]')
+    .click()
+  await expect(page.locator('[data-outcome-title]')).toHaveText('La focaccia del martedì')
+  // the outcome has the sidebar: «Nuovo post» leaves it for an empty editor
+  await newPost.click()
+  await expect(page.locator('[data-outcome-title]')).toHaveCount(0)
+  await expect(caption).toHaveValue('')
+  await expect(page).toHaveURL(new RegExp(`/post/nuovo`))
+})
+
 test('a post in pause: a Manager resumes it, a Publisher is told to ask', async ({
   page,
   browser,

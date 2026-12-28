@@ -123,7 +123,9 @@ export function lineModel(o: LineOptions): LineModel {
   if (all.length === 0) all.push(0)
   const max = Math.max(...all, o.fromMin ? -Infinity : 1)
   const min = o.fromMin ? Math.min(...all) : Math.min(0, ...all)
-  const t = ticks(o.fromMin ? min - Math.max(1, (max - min) * 0.15) : min, max)
+  // near the minimum, never under 0: the counts are not negative (prova 0.21.0, 8)
+  const lowest = o.fromMin ? Math.max(Math.min(0, min), min - Math.max(1, (max - min) * 0.15)) : min
+  const t = ticks(lowest, Math.max(max, lowest + 1))
   const y0 = t[0] ?? 0
   const y1 = t.at(-1) ?? 1
   const n = o.labels.length

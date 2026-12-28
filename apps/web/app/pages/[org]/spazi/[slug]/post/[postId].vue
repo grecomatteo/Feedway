@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PostResponse } from '@app/contracts'
 import { markPrepared } from '~/composables/usePostEditor'
-import { editorKeyOf } from '~/utils/post-editor'
+import { editorKeyOf, openingNewPost } from '~/utils/post-editor'
 import { parseNewPostQuery } from '~/utils/new-post-address'
 
 /**
@@ -17,6 +17,12 @@ definePageMeta({
   editor: true,
   key: (route) =>
     `post-${String(route.params['slug'])}-${editorKeyOf(String(route.params['postId']))}`,
+  // «Nuovo post» from another page of this tab, also from the draft or the outcome of a post just
+  // made here. Not the first page: its key is the one the server drew
+  middleware: (to, from) => {
+    if (import.meta.server || from.matched.length === 0) return
+    if (to.params['postId'] === 'nuovo' && to.path !== from.path) openingNewPost()
+  },
 })
 
 const route = useRoute()
