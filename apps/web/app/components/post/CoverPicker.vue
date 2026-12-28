@@ -172,11 +172,12 @@ function nextFrame(i: number) {
   frameWait = setTimeout(() => nextFrame(i + 1), FRAME_WAIT_MS)
 }
 watch(
-  () => videoSrc.value,
-  () => {
+  [videoSrc, image],
+  ([src, chosen]) => {
     clearTimeout(frameWait)
     stripShown.value = 1
-    frameWait = setTimeout(() => nextFrame(1), FRAME_WAIT_MS)
+    // only while the strip shows: back from an image, the frames load one by one again
+    if (src && !chosen) frameWait = setTimeout(() => nextFrame(1), FRAME_WAIT_MS)
   },
   { immediate: true },
 )
