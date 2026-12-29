@@ -147,7 +147,7 @@
     },
     "passkeys": {
       "title": "Passkey",
-      "explain": "Accedi con l'impronta, il volto o il PIN del dispositivo, senza password. Vale anche come secondo passaggio.",
+      "explain": "Accedi con l'impronta, il volto o il PIN del dispositivo, senza password. Vale già come verifica in due passaggi.",
       "empty": "Non hai ancora aggiunto passkey.",
       "unnamed": "Passkey senza nome",
       "defaultName": "Passkey",
@@ -685,7 +685,7 @@
     "title": "Verifica in due passaggi",
     "explain": "Il tuo ruolo richiede la verifica in due passaggi all'accesso. Scegli come farla: una passkey oppure l'app di autenticazione.",
     "useApp": "Usa l'app di autenticazione",
-    "explainNoWayIn": "Il tuo ruolo richiede la verifica in due passaggi all'accesso, ma non hai ancora un modo per entrare. Crea una passkey, che vale già come secondo passaggio, oppure scegli una password.",
+    "explainNoWayIn": "Il tuo ruolo richiede la verifica in due passaggi all'accesso, ma non hai ancora un modo per entrare. Crea una passkey, che vale già come verifica in due passaggi, oppure scegli una password.",
     "firstPassword": "Con una password, subito dopo aggiungi l'app di autenticazione.",
     "useExisting": "Hai già una passkey o l'app di autenticazione: esci e accedi con quella. Con la sola password non si aggiungono altri metodi."
   },
