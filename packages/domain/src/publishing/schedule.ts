@@ -21,10 +21,10 @@ export const MAX_LATENESS_MINUTES = 15
 export const LATEST_START_MINUTES = 60
 /**
  * Meta that cannot reach Feedway's files (`media_unreachable`) refused before anything existed,
- * and nobody has to fix the post: it goes on past `MAX_LATENESS_MINUTES`, up to this. Set it to
- * `MAX_LATENESS_MINUTES` for the rule every other error follows (D-77 b, D-118).
+ * and nobody has to fix the post, so it may go on longer than any other error: up to this. Today
+ * the same 15 minutes (D-77 b, D-118); `LATEST_START_MINUTES` is the most it can be.
  */
-export const UNREACHABLE_LATENESS_MINUTES = LATEST_START_MINUTES
+export const UNREACHABLE_LATENESS_MINUTES: number = MAX_LATENESS_MINUTES
 /** While Meta cannot reach the files: the waits between two rounds; the last one repeats. */
 export const UNREACHABLE_DELAYS_MINUTES = [1, 5, 10] as const
 /** Scelta 4: the post is checked again 3 hours before it goes out. */

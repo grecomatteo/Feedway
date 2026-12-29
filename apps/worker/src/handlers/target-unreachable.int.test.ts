@@ -18,7 +18,7 @@ import {
 } from '../../tests/publishing.js'
 
 // Meta that cannot reach Feedway's files (29/12/2026, Tailscale Funnel down for half an hour):
-// the pictures have two addresses with a domain (ADR 029), and the destination goes on longer.
+// the pictures have two addresses with a domain (ADR 029).
 
 let tdb: TestDatabase
 let mock: MetaMock
@@ -154,7 +154,7 @@ test('Facebook: the photo refused on the call that publishes goes from the other
   expect(funnel.paths).toHaveLength(1)
 })
 
-test('both addresses down: rounds of the two up to 60 minutes after the time, then it fails with its reason', async () => {
+test('both addresses down: rounds of the two up to 15 minutes after the time, then it fails with its reason', async () => {
   const { world, at, target } = await setUp('instagram')
   const hosts = { images: down, files: down }
   let now = new Date(at.getTime() - 15 * MINUTE)
@@ -172,17 +172,17 @@ test('both addresses down: rounds of the two up to 60 minutes after the time, th
     next_attempt_at: null,
   })
   // two calls each time, one per address
-  expect(rounds).toEqual([-15, -14, -9, 1, 11, 21, 31, 41, 51].flatMap((m) => [m, m]))
+  expect(rounds).toEqual([-15, -14, -9, 1, 11].flatMap((m) => [m, m]))
   const tried = (await hostsTried(await target())).map(([, host]) => host)
   expect(tried).toEqual(rounds.map((_, i) => (i % 2 === 0 ? 'pages' : 'media')))
 })
 
-test('the addresses back 41 minutes after the time: the post goes out by itself', async () => {
+test('the addresses back 11 minutes after the time: the post goes out by itself', async () => {
   const { world, at, target } = await setUp('instagram')
   const broken = { images: down, files: down }
-  for (const minutes of [-15, -15, -14, -14, -9, -9, 1, 1, 11, 11, 21, 21, 31, 31])
+  for (const minutes of [-15, -15, -14, -14, -9, -9, 1, 1])
     await run(world, await target(), new Date(at.getTime() + minutes * MINUTE), broken)
-  const late = new Date(at.getTime() + 41 * MINUTE)
+  const late = new Date(at.getTime() + 11 * MINUTE)
   const working = { images: pages.url, files: funnel.url }
   await run(world, await target(), late, working)
   expect(await target()).toMatchObject({ status: 'ready' })

@@ -37,11 +37,11 @@ describe('afterUnreachable', () => {
     })
   })
 
-  test('a wait asked by Meta past the 60 minutes ends it now, on either address', () => {
+  test('a wait asked by Meta past the 15 minutes ends it now, on either address', () => {
     const now = minutes(0)
-    expect(afterUnreachable(first, two, 'image', at, now, minutes(61))).toBeNull()
-    expect(afterUnreachable(first, two, 'video', at, now, minutes(61))).toBeNull()
-    expect(afterUnreachable(first, two, 'image', at, now, minutes(60))).not.toBeNull()
+    expect(afterUnreachable(first, two, 'image', at, now, minutes(16))).toBeNull()
+    expect(afterUnreachable(first, two, 'video', at, now, minutes(16))).toBeNull()
+    expect(afterUnreachable(first, two, 'image', at, now, minutes(15))).not.toBeNull()
   })
 })
 
@@ -50,15 +50,15 @@ describe('heldByFiles', () => {
     nextAttemptAt,
     lastErrorCode,
   })
-  test('only the files, only up to 60 minutes', () => {
-    expect(heldByFiles(held(minutes(41)), at, minutes(41))).toBe(true)
-    expect(heldByFiles(held(minutes(41), 'meta_error'), at, minutes(41))).toBe(false)
-    expect(heldByFiles(held(minutes(60)), at, minutes(61))).toBe(false)
+  test('only the files, only up to its limit', () => {
+    expect(heldByFiles(held(minutes(11)), at, minutes(11))).toBe(true)
+    expect(heldByFiles(held(minutes(41), 'meta_error'), at, minutes(11))).toBe(false)
+    expect(heldByFiles(held(minutes(15)), at, minutes(16))).toBe(false)
   })
 
   test('a worker stopped meanwhile is another delay: the 15 minutes hold (D-77 b)', () => {
-    expect(heldByFiles(held(minutes(-14)), at, minutes(50))).toBe(false)
-    expect(heldByFiles(held(null), at, minutes(20))).toBe(false)
+    expect(heldByFiles(held(minutes(-14)), at, minutes(10))).toBe(false)
+    expect(heldByFiles(held(null), at, minutes(10))).toBe(false)
   })
 })
 
