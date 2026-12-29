@@ -278,6 +278,7 @@ onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
             <EmptyState
               v-if="links.length === 0"
               :title="$t('share.empty')"
+              :text="$t('share.emptyText')"
               icon="i-lucide-link"
               data-share-empty
             />

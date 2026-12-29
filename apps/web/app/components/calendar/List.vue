@@ -272,17 +272,21 @@ const groups = computed(() => {
         :rows="3"
         :action="false"
       />
-      <p
+      <EmptyState
         v-else-if="drafts !== null && drafts.length === 0"
-        class="text-detail text-(--app-text-muted)"
+        :title="
+          trash
+            ? narrowed
+              ? $t('trash.noneMatch')
+              : $t('trash.none')
+            : narrowed
+              ? $t('calendar.list.noDraftsMatch')
+              : $t('calendar.list.noDrafts')
+        "
+        :icon="trash ? 'i-lucide-trash-2' : 'i-lucide-file-pen'"
         :data-drafts-none="trash ? undefined : ''"
         :data-trash-none="trash ? '' : undefined"
-      >
-        <template v-if="trash">{{ narrowed ? $t('trash.noneMatch') : $t('trash.none') }}</template>
-        <template v-else>{{
-          narrowed ? $t('calendar.list.noDraftsMatch') : $t('calendar.list.noDrafts')
-        }}</template>
-      </p>
+      />
       <ul
         v-else-if="drafts !== null"
         class="divide-y divide-(--app-border) overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"

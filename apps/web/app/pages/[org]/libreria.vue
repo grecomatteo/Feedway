@@ -41,7 +41,6 @@ const library = ref<{
   uploadItems: { label: string; onSelect: () => void }[]
   filteredClient: WorkspaceView | null
 } | null>(null)
-const used = ref(0)
 </script>
 
 <template>
@@ -75,10 +74,7 @@ const used = ref(0)
 
     <ListSkeleton v-if="status !== 'success'" :label="$t('library.loading')" :rows="3" />
     <div v-else-if="client">
-      <p class="mb-3 text-detail text-(--app-text-muted) md:hidden">
-        {{ $t('library.usageOf', { used: formatBytes(used) }) }}
-      </p>
-      <MediaLibrary :key="client.id" :workspace="client" :clients="usable" @usage="used = $event" />
+      <MediaLibrary :key="client.id" :workspace="client" :clients="usable" />
     </div>
     <AgencyLibrary v-else-if="usable.length > 0" ref="library" :clients="usable" />
     <EmptyState v-else :title="$t('library.noClients')" icon="i-lucide-images" />

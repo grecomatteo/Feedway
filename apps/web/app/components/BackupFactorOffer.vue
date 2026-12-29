@@ -29,7 +29,7 @@ async function addNow() {
       :class="heading === 'h1' ? 'text-center' : 'text-xl'"
       >{{ $t('backupFactor.title') }}</component
     >
-    <p>{{ $t('backupFactor.explain') }}</p>
+    <p class="text-center text-detail text-(--app-text-muted)">{{ $t('backupFactor.explain') }}</p>
     <div class="flex flex-col gap-3">
       <UButton block :loading="going" @click="addNow">
         {{ $t('backupFactor.addNow') }}

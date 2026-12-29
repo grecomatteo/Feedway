@@ -410,7 +410,7 @@ async function transferred() {
                   v-if="stateOf(m)"
                   :tone="stateOf(m)!.tone"
                   :label="stateOf(m)!.label"
-                  class="text-detail md:hidden"
+                  class="text-detail md:hidden [&>span:last-child]:whitespace-normal"
                 />
               </span>
             </span>

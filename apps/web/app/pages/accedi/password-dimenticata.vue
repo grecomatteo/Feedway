@@ -41,10 +41,22 @@ async function submit() {
 <template>
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('forgot.title') }}</h1>
-    <p v-if="outcome === 'sent'" role="status">{{ $t('forgot.sent') }}</p>
-    <p v-else-if="outcome === 'no_mail'" role="status">{{ $t('forgot.noMail') }}</p>
+    <p
+      v-if="outcome === 'sent'"
+      role="status"
+      class="text-center text-detail text-(--app-text-muted)"
+    >
+      {{ $t('forgot.sent') }}
+    </p>
+    <p
+      v-else-if="outcome === 'no_mail'"
+      role="status"
+      class="text-center text-detail text-(--app-text-muted)"
+    >
+      {{ $t('forgot.noMail') }}
+    </p>
     <template v-else>
-      <p>{{ $t('forgot.explain') }}</p>
+      <p class="text-center text-detail text-(--app-text-muted)">{{ $t('forgot.explain') }}</p>
       <form method="post" class="space-y-4" novalidate @submit.prevent="submit">
         <fieldset :disabled="!ready" class="min-w-0 space-y-4">
           <UFormField

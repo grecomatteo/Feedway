@@ -381,7 +381,8 @@ test('the system email page is for the platform administrator only', async ({ pa
   await dialog.getByLabel('Password').fill(E2E_PASSWORD)
   await dialog.getByRole('button', { name: 'Conferma' }).click()
   await expect(page.getByRole('status')).toHaveText('Modifiche salvate.')
-  await expect(page.getByText('Configurata', { exact: true })).toBeVisible()
+  // set up, it says nothing: only «Non configurata» is written
+  await expect(page.getByText('Non configurata', { exact: true })).toHaveCount(0)
   await expect(page.getByLabel('Password SMTP')).toHaveValue('')
   await overlaysClosed(page)
   expect((await axe(page)).violations).toEqual([])

@@ -229,7 +229,7 @@ function apply() {
       <UButton color="neutral" variant="ghost" @click="emit('close')">
         {{ t('posts.crop.cancel') }}
       </UButton>
-      <UButton icon="i-lucide-check" data-crop-apply @click="apply">
+      <UButton data-crop-apply @click="apply">
         {{ t('posts.crop.apply') }}
       </UButton>
     </template>

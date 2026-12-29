@@ -21,7 +21,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
     <div class="-mb-4">
       <NuxtLink
         :to="{ path: org.to('/impostazioni/integrazioni'), query: context }"
-        class="mb-2 inline-flex items-center gap-1.5 text-detail text-(--app-text-muted) hover:text-(--app-text)"
+        class="mb-2 inline-flex items-center gap-1.5 text-detail text-(--app-text-muted) hover:text-(--app-text) max-lg:hidden"
       >
         <UIcon name="i-lucide-arrow-left" class="size-3.5" aria-hidden="true" />
         {{ $t('integrations.back') }}

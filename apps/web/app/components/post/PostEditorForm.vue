@@ -427,12 +427,13 @@ const confirmText = computed(() => {
       <div
         v-else-if="e.loadState.value === 'missing'"
         role="alert"
-        class="mx-auto flex max-w-[42.5rem] flex-col gap-3 pt-5"
+        class="mx-auto max-w-[42.5rem] pt-5"
       >
-        <p>{{ $t('posts.editor.missing') }}</p>
-        <NuxtLink :to="back" class="self-start underline">{{
-          $t('posts.editor.backToPosts')
-        }}</NuxtLink>
+        <EmptyState :title="$t('posts.editor.missing')" icon="i-lucide-file-question">
+          <UButton :to="back" color="neutral" variant="outline">{{
+            $t('posts.editor.backToPosts')
+          }}</UButton>
+        </EmptyState>
       </div>
       <div
         v-else-if="e.loadState.value === 'error'"
@@ -661,7 +662,6 @@ const confirmText = computed(() => {
           {{ $t('posts.confirm.back') }}
         </UButton>
         <UButton
-          icon="i-lucide-send"
           :loading="e.acting.value === 'publishNow'"
           data-publish-now-confirm
           @click="publishNow"

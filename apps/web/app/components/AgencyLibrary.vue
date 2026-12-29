@@ -270,7 +270,10 @@ function clearFilters() {
   >
     <LibraryClientTree :clients="clients" class="max-md:hidden" />
     <div class="min-w-0">
-      <div class="mb-5 flex flex-wrap items-center gap-3 max-md:gap-2" data-library-tools>
+      <div
+        class="mb-5 [--app-field-border:var(--app-border-strong)] [--ui-border-accented:var(--app-border-strong)] flex flex-wrap items-center gap-3 max-md:gap-2"
+        data-library-tools
+      >
         <SegmentedFilter
           v-model="filter.kind"
           :label="$t('library.kind.label')"
@@ -287,7 +290,7 @@ function clearFilters() {
           data-client-filter
         />
         <div class="flex min-w-0 items-center gap-2 max-md:w-full md:contents">
-          <SearchField v-model="filter.q" :label="$t('library.searchAll')" class="md:max-w-52!" />
+          <SearchField v-model="filter.q" :label="$t('library.searchAll')" class="md:max-w-44!" />
           <LibraryFilters
             :groups="filterGroups"
             :count="filter.use === 'all' ? 0 : 1"
@@ -369,16 +372,6 @@ function clearFilters() {
         />
       </EmptyState>
       <template v-else>
-        <!-- on a phone the row of tools is full: «Seleziona» above the files -->
-        <div v-if="files.length > 0 && !selecting" class="-mt-2 mb-2 flex justify-end md:hidden">
-          <UButton
-            color="neutral"
-            variant="outline"
-            data-library-select
-            @click="selecting = true"
-            >{{ $t('library.selection.start') }}</UButton
-          >
-        </div>
         <LibrarySelectionBar
           v-if="selecting"
           :count="picked.length"
@@ -388,18 +381,31 @@ function clearFilters() {
           @done="selection.stop()"
         />
         <section
-          v-for="g in groups"
+          v-for="(g, i) in groups"
           :key="g.key"
           :aria-labelledby="`library-day-${g.key}`"
           class="mb-5"
         >
-          <h2
-            :id="`library-day-${g.key}`"
-            class="mb-2.5 text-caption font-medium text-(--app-text-muted)"
-            data-library-day
-          >
-            {{ g.label }}
-          </h2>
+          <div class="mb-2.5 flex items-center justify-between gap-3">
+            <h2
+              :id="`library-day-${g.key}`"
+              class="text-caption font-medium text-(--app-text-muted)"
+              data-library-day
+            >
+              {{ g.label }}
+            </h2>
+            <!-- on a phone the row of tools is full: «Seleziona» on the first line of the files -->
+            <UButton
+              v-if="i === 0 && !selecting"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              class="md:hidden"
+              data-library-select
+              @click="selecting = true"
+              >{{ $t('library.selection.start') }}</UButton
+            >
+          </div>
           <ul
             :aria-labelledby="`library-day-${g.key}`"
             :class="

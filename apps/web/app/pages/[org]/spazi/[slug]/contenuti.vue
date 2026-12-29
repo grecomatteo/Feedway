@@ -494,7 +494,7 @@ const actions = (edit: () => void, remove: () => void) => [
           columns="minmax(0, 1fr) auto 30px"
           :label="$t('contentSettings.groups.title')"
         >
-          <ListRow v-for="g in groups" :key="g.id">
+          <ListRow v-for="g in groups" :key="g.id" class="max-md:grid-cols-[minmax(0,1fr)_30px]">
             <span class="min-w-0">
               <span class="block truncate font-semibold">{{ g.name }}</span>
               <StatusDot

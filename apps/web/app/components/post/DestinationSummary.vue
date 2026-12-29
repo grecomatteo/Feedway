@@ -387,7 +387,7 @@ const crop = computed(() => {
       <template v-else-if="uploading.length > 0" />
       <ListSkeleton v-else-if="!report && e.checking.value" />
       <p v-else-if="!report" class="text-detail text-(--app-text-muted)">
-        {{ $t('posts.summary.empty') }}
+        {{ e.waitsForDay.value ? $t('posts.summary.noDay') : $t('posts.summary.empty') }}
       </p>
       <template v-else>
         <!-- what a post just begun lacks: one neutral line, no red yet (22) -->

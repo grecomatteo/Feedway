@@ -391,10 +391,12 @@ export function usePostEditor(opts: {
       !archived.value &&
       (mine.value || may.value.manageOthers || may.value.publish),
   )
+  /** a draft kept without a day: the checks need one, and the page says so */
+  const waitsForDay = computed(() => mayCheck.value && mode.value === 'at' && !when.value)
   function askChecks() {
     const b = body()
     if (!mayCheck.value) return
-    if (mode.value === 'at' && !when.value) return
+    if (waitsForDay.value) return
     checks.request({
       type: b.type,
       mediaIds: b.mediaIds,
@@ -1212,6 +1214,7 @@ export function usePostEditor(opts: {
     checking,
     checkProblem,
     mayCheck,
+    waitsForDay,
     checksOffline,
     actionProblem,
     acting,

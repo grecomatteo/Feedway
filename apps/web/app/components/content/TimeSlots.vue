@@ -154,25 +154,24 @@ const count = computed(() => (slots.value ? slots.value.length : null))
     </SectionHead>
     <LoadFailed v-if="failed" :text="$t('contentSettings.slots.loadError')" @retry="load()" />
     <ListSkeleton v-else-if="!slots" :rows="3" :action="false" />
-    <div
+    <EmptyState
       v-else-if="none"
-      class="rounded-card border border-(--app-border) bg-(--app-surface)"
+      :title="$t('contentSettings.slots.none')"
+      icon="i-lucide-clock"
       data-no-slots
     >
-      <SettingsRow :label="$t('contentSettings.slots.none')" inline>
-        <UButton
-          v-if="manages"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          icon="i-lucide-plus"
-          data-add-first-slot
-          @click="openDays"
-        >
-          {{ $t('contentSettings.slots.addFirst') }}
-        </UButton>
-      </SettingsRow>
-    </div>
+      <UButton
+        v-if="manages"
+        color="neutral"
+        variant="outline"
+        size="sm"
+        icon="i-lucide-plus"
+        data-add-first-slot
+        @click="openDays"
+      >
+        {{ $t('contentSettings.slots.addFirst') }}
+      </UButton>
+    </EmptyState>
     <div v-else class="rounded-card border border-(--app-border) bg-(--app-surface)">
       <SettingsRow v-for="day in DAYS" :key="day" :label="dayName(day)" :data-slot-day="day">
         <ul

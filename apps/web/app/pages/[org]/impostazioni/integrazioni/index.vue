@@ -78,9 +78,9 @@ const metaDetail = computed(() => {
         <li>
           <NuxtLink
             :to="{ path: org.to('/impostazioni/integrazioni/meta'), query: context }"
-            class="group grid min-h-15 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 rounded-card px-4 py-3 hover:bg-(--app-nav-hover) max-md:grid-cols-[minmax(0,1fr)_auto]"
+            class="group flex min-h-15 flex-wrap items-center gap-x-4 rounded-card px-4 py-3 hover:bg-(--app-nav-hover)"
           >
-            <span class="min-w-0">
+            <span class="min-w-0 flex-1">
               <span class="block font-semibold">{{ $t('metaIntegration.title') }}</span>
               <span class="block text-detail text-(--app-text-muted)">
                 {{ $t('integrations.meta.explain') }}
@@ -91,12 +91,12 @@ const metaDetail = computed(() => {
               v-if="meta"
               :tone="meta.tone === 'error' ? 'danger' : meta.tone"
               :label="meta.label"
-              class="shrink-0 max-md:col-span-2 max-md:row-start-2"
+              class="shrink-0 max-md:order-last max-md:basis-full"
               data-testid="meta-entry-state"
             />
             <UIcon
               name="i-lucide-chevron-right"
-              class="size-4 shrink-0 text-(--app-text-muted) max-md:col-start-2 max-md:row-start-1"
+              class="size-4 shrink-0 text-(--app-text-muted)"
               aria-hidden="true"
             />
           </NuxtLink>
@@ -104,9 +104,9 @@ const metaDetail = computed(() => {
         <li class="border-t border-(--app-border)">
           <NuxtLink
             :to="{ path: org.to('/impostazioni/integrazioni/telegram'), query: context }"
-            class="group grid min-h-15 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 rounded-card px-4 py-3 hover:bg-(--app-nav-hover) max-md:grid-cols-[minmax(0,1fr)_auto]"
+            class="group flex min-h-15 flex-wrap items-center gap-x-4 rounded-card px-4 py-3 hover:bg-(--app-nav-hover)"
           >
-            <span class="min-w-0">
+            <span class="min-w-0 flex-1">
               <span class="block font-semibold">{{ $t('telegramBot.title') }}</span>
               <span class="block text-detail text-(--app-text-muted)">
                 {{ $t('integrations.telegram.explain')
@@ -117,12 +117,12 @@ const metaDetail = computed(() => {
               v-if="telegramRefused"
               tone="danger"
               :label="$t('telegramBot.rejected')"
-              class="shrink-0 max-md:col-span-2 max-md:row-start-2"
+              class="shrink-0 max-md:order-last max-md:basis-full"
               data-testid="telegram-entry-state"
             />
             <UIcon
               name="i-lucide-chevron-right"
-              class="size-4 shrink-0 text-(--app-text-muted) max-md:col-start-2 max-md:row-start-1"
+              class="size-4 shrink-0 text-(--app-text-muted)"
               aria-hidden="true"
             />
           </NuxtLink>

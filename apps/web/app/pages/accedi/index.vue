@@ -172,7 +172,6 @@ async function skipPasskey() {
             required
             autocomplete="username webauthn"
             class="w-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
           />
         </div>
         <div class="grid gap-2">
@@ -194,7 +193,6 @@ async function skipPasskey() {
             required
             autocomplete="current-password"
             class="w-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
           />
         </div>
         <p v-if="problemText" role="alert" class="text-detail text-(--app-danger)">

@@ -32,7 +32,7 @@ const watchState = computed(() => {
   if (!e) return { tone: 'neutral' as const, label: t('externalWatch.none') }
   if (!e.last) return { tone: 'info' as const, label: t('externalWatch.waiting') }
   return e.last.ok
-    ? { tone: 'success' as const, label: t('externalWatch.active') }
+    ? null // the expected state is not written (DESIGN.md «Stati»)
     : { tone: 'danger' as const, label: t('externalWatch.failing') }
 })
 function outcomeText(o: ExternalWatchOutcome) {
@@ -123,7 +123,7 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
           {{ $t(`externalWatch.${saved}`) }}
         </p>
         <StatusDot
-          v-if="data"
+          v-if="data && watchState"
           :tone="watchState.tone"
           :label="watchState.label"
           class="text-detail"

@@ -66,13 +66,7 @@ const options = computed(() => [
     count: clients.filter((c) => c.archived).length,
   },
 ])
-const head = [
-  'Cliente',
-  'Profili',
-  'Collegamento',
-  'Persone',
-  { label: 'Azioni', hidden: true as const },
-]
+const head = ['Cliente', 'Profili', 'Stato', 'Persone', { label: 'Azioni', hidden: true as const }]
 const actions = (c: Client) => [
   {
     label: 'Apri',
@@ -125,7 +119,7 @@ const tones: { tone: StatusTone; label: string }[] = [
       <TableSkeleton
         v-if="loading"
         label="Caricamento dei clienti"
-        :columns="['Cliente', 'Profili', 'Collegamento', 'Persone']"
+        :columns="['Cliente', 'Profili', 'Stato', 'Persone']"
       />
       <ListSurface
         v-else
@@ -137,7 +131,7 @@ const tones: { tone: StatusTone; label: string }[] = [
         <ListRow
           v-for="row in visible"
           :key="row.id"
-          class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
+          class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-1.5"
         >
           <span role="cell" class="flex min-w-0 items-center gap-3">
             <RowAvatar :name="row.name" />

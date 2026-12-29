@@ -48,11 +48,13 @@ async function submit() {
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('reset.title') }}</h1>
     <template v-if="done">
-      <p role="status" class="text-detail text-(--app-text-muted)">{{ $t('reset.done') }}</p>
+      <p role="status" class="text-center text-detail text-(--app-text-muted)">
+        {{ $t('reset.done') }}
+      </p>
       <UButton block to="/accedi">{{ $t('reset.signIn') }}</UButton>
     </template>
     <template v-else-if="invalid">
-      <p role="alert" class="text-detail text-(--app-danger)">
+      <p role="alert" class="text-center text-detail text-(--app-danger)">
         {{ problem ?? $t('reset.invalid') }}
       </p>
       <UButton block color="neutral" variant="outline" to="/accedi/password-dimenticata">
@@ -61,7 +63,7 @@ async function submit() {
     </template>
     <form v-else method="post" class="space-y-4" novalidate @submit.prevent="submit">
       <fieldset :disabled="!ready" class="min-w-0 space-y-4">
-        <p>{{ $t('reset.explain') }}</p>
+        <p class="text-center text-detail text-(--app-text-muted)">{{ $t('reset.explain') }}</p>
         <UFormField
           :label="$t('reset.password')"
           :description="$t('reset.help')"

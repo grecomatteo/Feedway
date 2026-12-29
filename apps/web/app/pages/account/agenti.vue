@@ -45,7 +45,8 @@ const rows = computed<AgentRow[]>(() =>
       <AgentConnectionList
         :title="$t('agents.list.mine')"
         :items="rows"
-        :empty="$t('agents.list.emptyMine')"
+        :empty="$t('agents.list.empty')"
+        :empty-text="$t('agents.list.emptyMine')"
         @changed="() => refresh()"
       />
       <AgentGuide :mcp-url="data.mcpUrl" />

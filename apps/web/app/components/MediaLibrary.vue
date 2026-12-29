@@ -127,9 +127,6 @@ async function attempt(action: () => Promise<unknown>) {
   }
 }
 
-const emit = defineEmits<{ usage: [bytes: number] }>()
-watch(lib.usedBytes, (b) => emit('usage', b), { immediate: true })
-
 // ---- filters
 const kindOptions = computed(() => [
   { value: 'all' as const, label: t('library.kind.all') },
@@ -877,7 +874,10 @@ defineExpose({
 
     <div class="min-w-0">
       <!-- one row of tools (revisione 1.0, 14): type, search and «Filtri», the view, «Carica» -->
-      <div class="mb-5 flex flex-wrap items-center gap-3 max-md:gap-2" data-library-tools>
+      <div
+        class="mb-5 [--app-field-border:var(--app-border-strong)] [--ui-border-accented:var(--app-border-strong)] flex flex-wrap items-center gap-3 max-md:gap-2"
+        data-library-tools
+      >
         <USelect
           v-if="clients"
           v-model="clientValue"
@@ -1071,14 +1071,16 @@ defineExpose({
         />
       </template>
       <template v-else>
-        <!-- on a phone the row of tools is full: «Seleziona» above the files -->
-        <div
-          v-if="!readOnly && files.length > 0 && !selecting"
-          class="-mt-2 mb-2 flex justify-end md:hidden"
-        >
+        <!-- on a phone the row of tools is full: «Seleziona» on the line of the client's space -->
+        <div v-if="!selecting" class="-mt-2 mb-2 flex items-center justify-between gap-3 md:hidden">
+          <p class="text-detail text-(--app-text-muted)" data-library-usage-phone>
+            {{ $t('library.usageOf', { used: formatBytes(lib.usedBytes.value) }) }}
+          </p>
           <UButton
+            v-if="!readOnly"
             color="neutral"
             variant="outline"
+            size="sm"
             data-library-select
             @click="selecting = true"
             >{{ $t('library.selection.start') }}</UButton

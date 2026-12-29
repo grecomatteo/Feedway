@@ -338,12 +338,13 @@ watch(
       <EmptyState
         v-else-if="connections.length === 0"
         :title="$t('socialAccounts.noConnections')"
+        :text="$t('socialAccounts.noConnectionsText')"
       />
       <!-- a container: the table takes the phone's two lines whenever it is narrower than its
            columns, also beside the menus of a computer at 800 px (D-120.8) -->
       <div v-else class="@container">
         <ListSurface
-          columns="minmax(0,1fr) 72px 120px 110px 92px"
+          columns="minmax(0,1fr) 56px 96px 128px 92px"
           :head="connectionHead"
           :label="$t('socialAccounts.connections')"
           class="@max-[48rem]:[&>[data-list-head]]:sr-only"
@@ -355,7 +356,7 @@ watch(
             :data-connection="c.id"
             :tabindex="focused === c.id ? -1 : undefined"
             :aria-current="focused === c.id ? 'true' : undefined"
-            class="aria-[current=true]:ring-2 aria-[current=true]:ring-(--app-focus) aria-[current=true]:ring-inset @max-[48rem]:grid-cols-[minmax(0,1fr)_auto]"
+            class="aria-[current=true]:ring-2 aria-[current=true]:ring-(--app-focus) aria-[current=true]:ring-inset @max-[48rem]:grid-cols-[minmax(0,1fr)_auto] py-2"
           >
             <span role="cell" class="flex min-w-0 items-center gap-3">
               <UIcon name="i-lucide-facebook" class="size-[18px] shrink-0" aria-hidden="true" />

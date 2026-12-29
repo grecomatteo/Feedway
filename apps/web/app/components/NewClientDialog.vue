@@ -92,12 +92,7 @@ async function submit() {
           name="workspace-name"
           :error="problem ?? undefined"
         >
-          <UInput
-            v-model="name"
-            class="w-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
-            :autofocus="profiles.length === 0"
-          />
+          <UInput v-model="name" class="w-full" :autofocus="profiles.length === 0" />
         </UFormField>
         <fieldset v-if="profiles.length > 0" class="grid min-w-0 gap-1.5">
           <legend class="mb-1.5 font-medium">{{ $t('clients.new.profiles') }}</legend>

@@ -61,7 +61,7 @@ Se un giorno l'app torna in Sviluppo su Meta (per esempio dopo un Data Use Check
 
 1. **Un post nuovo su Facebook si vede da fuori.** Pubblica da Feedway un post con il testo su una Pagina dell'agenzia. Aprilo da un profilo Facebook che **non** ha ruoli nell'app, o da una finestra anonima: deve vedersi nel diario della Pagina. Poi cancellalo se era una prova.
 2. **Instagram resta pubblico.** Un post su Instagram si vede da un profilo esterno come prima.
-3. **Il token dell'utente di sistema funziona come prima.** In Impostazioni → Integrazioni → Meta premi **Sincronizza** sul collegamento: deve restare verde, con gli stessi account e gli stessi permessi verdi. Se un permesso diventa rosso, genera di nuovo il token dell'utente di sistema ([Collegare Meta, passo 3](meta-collegamento-account.md#3-lutente-di-sistema-e-il-suo-token)).
+3. **Il token dell'utente di sistema funziona come prima.** In Impostazioni → Integrazioni → Meta premi **Sincronizza** sul collegamento: non deve comparire nessuno stato, con gli stessi account e gli stessi permessi verdi. Se un permesso diventa rosso, genera di nuovo il token dell'utente di sistema ([Collegare Meta, passo 3](meta-collegamento-account.md#3-lutente-di-sistema-e-il-suo-token)).
 4. **Facoltativo, per una tappa futura:** nel [Graph API Explorer](https://developers.facebook.com/tools/explorer/) scegli l'app, come token «Ottieni token dell'app» (*Get App Token*), e chiedi `GET /{app-id}?fields=app_ad_debug_info`. Se nella risposta c'è `is_app_in_dev_mode: false`, scrivilo nelle note della prova: Feedway potrà leggere la modalità da solo. Il campo non è nella documentazione di Meta (**non verificato**).
 
 Gli esiti di questi controlli vanno nelle note della prova, con «verificato il …» o «non verificato».

@@ -35,8 +35,11 @@ const { t, locale } = useI18n()
 const e = props.editor
 
 const report = computed(() => e.report.value)
-/** who may not change the post gets no checks: the post as it is saved, every file in its order */
-const saved = computed(() => !e.mayCheck.value && !report.value)
+/**
+ * Without checks, the post as it is saved, every file in its order: for who may not change it, and
+ * for a draft that has no day yet.
+ */
+const saved = computed(() => (!e.mayCheck.value || e.waitsForDay.value) && !report.value)
 const destinations = computed(() =>
   saved.value
     ? savedDestinations(

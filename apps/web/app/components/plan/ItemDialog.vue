@@ -177,7 +177,6 @@ async function submit() {
             class="w-full"
             maxlength="200"
             autocomplete="off"
-            :ui="{ base: 'bg-(--app-surface)' }"
             autofocus
             @update:model-value="titleError = null"
           />
@@ -205,7 +204,6 @@ async function submit() {
             autoresize
             :maxrows="6"
             maxlength="2000"
-            :ui="{ base: 'bg-(--app-surface)' }"
             @keydown.enter.exact.prevent="submit"
           />
         </UFormField>

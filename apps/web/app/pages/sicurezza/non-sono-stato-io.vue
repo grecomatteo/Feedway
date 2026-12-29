@@ -42,26 +42,15 @@ async function lock() {
 <template>
   <section aria-labelledby="not-me" class="grid gap-5">
     <h1 id="not-me" class="text-center">{{ $t('notMe.title') }}</h1>
-    <p v-if="locked" role="status" class="flex items-start gap-2">
-      <UIcon
-        name="i-lucide-circle-check"
-        class="mt-0.5 size-4 shrink-0 text-(--app-text-muted)"
-        aria-hidden="true"
-      />
+    <p v-if="locked" role="status" class="text-center text-detail text-(--app-text-muted)">
       {{ $t('notMe.done') }}
     </p>
-    <p v-else-if="token === ''" role="alert" class="flex items-start gap-2">
-      <UIcon
-        name="i-lucide-triangle-alert"
-        class="mt-0.5 size-4 shrink-0 text-(--app-danger)"
-        aria-hidden="true"
-      />
+    <p v-else-if="token === ''" role="alert" class="text-center text-detail text-(--app-danger)">
       {{ $t('notMe.missing') }}
     </p>
     <template v-else>
-      <p>{{ $t('notMe.intro') }}</p>
-      <p v-if="problem" role="alert" class="flex items-start gap-2 text-detail text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <p class="text-center text-detail text-(--app-text-muted)">{{ $t('notMe.intro') }}</p>
+      <p v-if="problem" role="alert" class="text-center text-detail text-(--app-danger)">
         {{ problem.message }}
       </p>
       <UButton block color="error" :loading="sending" :disabled="!ready" @click="lock">

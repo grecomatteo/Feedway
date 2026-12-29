@@ -114,12 +114,15 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 
     <template v-else>
       <nav :aria-label="$t('firstSetup.progress')">
-        <ol :aria-label="$t('firstSetup.steps')" class="grid gap-2 sm:grid-cols-5">
+        <ol
+          :aria-label="$t('firstSetup.steps')"
+          class="grid gap-x-2 max-md:rounded-card max-md:border max-md:border-(--app-border) max-md:bg-(--app-surface) max-md:px-3.5 max-md:py-1 md:grid-cols-5"
+        >
           <li
             v-for="s in STEPS"
             :key="s"
             :aria-current="shown === s ? 'step' : undefined"
-            class="border-t-2 pt-2"
+            class="md:border-t-2 md:pt-2"
             :class="
               stateOf(s) === 'done'
                 ? 'border-(--app-text)'

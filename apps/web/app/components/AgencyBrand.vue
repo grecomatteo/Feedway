@@ -220,7 +220,6 @@ const footerLines = computed(() => form.footer.trim())
             :maxlength="300"
             autoresize
             :disabled="!canEdit"
-            :ui="{ base: 'bg-(--app-surface)' }"
           />
         </UFormField>
       </SettingsRow>

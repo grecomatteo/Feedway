@@ -619,9 +619,7 @@ const ready = computed(
         </div>
       </div>
 
-      <p v-if="!canEdit" class="mb-3 text-detail text-(--app-text-muted)" data-plan-read-only>
-        {{ $t('plan.readOnly') }}
-      </p>
+      <NoteLine v-if="!canEdit" :text="$t('plan.readOnly')" class="mb-3" data-plan-read-only />
       <p v-if="actionProblem" role="alert" class="mb-3 text-detail text-(--app-danger)">
         {{ actionProblem }}
       </p>
@@ -633,6 +631,7 @@ const ready = computed(
           class="mb-3"
           icon="i-lucide-notebook-pen"
           :title="canEdit ? $t('plan.empty') : $t('plan.emptyRead')"
+          :text="canEdit ? $t('plan.emptyText') : undefined"
         />
 
         <!-- the month, from 1024 px -->

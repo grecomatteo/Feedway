@@ -41,7 +41,8 @@ test('one device is signed out from the devices page, then all of them', async (
     await expect(
       devices.getByRole('listitem').filter({ hasText: 'Questo dispositivo' }),
     ).toHaveCount(1)
-    await devices.getByRole('button', { name: /^Esci da / }).click()
+    await devices.getByRole('button', { name: /^Azioni per / }).click()
+    await page.getByRole('menuitem', { name: 'Esci' }).click()
     await expect(page.getByRole('status')).toHaveText('Il dispositivo è uscito.')
     await expect(devices.getByRole('listitem')).toHaveCount(1)
     await elsewhere.goto('/account/dispositivi')

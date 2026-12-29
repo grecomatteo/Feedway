@@ -157,6 +157,7 @@ const today = computed(() => {
           :label="$t('posts.when.day')"
           :today="today"
           :disabled="!e.editable.value"
+          class="max-md:min-w-0 max-md:flex-1"
         />
         <TimeField v-model="time" :label="$t('posts.when.time')" :disabled="!e.editable.value" />
         <p

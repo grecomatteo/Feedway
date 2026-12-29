@@ -91,7 +91,8 @@ watch(
   },
 )
 
-const errorOf = (field: string) => (problem.value?.field === field ? problem.value.message : '')
+const errorOf = (field: string) =>
+  problem.value?.field === field ? problem.value.message : undefined
 
 async function save() {
   saving.value = true
@@ -190,7 +191,11 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
 </script>
 
 <template>
-  <SettingsGroup :title="$t('agents.tokens.title')" :description="$t('agents.tokens.intro')">
+  <SettingsGroup
+    :title="$t('agents.tokens.title')"
+    :description="$t('agents.tokens.intro')"
+    :bare="data !== undefined && data?.items.length === 0"
+  >
     <template #aside>
       <UButton
         v-if="data && usable.length > 0"
@@ -206,20 +211,24 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
     <ListSkeleton v-if="!data && !error" :rows="1" />
     <LoadFailed v-else-if="error" :text="$t('agents.tokens.loadError')" @retry="refresh()" />
     <template v-else-if="data">
-      <p
+      <!-- with a token already there the note stands over the list: it does not work now -->
+      <EmptyState
         v-if="usable.length === 0"
-        class="px-4 py-3 text-detail text-(--app-text-muted)"
+        :title="$t('agents.tokens.offTitle')"
+        :text="
+          data.agencies.length === 0 ? $t('agents.tokens.noAgency') : $t('agents.tokens.allOff')
+        "
+        icon="i-lucide-key-round"
+        :class="data.items.length > 0 ? 'rounded-none border-0' : ''"
         data-token-off
-      >
-        {{ data.agencies.length === 0 ? $t('agents.tokens.noAgency') : $t('agents.tokens.allOff') }}
-      </p>
-      <p
+      />
+      <EmptyState
         v-else-if="data.items.length === 0"
-        class="px-4 py-3 text-detail text-(--app-text-muted)"
+        :title="$t('agents.tokens.empty')"
+        :text="$t('agents.tokens.emptyText')"
+        icon="i-lucide-key-round"
         data-token-empty
-      >
-        {{ $t('agents.tokens.empty') }}
-      </p>
+      />
       <ul v-if="data.items.length > 0" :aria-label="$t('agents.tokens.title')" data-token-list>
         <li
           v-for="row in data.items"

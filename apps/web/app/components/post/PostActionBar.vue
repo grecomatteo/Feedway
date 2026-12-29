@@ -72,6 +72,19 @@ const missing = computed<{ text: string; warn: boolean; gaps?: boolean } | null>
       text: t('posts.actions.waitFiles', { n: busyFiles.value }, busyFiles.value),
       warn: false,
     }
+  if (e.waitsForDay.value && !report.value)
+    return {
+      text: t('posts.summary.gaps', {
+        what: [
+          ...(e.files.value.length === 0 ? ['no_media'] : []),
+          ...(e.destinations.value.length === 0 ? ['no_destinations'] : []),
+          'no_day',
+        ]
+          .map((g) => t(`posts.summary.gap.${g}`))
+          .join(' · '),
+      }),
+      warn: false,
+    }
   if (e.checking.value && !report.value) return { text: t('posts.actions.checking'), warn: false }
   if (open.value > 0)
     return { text: t('posts.actions.choose', { n: open.value }, open.value), warn: true }

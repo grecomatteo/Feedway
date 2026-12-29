@@ -101,13 +101,7 @@ async function submit() {
           name="invite-email"
           :error="field === 'email' ? (problem ?? undefined) : undefined"
         >
-          <UInput
-            v-model="email"
-            type="email"
-            autocomplete="off"
-            class="w-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
-          />
+          <UInput v-model="email" type="email" autocomplete="off" class="w-full" />
         </UFormField>
         <fieldset class="grid min-w-0 gap-1.5">
           <legend class="mb-1.5 font-medium">{{ $t('users.invite.role') }}</legend>
@@ -189,7 +183,7 @@ async function submit() {
       <UButton color="neutral" variant="ghost" @click="open = false">
         {{ $t('security.cancel') }}
       </UButton>
-      <UButton type="submit" form="invite" icon="i-lucide-mail" :loading="sending">
+      <UButton type="submit" form="invite" :loading="sending">
         {{ $t('users.invite.send') }}
       </UButton>
     </template>

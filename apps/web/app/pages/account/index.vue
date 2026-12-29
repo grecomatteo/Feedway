@@ -223,7 +223,6 @@ async function changeEmail() {
               v-model="profile.name"
               autocomplete="name"
               class="w-full"
-              :ui="{ base: 'bg-(--app-surface)' }"
               @change="saveProfile"
             />
           </UFormField>
@@ -241,7 +240,6 @@ async function changeEmail() {
               class="w-full"
               :title="$t('account.profile.nicknameHelp')"
               aria-describedby="profile-nickname-help"
-              :ui="{ base: 'bg-(--app-surface)' }"
               @change="saveProfile"
             />
             <span id="profile-nickname-help" class="sr-only">{{
@@ -254,8 +252,7 @@ async function changeEmail() {
             id="profile-email"
             :model-value="me.email"
             readonly
-            class="w-full max-w-[344px] flex-1 max-md:max-w-none max-md:basis-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
+            class="w-full max-w-[344px] flex-1 max-md:max-w-[360px] max-md:basis-full"
           />
           <UButton color="neutral" variant="outline" size="sm" @click="emailOpen = true">
             {{ $t('account.email.change') }}
@@ -301,7 +298,6 @@ async function changeEmail() {
               :items="zoneItems"
               value-key="value"
               class="w-full"
-              :ui="{ base: 'bg-(--app-surface)' }"
               :search-input="{ placeholder: $t('account.preferences.searchZone') }"
             />
           </UFormField>

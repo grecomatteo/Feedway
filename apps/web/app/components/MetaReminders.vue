@@ -91,10 +91,13 @@ function wordsOf(r: MetaReminder): { key: string; params: Record<string, string>
 </script>
 
 <template>
-  <SettingsGroup v-if="rows.length > 0" :title="$t('today.issues.title')" bare data-meta-reminders>
-    <template #aside>
-      <span class="text-detail text-(--app-text-muted) tabular-nums">{{ rows.length }}</span>
-    </template>
+  <SettingsGroup
+    v-if="rows.length > 0"
+    :title="$t('today.issues.title')"
+    :count="rows.length"
+    bare
+    data-meta-reminders
+  >
     <ProblemList :label="$t('today.issues.title')">
       <ProblemRow
         v-for="row in rows"

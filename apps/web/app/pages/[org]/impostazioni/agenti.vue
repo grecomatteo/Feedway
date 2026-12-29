@@ -165,7 +165,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 max="1000"
                 class="w-full"
                 :disabled="!editable || !form.enabled"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>

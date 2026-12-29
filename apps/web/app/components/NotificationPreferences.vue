@@ -190,9 +190,15 @@ function toggleDigestChannel(channel: DigestChannelName, on: boolean) {
     return list.length === 0 ? s : { ...s, digest: { ...s.digest, channels: list } }
   })
 }
+/** Telegram once it is linked, as in the boxes above: before, its box would do nothing. */
+const digestChannels = computed(() =>
+  DIGEST_CHANNELS.filter((c) => c !== 'telegram' || telegramLinked.value),
+)
+/** the last one of those on screen stays: a digest goes somewhere, or it is turned off */
 const onlyDigestChannel = (channel: DigestChannelName) => {
   const list = prefs.value?.settings.digest.channels ?? []
-  return list.length === 1 && list[0] === channel
+  const shown = digestChannels.value.filter((c) => list.includes(c))
+  return shown.length === 1 && shown[0] === channel
 }
 /**
  * «Tutto ovunque» left the page (review 1/12): it was for the tests. Whoever still has it on sees
@@ -343,14 +349,12 @@ const description = computed(() =>
         :label="$t('notifications.prefs.minLevel')"
         :hint="$t('notifications.prefs.minLevelHelp')"
         for="notifications-min-level"
-        inline
       >
         <USelect
           id="notifications-min-level"
           v-model="minLevel"
           :items="levels"
-          class="w-full min-w-48 max-w-[360px]"
-          :ui="{ base: 'bg-(--app-surface)' }"
+          class="w-full max-w-[360px]"
         />
       </SettingsRow>
       <SettingsRow
@@ -399,7 +403,7 @@ const description = computed(() =>
           >
             <legend class="sr-only">{{ $t('notifications.prefs.digestChannels') }}</legend>
             <UCheckbox
-              v-for="channel in DIGEST_CHANNELS"
+              v-for="channel in digestChannels"
               :key="channel"
               :model-value="prefs.settings.digest.channels.includes(channel)"
               :disabled="onlyDigestChannel(channel)"

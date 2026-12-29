@@ -20,7 +20,12 @@ export interface AgentRow {
   revokePath: string
 }
 
-const props = defineProps<{ title: string; items: AgentRow[]; empty: string }>()
+const props = defineProps<{
+  title: string
+  items: AgentRow[]
+  empty: string
+  emptyText?: string
+}>()
 const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
@@ -71,13 +76,16 @@ async function revoke() {
 </script>
 
 <template>
-  <SettingsGroup :title="props.title">
+  <SettingsGroup :title="props.title" :bare="props.items.length === 0">
     <template #aside>
       <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>
     </template>
-    <p v-if="props.items.length === 0" class="px-4 py-3 text-detail text-(--app-text-muted)">
-      {{ props.empty }}
-    </p>
+    <EmptyState
+      v-if="props.items.length === 0"
+      :title="props.empty"
+      :text="props.emptyText"
+      icon="i-lucide-bot"
+    />
     <ul v-else :aria-label="props.title" data-agent-list>
       <li
         v-for="row in props.items"

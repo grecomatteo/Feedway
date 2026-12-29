@@ -40,25 +40,20 @@ test('the head sums up the list with a link and keeps the main action', async ({
 
 test('the table on a computer, rows on two levels on a phone', async ({ page }) => {
   const section = tableSection(page)
-  if (isPhone(page)) {
-    await expect(section.getByRole('table')).toHaveCount(0)
-    const rows = section.getByRole('list', { name: 'Clienti' }).getByRole('listitem')
-    await expect(rows).toHaveCount(3)
-    expect(new Set(await heights(page, 'section[aria-label="Tabella"] li'))).toEqual(new Set([64]))
-  } else {
-    const table = section.getByRole('table', { name: 'Clienti' })
+  // one table on every screen: on a phone the head is read, not seen
+  const table = section.getByRole('table', { name: 'Clienti' })
+  await expect(table.getByRole('row')).toHaveCount(isPhone(page) ? 3 : 4)
+  if (!isPhone(page))
     await expect(table.getByRole('columnheader')).toHaveText([
       'Cliente',
       'Profili',
-      'Collegamento',
+      'Stato',
       'Persone',
       'Azioni',
     ])
-    await expect(table.getByRole('row')).toHaveCount(4)
-    expect(new Set(await heights(page, 'section[aria-label="Tabella"] tbody tr'))).toEqual(
-      new Set([56]),
-    )
-  }
+  expect(new Set(await heights(page, 'section[aria-label="Tabella"] [data-list-row]'))).toEqual(
+    new Set([isPhone(page) ? 60 : 52]),
+  )
   // the name is the row's link
   await expect(section.getByRole('link', { name: 'Forno Luce' })).toHaveAttribute('href', '#c1')
   // a state shows only where there is something to do, as a dot and a word
@@ -70,13 +65,15 @@ test('the table on a computer, rows on two levels on a phone', async ({ page }) 
   expect((await axe(page)).violations).toEqual([])
 })
 
-test('a list row is 56 px on a computer and 64 on a phone, with one visible action', async ({
+test('a list row is 52 px on a computer and 60 on a phone, with one visible action', async ({
   page,
 }) => {
   const list = page.getByRole('list', { name: 'Profili' })
   await expect(list.getByRole('listitem')).toHaveCount(2)
-  const expected = isPhone(page) ? 64 : 56
-  expect(new Set(await heights(page, 'ul[aria-label="Profili"] > li'))).toEqual(new Set([expected]))
+  const expected = isPhone(page) ? 60 : 52
+  expect(new Set(await heights(page, '[aria-label="Profili"] > [data-list-row]'))).toEqual(
+    new Set([expected]),
+  )
   await expect(list.getByRole('button', { name: 'Ricollega' })).toBeVisible()
   await expect(list.getByRole('button', { name: 'Azioni per @fornoluce' })).toBeVisible()
 })
@@ -132,24 +129,20 @@ test('the filter says which choice is on and the search narrows the list', async
 
 test('the skeletons have the shape of a row and announce themselves once', async ({ page }) => {
   const section = tableSection(page)
-  const expected = isPhone(page) ? 64 : 56
-  const rowHeights = await heights(
-    page,
-    isPhone(page) ? 'section[aria-label="Tabella"] li' : 'section[aria-label="Tabella"] tbody tr',
-  )
+  // the rows of the lists (ListRow): 52 on a computer, 60 on a phone
+  const expected = isPhone(page) ? 60 : 52
+  const rowHeights = await heights(page, 'section[aria-label="Tabella"] [data-list-row]')
   expect(new Set(rowHeights)).toEqual(new Set([expected]))
 
   await section.getByRole('button', { name: 'Mostra il caricamento' }).click()
   await expect(
     section.getByRole('status').filter({ hasText: 'Caricamento dei clienti' }),
   ).toHaveCount(1)
-  // the skeletons have the rows of the new lists (ListRow, Task R9): 52 on a computer, 60 on a phone
-  const row = isPhone(page) ? 60 : 52
   expect(new Set(await heights(page, 'section[aria-label="Tabella"] [data-skeleton-row]'))).toEqual(
-    new Set([row]),
+    new Set([expected]),
   )
   expect(new Set(await heights(page, 'section[aria-label="Elenco"] [data-skeleton-row]'))).toEqual(
-    new Set([row]),
+    new Set([expected]),
   )
   await expect(page.getByRole('status').filter({ hasText: 'Caricamento dei profili' })).toHaveCount(
     1,

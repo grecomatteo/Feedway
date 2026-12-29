@@ -49,7 +49,7 @@ function joinSlots(...maps: Record<string, string>[]) {
 }
 const list = {
   slots: joinSlots({ base: 'rounded-control' }, popup, chosen, quietRow),
-  variants: { size: listSizes },
+  variants: { size: listSizes, variant: { outline: 'bg-(--app-surface)' } },
 }
 
 // Every window has one look (DESIGN.md «Finestre»): 480 wide with a 14 radius on a computer, a
@@ -138,7 +138,14 @@ export default defineAppConfig({
         },
       ],
     },
-    input: { slots: { base: 'rounded-control' }, variants: { size: fieldSizes } },
+    input: {
+      slots: { base: 'rounded-control' },
+      variants: { size: fieldSizes, variant: { outline: 'bg-(--app-surface)' } },
+    },
+    textarea: {
+      slots: { base: 'rounded-control' },
+      variants: { variant: { outline: 'bg-(--app-surface)' } },
+    },
     select: list,
     selectMenu: list,
     inputMenu: list,
@@ -189,9 +196,9 @@ export default defineAppConfig({
       variants: { size: { md: row }, active: { false: quietRow } },
     },
     // ticks, radios and switches in charcoal, never in the accent (D-81)
-    checkbox: { defaultVariants: { color: 'neutral' } },
-    checkboxGroup: { defaultVariants: { color: 'neutral' } },
-    radioGroup: { defaultVariants: { color: 'neutral' } },
+    checkbox: { slots: { description: 'text-detail' }, defaultVariants: { color: 'neutral' } },
+    checkboxGroup: { slots: { description: 'text-detail' }, defaultVariants: { color: 'neutral' } },
+    radioGroup: { slots: { description: 'text-detail' }, defaultVariants: { color: 'neutral' } },
     switch: {
       slots: { base: 'data-[state=unchecked]:bg-(--app-field-border)' },
       defaultVariants: { color: 'neutral' },

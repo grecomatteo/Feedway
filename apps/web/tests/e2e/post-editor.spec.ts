@@ -1191,7 +1191,7 @@ test('«Dalla libreria» with the client’s folders: the last one again, the se
   dialog = await openPicker()
   await expect(files(dialog)).toHaveCount(1)
   await dialog.getByRole('searchbox', { name: 'Cerca in «Novembre»' }).fill('pane')
-  await expect(dialog.getByText('Nessun file da aggiungere.')).toBeVisible()
+  await expect(dialog.getByText('Nessun file da aggiungere')).toBeVisible()
   await dialog.getByRole('checkbox', { name: 'In tutto Forno Luce' }).click()
   await expect(files(dialog)).toHaveCount(1)
   await expect(files(dialog)).toContainText('pane.jpg')

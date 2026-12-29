@@ -36,6 +36,7 @@ const mayPublish = computed(() =>
       <PageMissing
         :title="$t('bulk.title')"
         :text="$t('bulk.notAllowed')"
+        :detail="$t('bulk.notAllowedText')"
         :to="back"
         :action="$t('bulk.toCalendar')"
       />

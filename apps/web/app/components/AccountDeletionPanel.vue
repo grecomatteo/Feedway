@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * «Elimina il tuo account» (spec §15.7): the person types their email, then confirms with the
+ * «Elimina il mio account» (spec §15.7): the person types their email, then confirms with the
  * password or a passkey. An Owner passes the agency to an Admin first (the server says so too).
  */
 import type { Me } from '@app/contracts'
@@ -31,7 +31,7 @@ const blocked = computed(() => {
   if (props.me?.platformRole === 'admin') return t('accountDeletion.platformAdmin')
   return null
 })
-/** The line under «Elimina il tuo account» in Sicurezza (screen 24). */
+/** The line under «Elimina il mio account» in Sicurezza (screen 24). */
 const hint = computed(() => {
   if (props.me?.organizations.some((o) => o.role === 'owner'))
     return t('accountDeletion.ownerShort')
@@ -108,7 +108,11 @@ async function remove() {
         </form>
       </template>
       <template #footer>
-        <UButton color="neutral" variant="ghost" @click="confirming = false">
+        <UButton
+          color="neutral"
+          :variant="blocked ? 'outline' : 'ghost'"
+          @click="confirming = false"
+        >
           {{ blocked ? $t('accountDeletion.close') : $t('security.cancel') }}
         </UButton>
         <UButton

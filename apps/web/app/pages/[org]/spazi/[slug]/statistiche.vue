@@ -1255,8 +1255,7 @@ const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
           </fieldset>
           <UFormField
             v-if="settings?.can.report"
-            :label="t('insights.exportDialog.note')"
-            :hint="t('insights.exportDialog.noteHint')"
+            :label="`${t('insights.exportDialog.note')} ${t('account.optional')}`"
             :description="t('insights.exportDialog.noteHelp')"
           >
             <UTextarea

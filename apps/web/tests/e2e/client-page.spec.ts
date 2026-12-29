@@ -107,8 +107,8 @@ test('the client page: from Clienti, with its profiles, its tabs and the old add
   await expect(list.getByText('Instagram e Pagina')).toBeVisible()
   // its picture, so a lost one shows at a glance (D-102.7)
   await expect(list.locator('[data-profile-picture] [data-avatar]')).toHaveCount(1)
-  // a profile that works says so on a computer: the column is never empty (D-102.6)
-  if (!phone) await expect(list.locator('[data-linked]')).toHaveText('Collegato')
+  // a profile that works says nothing: only a state to look at is written
+  await expect(list.locator('[data-tone]')).toHaveCount(0)
   // a column the same for every profile is not drawn (revisione 1.0): no quota read yet, so no
   // «Pubblicati in 24 ore»; the last sync, one moment for all, is said once beside the title
   if (!phone) {
@@ -332,7 +332,7 @@ test('an archived client: nothing planned, and no error from the agenda', async 
   await adminQuery('update workspaces set archived_at = now() where id = $1', [client.id])
   await page.goto(`/${org}/spazi/${client.slug}`)
   await expect(page.locator('[data-ready]')).toHaveCount(1)
-  await expect(page.getByText('Nessun post in programma.')).toBeVisible()
+  await expect(page.getByText('Nessun post in programma')).toBeVisible()
   await expect(page.getByText('Non siamo riusciti a caricare i prossimi post.')).toHaveCount(0)
 })
 

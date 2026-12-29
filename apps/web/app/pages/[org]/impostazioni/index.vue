@@ -214,7 +214,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 v-model="form.name"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>
@@ -235,7 +234,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 value-key="value"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
                 :search-input="{ placeholder: $t('account.preferences.searchZone') }"
               />
             </UFormField>
@@ -304,7 +302,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 v-model="form.controllerName"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>
@@ -320,7 +317,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 type="email"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>
@@ -342,7 +338,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 :rows="3"
                 autoresize
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>

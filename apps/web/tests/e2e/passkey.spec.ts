@@ -92,15 +92,19 @@ test('passkey added from the security page is audited and mailed, renamed and re
   )
   expect(mails.map((m) => m.kind)).toContain('passkey_added')
 
-  await list.getByRole('button', { name: 'Rinomina Passkey' }).click()
+  await list.getByRole('button', { name: 'Azioni per Passkey' }).click()
+  await page.getByRole('menuitem', { name: 'Rinomina' }).click()
   await passkeys.getByRole('textbox', { name: 'Nome della passkey' }).fill('Portatile')
   await passkeys.getByRole('button', { name: 'Salva' }).click()
   await expect(passkeys.getByRole('status')).toHaveText('Nome salvato.')
   await expect(list.getByText('Portatile')).toBeVisible()
 
   // removing weakens the account: the panel asks the password again first
-  const remove = list.getByRole('button', { name: 'Elimina Portatile' })
-  await remove.click()
+  const remove = async () => {
+    await list.getByRole('button', { name: 'Azioni per Portatile' }).click()
+    await page.getByRole('menuitem', { name: 'Elimina' }).click()
+  }
+  await remove()
   const dialog = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   await expect(dialog).toBeVisible()
   // nothing is removed, and nothing says so, until the person confirms
@@ -113,7 +117,7 @@ test('passkey added from the security page is audited and mailed, renamed and re
     await adminQuery('select id from passkeys where user_id = $1', [person.userId]),
   ).toHaveLength(1)
 
-  await remove.click()
+  await remove()
   await dialog.getByLabel('Password').fill(E2E_PASSWORD)
   await dialog.getByRole('button', { name: 'Conferma' }).click()
   await expect(passkeys.getByRole('status')).toHaveText('Passkey eliminata.')
@@ -157,7 +161,8 @@ test('passkey reauth replaces the session with a reauthenticated one', async ({ 
   expect(before).toHaveLength(1)
   expect(before[0]?.reauthenticated_at).toBeNull()
 
-  await passkeys.getByRole('button', { name: /^Elimina / }).click()
+  await passkeys.getByRole('button', { name: /^Azioni per / }).click()
+  await page.getByRole('menuitem', { name: 'Elimina' }).click()
   await page
     .getByRole('dialog', { name: 'Conferma che sei tu' })
     .getByRole('button', { name: 'Usa una passkey' })
@@ -200,8 +205,9 @@ test('an owner cannot turn off the only second factor, and the panel says why', 
   )
 
   // new codes: the password typed in the confirmation dialog is the one the call needs
-  totp = await openTotp(page)
-  await totp.getByRole('button', { name: 'Nuovi codici di recupero' }).click()
+  await page.getByRole('button', { name: 'Nuovi codici' }).click()
+  totp = page.getByRole('dialog', { name: 'Nuovi codici di recupero' })
+  await totp.getByRole('button', { name: 'Crea i codici' }).click()
   const dialog = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   await dialog.getByLabel('Password').fill(E2E_PASSWORD)
   await dialog.getByRole('button', { name: 'Conferma' }).click()
@@ -310,7 +316,7 @@ test('an admin whose only factor is a passkey is offered a backup until there is
   await expect(page.getByRole('heading', { name: 'Aggiungi un modo di riserva' })).toBeVisible()
   await page.getByRole('button', { name: 'Aggiungilo ora' }).click()
   await expect(page).toHaveURL(/\/account\/sicurezza$/)
-  const warning = page.getByText('Hai un solo modo per il secondo passaggio')
+  const warning = page.locator('[data-only-passkey]')
   await expect(warning).toBeVisible()
 
   const totp = await openTotp(page)
@@ -417,7 +423,7 @@ test('with passkeys only, a first password is set without a current one', async 
   await page.getByRole('button', { name: "Attiva l'account" }).click()
   await expect(page).toHaveURL(new RegExp(`/${organizationSlug}$`))
   await page.goto('/account/sicurezza')
-  await page.getByRole('button', { name: 'Scegli' }).click()
+  await page.getByRole('button', { name: 'Imposta', exact: true }).click()
   const password = page.getByRole('dialog', { name: 'Imposta la password' })
   await expect(password.getByLabel('Password attuale')).toHaveCount(0)
   // the test server sends email: the notice is promised

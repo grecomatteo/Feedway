@@ -31,7 +31,10 @@ const emit = defineEmits<{ open: []; toggle: []; hold: [] }>()
 const { t } = useI18n()
 const plan = computed(() => cardLook(props.card) === 'plan')
 const expected = computed(
-  () => props.card.status === 'scheduled' && cardLook(props.card) !== 'alert',
+  () =>
+    (props.card.status === 'scheduled' && cardLook(props.card) !== 'alert') ||
+    // «Bozza» under «Bozze senza data» would say its title again on every row
+    (props.untimed && props.card.status === 'draft'),
 )
 const moving = inject(CALENDAR_MOVING, null)
 const actions = computed(() => (props.selecting ? [] : (moving?.actionsOf(props.card) ?? [])))
@@ -159,7 +162,7 @@ function click(e: MouseEvent) {
               aria-hidden="true"
             />{{ card.note }}</span
           >
-          <span class="flex-1" />
+          <span class="flex-1 max-md:hidden" />
           <PlatformIcons
             v-if="card.platforms.length > 0"
             :platforms="card.platforms"

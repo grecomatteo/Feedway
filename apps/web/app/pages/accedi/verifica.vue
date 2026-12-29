@@ -54,7 +54,9 @@ function toggle() {
 <template>
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('verify.title') }}</h1>
-    <p>{{ mode === 'app' ? $t('verify.appExplain') : $t('verify.backupExplain') }}</p>
+    <p class="text-center text-detail text-(--app-text-muted)">
+      {{ mode === 'app' ? $t('verify.appExplain') : $t('verify.backupExplain') }}
+    </p>
     <form method="post" class="space-y-4" novalidate @submit.prevent="submit">
       <fieldset :disabled="!ready" class="min-w-0 space-y-4">
         <UFormField
@@ -75,7 +77,7 @@ function toggle() {
         </UButton>
       </fieldset>
     </form>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap justify-center gap-2">
       <UButton color="neutral" variant="link" @click="toggle">
         {{ mode === 'app' ? $t('verify.useBackup') : $t('verify.useApp') }}
       </UButton>

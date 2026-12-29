@@ -592,6 +592,7 @@ watch(
             v-else-if="members && members.items.length === 0"
             icon="i-lucide-users"
             :title="$t('client.noPeople')"
+            :text="$t('client.noPeopleText')"
           />
           <ListSurface v-else-if="members" :label="$t('client.people')">
             <ListRow v-for="m in members.items" :key="m.userId" class="px-3.5">
