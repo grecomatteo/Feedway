@@ -220,6 +220,7 @@ const footerLines = computed(() => form.footer.trim())
           <UTextarea
             autocomplete="off"
             id="brand-footer"
+            name="search"
             v-model="form.footer"
             class="w-full"
             :rows="3"

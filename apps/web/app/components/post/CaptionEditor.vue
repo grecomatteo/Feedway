@@ -180,9 +180,14 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
       {{ $t('posts.caption.story') }}
     </p>
     <template v-else>
-      <!-- the whole box, «Inserisci» and the counters included, stays above an iPhone's keyboard -->
-      <div
+      <!-- the whole box, «Inserisci» and the counters included, stays above an iPhone's keyboard.
+           The name «search» keeps the home address away (prova 0.21.3, C.1); the form of its own
+           is for «Inserisci info», which Safari seems to decide form by form: not verified on an
+           iPhone (docs/decisioni-aperte.md) -->
+      <form
+        novalidate
         data-keyboard-box
+        @submit.prevent
         class="overflow-hidden rounded-control border border-(--app-field-border) bg-(--app-surface) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--app-focus)"
       >
         <div
@@ -218,6 +223,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
         <textarea
           autocomplete="off"
           id="post-caption-text"
+          name="search"
           ref="box"
           v-model="text"
           rows="5"
@@ -282,7 +288,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
             </span>
           </span>
         </div>
-      </div>
+      </form>
       <!-- with one platform there is nothing to tell apart (screen 09, B5) -->
       <div
         v-if="e.split.value || platforms.length !== 1"

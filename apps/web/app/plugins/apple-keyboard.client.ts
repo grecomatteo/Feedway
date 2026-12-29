@@ -21,11 +21,9 @@ import {
  *    menu opened from one) leaves the focus in the field: Safari moves it on the press, and the
  *    keyboard closed under «Inserisci» (prova 0.21.0, D.2.3).
  *
- * Until 0.21.1 every field also got `spellcheck="false"`, to keep the home address away: on the
- * iPhone the address still came, and the keyboard stopped correcting the post's text (prova
- * 0.21.0, C.5.1–C.5.3). WebKit turns `spellcheck="false"` into a keyboard with no spell checking
- * (`UITextSpellCheckingTypeNo` in `WKContentViewInteraction.mm`). The address is still open
- * (docs/decisioni-aperte.md): `/account/prova-tastiera` tries the candidates side by side.
+ * The home address over the keyboard is not this plugin's: `name="search"` on the fields people
+ * write in keeps it away (prova 0.21.3, C.1; tests/text-fields.test.ts). While Safari shows it
+ * in place of its suggestions, the keyboard does not correct either.
  */
 export default defineNuxtPlugin((nuxtApp) => {
   if (!isAppleTouch(navigator)) return

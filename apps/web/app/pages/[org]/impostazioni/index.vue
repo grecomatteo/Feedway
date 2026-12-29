@@ -333,6 +333,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
               <UTextarea
                 autocomplete="off"
                 id="org-extra"
+                name="search"
                 v-model="form.extraText"
                 class="w-full"
                 :rows="3"
