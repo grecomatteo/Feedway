@@ -56,7 +56,7 @@ test('social accounts: profiles, reminders, sync and a new token', async ({ page
   )
   await expect(list).toContainText('Non assegnato a nessun cliente')
 
-  const reminders = page.getByRole('region', { name: 'Da fare su Meta' })
+  const reminders = page.getByRole('region', { name: 'Da sistemare' })
   await expect(reminders).toContainText("Il Data Use Checkup dell'app Meta scade il")
   await expect(reminders).toContainText('tra 10 giorni')
 
@@ -65,35 +65,43 @@ test('social accounts: profiles, reminders, sync and a new token', async ({ page
   await expect(connections).toContainText('Agenzia Demo')
   await expect(connections).toContainText('Utente di sistema Meta ·')
   await page.screenshot({ path: test.info().outputPath('collegamenti.png'), fullPage: true })
-  const sync = connections.getByRole('button', { name: 'Sincronizza' })
+  // «Sincronizza» is in the «⋯» of the row
+  const menuOf = (p: Page) =>
+    p
+      .getByRole('region', { name: 'Collegamenti' })
+      .getByRole('button', { name: 'Azioni per Agenzia Demo' })
+  const syncOf = (p: Page) => p.getByRole('menuitem', { name: 'Sincronizza' })
   // a second tab opened before the sync still offers it: the server says it is too soon
   const other = await page.context().newPage()
   await other.goto(meta(org))
   const otherConnections = other.getByRole('region', { name: 'Collegamenti' })
-  const otherSync = otherConnections.getByRole('button', { name: 'Sincronizza' })
-  await expect(otherSync).toBeEnabled()
-  await sync.click()
+  await menuOf(other).click()
+  await expect(syncOf(other)).toBeEnabled()
+  await menuOf(page).click()
+  await syncOf(page).click()
   await expect(connections.getByRole('status')).toContainText('Sincronizzazione avviata')
   // one sync every 5 minutes: the button waits too, and says for how long
   // the countdown is not in the live region: it would be read again every minute
   await expect(connections).toContainText('Puoi sincronizzare di nuovo tra 5 minuti')
   await expect(connections.getByRole('status')).not.toContainText('Puoi sincronizzare')
-  await expect(sync).toBeDisabled()
-  await otherSync.click()
+  await menuOf(page).click()
+  await expect(syncOf(page)).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await syncOf(other).click()
   await expect(otherConnections.getByRole('status')).toContainText('Hai già sincronizzato')
   await expect(otherConnections).toContainText(/Puoi sincronizzare di nuovo tra [1-5] minut/)
-  await expect(otherSync).toBeDisabled()
+  await menuOf(other).click()
+  await expect(syncOf(other)).toBeDisabled()
   await other.close()
   // a page opened again reads the wait from the server, before any click
   await page.reload()
   await expect(connections).toContainText(/Puoi sincronizzare di nuovo tra [1-5] minut/)
-  await expect(sync).toBeDisabled()
-
-  await connections.getByRole('button', { name: 'Azioni per Agenzia Demo' }).click()
+  await menuOf(page).click()
+  await expect(syncOf(page)).toBeDisabled()
   await page.getByRole('menuitem', { name: 'Sostituisci token' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sostituisci token' })
   await dialog.getByLabel("Token dell'utente di sistema").fill(META_MOCK.tokens.systemUser)
-  await dialog.getByRole('button', { name: 'Verifica e salva' }).click()
+  await dialog.getByRole('button', { name: 'Salva', exact: true }).click()
   // the reauth of the setup is recent: no "Conferma che sei tu"
   await expect(page.getByText('Token sostituito: il collegamento funziona di nuovo.')).toBeVisible()
   // the window has closed, its fading out would read as faint text
@@ -186,7 +194,7 @@ test('social accounts: an admin connects and syncs from Integrazioni, a member n
   await page.getByRole('button', { name: "Collega l'utente di sistema" }).click()
   const dialog = page.getByRole('dialog', { name: "Collega l'utente di sistema" })
   await dialog.getByLabel("Token dell'utente di sistema").fill(META_MOCK.tokens.systemUser)
-  await dialog.getByRole('button', { name: 'Verifica e salva' }).click()
+  await dialog.getByRole('button', { name: 'Salva', exact: true }).click()
   // a sign-in a moment ago may count as a recent confirmation
   const reauth = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   const found = page.getByRole('heading', { name: /Abbiamo trovato \d+ profili/ })
@@ -200,7 +208,8 @@ test('social accounts: an admin connects and syncs from Integrazioni, a member n
   await page.getByRole('link', { name: 'Torna a Meta' }).click()
   const connections = page.getByRole('region', { name: 'Collegamenti' })
   await expect(connections).toContainText('Utente di sistema Meta')
-  await connections.getByRole('button', { name: 'Sincronizza' }).click()
+  await connections.getByRole('button', { name: /^Azioni per / }).click()
+  await page.getByRole('menuitem', { name: 'Sincronizza' }).click()
   await expect(connections.getByRole('status')).toContainText('Sincronizzazione avviata')
   // the app is the Owner's: the Admin reads it
   await expect(page.getByRole('region', { name: 'App Meta' })).toBeVisible()
@@ -218,7 +227,7 @@ test('social accounts: an admin connects and syncs from Integrazioni, a member n
   await expect(page.getByRole('heading', { name: 'Pagina non trovata' })).toBeVisible()
 })
 
-test('social accounts: at 1024 px, the narrowest computer, the connections fit, «Sincronizza» inside the box (D-120.8)', async ({
+test('social accounts: at 1024 px, the narrowest computer, the connections fit, the «⋯» inside the box (D-120.8)', async ({
   page,
 }) => {
   const owner = await newPerson('Olga Stretta', 'owner')
@@ -228,14 +237,14 @@ test('social accounts: at 1024 px, the narrowest computer, the connections fit, 
   await page.setViewportSize({ width: 1024, height: 900 })
   await page.goto(meta(org))
   const table = page.getByRole('table', { name: 'Collegamenti' })
-  const sync = table.getByRole('button', { name: 'Sincronizza' }).first()
-  await expect(sync).toBeVisible()
+  const more = table.getByRole('button', { name: /^Azioni per / }).first()
+  await expect(more).toBeVisible()
   const shots = process.env.E2E_SCREENSHOTS
   if (shots) await page.screenshot({ path: `${shots}/meta-1024-${test.info().project.name}.png` })
   // nothing goes off the side: no sideways scroll, the button inside the table
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1024)
   const box = await table.boundingBox()
-  const button = await sync.boundingBox()
+  const button = await more.boundingBox()
   expect(box && button && button.x + button.width <= box.x + box.width).toBe(true)
   expect((await axe(page)).violations).toEqual([])
 })

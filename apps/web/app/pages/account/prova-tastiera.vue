@@ -26,8 +26,8 @@ const field =
   <div class="space-y-6" data-keyboard-trial>
     <div class="space-y-2">
       <h1>{{ $t('keyboardTrial.title') }}</h1>
-      <p class="text-(--app-text-muted)">{{ $t('keyboardTrial.intro') }}</p>
-      <p class="text-(--app-text-muted)">{{ $t('keyboardTrial.look') }}</p>
+      <p class="text-detail text-(--app-text-muted)">{{ $t('keyboardTrial.intro') }}</p>
+      <p class="text-detail text-(--app-text-muted)">{{ $t('keyboardTrial.look') }}</p>
       <ol class="list-[lower-alpha] space-y-1 ps-5 text-(--app-text-muted)">
         <li>{{ $t('keyboardTrial.lookAddress') }}</li>
         <li>{{ $t('keyboardTrial.lookCorrect') }}</li>

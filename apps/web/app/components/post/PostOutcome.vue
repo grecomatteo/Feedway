@@ -423,24 +423,25 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
         </div>
       </div>
 
-      <p v-if="problem" role="alert" class="rounded-card border-2 border-(--app-danger) px-4 py-3">
-        {{ problem }}
-      </p>
+      <PageProblem v-if="problem" :title="problem" />
 
       <!-- a post in pause (§10.4, P5): who manages the posts of others resumes or cancels it -->
-      <section
+      <PageProblem
         v-if="paused"
-        class="flex flex-col gap-3 rounded-card border border-(--app-warning-soft) bg-(--app-warning-soft) px-4 py-3"
+        quiet
+        tone="warning"
+        :title="$t('posts.outcome.pausedTitle')"
+        :detail="
+          [$t('posts.outcome.pausedText'), mayManage ? '' : $t('posts.outcome.pausedAskManager')]
+            .filter(Boolean)
+            .join(' ')
+        "
         data-outcome-paused
       >
-        <p>
-          <strong class="font-semibold">{{ $t('posts.outcome.pausedTitle') }}</strong>
-          {{ $t('posts.outcome.pausedText') }}
-        </p>
-        <template v-if="mayManage">
+        <template v-if="mayManage" #below>
           <div
             v-if="resumeWhen"
-            class="flex flex-wrap items-center gap-2.5"
+            class="mb-3 flex flex-wrap items-center gap-2.5"
             data-outcome-resume-when
           >
             <p class="w-full text-detail">{{ $t('posts.outcome.resumeWhen') }}</p>
@@ -452,7 +453,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             <UButton
               color="neutral"
               variant="outline"
-              icon="i-lucide-play"
+              size="sm"
               :loading="busy === 'resume'"
               :aria-disabled="resumeIncomplete || undefined"
               data-outcome-resume
@@ -463,6 +464,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             <UButton
               color="neutral"
               variant="outline"
+              size="sm"
               :loading="busy === 'cancel-paused'"
               @click="cancelPaused = true"
             >
@@ -470,8 +472,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             </UButton>
           </div>
         </template>
-        <p v-else class="text-detail">{{ $t('posts.outcome.pausedAskManager') }}</p>
-      </section>
+      </PageProblem>
 
       <div
         class="grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-x-16 gap-y-8 max-lg:grid-cols-1"
@@ -569,7 +570,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                 <!-- the icon on the line of the name, as in screen 13 (R18) -->
                 <PlatformIcons :platforms="[row.platform]" />
                 <div class="flex min-w-0 items-center justify-between gap-3">
-                  <span class="min-w-0 truncate font-medium">{{ row.name }}</span>
+                  <span class="min-w-0 truncate font-semibold">{{ row.name }}</span>
                   <StatusDot :label="row.state" :tone="row.tone" />
                 </div>
                 <div
@@ -623,7 +624,6 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                       variant="outline"
                       size="sm"
                       icon="i-lucide-rotate-cw"
-                      class="max-md:min-h-control"
                       :loading="busy === `retry-${row.accountId}`"
                       :aria-label="$t('posts.outcome.retryOn', { account: row.name })"
                       data-outcome-retry
@@ -634,10 +634,9 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                     <UButton
                       v-if="row.canVerify"
                       color="neutral"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       icon="i-lucide-check"
-                      class="max-md:min-h-control"
                       :loading="busy === `verified-${row.accountId}`"
                       :aria-label="$t('posts.outcome.markVerifiedOn', { account: row.name })"
                       @click="verify(row.accountId)"
@@ -710,19 +709,12 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
       @update:open="(v: boolean) => !v && (checkFirst = null)"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton
-            color="neutral"
-            variant="outline"
-            class="min-h-control"
-            @click="checkFirst = null"
-          >
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton class="min-h-control" @click="retryAnyway">
-            {{ $t('posts.outcome.retry') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="checkFirst = null">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton @click="retryAnyway">
+          {{ $t('posts.outcome.retry') }}
+        </UButton>
       </template>
     </UModal>
     <UModal
@@ -734,19 +726,12 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
       @update:open="(v: boolean) => !v && (cancelOne = null)"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton
-            color="neutral"
-            variant="outline"
-            class="min-h-control"
-            @click="cancelOne = null"
-          >
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton color="error" class="min-h-control" @click="cancelConfirmed">
-            {{ $t('posts.outcome.cancelOne') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="cancelOne = null">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton color="error" @click="cancelConfirmed">
+          {{ $t('posts.outcome.cancelOne') }}
+        </UButton>
       </template>
     </UModal>
     <UModal
@@ -755,19 +740,12 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
       :description="$t('posts.outcome.cancelPausedText')"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton
-            color="neutral"
-            variant="outline"
-            class="min-h-control"
-            @click="cancelPaused = false"
-          >
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton color="error" class="min-h-control" @click="cancelPausedConfirmed">
-            {{ $t('posts.outcome.cancelPaused') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="cancelPaused = false">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton color="error" @click="cancelPausedConfirmed">
+          {{ $t('posts.outcome.cancelPaused') }}
+        </UButton>
       </template>
     </UModal>
     <BulkDuplicateDialog

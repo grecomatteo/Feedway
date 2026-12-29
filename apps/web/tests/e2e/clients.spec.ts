@@ -76,19 +76,13 @@ test('the clients with their profiles, the summary, search and the archived ones
       useInnerText: true,
     })
   }
-  // all is well: no state in colour; on a computer a quiet «Collegato», so the column does not
-  // look broken (D-102.6), and a dash for the client without profiles
-  await expect(clients(page).locator('[data-tone]:not([data-tone="neutral"])')).toHaveCount(0)
-  if (!isPhone(page)) {
-    await expect(rowOf(page, 'Forno Luce').locator('[data-linked]')).toHaveText('Collegato')
-    await expect(rowOf(page, 'Studio Riva').locator('[data-linked]')).toHaveCount(0)
-  } else await expect(clients(page).locator('[data-linked]').locator('visible=true')).toHaveCount(0)
+  // all is well: no state is written, a client without profiles says it under «Profili»
+  await expect(clients(page).locator('[data-tone]')).toHaveCount(0)
   if (!isPhone(page))
     await expect(clients(page).getByRole('columnheader')).toHaveText([
       'Cliente',
       'Profili',
       'Prossimo post',
-      'Collegamento',
       'Azioni',
     ])
   // nothing planned yet: a dash on a computer, a sentence on a phone
@@ -112,7 +106,7 @@ test('the clients with their profiles, the summary, search and the archived ones
   await search.fill('verde')
   await expect(clients(page).getByRole('link')).toHaveText(['Bottega'])
   await search.fill('nessuno')
-  await expect(page.getByText('Nessun cliente trovato per «nessuno».')).toBeVisible()
+  await expect(page.getByText('Nessun cliente trovato per «nessuno»')).toBeVisible()
   // a client created during a search shows: the search empties
   await page.getByRole('button', { name: 'Nuovo cliente' }).click()
   const dialog = page.getByRole('dialog', { name: 'Nuovo cliente' })
@@ -252,7 +246,7 @@ test('while the clients load, the shape of their rows', async ({ page }) => {
   await expect(page.locator('[data-skeleton-row]').filter({ visible: true }).first()).toBeVisible()
   release()
   await expect(loading).toHaveCount(0)
-  await expect(page.getByText('Nessun cliente per ora.')).toBeVisible()
+  await expect(page.getByText('Nessun cliente per ora')).toBeVisible()
 })
 
 test('«Nuovo cliente» opens a dialog and the client joins the list', async ({ page }) => {

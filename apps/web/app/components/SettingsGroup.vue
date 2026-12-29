@@ -5,19 +5,37 @@
  * `description` is the one line under it, when the group needs one; `#footer` goes under the
  * surface, where a group's «Salva» stands (review 1/12, n. 30).
  */
-withDefaults(defineProps<{ title: string; bare?: boolean; description?: string | null }>(), {
-  bare: false,
-  description: null,
-})
+withDefaults(
+  defineProps<{
+    title: string
+    bare?: boolean
+    description?: string | null
+    count?: number | null
+  }>(),
+  { bare: false, description: null, count: null },
+)
 const id = useId()
 </script>
 
 <template>
   <section :aria-labelledby="id" data-settings-group>
-    <div class="mb-2.5 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
-      <h2 :id="id" class="min-w-0 flex-1">{{ title }}</h2>
-      <slot name="aside" />
-      <p v-if="description" class="basis-full text-detail text-(--app-text-muted)">
+    <div class="mb-2.5">
+      <!-- what belongs beside the title goes under it when a phone has no room for both -->
+      <div class="flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <h2 :id="id" class="min-w-0">
+          {{ title }}
+          <span v-if="count !== null" class="font-normal text-(--app-text-muted) tabular-nums">{{
+            count
+          }}</span>
+        </h2>
+        <div
+          v-if="$slots.aside"
+          class="flex max-w-full items-center gap-2 text-detail [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap"
+        >
+          <slot name="aside" />
+        </div>
+      </div>
+      <p v-if="description" class="mt-0.5 max-w-prose text-detail text-(--app-text-muted)">
         {{ description }}
       </p>
     </div>

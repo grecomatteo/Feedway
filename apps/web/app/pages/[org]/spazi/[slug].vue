@@ -101,17 +101,20 @@ const bare = computed(() => route.meta['editor'] === true)
 <template>
   <!-- the editor draws its whole page, edge to edge (screens 08 and 09) -->
   <NuxtPage v-if="bare && !missing" />
+  <PageMissing
+    v-else-if="missing"
+    :title="$t('errorPage.notFound.title')"
+    :text="$t('workspaceMembers.missing')"
+    :to="org.to('/spazi')"
+    :action="$t('client.allClients')"
+  />
   <PageShell v-else>
-    <p v-if="missing" role="alert" class="space-y-3">
-      <span class="block">{{ $t('workspaceMembers.missing') }}</span>
-      <NuxtLink :to="org.to('/spazi')" class="underline">{{ $t('client.backToClients') }}</NuxtLink>
-    </p>
-    <template v-if="!missing" #head>
+    <template #head>
       <div data-client-head>
         <header class="mb-4 flex min-w-0 items-center gap-3.5 max-md:mb-3">
           <span
             v-if="!client"
-            class="size-10 shrink-0 animate-pulse rounded-[10px] bg-(--app-surface-sunken)"
+            class="size-10 shrink-0 animate-pulse rounded-card bg-(--app-surface-sunken)"
             aria-hidden="true"
           />
           <Avatar v-else :name="client.name" :src="photo" :size="40" />
@@ -119,7 +122,7 @@ const bare = computed(() => route.meta['editor'] === true)
             <span v-if="client">{{ client.name }}</span>
             <span
               v-else
-              class="inline-flex h-7 w-48 animate-pulse rounded-md bg-(--app-surface-sunken)"
+              class="inline-flex h-7 w-48 animate-pulse rounded-thumb bg-(--app-surface-sunken)"
               ><span class="sr-only">{{ $t('client.title') }}</span></span
             >
           </h1>
@@ -219,6 +222,6 @@ const bare = computed(() => route.meta['editor'] === true)
       </div>
     </template>
 
-    <NuxtPage v-if="!missing" />
+    <NuxtPage />
   </PageShell>
 </template>

@@ -59,19 +59,13 @@ watch(
   },
   { immediate: true },
 )
-// every zone of the browser, with its long name: «Europe/Rome · ora standard dell'Europa centrale»
+// every zone of the browser, named as in the person's own settings
 const zoneItems = computed(() =>
   Intl.supportedValuesOf('timeZone').map((zone) => ({
     value: zone,
-    label: `${zone.replaceAll('_', ' ')} · ${zoneName(zone)}`,
+    label: zone.replaceAll('_', ' '),
   })),
 )
-function zoneName(zone: string) {
-  const part = new Intl.DateTimeFormat('it-IT', { timeZone: zone, timeZoneName: 'long' })
-    .formatToParts(new Date())
-    .find((p) => p.type === 'timeZoneName')
-  return part?.value ?? zone
-}
 const policyItems = computed(() => [
   {
     value: 'admins',
@@ -196,18 +190,11 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 
 <template>
   <SettingsShell>
-    <p v-if="!org.may.value.editSettings" class="text-(--app-text-muted)">
+    <p v-if="!org.may.value.editSettings" class="text-detail text-(--app-text-muted)">
       {{ $t('orgSettings.ownerOnly') }}
     </p>
-    <p v-if="status === 'pending' || status === 'idle'" role="status">
-      {{ $t('account.loading') }}
-    </p>
-    <div v-else-if="error" role="alert" class="space-y-3">
-      <p class="text-(--app-danger)">{{ $t('account.loadError') }}</p>
-      <UButton color="neutral" variant="outline" @click="() => refresh()">
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
+    <ListSkeleton v-if="status === 'pending' || status === 'idle'" :label="$t('account.loading')" />
+    <LoadFailed v-else-if="error" :text="$t('account.loadError')" @retry="() => refresh()" />
     <template v-else-if="data">
       <form
         class="grid gap-3"
@@ -227,15 +214,17 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 v-model="form.name"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>
-          <SettingsRow :label="$t('orgSettings.timezone')" for="org-timezone">
+          <SettingsRow
+            :label="$t('orgSettings.timezone')"
+            :hint="$t('orgSettings.timezoneHelp')"
+            for="org-timezone"
+          >
             <UFormField
               name="timezone"
               class="w-full max-w-[360px]"
-              :help="$t('orgSettings.timezoneHelp')"
               :error="fieldError('agency', 'timezone')"
             >
               <USelectMenu
@@ -245,46 +234,37 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 value-key="value"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
                 :search-input="{ placeholder: $t('account.preferences.searchZone') }"
               />
             </UFormField>
           </SettingsRow>
           <SettingsRow
             :label="$t('orgSettings.require2fa')"
-            :hint="$t('orgSettings.require2faHint')"
+            :hint="
+              data.platformRequire2fa === 'all'
+                ? $t('orgSettings.platformAll')
+                : $t('orgSettings.require2faHint')
+            "
           >
-            <UFormField
-              name="require2fa"
-              :help="data.platformRequire2fa === 'all' ? $t('orgSettings.platformAll') : undefined"
-            >
+            <UFormField name="require2fa">
               <URadioGroup
                 v-model="form.require2fa"
                 :items="policyItems"
                 :disabled="!org.may.value.editSettings"
                 :aria-label="$t('orgSettings.require2faLabel')"
                 orientation="horizontal"
-                :ui="{ item: 'min-h-11 items-center' }"
+                :ui="{ item: 'min-h-control items-center' }"
               />
             </UFormField>
           </SettingsRow>
         </SettingsGroup>
-        <p v-if="groupError('agency')" role="alert" class="text-(--app-danger)">
-          {{ groupError('agency') }}
-        </p>
-        <div v-if="org.may.value.editSettings" class="flex flex-wrap items-center gap-3">
-          <UButton
-            type="submit"
-            color="neutral"
-            variant="outline"
-            :loading="states.agency.sending"
-            :disabled="!dirty.agency"
-            >{{ $t('account.save') }}</UButton
-          >
-          <p v-if="states.agency.done" role="status" class="text-(--app-success)">
-            {{ $t('account.saved') }}
-          </p>
-        </div>
+        <SaveRow
+          v-if="org.may.value.editSettings"
+          :dirty="dirty.agency"
+          :sending="states.agency.sending"
+          :done="states.agency.done"
+          :problem="groupError('agency')"
+        />
       </form>
 
       <form
@@ -322,7 +302,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 v-model="form.controllerName"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>
@@ -338,15 +317,17 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 type="email"
                 class="w-full"
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>
-          <SettingsRow :label="$t('orgSettings.privacy.extraText')" for="org-extra">
+          <SettingsRow
+            :label="$t('orgSettings.privacy.extraText')"
+            :hint="$t('orgSettings.privacy.extraTextHelp')"
+            for="org-extra"
+          >
             <UFormField
               name="privacy.extraText"
               class="w-full"
-              :help="$t('orgSettings.privacy.extraTextHelp')"
               :error="fieldError('privacy', 'privacy.extraText')"
             >
               <UTextarea
@@ -357,28 +338,18 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 :rows="3"
                 autoresize
                 :disabled="!org.may.value.editSettings"
-                :ui="{ base: 'bg-(--app-surface)' }"
               />
             </UFormField>
           </SettingsRow>
         </SettingsGroup>
 
-        <p v-if="groupError('privacy')" role="alert" class="text-(--app-danger)">
-          {{ groupError('privacy') }}
-        </p>
-        <div v-if="org.may.value.editSettings" class="flex flex-wrap items-center gap-3">
-          <UButton
-            type="submit"
-            color="neutral"
-            variant="outline"
-            :loading="states.privacy.sending"
-            :disabled="!dirty.privacy"
-            >{{ $t('account.save') }}</UButton
-          >
-          <p v-if="states.privacy.done" role="status" class="text-(--app-success)">
-            {{ $t('account.saved') }}
-          </p>
-        </div>
+        <SaveRow
+          v-if="org.may.value.editSettings"
+          :dirty="dirty.privacy"
+          :sending="states.privacy.sending"
+          :done="states.privacy.done"
+          :problem="groupError('privacy')"
+        />
       </form>
     </template>
     <!-- the logo, the colour and the footer of what goes out (plan 10 Task 3) -->
@@ -401,7 +372,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         />
       </SettingsRow>
     </SettingsGroup>
-    <p v-if="postFolders.problem" role="alert" class="text-(--app-danger)">
+    <p v-if="postFolders.problem" role="alert" class="text-detail text-(--app-danger)">
       {{ postFolders.problem }}
     </p>
     <SettingsGroup v-if="data" :title="$t('orgSettings.storage.title')">

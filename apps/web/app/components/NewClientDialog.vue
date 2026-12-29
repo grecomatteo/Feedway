@@ -84,21 +84,7 @@ async function submit() {
 </script>
 
 <template>
-  <UModal
-    v-model:open="open"
-    :title="$t('workspaces.new')"
-    :close="false"
-    :ui="{
-      overlay: 'bg-[rgb(36_35_33/0.4)]',
-      content:
-        'w-[480px] max-w-[calc(100vw-2rem)] divide-(--app-border) rounded-[14px] border border-(--app-border) bg-(--app-surface) shadow-2 ring-0 max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0',
-      header: 'min-h-0 border-0 px-5 pt-5 pb-1',
-      title: 'font-display text-base/[22px] font-semibold tracking-[-0.01em]',
-      body: 'px-5 pt-3 pb-5 sm:px-5 sm:pt-3 sm:pb-5',
-      footer: 'justify-end gap-2 px-5 py-3.5 sm:px-5 max-md:pb-5',
-    }"
-    data-new-client
-  >
+  <UModal v-model:open="open" :title="$t('workspaces.new')" data-new-client>
     <template #body>
       <form id="new-client" class="grid gap-4" novalidate @submit.prevent="submit">
         <UFormField
@@ -106,12 +92,7 @@ async function submit() {
           name="workspace-name"
           :error="problem ?? undefined"
         >
-          <UInput
-            v-model="name"
-            class="w-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
-            :autofocus="profiles.length === 0"
-          />
+          <UInput v-model="name" class="w-full" :autofocus="profiles.length === 0" />
         </UFormField>
         <fieldset v-if="profiles.length > 0" class="grid min-w-0 gap-1.5">
           <legend class="mb-1.5 font-medium">{{ $t('clients.new.profiles') }}</legend>
@@ -124,7 +105,7 @@ async function submit() {
               :key="p.key"
               class="border-t border-(--app-border) first:border-t-0"
             >
-              <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3">
+              <label class="flex min-h-control cursor-pointer items-center gap-3 px-3">
                 <UCheckbox
                   :model-value="ticked.includes(p.key)"
                   :aria-label="labelOf(p)"
@@ -151,20 +132,10 @@ async function submit() {
       </form>
     </template>
     <template #footer>
-      <UButton
-        class="max-md:flex-1 max-md:justify-center"
-        color="neutral"
-        variant="outline"
-        @click="open = false"
-      >
+      <UButton color="neutral" variant="ghost" @click="open = false">
         {{ $t('security.cancel') }}
       </UButton>
-      <UButton
-        type="submit"
-        form="new-client"
-        class="max-md:flex-1 max-md:justify-center"
-        :loading="sending"
-      >
+      <UButton type="submit" form="new-client" :loading="sending">
         {{ $t('workspaces.create') }}
       </UButton>
     </template>

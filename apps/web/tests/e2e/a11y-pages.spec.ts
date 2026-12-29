@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { designSample, type DesignSample } from './support/design-sample.ts'
+import { oneStyle } from './support/one-style.ts'
 import {
   adminQuery,
   inviteLink,
@@ -370,6 +371,7 @@ for (let g = 0; g < GROUPS; g++) {
       if (!shown) continue
       try {
         found.push(...(await audit(shown, item.name)))
+        found.push(...(await oneStyle(shown, item.name, { phone: isMobile })))
         found.push(...(await reflow(shown, item.name, isMobile)))
       } finally {
         if (shown !== page) await shown.context().close()

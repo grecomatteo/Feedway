@@ -64,7 +64,7 @@ const place =
       <li v-if="newPost.allowed.value" class="flex">
         <NuxtLink :to="newPost.link.value" :aria-label="$t('client.newPost')" :class="place">
           <span
-            class="flex h-9 w-11 items-center justify-center rounded-[10px] bg-(--app-brand) text-(--app-on-brand)"
+            class="flex h-9 w-11 items-center justify-center rounded-card bg-(--app-brand) text-(--app-on-brand)"
             aria-hidden="true"
           >
             <Icon name="i-lucide-plus" class="size-[22px]" :customize="bold" />

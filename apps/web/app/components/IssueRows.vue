@@ -44,14 +44,8 @@ const issueTitle = (i: AgendaIssue) =>
     : i.kind === 'profile'
       ? t(`today.issues.profile.${i.link}`, { name: i.name })
       : t('today.issues.media', { name: i.name })
-/** The icon of a row: a post not out red, the rest amber (screen 02). */
-const issueIcon = (i: AgendaIssue) => {
-  if (i.kind === 'profile') return { name: 'i-lucide-unplug', tone: 'warning' }
-  if (i.kind === 'media') return { name: 'i-lucide-triangle-alert', tone: 'warning' }
-  const tone = postIssueTone(i.status)
-  if (tone === 'danger') return { name: 'i-lucide-circle-x', tone }
-  return { name: i.status === 'paused' ? 'i-lucide-circle-pause' : 'i-lucide-triangle-alert', tone }
-}
+/** A post not out is red, the rest amber (screen 02). */
+const issueTone = (i: AgendaIssue) => (i.kind === 'post' ? postIssueTone(i.status) : 'warning')
 /** «Forno Luce · un file non va bene per Facebook»; on the client's page the reason alone */
 const issueDetail = (i: AgendaIssue) =>
   [props.withoutClient ? '' : clientName(i.workspaceId), issueReason(i)].filter(Boolean).join(' · ')
@@ -83,27 +77,15 @@ async function retry(i: AgendaIssue & { kind: 'media' }) {
 </script>
 
 <template>
-  <ListSurface columns="20px minmax(0, 1fr) auto" :label="$t('today.issues.title')">
-    <ListRow
+  <ProblemList :label="$t('today.issues.title')">
+    <ProblemRow
       v-for="i in props.issues"
       :key="issueKey(i)"
-      class="max-md:py-2.5"
-      :style="{ columnGap: '12px' }"
+      :title="issueTitle(i)"
+      :detail="issueDetail(i)"
+      :tone="issueTone(i)"
       :data-issue="i.kind"
     >
-      <UIcon
-        :name="issueIcon(i).name"
-        class="size-[18px]"
-        :class="issueIcon(i).tone === 'danger' ? 'text-(--app-danger)' : 'text-(--app-warning-dot)'"
-        :data-tone="issueIcon(i).tone"
-        aria-hidden="true"
-      />
-      <span class="min-w-0">
-        <span class="block font-medium">{{ issueTitle(i) }}</span>
-        <span class="block truncate text-detail text-(--app-text-muted) max-md:whitespace-normal">{{
-          issueDetail(i)
-        }}</span>
-      </span>
       <UButton
         v-if="i.kind === 'post'"
         :to="postPage(i.workspaceId, i.postId)"
@@ -129,8 +111,9 @@ async function retry(i: AgendaIssue & { kind: 'media' }) {
             i.link === 'inactive' ? $t('today.issues.reactivate') : $t('workspaces.reconnect')
           }}</UButton
         >
+        <!-- on the client's own page it would lead to itself -->
         <UButton
-          v-else
+          v-else-if="!props.withoutClient"
           :to="clientPage(i.workspaceId)"
           color="neutral"
           variant="outline"
@@ -156,6 +139,6 @@ async function retry(i: AgendaIssue & { kind: 'media' }) {
         size="sm"
         >{{ $t('today.issues.openLibrary') }}</UButton
       >
-    </ListRow>
-  </ListSurface>
+    </ProblemRow>
+  </ProblemList>
 </template>

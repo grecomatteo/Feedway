@@ -82,7 +82,9 @@ useBellPolling()
         <section v-if="!org.active.value" aria-labelledby="suspended" class="space-y-3">
           <h1 id="suspended" class="text-title">{{ org.organization.value?.name }}</h1>
           <p role="alert">{{ $t('agencyHome.suspended') }}</p>
-          <p v-if="many" class="text-(--app-text-muted)">{{ $t('agency.suspendedOthers') }}</p>
+          <p v-if="many" class="text-detail text-(--app-text-muted)">
+            {{ $t('agency.suspendedOthers') }}
+          </p>
         </section>
       </main>
     </div>

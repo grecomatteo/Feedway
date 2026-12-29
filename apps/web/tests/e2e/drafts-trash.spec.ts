@@ -59,9 +59,11 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   await expect(drafts.locator('[data-row-time]')).toHaveCount(0)
   await shot(page, '01-bozze')
 
-  // the bin in sight, not in the «⋯» (prova 0.19.0, 2.2.2): no question, gone at once,
-  // «Annulla» gives it back
-  await row('Il pane di segale').getByRole('button', { name: 'Elimina Il pane di segale' }).click()
+  // «Elimina» in the «⋯», as in every list: no question, gone at once, «Annulla» gives it back
+  await row('Il pane di segale')
+    .getByRole('button', { name: 'Azioni per Il pane di segale' })
+    .click()
+  await page.getByRole('menuitem', { name: 'Elimina' }).click()
   const toast = page.locator('[data-toast]')
   await expect(toast).toContainText('Bozza eliminata')
   await expect(drafts.locator('[data-post]')).toHaveCount(4)
@@ -95,7 +97,7 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   await overlaysClosed(page)
   const trash = page.locator('[data-list-trash]')
   await expect(trash.locator('[data-post]')).toHaveCount(3)
-  await expect(trash.locator('[data-trash-note]')).toHaveText(
+  await expect(trash.locator('[data-trash-note]')).toContainText(
     'Si cancellano da soli dopo 30 giorni.',
   )
   await expect(trash.locator('[data-card-note]').first()).toHaveText('Si cancella tra 30 giorni')
@@ -128,7 +130,7 @@ test('«Elimina» with «Annulla», three drafts at once, «Eliminati» with «R
   await page.locator('[data-trash-empty]').click()
   await page.locator('[data-trash-empty-confirm]').click()
   await expect(toast).toContainText('2 post eliminati per sempre')
-  await expect(page.locator('[data-trash-none]')).toHaveText('Niente negli Eliminati.')
+  await expect(page.locator('[data-trash-none]')).toHaveText('Niente negli Eliminati')
   const left = await adminQuery<{ n: string }>(
     'select count(*) as n from posts where workspace_id = $1',
     [client.id],
@@ -207,10 +209,11 @@ test('«Elimina» from the editor, then «Annulla» in the list gives the draft 
   await drafts.locator(`[data-post="${id}"]`).click()
   await expect(page).toHaveURL(new RegExp(`/post/${id}$`))
   await page
-    .getByRole('button', { name: 'Elimina la bozza' })
+    .getByRole('button', { name: 'Altre azioni del post' })
     .filter({ visible: true })
     .first()
     .click()
+  await page.getByRole('menuitem', { name: 'Elimina la bozza' }).click()
   await expect(page).not.toHaveURL(/\/post\//)
   const toast = page.locator('[data-toast]')
   await expect(toast).toContainText('Bozza eliminata')

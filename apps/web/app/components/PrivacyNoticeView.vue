@@ -65,7 +65,7 @@ const cookies = computed(() =>
         </p>
         <p v-if="notice.extraText" class="whitespace-pre-line">{{ notice.extraText }}</p>
       </template>
-      <p v-else class="text-(--app-text-muted)">
+      <p v-else class="text-detail text-(--app-text-muted)">
         {{ $t('privacyNotice.notFilled') }}
       </p>
     </section>

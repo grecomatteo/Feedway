@@ -38,7 +38,7 @@ Pannello → **Impostazioni** → **Integrazioni** → Meta. In alternativa, nel
 2. Facoltativi:
    - **ID del Business Manager**: lo trovi in Impostazioni del business → Informazioni sul business. Con questo i link delle guide aprono direttamente il tuo Business Manager, e il messaggio per i clienti contiene già l'ID.
    - **Scadenza del Data Use Checkup**: la data che Meta mostra nella dashboard dell'app. Feedway ti avvisa 30 giorni prima.
-3. Premi **Salva e verifica** e conferma la password se te la chiede. Feedway prova l'app con Meta e salva solo se Meta la accetta.
+3. Premi **Salva** e conferma la password se te la chiede. Feedway prova l'app con Meta e salva solo se Meta la accetta.
 
 Il secret non si rilegge mai: dopo il salvataggio vedi solo «impostato». Per cambiarlo vedi [rotazione-token-meta.md](rotazione-token-meta.md).
 
@@ -120,12 +120,12 @@ L'utente di sistema non ha bisogno di tester: i passi 1–4 funzionano anche in 
 
 ## Se un account è rosso
 
-Pannello → **Impostazioni → Integrazioni → Meta**. Ogni account ha uno stato, e i problemi hanno un testo che dice cosa fare. Feedway controlla ogni collegamento una volta al giorno, alle 4 di notte (ora italiana); **Sincronizza** sul collegamento rifà il controllo subito (al massimo una volta ogni 5 minuti).
+Pannello → **Impostazioni → Integrazioni → Meta**. Un account che funziona non mostra niente; gli altri hanno uno stato, e i problemi hanno un testo che dice cosa fare. Feedway controlla ogni collegamento una volta al giorno, alle 4 di notte (ora italiana); **Sincronizza**, nel «⋯» del collegamento, rifà il controllo subito (al massimo una volta ogni 5 minuti).
 
 | Stato | Messaggio | Cosa fare |
 |---|---|---|
-| **Attivo** | — | niente |
-| **Da controllare** | — | il primo controllo non è ancora arrivato. Di solito parte con l'importazione e l'account è subito «Attivo»; se resta così, premi Sincronizza |
+| nessuno | — | l'account funziona: niente da fare |
+| **Da controllare** | — | il primo controllo non è ancora arrivato. Di solito parte con l'importazione e lo stato sparisce subito; se resta così, premi Sincronizza |
 | **Attenzione** | «Quota di pubblicazione di Instagram esaurita» | Instagram concede 100 post nelle ultime 24 ore: aspetta |
 | **Con problema** | «L'utente di sistema non ha un ruolo sulla Pagina» | nel Business Manager riassegna la Pagina all'utente di sistema con il controllo completo, poi Sincronizza |
 | **Con problema** | «Manca un permesso Meta» | genera un nuovo token con i sei permessi e sostituiscilo ([rotazione-token-meta.md](rotazione-token-meta.md)) |
@@ -136,7 +136,7 @@ Pannello → **Impostazioni → Integrazioni → Meta**. Ogni account ha uno sta
 
 **Se l'utente di sistema è stato eliminato**, un token di un altro utente di sistema non ripara il vecchio collegamento: con «Ricollega» Feedway crea un collegamento nuovo («Token salvato: è un nuovo collegamento, con un altro utente di sistema») e il vecchio resta rosso. Assegna Pagine e Instagram al nuovo utente di sistema su Meta, poi Aggiungi account → «Cerca nuovi account» → «Importa»: gli account passano al collegamento nuovo e restano assegnati ai loro clienti.
 
-In cima a Impostazioni → Integrazioni → Meta, il riquadro **«Da sistemare su Meta»** ricorda il Data Use Checkup in scadenza, la versione della Graph API vicina al ritiro, i token in scadenza e i collegamenti a cui un cliente ha tolto l'accesso. Un token che non vale più si vede solo dallo stato del collegamento, «il token non vale più (revocato o scaduto): ricollega».
+In cima a Impostazioni → Integrazioni → Meta, **«Da sistemare»** ricorda il Data Use Checkup in scadenza, la versione della Graph API vicina al ritiro, i token in scadenza e i collegamenti a cui un cliente ha tolto l'accesso. Un token che non vale più si vede solo dallo stato del collegamento, «il token non vale più (revocato o scaduto): ricollega».
 
 Un token revocato nel Business Manager fa diventare il collegamento «il token non vale più (revocato o scaduto): ricollega» e gli account «Da ricollegare», con «Il token del collegamento non vale più» (verificato il 2026-11-12). Le assegnazioni ai clienti restano: dopo «Ricollega» gli account tornano «Attivo» dove erano.
 

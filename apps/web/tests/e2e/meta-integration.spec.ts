@@ -71,7 +71,7 @@ test('meta integration: the owner saves and tries the app, the admin only reads 
   // a secret Meta refuses is not saved
   await page.getByLabel('App ID').fill(META_MOCK.app.id)
   await page.getByLabel('App Secret').fill('non-e-il-secret')
-  await page.getByRole('button', { name: 'Salva e verifica' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   await confirmWithPassword(page)
   await expect(page.getByText('Meta non accetta questo App ID con questo App Secret')).toBeVisible()
   await expect(page.getByTestId('meta-integration-state')).toHaveText('Da configurare')
@@ -83,11 +83,11 @@ test('meta integration: the owner saves and tries the app, the admin only reads 
   await page.keyboard.press('PageDown')
   await page.keyboard.press('Enter')
   await expect(checkup).not.toHaveAccessibleName(/Scegli il giorno/)
-  await page.getByRole('button', { name: 'Salva e verifica' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   // the form gives way to the rows of screen 25
   const app = page.getByRole('region', { name: 'App Meta' })
   await expect(app.getByRole('status')).toHaveText('Impostazioni di Meta salvate.')
-  await expect(page.getByTestId('meta-integration-state')).toHaveText('Funziona')
+  await expect(page.getByTestId('meta-integration-state')).toHaveCount(0)
   await expect(app).toContainText(META_MOCK.app.id)
   await expect(app.getByText('Scadenza del Data Use Checkup')).toBeVisible()
   // the secret never comes back
@@ -109,12 +109,11 @@ test('meta integration: the owner saves and tries the app, the admin only reads 
   )
   await page.reload()
   await expect(page.getByTestId('meta-integration-state')).toHaveText('Non funziona')
-  await expect(page.getByText("Meta l'ha rifiutata il")).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
   await page.goto(`/${org}/impostazioni/integrazioni`)
   await expect(page.getByTestId('meta-entry-state')).toHaveText('Non funziona')
   await page.goto(`/${org}/impostazioni/integrazioni/meta`)
-  await expect(page.getByRole('region', { name: 'Da fare su Meta' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Da sistemare' })).toContainText(
     "Meta non accetta più l'App ID o l'App Secret dell'agenzia",
   )
   // a test that works takes it away, and keeps what was typed and not saved yet
@@ -122,10 +121,10 @@ test('meta integration: the owner saves and tries the app, the admin only reads 
   await edit.getByLabel('App Secret').fill('incollato-non-salvato')
   await edit.getByRole('button', { name: 'Prova' }).click()
   await expect(edit.getByRole('status')).toHaveText('Funziona: Meta accetta App ID e App Secret.')
-  await expect(page.getByTestId('meta-integration-state')).toHaveText('Funziona')
+  await expect(page.getByTestId('meta-integration-state')).toHaveCount(0)
   await expect(edit.getByLabel('App Secret')).toHaveValue('incollato-non-salvato')
   await page.reload()
-  await expect(page.getByTestId('meta-integration-state')).toHaveText('Funziona')
+  await expect(page.getByTestId('meta-integration-state')).toHaveCount(0)
   await expect(page.getByText("Meta non accetta più l'App ID")).toHaveCount(0)
 
   const admin = await addPerson(org, 'Ada Admin', 'admin')
@@ -138,7 +137,7 @@ test('meta integration: the owner saves and tries the app, the admin only reads 
   await expect(adminPage.getByRole('region', { name: 'App Meta' })).toContainText(META_MOCK.app.id)
   await expect(adminPage.getByRole('button', { name: 'Sostituisci', exact: true })).toHaveCount(0)
   await expect(adminPage.getByLabel('App ID')).toHaveCount(0)
-  await expect(adminPage.getByRole('button', { name: 'Salva e verifica' })).toHaveCount(0)
+  await expect(adminPage.getByRole('button', { name: 'Salva', exact: true })).toHaveCount(0)
   await expect(adminPage.getByRole('button', { name: 'Prova' })).toHaveCount(0)
   expect((await axe(adminPage)).violations).toEqual([])
   await context.close()
@@ -165,12 +164,11 @@ test('meta integration: the owner says the app is Live, the warning goes, the ad
   await page.goto(`/${org}/impostazioni/integrazioni/meta`)
   await page.getByLabel('App ID').fill(META_MOCK.app.id)
   await page.getByLabel('App Secret').fill(META_MOCK.app.secret)
-  await page.getByRole('button', { name: 'Salva e verifica' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   await confirmWithPassword(page)
   const app = page.getByRole('region', { name: 'App Meta' })
-  await expect(page.getByTestId('meta-integration-state')).toHaveText('Funziona')
+  await expect(page.getByTestId('meta-integration-state')).toHaveCount(0)
   // a new app is in development: Facebook shows its posts only to who has a role in it
-  await expect(page.getByTestId('meta-app-development')).toHaveText('In Sviluppo')
   await expect(app).toContainText('i post su Facebook li vede solo chi ha un ruolo nell')
   const live = app.getByRole('switch', { name: "L'app è in Live" })
   await expect(live).not.toBeChecked()
@@ -178,8 +176,7 @@ test('meta integration: the owner says the app is Live, the warning goes, the ad
 
   await live.click()
   await expect(live).toBeChecked()
-  // the expected state is a word beside the switch, without a hint (review 1/12, n. 15)
-  await expect(page.getByTestId('meta-app-development')).toHaveText('In Live')
+  // the switch says it by itself, without a hint
   await expect(app).not.toContainText('i post su Facebook li vede solo chi ha un ruolo nell')
   await page.reload()
   await expect(app.getByRole('switch', { name: "L'app è in Live" })).toBeChecked()
@@ -198,10 +195,10 @@ test('meta integration: the owner says the app is Live, the warning goes, the ad
 
   // back in development on Meta: switched off, the warning returns
   await app.getByRole('switch', { name: "L'app è in Live" }).click()
-  await expect(page.getByTestId('meta-app-development')).toHaveText('In Sviluppo')
+  await expect(app).toContainText('i post su Facebook li vede solo chi ha un ruolo nell')
 })
 
-test('a token no longer valid: the top of the page says «Da ricollegare», not «Funziona» (D-131.5)', async ({
+test('a token no longer valid: the top of the page says «Da ricollegare» (D-131.5)', async ({
   page,
 }) => {
   const owner = await newPerson('Olga Token', 'owner')
@@ -209,7 +206,7 @@ test('a token no longer valid: the top of the page says «Da ricollegare», not 
   const org = owner.organizationSlug
   const { connectionId } = await connectedAgency(page.request, org)
   await page.goto(`/${org}/impostazioni/integrazioni/meta`)
-  await expect(page.getByTestId('meta-integration-state')).toHaveText('Funziona')
+  await expect(page.getByTestId('meta-integration-state')).toHaveCount(0)
   await adminQuery("update account_connections set status = 'revoked' where id = $1", [
     connectionId,
   ])

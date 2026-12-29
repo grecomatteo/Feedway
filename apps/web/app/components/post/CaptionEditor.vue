@@ -176,7 +176,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
 
 <template>
   <PostEditorRow heading="post-caption" :label="$t('posts.caption.title')">
-    <p v-if="e.type.value === 'story'" class="pt-2 text-(--app-text-muted)">
+    <p v-if="e.type.value === 'story'" class="pt-2 text-detail text-(--app-text-muted)">
       {{ $t('posts.caption.story') }}
     </p>
     <template v-else>
@@ -227,7 +227,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
           data-caption
         />
         <div
-          class="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-(--app-border) p-1.5 text-xs text-(--app-text-muted)"
+          class="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-(--app-border) p-1.5 text-caption text-(--app-text-muted)"
         >
           <UDropdownMenu
             v-if="e.editable.value"
@@ -241,7 +241,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
           >
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               icon="i-lucide-text-cursor-input"
               :loading="templates === null"
@@ -297,7 +297,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
         <UButton
           v-if="e.split.value && e.editable.value"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           size="sm"
           icon="i-lucide-undo-2"
           @click="backToCommon"
@@ -307,7 +307,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
       </div>
       <p v-if="undo" role="status" class="mt-2 flex items-center gap-2 text-detail">
         {{ $t('posts.caption.backDone', { platform: $t(`rules.platforms.${undo.tab}`) }) }}
-        <UButton color="neutral" variant="link" size="sm" @click="undoBack">
+        <UButton color="neutral" variant="outline" size="sm" @click="undoBack">
           {{ $t('posts.caption.undo') }}
         </UButton>
       </p>

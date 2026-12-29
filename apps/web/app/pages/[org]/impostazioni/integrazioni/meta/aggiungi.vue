@@ -153,26 +153,16 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         <p class="text-detail text-(--app-text-muted)">{{ $t('addAccount.explain') }}</p>
       </div>
 
-      <p
+      <ListSkeleton
         v-if="!app && !appError && (appStatus === 'pending' || appStatus === 'idle')"
-        role="status"
-      >
-        {{ $t('account.loading') }}
-      </p>
-      <div v-else-if="appError" role="alert" class="space-y-3">
-        <p class="flex items-center gap-2 text-(--app-danger)">
-          <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-          {{ $t('account.loadError') }}
-        </p>
-        <UButton
-          class="min-h-control"
-          color="neutral"
-          variant="outline"
-          @click="() => refreshApp()"
-        >
-          {{ $t('account.retry') }}
-        </UButton>
-      </div>
+        :label="$t('account.loading')"
+        :action="false"
+      />
+      <LoadFailed
+        v-else-if="appError"
+        :text="$t('account.loadError')"
+        @retry="() => refreshApp()"
+      />
 
       <EmptyState
         v-else-if="integration === null"
@@ -188,175 +178,165 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       </EmptyState>
 
       <template v-else>
-        <section
-          aria-labelledby="add-question"
-          class="space-y-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
-        >
-          <h3 id="add-question" class="text-base font-semibold">{{ $t('addAccount.question') }}</h3>
-          <URadioGroup
-            v-model="answer"
-            :items="answers"
-            :aria-label="$t('addAccount.question')"
-            :ui="{ item: 'min-h-11' }"
-          />
-        </section>
-
-        <section
-          v-if="answer === 'personal'"
-          aria-labelledby="add-personal"
-          class="space-y-3 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
-        >
-          <h3 id="add-personal" class="text-base font-semibold">
-            {{ $t('addAccount.personal.title') }}
-          </h3>
-          <ol class="list-decimal space-y-2 pl-5">
-            <li>{{ $t('addAccount.personal.step1') }}</li>
-            <li>{{ $t('addAccount.personal.step2') }}</li>
-            <li>{{ $t('addAccount.personal.step3') }}</li>
-          </ol>
-        </section>
-
-        <section
-          v-if="answer === 'client'"
-          aria-labelledby="add-client"
-          class="space-y-3 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
-        >
-          <h3 id="add-client" class="text-base font-semibold">
-            {{ $t('addAccount.client.title') }}
-          </h3>
-          <p>{{ $t('addAccount.client.explain') }}</p>
-          <p v-if="businessId === null" class="flex items-start gap-2.5">
-            <span
-              class="mt-[7px] size-2 shrink-0 rounded-full bg-(--app-warning-dot) ring-3 ring-(--app-warning-soft)"
-              aria-hidden="true"
+        <SettingsGroup :title="$t('addAccount.question')">
+          <div class="p-4">
+            <URadioGroup
+              v-model="answer"
+              :items="answers"
+              :aria-label="$t('addAccount.question')"
+              :ui="{ item: 'min-h-control' }"
             />
-            <span>
-              {{
-                org.may.value.editSettings
-                  ? $t('addAccount.client.noBusinessIdOwner')
-                  : $t('addAccount.client.noBusinessIdAdmin')
-              }}
-              <NuxtLink v-if="org.may.value.editSettings" :to="metaPage" class="underline">
-                {{ $t('addAccount.noAppLink') }}
-              </NuxtLink></span
-            >
-          </p>
-          <CopyLinkField
-            :url="clientMessage"
-            :label="$t('addAccount.client.messageLabel')"
-            :copied="$t('addAccount.client.copied')"
-            multiline
-          />
-        </section>
+          </div>
+        </SettingsGroup>
 
-        <section
-          v-if="answer === 'own' || answer === 'client'"
-          aria-labelledby="add-assign"
-          class="space-y-3 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
+        <SettingsGroup v-if="answer === 'personal'" :title="$t('addAccount.personal.title')">
+          <div class="p-4">
+            <ol class="list-decimal space-y-2 pl-5">
+              <li>{{ $t('addAccount.personal.step1') }}</li>
+              <li>{{ $t('addAccount.personal.step2') }}</li>
+              <li>{{ $t('addAccount.personal.step3') }}</li>
+            </ol>
+          </div>
+        </SettingsGroup>
+
+        <PageProblem
+          v-if="answer === 'client' && businessId === null"
+          quiet
+          tone="warning"
+          :title="$t('addAccount.client.noBusinessId')"
+          :detail="
+            org.may.value.editSettings
+              ? $t('addAccount.client.noBusinessIdOwner')
+              : $t('addAccount.client.noBusinessIdAdmin')
+          "
         >
-          <h3 id="add-assign" class="text-base font-semibold">
-            {{
-              answer === 'client'
-                ? $t('addAccount.assign.titleClient')
-                : $t('addAccount.assign.title')
-            }}
-          </h3>
-          <ol class="list-decimal space-y-2 pl-5">
-            <li v-if="answer === 'client'">{{ $t('addAccount.assign.accepted') }}</li>
-            <li>
-              {{ $t('addAccount.assign.open') }}
-              <a :href="systemUsersUrl" target="_blank" rel="noopener noreferrer" class="underline">
-                {{ $t('addAccount.assign.systemUsers') }}
-                <span class="sr-only">{{ $t('addAccount.newTab') }}</span>
-              </a>
-            </li>
-            <li>{{ $t('addAccount.assign.assets') }}</li>
-            <li>{{ $t('addAccount.assign.full') }}</li>
-            <li>{{ $t('addAccount.assign.find') }}</li>
-          </ol>
+          <UButton
+            v-if="org.may.value.editSettings"
+            :to="metaPage"
+            color="neutral"
+            variant="outline"
+            size="sm"
+          >
+            {{ $t('addAccount.client.addBusinessId') }}
+          </UButton>
+        </PageProblem>
 
-          <div class="space-y-3 border-t border-(--app-border) pt-4">
-            <div v-if="connectionsError" role="alert" class="space-y-3">
-              <p class="text-(--app-danger)">{{ $t('addAccount.connectionsError') }}</p>
-              <UButton
-                class="min-h-control"
-                color="neutral"
-                variant="outline"
-                @click="() => refreshConnections()"
-              >
-                {{ $t('account.retry') }}
-              </UButton>
-            </div>
-            <p
-              v-else-if="
-                !connections && (connectionsStatus === 'pending' || connectionsStatus === 'idle')
-              "
-              role="status"
-            >
-              {{ $t('account.loading') }}
-            </p>
-            <template v-else-if="connectionId === null">
-              <p>{{ $t('addAccount.noSystemUser') }}</p>
-              <UButton
-                class="min-h-control"
-                color="neutral"
-                variant="outline"
-                icon="i-lucide-key-round"
-                @click="tokenOpen = true"
-              >
-                {{ $t('addAccount.connectSystemUser') }}
-              </UButton>
-            </template>
-            <template v-else>
-              <UFormField
-                v-if="connectionItems.length > 1"
-                :label="$t('addAccount.whichSystemUser')"
-                name="connection"
-              >
-                <USelect
-                  :model-value="connectionId"
-                  :items="connectionItems"
-                  class="w-full sm:w-72"
-                  size="xl"
-                  @update:model-value="chooseConnection($event as string)"
-                />
-              </UFormField>
-              <div class="flex flex-wrap gap-3">
-                <UButton
-                  class="min-h-control"
-                  color="neutral"
-                  variant="outline"
-                  icon="i-lucide-search"
-                  :loading="search.sending"
-                  @click="searchAgain"
+        <SettingsGroup
+          v-if="answer === 'client'"
+          :title="$t('addAccount.client.title')"
+          :description="$t('addAccount.client.explain')"
+        >
+          <div class="p-4">
+            <CopyLinkField
+              :url="clientMessage"
+              :label="$t('addAccount.client.messageLabel')"
+              :copied="$t('addAccount.client.copied')"
+              multiline
+            />
+          </div>
+        </SettingsGroup>
+
+        <SettingsGroup
+          v-if="answer === 'own' || answer === 'client'"
+          :title="
+            answer === 'client'
+              ? $t('addAccount.assign.titleClient')
+              : $t('addAccount.assign.title')
+          "
+        >
+          <div class="space-y-3 p-4">
+            <ol class="list-decimal space-y-2 pl-5">
+              <li v-if="answer === 'client'">{{ $t('addAccount.assign.accepted') }}</li>
+              <li>
+                {{ $t('addAccount.assign.open') }}
+                <a
+                  :href="systemUsersUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline"
                 >
-                  {{ $t('addAccount.search') }}
-                </UButton>
+                  {{ $t('addAccount.assign.systemUsers') }}
+                  <span class="sr-only">{{ $t('addAccount.newTab') }}</span>
+                </a>
+              </li>
+              <li>{{ $t('addAccount.assign.assets') }}</li>
+              <li>{{ $t('addAccount.assign.full') }}</li>
+              <li>{{ $t('addAccount.assign.find') }}</li>
+            </ol>
+
+            <div class="space-y-3 border-t border-(--app-border) pt-4">
+              <LoadFailed
+                v-if="connectionsError"
+                :text="$t('addAccount.connectionsError')"
+                @retry="() => refreshConnections()"
+              />
+              <ListSkeleton
+                v-else-if="
+                  !connections && (connectionsStatus === 'pending' || connectionsStatus === 'idle')
+                "
+                :label="$t('account.loading')"
+                :rows="1"
+              />
+              <template v-else-if="connectionId === null">
+                <p>{{ $t('addAccount.noSystemUser') }}</p>
                 <UButton
-                  class="min-h-control"
                   color="neutral"
                   variant="outline"
                   icon="i-lucide-key-round"
                   @click="tokenOpen = true"
                 >
-                  {{ $t('addAccount.otherSystemUser') }}
+                  {{ $t('addAccount.connectSystemUser') }}
                 </UButton>
-              </div>
-            </template>
-            <p v-if="search.problem" role="alert" class="text-(--app-danger)">
-              {{ search.problem }}
-            </p>
-          </div>
+              </template>
+              <template v-else>
+                <UFormField
+                  v-if="connectionItems.length > 1"
+                  :label="$t('addAccount.whichSystemUser')"
+                  name="connection"
+                >
+                  <USelect
+                    :model-value="connectionId"
+                    :items="connectionItems"
+                    class="w-full sm:w-72"
+                    @update:model-value="chooseConnection($event as string)"
+                  />
+                </UFormField>
+                <div class="flex flex-wrap gap-3">
+                  <UButton
+                    color="neutral"
+                    variant="outline"
+                    icon="i-lucide-search"
+                    :loading="search.sending"
+                    @click="searchAgain"
+                  >
+                    {{ $t('addAccount.search') }}
+                  </UButton>
+                  <UButton
+                    color="neutral"
+                    variant="outline"
+                    icon="i-lucide-key-round"
+                    @click="tokenOpen = true"
+                  >
+                    {{ $t('addAccount.otherSystemUser') }}
+                  </UButton>
+                </div>
+              </template>
+              <p v-if="search.problem" role="alert" class="text-detail text-(--app-danger)">
+                {{ search.problem }}
+              </p>
+            </div>
 
-          <MatchClients
-            v-if="found !== null && connectionId !== null"
-            :accounts="found"
-            :path="org.api(`/connections/${connectionId}/import`)"
-            :heading-level="4"
-            @done="importedDone"
-            @revived="importedDone"
-          />
-        </section>
+            <MatchClients
+              v-if="found !== null && connectionId !== null"
+              :accounts="found"
+              :path="org.api(`/connections/${connectionId}/import`)"
+              :heading-level="4"
+              class="border-t border-(--app-border) pt-4"
+              @done="importedDone"
+              @revived="importedDone"
+            />
+          </div>
+        </SettingsGroup>
 
         <SystemUserTokenDialog
           v-model:open="tokenOpen"

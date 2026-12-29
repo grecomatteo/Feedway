@@ -23,7 +23,7 @@ const proposals = (page: Page) =>
     .or(page.getByRole('list', { name: 'Clienti da creare' }))
 const proposalOf = (page: Page, name: string) =>
   proposals(page)
-    .locator(isPhone(page) ? 'li' : 'tr')
+    .locator('[data-match-row]')
     .filter({
       has: page.getByRole(isPhone(page) ? 'switch' : 'checkbox', {
         name: `Crea il cliente ${name}`,

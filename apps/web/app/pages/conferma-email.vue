@@ -45,41 +45,25 @@ async function confirm() {
   <section aria-labelledby="confirm-email" class="grid gap-5">
     <h1 id="confirm-email" class="text-center">{{ $t('confirmEmail.title') }}</h1>
     <template v-if="confirmed">
-      <p role="status" class="flex items-start gap-2">
-        <UIcon
-          name="i-lucide-circle-check"
-          class="mt-0.5 size-4 shrink-0 text-(--app-success)"
-          aria-hidden="true"
-        />
+      <p role="status" class="text-center text-detail text-(--app-text-muted)">
         {{ $t('confirmEmail.done', { email: confirmed }) }}
       </p>
-      <p class="text-(--app-text-muted)">{{ $t('confirmEmail.doneNext') }}</p>
-      <UButton to="/accedi" block size="xl" class="min-h-control">
+      <p class="text-center text-detail text-(--app-text-muted)">
+        {{ $t('confirmEmail.doneNext') }}
+      </p>
+      <UButton to="/accedi" block>
         {{ $t('home.signIn') }}
       </UButton>
     </template>
-    <p v-else-if="token === ''" role="alert" class="flex items-start gap-2">
-      <UIcon
-        name="i-lucide-triangle-alert"
-        class="mt-0.5 size-4 shrink-0 text-(--app-danger)"
-        aria-hidden="true"
-      />
+    <p v-else-if="token === ''" role="alert" class="text-center text-detail text-(--app-danger)">
       {{ $t('confirmEmail.missing') }}
     </p>
     <template v-else>
-      <p>{{ $t('confirmEmail.intro') }}</p>
-      <p v-if="problem" role="alert" class="flex items-start gap-2 text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <p class="text-center text-detail text-(--app-text-muted)">{{ $t('confirmEmail.intro') }}</p>
+      <p v-if="problem" role="alert" class="text-center text-detail text-(--app-danger)">
         {{ problem.message }}
       </p>
-      <UButton
-        block
-        size="xl"
-        class="min-h-control"
-        :loading="sending"
-        :disabled="!ready"
-        @click="confirm"
-      >
+      <UButton block :loading="sending" :disabled="!ready" @click="confirm">
         {{ $t('confirmEmail.button') }}
       </UButton>
     </template>

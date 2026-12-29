@@ -134,7 +134,7 @@ async function refreshItem(item: PostInsightsTarget) {
     >
       <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <PlatformIcons :platforms="[item.platform]" />
-        <span class="min-w-0 flex-1 truncate font-medium">{{ accountName(item.accountId) }}</span>
+        <span class="min-w-0 flex-1 truncate font-semibold">{{ accountName(item.accountId) }}</span>
         <span class="flex items-center gap-1 text-detail text-(--app-text-muted)">
           <span aria-live="polite"
             >{{
@@ -147,10 +147,9 @@ async function refreshItem(item: PostInsightsTarget) {
           >
           <UButton
             color="neutral"
-            variant="ghost"
+            variant="outline"
             size="sm"
             icon="i-lucide-refresh-cw"
-            class="text-detail"
             :class="afterOf(item) ? 'opacity-50' : ''"
             :aria-disabled="afterOf(item) || busy ? 'true' : undefined"
             :loading="busy === item.id"

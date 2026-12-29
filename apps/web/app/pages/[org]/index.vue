@@ -18,7 +18,6 @@ if (import.meta.server) await useWorkspaces()
 const org = useOrganization()
 const { t } = useI18n()
 const { workspace, visible } = useActiveContext()
-const newPost = useNewPost()
 // the Owner sees where the first setup stopped (spec §8.1), until an account is imported
 const setup = useFirstSetup()
 useHead({ title: () => t('today.title') })
@@ -218,14 +217,10 @@ const ready = computed(
       />
       <p
         v-else-if="issuesRead.data.value"
-        class="flex items-center gap-2 text-(--app-text-muted)"
+        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
         data-today-calm
       >
-        <UIcon
-          name="i-lucide-circle-check"
-          class="size-4 text-(--app-success)"
-          aria-hidden="true"
-        />
+        <UIcon name="i-lucide-circle-check" class="size-4" aria-hidden="true" />
         {{ $t('today.issues.none') }}
       </p>
 
@@ -338,37 +333,23 @@ const ready = computed(
               </div>
               <div
                 v-else-if="nothingListed"
-                class="flex min-h-row items-center justify-between gap-3 px-4"
+                class="flex min-h-row items-center px-4"
                 data-today-empty
               >
-                <span class="text-(--app-text-muted)">{{
+                <span class="text-detail text-(--app-text-muted)">{{
                   picked ? $t('today.out.emptyDay') : $t('today.out.empty')
                 }}</span>
-                <UButton
-                  v-if="newPost.allowed.value"
-                  :to="newPost.link.value"
-                  color="neutral"
-                  variant="outline"
-                  icon="i-lucide-plus"
-                  class="shrink-0"
-                  >{{ $t('client.newPost') }}</UButton
-                >
               </div>
               <template v-else>
-                <section
-                  v-for="(g, gi) in groups"
-                  :key="g.key"
-                  :aria-label="g.label"
-                  :class="gi > 0 ? 'mt-1.5 border-t border-(--app-border)' : ''"
-                  data-day-group
-                >
-                  <h3 class="px-4 pt-3.5 pb-1.5 text-caption font-medium text-(--app-text-muted)">
-                    {{ g.label }}
-                  </h3>
-                  <p v-if="g.posts.length === 0" class="px-4 pb-3 text-(--app-text-muted)">
+                <section v-for="g in groups" :key="g.key" :aria-label="g.label" data-day-group>
+                  <ListBand>{{ g.label }}</ListBand>
+                  <p
+                    v-if="g.posts.length === 0"
+                    class="flex min-h-row items-center border-t border-(--app-border) px-4 text-detail text-(--app-text-muted)"
+                  >
                     {{ $t('today.out.none') }}
                   </p>
-                  <ul v-else>
+                  <ul v-else class="divide-y divide-(--app-border) border-t border-(--app-border)">
                     <li
                       v-for="p in g.posts"
                       :key="p.id"
@@ -376,7 +357,7 @@ const ready = computed(
                       :class="rowColumns"
                       :data-post="p.id"
                     >
-                      <span class="font-semibold tabular-nums">{{ timeOf(p) }}</span>
+                      <span class="tabular-nums">{{ timeOf(p) }}</span>
                       <span
                         class="flex size-10 items-center justify-center overflow-hidden rounded-thumb bg-(--app-surface-sunken) text-(--app-text-muted) outline outline-1 -outline-offset-1 outline-(--app-img-outline)"
                       >
@@ -396,7 +377,7 @@ const ready = computed(
                       <span class="min-w-0">
                         <NuxtLink
                           :to="postPage(p.workspaceId, p.id)"
-                          class="block truncate font-medium underline-offset-3 hover:underline"
+                          class="block truncate font-semibold underline-offset-3 hover:underline"
                           >{{ textOf(p) }}</NuxtLink
                         >
                         <!-- a narrow row: the client under the title, as on a phone -->
@@ -412,7 +393,7 @@ const ready = computed(
                           />
                         </span>
                       </span>
-                      <span class="hidden truncate text-(--app-text-muted) @min-[46rem]:block">{{
+                      <span class="hidden truncate @min-[46rem]:block">{{
                         clientName(p.workspaceId)
                       }}</span>
                       <!-- in a span: the icons' own `inline-flex` would win over `hidden` -->
@@ -469,7 +450,7 @@ const ready = computed(
                     <span class="min-w-0">
                       <NuxtLink
                         :to="postPage(d.workspaceId, d.id)"
-                        class="block truncate font-medium underline-offset-3 hover:underline"
+                        class="block truncate font-semibold underline-offset-3 hover:underline"
                         >{{ textOf(d) }}</NuxtLink
                       >
                       <span
@@ -505,7 +486,7 @@ const ready = computed(
                     />
                     <NuxtLink
                       :to="clientPage(c.workspaceId)"
-                      class="truncate font-medium underline-offset-3 hover:underline"
+                      class="truncate font-semibold underline-offset-3 hover:underline"
                       >{{ clientName(c.workspaceId) }}</NuxtLink
                     >
                   </span>

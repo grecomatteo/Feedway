@@ -3,8 +3,8 @@ import { META_COVER_PERMISSIONS, META_INSIGHTS_PERMISSIONS } from '@app/domain/p
 
 /**
  * The connections of Meta in Impostazioni → Integrazioni → Meta (spec §8.3, plan 04 Task 6c):
- * each connection with «Sincronizza», «Ricollega» and «Sostituisci token», and the
- * profiles they bring. Owner and Admin (§10.2). `focusAccount` (from «Ricollega» of a client)
+ * what is to put right (`#top`), each connection with «Ricollega» or, in «…», «Sincronizza» and
+ * «Sostituisci token», and the profiles they bring. Owner and Admin (§10.2). `focusAccount` (from «Ricollega» of a client)
  * brings the connection of that account into view.
  */
 const props = defineProps<{ withReauth: WithReauth; focusAccount?: string | null }>()
@@ -172,7 +172,6 @@ const STATE_TONE = {
 const toneOf = (a: AccountItem) => STATE_TONE[stateOf(a).key as keyof typeof STATE_TONE]
 /** The expected state is not written (review 1/12): a profile that works has no word. */
 const saysState = (a: AccountItem) => stateOf(a).key !== 'ok'
-const brokenCount = computed(() => connections.value.filter((c) => broken(c.status)).length)
 /** The permissions the cover needs and some system user lacks, for «Dettagli tecnici». */
 const coverMissing = computed(() => [...new Set(connections.value.flatMap((c) => c.coverMissing))])
 /** The statistics' permissions some system user lacks, for «Dettagli tecnici». */
@@ -227,6 +226,24 @@ watch(connectionList, (list) => {
     }
   now.value = Date.now()
 })
+/** What a connection that works takes, in its «…» (rule 3: a button only for a problem). */
+const connectionActions = (c: { id: string; kind: string; status: ConnectionStatus }) => [
+  {
+    label: t('socialAccounts.sync'),
+    icon: 'i-lucide-refresh-cw',
+    disabled: broken(c.status) || waiting(c.id) || sync.sending,
+    onSelect: () => syncConnection(c.id),
+  },
+  ...(c.kind === 'meta_system_user'
+    ? [
+        {
+          label: t('socialAccounts.replaceToken'),
+          icon: 'i-lucide-key-round',
+          onSelect: () => openToken(false),
+        },
+      ]
+    : []),
+]
 async function syncConnection(id: string) {
   if (sync.sending || waiting(id)) return
   Object.assign(sync, { id, sending: true })
@@ -294,16 +311,19 @@ watch(
 
 <template>
   <div class="flex flex-col gap-8">
-    <p v-if="token.done" role="status" class="text-(--app-success)">{{ token.done }}</p>
+    <p v-if="token.done" role="status" class="text-detail text-(--app-text-muted)">
+      {{ token.done }}
+    </p>
+
+    <slot
+      name="top"
+      :cover="coverMissing.length > 0"
+      :insights="insightsMissing.length > 0"
+      :replace-token="() => openToken(false)"
+    />
 
     <!-- the connections (screen 25): each with its sync, or «Ricollega» when it broke -->
     <SettingsGroup :title="$t('socialAccounts.connections')" bare>
-      <template v-if="brokenCount > 0" #aside>
-        <StatusDot
-          tone="warning"
-          :label="$t('metaIntegration.reconnectCount', { n: brokenCount }, brokenCount)"
-        />
-      </template>
       <TableSkeleton
         v-if="connectionsStatus === 'pending' || connectionsStatus === 'idle'"
         :label="$t('socialAccounts.loading')"
@@ -315,17 +335,16 @@ watch(
         :text="$t('socialAccounts.connectionsError')"
         @retry="refreshConnections()"
       />
-      <p
+      <EmptyState
         v-else-if="connections.length === 0"
-        class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-      >
-        {{ $t('socialAccounts.noConnections') }}
-      </p>
+        :title="$t('socialAccounts.noConnections')"
+        :text="$t('socialAccounts.noConnectionsText')"
+      />
       <!-- a container: the table takes the phone's two lines whenever it is narrower than its
            columns, also beside the menus of a computer at 800 px (D-120.8) -->
       <div v-else class="@container">
         <ListSurface
-          columns="minmax(0,1fr) 72px 120px 110px 148px"
+          columns="minmax(0,1fr) 56px 96px 128px 92px"
           :head="connectionHead"
           :label="$t('socialAccounts.connections')"
           class="@max-[48rem]:[&>[data-list-head]]:sr-only"
@@ -337,7 +356,7 @@ watch(
             :data-connection="c.id"
             :tabindex="focused === c.id ? -1 : undefined"
             :aria-current="focused === c.id ? 'true' : undefined"
-            class="aria-[current=true]:ring-2 aria-[current=true]:ring-(--app-focus) aria-[current=true]:ring-inset @max-[48rem]:grid-cols-[minmax(0,1fr)_auto]"
+            class="aria-[current=true]:ring-2 aria-[current=true]:ring-(--app-focus) aria-[current=true]:ring-inset @max-[48rem]:grid-cols-[minmax(0,1fr)_auto] py-2"
           >
             <span role="cell" class="flex min-w-0 items-center gap-3">
               <UIcon name="i-lucide-facebook" class="size-[18px] shrink-0" aria-hidden="true" />
@@ -372,7 +391,7 @@ watch(
                 >
               </template>
             </span>
-            <span role="cell" class="text-(--app-text-muted) @max-[48rem]:hidden">
+            <span role="cell" class="@max-[48rem]:hidden">
               {{ c.expiresAt ? formatRelative(c.expiresAt) : $t('socialAccounts.neverExpires') }}
             </span>
             <span role="cell" class="@max-[48rem]:hidden">
@@ -392,52 +411,11 @@ watch(
               >
                 {{ $t('socialAccounts.reconnect') }}
               </UButton>
-              <template v-else>
-                <UButton
-                  color="neutral"
-                  variant="ghost"
-                  size="sm"
-                  icon="i-lucide-refresh-cw"
-                  :aria-label="$t('socialAccounts.sync')"
-                  :disabled="
-                    broken(c.status) || waiting(c.id) || (sync.sending && sync.id !== c.id)
-                  "
-                  :loading="sync.sending && sync.id === c.id"
-                  @click="syncConnection(c.id)"
-                >
-                  <span class="@max-[48rem]:hidden">{{ $t('socialAccounts.sync') }}</span>
-                </UButton>
-                <RowActions
-                  v-if="c.kind === 'meta_system_user'"
-                  :name="c.businessName ?? $t(`socialAccounts.kind.${c.kind}`)"
-                  :items="[
-                    {
-                      label: $t('socialAccounts.replaceToken'),
-                      icon: 'i-lucide-key-round',
-                      onSelect: () => openToken(false),
-                    },
-                  ]"
-                />
-              </template>
-            </span>
-            <span
-              v-if="c.coverMissing.length > 0"
-              role="cell"
-              class="col-span-full flex gap-2 pb-3 text-detail text-(--app-text-muted)"
-              data-cover-permissions
-            >
-              <UIcon name="i-lucide-info" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              <!-- the names of the permissions are in «Dettagli tecnici» (review 1/12, n. 15) -->
-              <span class="min-w-0">{{ $t('socialAccounts.coverPermissions') }}</span>
-            </span>
-            <span
-              v-if="c.insightsMissing.length > 0"
-              role="cell"
-              class="col-span-full flex gap-2 pb-3 text-detail text-(--app-text-muted)"
-              data-insights-permissions
-            >
-              <UIcon name="i-lucide-info" class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-              <span class="min-w-0">{{ $t('socialAccounts.insightsPermissions') }}</span>
+              <RowActions
+                v-else
+                :name="c.businessName ?? $t(`socialAccounts.kind.${c.kind}`)"
+                :items="connectionActions(c)"
+              />
             </span>
             <span
               v-if="outcomes[c.id] || waiting(c.id)"
@@ -448,10 +426,11 @@ watch(
                 v-if="outcomes[c.id]"
                 class="block"
                 :role="outcomes[c.id]?.kind === 'failed' ? 'alert' : 'status'"
-                :class="{
-                  'text-(--app-success)': outcomes[c.id]?.kind === 'queued',
-                  'text-(--app-danger)': outcomes[c.id]?.kind === 'failed',
-                }"
+                :class="
+                  outcomes[c.id]?.kind === 'failed'
+                    ? 'text-(--app-danger)'
+                    : 'text-(--app-text-muted)'
+                "
               >
                 {{ outcomes[c.id]?.message }}
               </span>
@@ -510,7 +489,9 @@ watch(
                   />
                   <span class="sr-only">{{ $t(`socialAccounts.platform.${a.platform}`) }}: </span>
                   <span class="truncate">{{ a.name }}</span>
-                  <span v-if="a.username" class="truncate font-normal text-(--app-text-muted)"
+                  <span
+                    v-if="a.username"
+                    class="truncate text-detail font-normal text-(--app-text-muted)"
                     >@{{ a.username }}</span
                   >
                 </span>
@@ -543,7 +524,11 @@ watch(
                 </span>
               </span>
             </span>
-            <span role="cell" class="truncate text-(--app-text-muted) max-md:hidden">
+            <span
+              role="cell"
+              class="truncate max-md:hidden"
+              :class="a.workspaceIds.length === 0 ? 'text-(--app-text-muted)' : ''"
+            >
               {{
                 a.workspaceIds.length === 0
                   ? $t('socialAccounts.noWorkspace')
@@ -564,7 +549,9 @@ watch(
         <UButton color="neutral" variant="outline" :loading="loadingMore" @click="loadMore">
           {{ $t('socialAccounts.more') }}
         </UButton>
-        <p v-if="moreProblem" role="alert" class="text-(--app-danger)">{{ moreProblem }}</p>
+        <p v-if="moreProblem" role="alert" class="text-detail text-(--app-danger)">
+          {{ moreProblem }}
+        </p>
       </div>
     </SettingsGroup>
 

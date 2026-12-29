@@ -155,7 +155,7 @@ test('a file moves into a folder with «Sposta in…» and by dragging', async (
 
   await folders.getByRole('button', { name: 'Nuova cartella' }).click()
   await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Natale 2026')
-  await page.getByRole('button', { name: 'Crea' }).click()
+  await page.getByRole('button', { name: 'Crea cartella' }).click()
   await expect(page.getByText('Cartella «Natale 2026» creata.')).toBeVisible()
 
   // with the button
@@ -201,7 +201,7 @@ test('every folder has its «⋯»: new folder inside, rename, move and delete (
       .locator('visible=true')
       .click()
     await page.getByRole('textbox', { name: 'Nome della cartella' }).fill(name)
-    await page.getByRole('button', { name: 'Crea' }).click()
+    await page.getByRole('button', { name: 'Crea cartella' }).click()
     await expect(page.getByText(`Cartella «${name}» creata.`)).toBeVisible()
   }
   await create('Novembre')
@@ -775,7 +775,7 @@ test('a zip: read in the browser, the system’s files and a text left out, «Un
     .locator('visible=true')
     .click()
   await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Novembre')
-  await page.getByRole('button', { name: 'Crea' }).click()
+  await page.getByRole('button', { name: 'Crea cartella' }).click()
   await expect(page.getByText('Cartella «Novembre» creata.')).toBeVisible()
 
   await uploadFrom(page, 'Carica uno zip', zipPath)
@@ -868,7 +868,7 @@ test('more files chosen at once are moved into a folder and deleted', async ({ p
   await expect(grid(page).getByRole('listitem')).toHaveCount(3)
   await page.locator('[data-new-folder]:visible').first().click()
   await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Natale 2026')
-  await page.getByRole('button', { name: 'Crea' }).click()
+  await page.getByRole('button', { name: 'Crea cartella' }).click()
   await expect(page.getByText('Cartella «Natale 2026» creata.')).toBeVisible()
 
   // «Seleziona»: a box on each file, a tap ticks it instead of opening it
@@ -880,6 +880,10 @@ test('more files chosen at once are moved into a folder and deleted', async ({ p
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const chosen = page.getByRole('toolbar', { name: '2 file selezionati' })
   await expect(chosen).toBeVisible()
+  // from the top: scrolled, the sticky bar of the phone lies over the rows (axe's target size)
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+  })
   expect((await axe(page)).violations).toEqual([])
 
   await chosen.getByRole('button', { name: 'Sposta in…' }).click()
@@ -959,8 +963,8 @@ test('the windows of the library are those of the redesign: «Annulla» first, a
   await page.locator('[data-new-folder]:visible').first().click()
   const dialog = page.getByRole('dialog', { name: 'Nuova cartella' })
   await expect(dialog).toBeVisible()
-  const buttons = dialog.locator('button').filter({ hasText: /^(Annulla|Crea)$/ })
-  await expect(buttons).toHaveText(['Annulla', 'Crea'])
+  const buttons = dialog.locator('button').filter({ hasText: /^(Annulla|Crea cartella)$/ })
+  await expect(buttons).toHaveText(['Annulla', 'Crea cartella'])
   if (isPhone(page)) {
     // from the bottom, as every window of the panel on a phone
     // measured again until the opening animation (a scale) has finished

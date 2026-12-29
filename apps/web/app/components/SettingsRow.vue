@@ -21,11 +21,12 @@ withDefaults(
 <template>
   <div
     class="grid min-h-15 items-center gap-x-6 border-t border-(--app-border) px-4 py-3 first:border-t-0 max-md:gap-y-2"
-    :class="
+    :class="[
       inline
         ? 'grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3'
-        : 'grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1'
-    "
+        : 'grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1',
+      $slots.below ? 'gap-y-3' : '',
+    ]"
     data-settings-row
   >
     <div class="min-w-0">

@@ -22,8 +22,8 @@ interface MeasuredPage {
   name: string
   /** the address, or what makes the page's data and gives its address */
   path: string | ((page: Page) => Promise<string>)
-  /** a control of the page: a button or a field */
-  control: string
+  /** a control of the page, if it has one: a button or a field */
+  control?: string
   /** a row of a list, if the page has one */
   row?: string
   /** the page title's size when it is not 22: [computer, phone] */
@@ -38,7 +38,7 @@ const PAGES: MeasuredPage[] = [
     row: '[data-list-row]',
   },
   {
-    // an Owner with a client and nothing planned: the outline «Nuovo post» of the empty week
+    // an Owner with a client and nothing planned: the row of the empty week
     name: 'Oggi',
     path: async (page) => {
       const owner = await newPerson('Mara Oggi', 'owner')
@@ -46,7 +46,7 @@ const PAGES: MeasuredPage[] = [
       await newWorkspace(page.request, owner.organizationSlug, 'Cliente Misure')
       return `/${owner.organizationSlug}`
     },
-    control: '[data-today-empty] a',
+    row: '[data-today-empty]',
   },
   {
     // an Owner with a client: the outline «Nuovo cliente», the search and a row (screen 14)
@@ -193,8 +193,10 @@ for (const p of PAGES) {
     await expect(page.locator('[data-ready]')).toHaveCount(1)
     const phone = isPhone(page)
 
-    const control = await page.locator(p.control).first().boundingBox()
-    expect(Math.round(control?.height ?? 0), 'control height').toBe(phone ? 44 : 36)
+    if (p.control) {
+      const control = await page.locator(p.control).first().boundingBox()
+      expect(Math.round(control?.height ?? 0), 'control height').toBe(phone ? 44 : 36)
+    }
     if (p.row) {
       const row = await page.locator(p.row).filter({ visible: true }).first().boundingBox()
       expect(Math.round(row?.height ?? 0), 'row height').toBe(phone ? 60 : 52)

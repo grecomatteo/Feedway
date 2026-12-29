@@ -69,7 +69,7 @@ async function placeIn(w: WorkspaceView) {
     :description="$t('clients.fix.intro')"
   >
     <template #body>
-      <p v-if="profiles.length === 0" class="text-(--app-text-muted)">
+      <p v-if="profiles.length === 0" class="text-detail text-(--app-text-muted)">
         {{ $t('clients.fix.empty') }}
       </p>
       <ul
@@ -98,7 +98,6 @@ async function placeIn(w: WorkspaceView) {
           <div class="flex flex-wrap gap-2">
             <!-- one orange per screen: a row each, so every action of the list is outlined -->
             <UButton
-              class="min-h-control"
               color="neutral"
               variant="outline"
               :aria-label="$t('clients.fix.createOf', { name: p.name })"
@@ -107,7 +106,6 @@ async function placeIn(w: WorkspaceView) {
               {{ $t('clients.fix.create') }}
             </UButton>
             <UButton
-              class="min-h-control"
               color="neutral"
               variant="outline"
               :aria-disabled="activeClients.length === 0 || undefined"
@@ -134,8 +132,6 @@ async function placeIn(w: WorkspaceView) {
   <UModal
     :open="placing !== null"
     :title="$t('clients.match.existingTitle', { name: placing?.name ?? '' })"
-    :description="$t('clients.match.existingTitle', { name: placing?.name ?? '' })"
-    :ui="DIALOG_UI"
     @update:open="!$event && (placing = null)"
   >
     <template #body>
@@ -155,7 +151,7 @@ async function placeIn(w: WorkspaceView) {
           </button>
         </li>
       </ul>
-      <p v-if="problem" role="alert" class="mt-3 text-(--app-danger)">{{ problem }}</p>
+      <p v-if="problem" role="alert" class="mt-3 text-detail text-(--app-danger)">{{ problem }}</p>
     </template>
   </UModal>
 </template>

@@ -119,7 +119,7 @@ const close = () => (open.value = false)
       :content="{ side: 'top', align: 'start', sideOffset: 0, onOpenAutoFocus: focusFirst }"
       :ui="{
         content:
-          'w-[264px] rounded-xl border border-(--app-border) bg-(--app-surface) p-1.5 shadow-(--app-shadow-2) ring-0',
+          'w-[264px] rounded-card border border-(--app-border) bg-(--app-surface) p-1.5 shadow-(--app-shadow-2) ring-0',
       }"
     >
       <button

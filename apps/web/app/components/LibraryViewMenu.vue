@@ -41,7 +41,7 @@ const sizeItems = computed<DropdownMenuItem[][]>(() => [
       :aria-pressed="view.layout === o.value"
       :aria-label="o.label"
       :title="o.label"
-      class="flex size-11 items-center justify-center rounded-[6px] text-(--app-text-muted) md:h-7 md:w-8"
+      class="flex size-11 items-center justify-center rounded-thumb text-(--app-text-muted) md:h-7 md:w-8"
       :class="
         view.layout === o.value
           ? 'bg-(--app-surface) text-(--app-text) shadow-[0_0_0_1px_var(--app-border)]'
@@ -56,7 +56,7 @@ const sizeItems = computed<DropdownMenuItem[][]>(() => [
         type="button"
         :aria-label="$t('library.view.size')"
         :title="$t('library.view.size')"
-        class="flex size-11 items-center justify-center rounded-[6px] text-(--app-text-muted) hover:text-(--app-text) md:h-7 md:w-6"
+        class="flex size-11 items-center justify-center rounded-thumb text-(--app-text-muted) hover:text-(--app-text) md:h-7 md:w-6"
         data-thumb-size
       >
         <UIcon name="i-lucide-chevron-down" class="size-4" aria-hidden="true" />

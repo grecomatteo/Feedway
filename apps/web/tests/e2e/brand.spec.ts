@@ -43,7 +43,7 @@ test('the Owner picks a colour and a footer, sees them in the preview and keeps 
   const reauth = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   await reauth.getByLabel('Password').fill(E2E_PASSWORD)
   await reauth.getByRole('button', { name: 'Conferma' }).click()
-  await expect(brand.getByRole('status')).toHaveText('Brand salvato.')
+  await expect(brand.getByRole('status')).toHaveText('Modifiche salvate.')
 
   await page.reload()
   await expect(brandGroup(page).getByRole('radio', { name: 'Blu' })).toBeChecked()

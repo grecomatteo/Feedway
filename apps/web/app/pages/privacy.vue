@@ -16,17 +16,15 @@ const { data, status, error, refresh } = useFetch<PrivacyNotice>('/api/v1/privac
 <template>
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('privacyNotice.title') }}</h1>
-    <p v-if="status === 'pending' || status === 'idle'" role="status">
-      {{ $t('account.loading') }}
-    </p>
+    <ListSkeleton v-if="status === 'pending' || status === 'idle'" :label="$t('account.loading')" />
     <div v-else-if="error" role="alert" class="space-y-3">
-      <p class="text-(--app-danger)">{{ $t('account.loadError') }}</p>
-      <UButton class="min-h-control" color="neutral" variant="outline" @click="() => refresh()">
+      <p class="text-detail text-(--app-danger)">{{ $t('account.loadError') }}</p>
+      <UButton color="neutral" variant="outline" @click="() => refresh()">
         {{ $t('account.retry') }}
       </UButton>
     </div>
     <PrivacyNoticeView v-else-if="data" :notice="data" />
-    <UButton to="/accedi" class="min-h-control" color="neutral" variant="outline">
+    <UButton to="/accedi" color="neutral" variant="outline">
       {{ $t('privacyNotice.backToSignIn') }}
     </UButton>
   </div>

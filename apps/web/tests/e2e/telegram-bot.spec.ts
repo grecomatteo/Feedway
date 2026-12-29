@@ -57,7 +57,9 @@ test('the agency bot: the owner sets it and goes back to the platform’s, the a
   const entry = page
     .getByRole('list', { name: 'Integrazioni' })
     .getByRole('link', { name: /Bot Telegram/ })
-  await expect(entry.getByTestId('telegram-entry-state')).toHaveText('Bot della piattaforma')
+  // whose bot it is stands under the name: a state only when Telegram refuses the token
+  await expect(entry).toContainText('Bot della piattaforma')
+  await expect(entry.getByTestId('telegram-entry-state')).toHaveCount(0)
   expect((await axe(page)).violations).toEqual([])
   await entry.click()
   await expect(page).toHaveURL(new RegExp(`/${org}/impostazioni/integrazioni/telegram$`))
@@ -68,15 +70,15 @@ test('the agency bot: the owner sets it and goes back to the platform’s, the a
 
   // a token Telegram does not know is not saved
   await page.getByLabel('Token del bot').fill('1000000009:AAtoken-che-telegram-non-conosce-000')
-  await page.getByRole('button', { name: 'Prova e salva' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   await confirmWithPassword(page)
   await expect(page.getByText('Telegram non accetta questo token')).toBeVisible()
   await expect(page.getByTestId('telegram-bot-state')).toHaveText('Usa il bot della piattaforma')
 
   await page.getByLabel('Token del bot').fill(bot.token)
-  await page.getByRole('button', { name: 'Prova e salva' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Bot salvato' })).toBeVisible()
-  await expect(page.getByTestId('telegram-bot-state')).toHaveText('Attivo')
+  await expect(page.getByTestId('telegram-bot-state')).toHaveCount(0)
   await expect(page.getByTestId('telegram-bot-name')).toHaveText(
     `${bot.firstName} (@${bot.username})`,
   )
@@ -152,10 +154,13 @@ test('the platform bot: only its administrator sets it, from the menu', async ({
   await shot(page, 'telegram-piattaforma-vuoto', isMobile)
 
   await page.getByLabel('Token del bot').fill(TELEGRAM_MOCK.bots.platform.token)
-  await page.getByRole('button', { name: 'Prova e salva' }).click()
+  await page
+    .getByRole('region', { name: 'Bot Telegram' })
+    .getByRole('button', { name: 'Salva', exact: true })
+    .click()
   await confirmWithPassword(page)
   await expect(page.getByRole('dialog', { name: 'Conferma che sei tu' })).toBeHidden()
-  await expect(page.getByTestId('telegram-bot-state')).toHaveText('Attivo')
+  await expect(page.getByTestId('telegram-bot-state')).toHaveCount(0)
   await expect(page.getByTestId('telegram-bot-name')).toHaveText(
     `${TELEGRAM_MOCK.bots.platform.firstName} (@feedway_mock_bot)`,
   )

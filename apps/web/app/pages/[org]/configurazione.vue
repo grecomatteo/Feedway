@@ -105,30 +105,24 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 
 <template>
   <PageShell :title="$t('firstSetup.title')" :summary="$t('firstSetup.explain')">
-    <div v-if="setup.error.value" role="alert" class="space-y-3">
-      <p class="flex items-center gap-2 text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-        {{ $t('account.loadError') }}
-      </p>
-      <UButton
-        class="min-h-control"
-        color="neutral"
-        variant="outline"
-        @click="() => setup.refresh()"
-      >
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
-    <p v-else-if="reached === null" role="status">{{ $t('account.loading') }}</p>
+    <LoadFailed
+      v-if="setup.error.value"
+      :text="$t('account.loadError')"
+      @retry="() => setup.refresh()"
+    />
+    <ListSkeleton v-else-if="reached === null" :label="$t('account.loading')" />
 
     <template v-else>
       <nav :aria-label="$t('firstSetup.progress')">
-        <ol :aria-label="$t('firstSetup.steps')" class="grid gap-2 sm:grid-cols-5">
+        <ol
+          :aria-label="$t('firstSetup.steps')"
+          class="grid gap-x-2 max-md:rounded-card max-md:border max-md:border-(--app-border) max-md:bg-(--app-surface) max-md:px-3.5 max-md:py-1 md:grid-cols-5"
+        >
           <li
             v-for="s in STEPS"
             :key="s"
             :aria-current="shown === s ? 'step' : undefined"
-            class="border-t-2 pt-2"
+            class="md:border-t-2 md:pt-2"
             :class="
               stateOf(s) === 'done'
                 ? 'border-(--app-text)'
@@ -139,7 +133,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           >
             <button
               type="button"
-              class="flex min-h-11 w-full items-center gap-2 rounded-control text-left text-detail outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) disabled:text-(--app-text-muted)"
+              class="flex min-h-control w-full items-center gap-2 rounded-control text-left text-detail outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) disabled:text-(--app-text-muted)"
               :class="shown === s ? 'font-semibold' : undefined"
               :disabled="stateOf(s) === 'todo'"
               @click="goTo(s)"
@@ -147,7 +141,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
               <UIcon
                 :name="stateOf(s) === 'done' ? 'i-lucide-circle-check' : 'i-lucide-circle'"
                 class="size-4 shrink-0"
-                :class="stateOf(s) === 'done' ? 'text-(--app-success)' : undefined"
                 aria-hidden="true"
               />
               <span>
@@ -176,7 +169,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         <div class="flex flex-wrap gap-3">
           <UButton
             :to="org.to('/spazi')"
-            class="min-h-control"
             color="neutral"
             variant="outline"
             icon="i-lucide-briefcase"
@@ -185,7 +177,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           </UButton>
           <UButton
             :to="org.to('/impostazioni/integrazioni/meta')"
-            class="min-h-control"
             color="neutral"
             variant="outline"
             icon="i-lucide-plug"
@@ -235,13 +226,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             <li>{{ $t('firstSetup.step2.add') }}</li>
             <li>{{ $t('firstSetup.step2.app') }}</li>
           </ol>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-arrow-right"
-            @click="next(2)"
-          >
+          <UButton color="neutral" variant="outline" icon="i-lucide-arrow-right" @click="next(2)">
             {{ $t('firstSetup.next') }}
           </UButton>
         </template>
@@ -252,13 +237,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             <li>{{ $t('addAccount.assign.full') }}</li>
             <li>{{ $t('firstSetup.step3.clients') }}</li>
           </ol>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-arrow-right"
-            @click="next(3)"
-          >
+          <UButton color="neutral" variant="outline" icon="i-lucide-arrow-right" @click="next(3)">
             {{ $t('firstSetup.next') }}
           </UButton>
         </template>
@@ -278,7 +257,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           </ul>
           <p class="text-detail text-(--app-text-muted)">{{ $t('firstSetup.step4.checked') }}</p>
           <UButton
-            class="min-h-control"
             color="neutral"
             variant="outline"
             icon="i-lucide-key-round"
@@ -291,7 +269,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         <template v-else-if="shown === 5">
           <p>{{ $t('firstSetup.step5.explain') }}</p>
           <UButton
-            class="min-h-control"
             icon="i-lucide-search"
             color="neutral"
             variant="outline"
@@ -300,7 +277,9 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           >
             {{ $t('addAccount.search') }}
           </UButton>
-          <p v-if="search.problem" role="alert" class="text-(--app-danger)">{{ search.problem }}</p>
+          <p v-if="search.problem" role="alert" class="text-detail text-(--app-danger)">
+            {{ search.problem }}
+          </p>
           <MatchClients
             v-if="found !== null && setup.systemUser.value"
             :accounts="found"

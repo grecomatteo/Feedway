@@ -15,6 +15,8 @@ const props = defineProps<{
   integration: MetaIntegration | null
   editable: boolean
   withReauth: WithReauth
+  /** In a window: its footer holds «Prova» and «Salva» (`form="meta-app"`). */
+  bare?: boolean
 }>()
 const emit = defineEmits<{
   'update:integration': [integration: MetaIntegration]
@@ -98,11 +100,16 @@ async function runTest() {
     test.sending = false
   }
 }
+defineExpose({
+  runTest,
+  testing: computed(() => test.sending),
+  saving: computed(() => save.sending),
+})
 </script>
 
 <template>
   <div class="space-y-4">
-    <form class="space-y-4" novalidate @submit.prevent="submit">
+    <form id="meta-app" class="space-y-4" novalidate @submit.prevent="submit">
       <fieldset :disabled="!editable" class="min-w-0 space-y-4">
         <legend class="sr-only">{{ $t('metaIntegration.title') }}</legend>
         <UFormField
@@ -116,7 +123,7 @@ async function runTest() {
         <UFormField
           v-if="editable"
           :label="$t('metaIntegration.appSecret')"
-          :help="integration ? $t('metaIntegration.appSecretKeep') : undefined"
+          :description="integration ? $t('metaIntegration.appSecretKeep') : undefined"
           name="appSecret"
           :required="!integration"
           :error="fieldError('appSecret')"
@@ -128,21 +135,21 @@ async function runTest() {
             class="w-full"
           />
         </UFormField>
-        <p v-else class="text-sm">
+        <p v-else class="text-body">
           <span class="font-semibold">{{ $t('metaIntegration.appSecret') }}:</span>
           {{ $t('metaIntegration.appSecretSet') }}
         </p>
         <UFormField
           :label="$t('metaIntegration.businessId')"
-          :help="$t('metaIntegration.businessIdHelp')"
+          :description="$t('metaIntegration.businessIdHelp')"
           name="businessId"
           :error="fieldError('businessId')"
         >
           <UInput v-model="form.businessId" inputmode="numeric" autocomplete="off" class="w-full" />
         </UFormField>
         <UFormField
-          :label="$t('metaIntegration.dataUseCheckup')"
-          :help="$t('metaIntegration.dataUseCheckupHelp')"
+          :label="$t('metaIntegration.dataUseCheckupField')"
+          :description="$t('metaIntegration.dataUseCheckupHelp')"
           name="dataUseCheckupDueOn"
           :error="fieldError('dataUseCheckupDueOn')"
         >
@@ -157,7 +164,7 @@ async function runTest() {
             <UButton
               v-if="editable && form.dataUseCheckupDueOn"
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               @click="form.dataUseCheckupDueOn = ''"
             >
@@ -165,8 +172,8 @@ async function runTest() {
             </UButton>
           </div>
         </UFormField>
-        <p v-if="saveError" role="alert" class="text-(--app-danger)">{{ saveError }}</p>
-        <div v-if="editable" class="flex flex-wrap items-center gap-3">
+        <p v-if="saveError" role="alert" class="text-detail text-(--app-danger)">{{ saveError }}</p>
+        <div v-if="editable && !bare" class="flex flex-wrap items-center gap-3">
           <UButton type="submit" color="neutral" variant="outline" :loading="save.sending">
             {{ $t('metaIntegration.save') }}
           </UButton>
@@ -179,7 +186,7 @@ async function runTest() {
           >
             {{ $t('metaIntegration.test') }}
           </UButton>
-          <p v-if="save.done" role="status" class="text-(--app-success)">
+          <p v-if="save.done" role="status" class="text-detail text-(--app-text-muted)">
             {{ $t('metaIntegration.saved') }}
           </p>
         </div>
@@ -192,7 +199,7 @@ async function runTest() {
     >
       {{ $t(`metaIntegration.testResult.${test.result}`) }}
     </p>
-    <p v-else-if="test.problem" role="alert" class="text-(--app-danger)">
+    <p v-else-if="test.problem" role="alert" class="text-detail text-(--app-danger)">
       {{ test.problem }}
     </p>
   </div>

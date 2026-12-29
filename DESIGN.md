@@ -13,7 +13,6 @@ Riferimento visivo: la tela Pencil `design/feedway-ui-v2.pen` per la nuova direz
 - **Icone:** sono le icone Lucide del prototipo (`icons.js`), dalla libreria di Pencil. Due hanno il nome nuovo: `triangle-alert` e `clock-4`.
 - **Tavola `07-calendario` superata per le bozze (27/11, D-123.3):** la tavola tratteggia le bozze con il giorno. Vale la scelta di Matteo: una bozza ha il **bordo pieno** e la parola «Bozza» in grigio, e il tratteggio è solo per i contenuti del piano editoriale. Le regole del calendario sono nella sezione «Calendario e pianificazione» qui sotto; correggere la tavola su Pencil è facoltativo.
 
-
 ## Sito pubblico (23 novembre 2026)
 
 La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che il brief 04 concede: una fascia carbone e una campitura arancio. Revisione del giro 3 e proposta in `design/reviews/2026-11-23-landing/revisione-giro-3.md`; scelte provvisorie in D-122.
@@ -34,10 +33,9 @@ La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che 
 
 **Ogni pagina del pannello, anche futura, segue lo stile del ridisegno** (D-81, tela `design/feedway-ui-v2.pen`). Una pagina nuova o toccata non riprende lo stile di prima: si costruisce con i componenti e le regole qui sotto e nella sezione sopra. Le regole nate dalla revisione di fedeltà e dal racconto delle correzioni (D-98, D-99):
 
-- **Un solo arancio per pagina:** il pulsante principale è «Nuovo post» (o l'azione principale della pagina, quando non c'è la barra laterale). Ogni altro pulsante ha il contorno. `design-measures.spec.ts` lo prova sulle pagine elencate. Il segno del giorno di oggi (numero arancio nel mese e nel piano, filetto sotto il giorno della settimana) non è un'azione: porta `data-accent` e il test non lo conta.
+- **Un solo arancio per pagina:** il pulsante principale è «Nuovo post» (o l'azione principale della pagina, quando non c'è la barra laterale). Ogni altro pulsante ha il contorno (gradini in «Regole per tipo di elemento»). Il segno del giorno di oggi (numero arancio nel mese e nel piano, filetto sotto il giorno della settimana) non è un'azione: porta `data-accent` e il test non lo conta.
 - **Pulsanti spenti a metà colore** (opacità 0,5, `app.config.ts`). Un pulsante spento perché manca una scelta porta a quella scelta quando lo si preme (`aria-disabled`, non `disabled`): un pulsante che non risponde sembra rotto.
 - **Righe ed elenchi si adattano al loro spazio, non allo schermo:** container query di Tailwind (`@container`, `@min-[…]`). Una riga stretta porta il dato secondario sotto il titolo, come sul telefono; una larga gli dà una colonna. Le soglie sullo schermo restano per il guscio (barra laterale, telefono).
-- **Lo stato si scrive quando dice qualcosa:** in un elenco che ha già un senso («In uscita», «Prossimi post») lo stato atteso («Programmato») non si ripete su ogni riga; si scrive solo uno stato diverso.
 - **Una colonna per un'informazione:** due colonne che dicono quasi la stessa cosa diventano una («oggi, 12:00 · 3 in programma»), e lo spazio va a quella che serve a riconoscere la riga.
 - **Nell'editor, quello che manca viene prima:** con una scelta da fare o un blocco, «Controlli» stanno sopra l'anteprima.
 - **Etichette:** quadratino di 8 px con l'accento scuro del tema, mai l'arancio del marchio.
@@ -45,11 +43,83 @@ La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che 
 - **Nell'editor l'anteprima ha la forma del post** (4:5, 1:1, 1,91:1) e non è più alta dello schermo meno 20 rem, mai più stretta di 16 rem, così a 1440×900 e 1280×800 i «Controlli» si vedono senza scorrere (R10, A1).
 - **Le misure si provano anche a 1280×800 e 1366×768**, i portatili veri, non solo alle misure delle schermate (1440 e 390).
 - **Token:** un token di spazio non si chiama come un'utilità che Tailwind ha già (`block`, `flex`, `full`…), perché ne riscrive la larghezza (`tests/design-tokens.test.ts`).
-- **Un avviso si dice con un punto, non con un riquadro:** ciò che manca in un gruppo di impostazioni è un `StatusDot` accanto al titolo del gruppo («Manca il titolare»), non una fascia colorata. I paragrafi hanno un limite di 75 caratteri: una fascia fatta con un `<p>` si ferma a metà del riquadro.
 - **Impostazioni in gruppi e righe:** ogni pagina delle impostazioni usa `SettingsGroup` e `SettingsRow` (o righe con le stesse misure), mai un riquadro con il titolo dentro; l'aiuto va sotto l'etichetta del campo a cui serve, e un'etichetta sta su una riga nei 200 px.
-- **Un'azione che non risolve un problema va nel «⋯»** della riga (`RowActions`), come «Togli dal cliente».
 - **Le pagine fuori dal pannello** (accedi, scegli l'agenzia, la pagina d'ingresso `/`, i link delle email `/conferma-email` e `/sicurezza/non-sono-stato-io`, l'email di sistema `/piattaforma/email`) usano il guscio `auth`: logo e una colonna in mezzo, nessuna barra in alto. Un modulo lungo chiede la colonna larga (`authWide`). Il guscio `default` con la barra in alto resta solo per la pagina di prova dei componenti (`/__test/componenti`).
 - **Strumenti di un elenco in una riga sola:** a sinistra il filtro a schede dove c'è ancora (Notifiche: «Tutte / Da leggere»), la ricerca e i filtri; a destra vista e azione. Su un portatile stretto la parte destra va a capo allineata a destra.
+
+## Regole per tipo di elemento (29 dicembre 2026, Matteo)
+
+Cose simili hanno un solo aspetto in ogni pagina, anche futura. Dove un'altra sezione dice diversamente vale questa. `a11y-pages.spec.ts` misura su ogni pagina del pannello quelle che si possono misurare (`support/one-style.ts` dice quali e cosa resta fuori), `windows.spec.ts` lo fa sulle finestre.
+
+### Avvisi: tre livelli
+
+| Livello      | Aspetto                                                                                                                                                                 | Componente                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Stato**    | pallino e una parola                                                                                                                                                    | `StatusDot`                                                               |
+| **Problema** | la riga di «Da sistemare»: icona, cosa non va, perché, una sola azione. Sta in cima alla pagina o alla sezione, anche in Meta. Sul telefono l'azione va sotto le parole | `ProblemRow` in `ProblemList`; da sola in cima a una pagina `PageProblem` |
+| **Nota**     | una riga da 13 px con la «i» grigia, senza fondo né bordo                                                                                                               | `NoteLine`                                                                |
+
+- Un riquadro colorato sta solo dentro una finestra, prima di un'azione con conseguenze: `WarningNote`, sempre lo stesso.
+- L'errore di un campo è sotto il campo, in rosso, 13 px. L'errore di una pagina fuori dal pannello è una frase rossa centrata sotto il titolo.
+
+### Sottotesti: tre posti
+
+- **Sotto il titolo della sezione**, una riga da 13 px, se vale per tutta la sezione (`description` di `SettingsGroup` e `SectionHead`).
+- **Sotto l'etichetta del campo**, se vale per quel campo.
+- **A destra del titolo** solo uno stato o un dato corto («Salvato», «sincronizzato 19 nov»), mai una frase. Un conteggio sta accanto al titolo, in grigio.
+- Dentro il riquadro di un elenco non c'è un paragrafo di introduzione.
+- Il testo grigio di una frase è da 13 px (`text-detail`) o da 12 px (`text-caption`), mai da 14.
+
+### Elenchi: uno solo
+
+- `ListSurface` e `ListRow`. La prima colonna ha il titolo da 14 px semigrassetto e il dettaglio da 13 px grigio. Le altre colonne hanno peso normale e il colore del testo; il grigio è solo per i dettagli e per «—».
+- L'intestazione delle colonne c'è da tre colonne in su, mai per un elenco fatto di titolo e azione.
+- I gruppi (giorni, clienti) sono una fascia grigia dentro l'elenco (`ListBand`).
+- La colonna dello stato si chiama «Stato» ed è vuota quando tutto è come deve essere. Se nessuna riga ha uno stato, la colonna non c'è.
+- Le azioni sono sempre l'ultima colonna: al massimo un pulsante visibile, solo se risolve un problema («Ricollega», «Riprova»), poi «⋯». «Elimina» sta nel «⋯».
+- Caricamento: `ListSkeleton`. Vuoto: `EmptyState` (titolo senza punto, una riga sotto se serve, l'azione che lo riempie). Il vuoto non ripete il pulsante principale della pagina. Errore: `LoadFailed`.
+
+### Pulsanti: quattro gradini
+
+1. **Arancio**, uno per schermata: «Nuovo post» nelle pagine, la conferma nelle finestre e nell'editor.
+2. **Contorno** per tutto il resto: alto 36 px in testate e barre, 30 px (`size="sm"`) nelle righe e nei titoli di sezione. Sul telefono 44 px, i piccoli con l'area di tocco da 44.
+3. **Testo senza contorno**, solo «Annulla» nelle finestre e i pulsanti con la sola icona.
+4. **Link sottolineato**, solo per andare da un'altra parte.
+
+- **Azione pericolosa:** contorno rosso nelle pagine, rosso nel «⋯», rosso pieno solo come conferma di una finestra.
+- «Salva» si chiama sempre così e si accende solo quando c'è una modifica (`SaveRow`).
+
+### Finestre
+
+- In fondo a destra «Annulla» (testo), poi la conferma senza icona, anche quando è rossa. La ✕ c'è sempre; si chiude con Esc e con un clic fuori. Una finestra da sola lettura ha «Chiudi» con il contorno.
+- Il titolo ha le parole del pulsante che la apre. Un pulsante apre una finestra per una cosa sola.
+- Il pannello laterale serve solo per contenuti lunghi da consultare (dettaglio di un file, link del cliente).
+- Nessun asterisco: i campi che si possono saltare dicono «(facoltativo)» nell'etichetta.
+
+### Un colore, un significato
+
+| Colore | Significato                                                   |
+| ------ | ------------------------------------------------------------- |
+| Grigio | neutro, in attesa, in pausa, da configurare                   |
+| Blu    | programmato, in verifica                                      |
+| Verde  | l'esito di un post uscito o pronto, una statistica che cresce |
+| Ambra  | da controllare, da ricollegare                                |
+| Rosso  | non uscito, bloccato                                          |
+
+- Lo stato atteso non si scrive: né «Collegato» né «Attiva».
+- La stessa cosa ha la stessa forma ovunque: «con problema» è il pallino rosso anche nelle caselle del calendario, senza fondo rosa.
+- Sul telefono uno stato non sparisce: va sotto il titolo della riga, a sinistra.
+
+### Collegamenti di sezione
+
+- «Tutti i …» o «Tutte le …», mai «Apri …» e mai «Tutti» da solo.
+- Accanto al titolo di una sezione ci sono solo il conteggio e, se serve, un'azione da 30 px.
+
+### Impostazioni
+
+- Ogni pagina delle impostazioni e i «Contenuti» del cliente sono larghi 48 rem (`max-w-settings`), i moduli 40 rem, un campo solo 360 px.
+- Due modi di salvare: le preferenze personali si salvano da sole, con «Salvato» accanto al titolo del gruppo; le regole dell'agenzia e del cliente hanno un «Salva» per gruppo.
+- Sul telefono, dove c'è il menu delle sezioni, non c'è «← Integrazioni».
 
 ## Revisione prima della 1.0 (1 dicembre 2026, Matteo)
 
@@ -73,7 +143,6 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
 - **Un aiuto resta solo se dice una conseguenza che non si vede** («Non si può annullare», «Il cliente non lo vede») **o un limite** («Almeno 12 caratteri»). Se ripete il titolo, spiega come funziona l'interfaccia o parla da tecnico, si toglie.
 - **Un aiuto che vale solo in un caso compare solo in quel caso.** Per esempio, la nota sulla collaborazione («su Facebook il post esce senza») compare solo se il post va anche su Facebook. La riga «Domani, …» sotto «Quando» compare solo quando l'ora scelta porta a domani (D-120.5), in ogni fuso: è una conseguenza che non si vede e resta.
 - **Un testo si scrive una volta:** non nella pagina e di nuovo nella finestra che si apre da lì.
-- **Lo stato atteso non si scrive:** né «Programmato» su ogni riga dell'Elenco né «Attivo» su ogni profilo in ordine. Si scrive solo uno stato diverso, compreso «In pubblicazione».
 - **Un testo lungo che si legge una volta** (informativa privacy, condizioni) è una riga con «Leggi», che lo apre in una finestra.
 - **Le guide passo per passo stanno sotto ciò che servono e sono chiuse:** «› Come si collega, passo per passo». Prima viene l'elenco (agenti, token), poi le regole, poi la guida. Un vuoto che rimanda alla guida dice «qui sotto».
 
@@ -115,9 +184,7 @@ Il pannello era cresciuto: troppi pulsanti, sottotitoli e schermate. Questa revi
 
 ### Impostazioni
 
-- **Ogni gruppo che si salva finisce con il suo «Salva»**, che si chiama sempre così. Un «Salva» non deve sembrare di un solo gruppo se ne salva due.
 - **Un gruppo senza voci è una riga sola con l'azione:** «Nessuna fascia · Aggiungi una fascia», non sette righe vuote.
-- **Un avviso è un pallino, mai un riquadro:** «Da ricollegare» ha il pallino ambra (`warning`), e lo stato in testa alla pagina dice la stessa cosa delle righe.
 - **Le schede del pannello delle Impostazioni hanno nomi che non si confondono:** «I miei agenti» e «Agenti dell'agenzia». Le notifiche personali hanno una scheda propria, «Notifiche», con 4 famiglie e «Personalizza».
 
 ### Gusci
@@ -150,31 +217,31 @@ Studio editoriale visivo: fotografie e copertine dei clienti protagoniste, strut
 
 Valori del tema Feedway dopo il ridisegno (R1 e R9, `packages/ui/src/tokens.ts`, che è la fonte: le altre palette cambiano le superfici e l'accento, non gli stati). `paper`, `card` e `groove` dello stile unione non ci sono più: la pagina è `bg`, un elenco o un gruppo è `surface`, il fondo dei filtri e degli scheletri è `surface-sunken`.
 
-| Token | Chiaro | Scuro | Uso |
-|---|---|---|---|
-| `bg` | `#FBFAF8` | `#171615` | Fondo pagina |
-| `surface` | `#FFFFFF` | `#1F1E1C` | Elenchi, gruppi di impostazioni, pannelli |
-| `surface-sunken` | `#F4F2EE` | `#1A1918` | Filtri a schede, righe secondarie, scheletri |
-| `nav-bg` | `#F6F4F0` | `#131211` | Barra laterale |
-| `nav-hover` | `#EFECE6` | `#2A2826` | Riga al passaggio del mouse, voce attiva del menu (mai l'accento) |
-| `text` | `#242321` | `#F4F2EE` | Testo; nello scuro anche selezioni, spunte e interruttori (`--ui-bg-inverted`, D-97) |
-| `text-muted` | `#625E58` | `#B4AFA7` | Metadati |
-| `border` / `border-strong` | `#E7E3DC` / `#D5D0C7` | `#32302D` / `#46433F` | Bordi |
-| `field-border` | `#8A857D` | `#827E77` | Bordo di campi, tendine e pulsanti con contorno (≥ 3:1, WCAG 1.4.11) |
-| `brand` | `#FF762E` | uguale | Il solo pulsante arancio della pagina |
-| `on-brand` | `#242321` | uguale | Etichette sui pulsanti arancioni |
-| `brand-hover` | `#FF8A4C` | uguale | Pulsante principale sotto il puntatore o premuto |
-| `brand-soft` | `#FFEFE5` | `#3A281D` | Scelta selezionata |
-| `focus` | `#242321` | `#FF762E` | Anello di focus 2 px |
-| `success` / `-soft` | `#17693F` / `#E3F3EA` | `#6FD39C` / `#173326` | Confermato |
-| `warning` / `-soft` | `#8A5200` / `#FFF4DC` | `#F2B860` / `#3A2C12` | Avviso, da accertare |
-| `warning-dot` | `#D98A00` | `#F2B860` | Punto di «Da ricollegare» e degli avvisi |
-| `danger` / `-soft` | `#B5174B` / `#FCE8EC` | `#FF94AE` / `#3D1A24` | Con problema, blocco (cremisi freddo, lontano da ogni accento: D-25) |
-| `info` / `-soft` | `#1F5AA6` / `#E7EFFA` | `#8CB8F2` / `#18273B` | Programmato, in verifica |
-| `neutral-dot` | `#A39E95` | `#7D7972` | Punto di una bozza e di ciò che è in pausa |
-| `toast` / `on-toast` / `toast-icon` | `#242321` / `#FFFFFF` / `#6FD39C` | `#F4F2EE` / `#242321` / `#17693F` | Conferma in fondo alla pagina |
-| `img-outline` | nero al 10% | bianco al 10% | Filo attorno a una foto, perché una foto bianca non si perda |
-| `status-*` | `draft`, `scheduled`, `publishing`, `verifying`, `confirmed`, `problem`, `paused` | | Pallini degli stati dei post |
+| Token                               | Chiaro                                                                            | Scuro                             | Uso                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------ |
+| `bg`                                | `#FBFAF8`                                                                         | `#171615`                         | Fondo pagina                                                                         |
+| `surface`                           | `#FFFFFF`                                                                         | `#1F1E1C`                         | Elenchi, gruppi di impostazioni, pannelli                                            |
+| `surface-sunken`                    | `#F4F2EE`                                                                         | `#1A1918`                         | Filtri a schede, righe secondarie, scheletri                                         |
+| `nav-bg`                            | `#F6F4F0`                                                                         | `#131211`                         | Barra laterale                                                                       |
+| `nav-hover`                         | `#EFECE6`                                                                         | `#2A2826`                         | Riga al passaggio del mouse, voce attiva del menu (mai l'accento)                    |
+| `text`                              | `#242321`                                                                         | `#F4F2EE`                         | Testo; nello scuro anche selezioni, spunte e interruttori (`--ui-bg-inverted`, D-97) |
+| `text-muted`                        | `#625E58`                                                                         | `#B4AFA7`                         | Metadati                                                                             |
+| `border` / `border-strong`          | `#E7E3DC` / `#D5D0C7`                                                             | `#32302D` / `#46433F`             | Bordi                                                                                |
+| `field-border`                      | `#8A857D`                                                                         | `#827E77`                         | Bordo di campi, tendine e pulsanti con contorno (≥ 3:1, WCAG 1.4.11)                 |
+| `brand`                             | `#FF762E`                                                                         | uguale                            | Il solo pulsante arancio della pagina                                                |
+| `on-brand`                          | `#242321`                                                                         | uguale                            | Etichette sui pulsanti arancioni                                                     |
+| `brand-hover`                       | `#FF8A4C`                                                                         | uguale                            | Pulsante principale sotto il puntatore o premuto                                     |
+| `brand-soft`                        | `#FFEFE5`                                                                         | `#3A281D`                         | Scelta selezionata                                                                   |
+| `focus`                             | `#242321`                                                                         | `#FF762E`                         | Anello di focus 2 px                                                                 |
+| `success` / `-soft`                 | `#17693F` / `#E3F3EA`                                                             | `#6FD39C` / `#173326`             | Confermato                                                                           |
+| `warning` / `-soft`                 | `#8A5200` / `#FFF4DC`                                                             | `#F2B860` / `#3A2C12`             | Avviso, da accertare                                                                 |
+| `warning-dot`                       | `#D98A00`                                                                         | `#F2B860`                         | Punto di «Da ricollegare» e degli avvisi                                             |
+| `danger` / `-soft`                  | `#B5174B` / `#FCE8EC`                                                             | `#FF94AE` / `#3D1A24`             | Con problema, blocco (cremisi freddo, lontano da ogni accento: D-25)                 |
+| `info` / `-soft`                    | `#1F5AA6` / `#E7EFFA`                                                             | `#8CB8F2` / `#18273B`             | Programmato, in verifica                                                             |
+| `neutral-dot`                       | `#A39E95`                                                                         | `#7D7972`                         | Punto di una bozza e di ciò che è in pausa                                           |
+| `toast` / `on-toast` / `toast-icon` | `#242321` / `#FFFFFF` / `#6FD39C`                                                 | `#F4F2EE` / `#242321` / `#17693F` | Conferma in fondo alla pagina                                                        |
+| `img-outline`                       | nero al 10%                                                                       | bianco al 10%                     | Filo attorno a una foto, perché una foto bianca non si perda                         |
+| `status-*`                          | `draft`, `scheduled`, `publishing`, `verifying`, `confirmed`, `problem`, `paused` |                                   | Pallini degli stati dei post                                                         |
 
 I colori di stato hanno significato indipendente dal marchio e sono sempre accompagnati da icona e testo. Raggi (`main.css`): 6 per le miniature, 8 per i controlli, 10 per elenchi e gruppi, 12 per i menu, 14 per i dialoghi, 16 per i fogli del telefono. Spaziatura 4/8/12/16/24/32/40/48, con i ruoli della pagina in «Struttura delle pagine».
 
@@ -184,14 +251,14 @@ Matteo, dopo la prova della 0.11.0: una struttura sola, con margini e spaziature
 
 - **Scala:** 4, 8, 12, 16, 24, 32, 40, 48 px. I ruoli della pagina sono token in `apps/web/app/assets/main.css` e diventano classi Tailwind:
 
-| Token | Classe | Telefono | Da 640 px | Da 1024 px | Uso |
-|---|---|---|---|---|---|
-| `--spacing-gutter` | `px-gutter` | 16 | 24 | 32 | Margine laterale della pagina (anche la barra in alto del telefono) |
-| `--spacing-page-top` | `pt-page-top` | 24 | 24 | 32 | Sopra il titolo |
-| `--spacing-header` | `gap-header` | 24 | 24 | 24 | Dalla testata al contenuto |
-| `--spacing-section` | `gap-section` | 32 | 32 | 40 | Tra le sezioni di una pagina |
-| `--spacing-stack` | `gap-stack` | 16 | 16 | 16 | Dentro una sezione: strumenti, elenco, messaggi |
-| `--container-form` | `max-w-form` | 40 rem | | | Campi di un modulo |
+| Token                | Classe        | Telefono | Da 640 px | Da 1024 px | Uso                                                                 |
+| -------------------- | ------------- | -------- | --------- | ---------- | ------------------------------------------------------------------- |
+| `--spacing-gutter`   | `px-gutter`   | 16       | 24        | 32         | Margine laterale della pagina (anche la barra in alto del telefono) |
+| `--spacing-page-top` | `pt-page-top` | 24       | 24        | 32         | Sopra il titolo                                                     |
+| `--spacing-header`   | `gap-header`  | 24       | 24        | 24         | Dalla testata al contenuto                                          |
+| `--spacing-section`  | `gap-section` | 32       | 32        | 40         | Tra le sezioni di una pagina                                        |
+| `--spacing-stack`    | `gap-stack`   | 16       | 16        | 16         | Dentro una sezione: strumenti, elenco, messaggi                     |
+| `--container-form`   | `max-w-form`  | 40 rem   |           |            | Campi di un modulo                                                  |
 
 - **Componenti:** `PageShell` (testata, poi le sezioni con `gap-section`) e `PageHeader` (titolo 26/30 px, una frase di riepilogo solo se dice qualcosa che il titolo non dice, azione principale a destra). `SettingsShell` usa gli stessi. Il layout dell'agenzia dà il margine; nessuna pagina mette a mano `max-w-*`, `px-*` o `py-*` attorno al contenuto.
 - **Larghezza piena:** la pagina occupa tutto lo spazio accanto alla barra laterale. Restano più stretti solo i campi dei moduli (`max-w-form`) e i paragrafi (al massimo 75 caratteri, regola in `main.css`; i testi lunghi come l'informativa usano `max-w-prose`). Elenchi, tabelle, la griglia della libreria e le schede delle impostazioni si allargano.
@@ -287,19 +354,19 @@ Dopo la prova della 0.9.0 (critica e confronto in `design/reviews/2026-11-13-*.m
 
 ### Elenchi e tabelle
 
-I valori di carta, cartoncino e scanalatura vengono dal riferimento visivo approvato (`clienti-profili.html`); nel tema scuro restano i fondi di oggi. I componenti sono in `apps/web/app/components/` (tappa 4, Task 5a) e si provano sulla pagina `/__test/componenti`, che esiste solo nei test.
+I valori di carta, cartoncino e scanalatura vengono dal riferimento visivo approvato (`clienti-profili.html`); nel tema scuro restano i fondi di oggi. I componenti sono in `apps/web/app/components/` (tappa 4, Task 5a; elenchi, stati e azioni seguono «Regole per tipo di elemento») e si provano sulla pagina `/__test/componenti`, che esiste solo nei test.
 
-| Elemento | Regola |
-|---|---|
-| Testata (`PageHeader`) | Titolo, sotto la frase di riepilogo (per esempio «5 clienti. Pizzeria Da Gino ha un profilo da ricollegare.», con il nome che porta al problema), a destra l'azione principale. Niente numeri grandi o riquadri di conteggio |
-| Strumenti | Sopra l'elenco, su una riga: filtro a scanalatura (`SegmentedFilter`, per esempio «Attivi 5 · Archiviati 1») e ricerca (`SearchField`). Su telefono la ricerca va sotto il filtro, a tutta larghezza |
-| Superficie | Un solo cartoncino (`card`, bordo `border`, raggio 12) per elenco. Righe separate da un filetto `border`; intestazione delle colonne in `text-muted` 13 px con una linea `border-strong` sotto |
-| Riga (`DataRow`) | 56 px su computer, 64 su telefono, tutte alte uguali. A sinistra foto o iniziali da 32 px (`RowAvatar`), poi il nome in 15 px, che è il collegamento; i dettagli in `text-muted`. Area di tocco di almeno 44 px |
-| Colonne (`DataTable`) | Solo dati che cambiano da riga a riga: una colonna uguale per tutti si toglie. Sotto i 1024 px la tabella diventa righe a due livelli: nome sopra, dettagli sotto, stato solo se c'è da agire |
-| Stato (`StatusDot`) | Pallino da 8 px più una parola (con un alone tenue quando c'è da agire). Neutro (`text-muted`) quando va tutto bene, e spesso non si scrive nemmeno; colore di stato (tabella dei token) solo dove serve agire, sempre con la parola. Verde e blu, per un esito o un programmato da mostrare, colorano solo il pallino: la parola resta del colore del testo |
-| Azioni (`RowActions`) | «⋯» in fondo alla riga, raggiungibile da tastiera, con etichetta «Azioni per <nome>». Un pulsante visibile solo per l'azione che risolve un problema (per esempio «Ricollega») |
-| Caricamento | Scheletri con la forma esatta della riga di quella pagina (`ListSkeleton`, `TableSkeleton`), mai una scritta |
-| Vuoto ed errore | Vuoto: una frase e il primo passo. Errore: cosa è successo, cosa fare e «Riprova», dentro la stessa superficie |
+| Elemento                | Regola                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Testata (`PageHeader`)  | Titolo, sotto la frase di riepilogo (per esempio «5 clienti. Pizzeria Da Gino ha un profilo da ricollegare.», con il nome che porta al problema), a destra l'azione principale. Niente numeri grandi o riquadri di conteggio                                                                                                                                 |
+| Strumenti               | Sopra l'elenco, su una riga: filtro a scanalatura (`SegmentedFilter`, per esempio «Attivi 5 · Archiviati 1») e ricerca (`SearchField`). Su telefono la ricerca va sotto il filtro, a tutta larghezza                                                                                                                                                         |
+| Superficie              | Un solo cartoncino (`card`, bordo `border`, raggio 12) per elenco. Righe separate da un filetto `border`; intestazione delle colonne in `text-muted` 13 px con una linea `border-strong` sotto                                                                                                                                                               |
+| Riga (`ListRow`)        | 52 px su computer, 60 su telefono. A sinistra foto o iniziali, poi il nome in 14 px semigrassetto, che è il collegamento; i dettagli in `text-muted` 13 px. Area di tocco di almeno 44 px                                                                                                                                                                    |
+| Colonne (`ListSurface`) | Solo dati che cambiano da riga a riga: una colonna uguale per tutti si toglie. Sotto i 1024 px la tabella diventa righe a due livelli: nome sopra, dettagli sotto, stato solo se c'è da agire                                                                                                                                                                |
+| Stato (`StatusDot`)     | Pallino da 8 px più una parola (con un alone tenue quando c'è da agire). Neutro (`text-muted`) quando va tutto bene, e spesso non si scrive nemmeno; colore di stato (tabella dei token) solo dove serve agire, sempre con la parola. Verde e blu, per un esito o un programmato da mostrare, colorano solo il pallino: la parola resta del colore del testo |
+| Azioni (`RowActions`)   | «⋯» in fondo alla riga, raggiungibile da tastiera, con etichetta «Azioni per <nome>». Un pulsante visibile solo per l'azione che risolve un problema (per esempio «Ricollega»)                                                                                                                                                                               |
+| Caricamento             | Scheletri con la forma della riga di quella pagina (`ListSkeleton`), mai una scritta                                                                                                                                                                                                                                                                         |
+| Vuoto ed errore         | Vuoto (`EmptyState`): un titolo e il primo passo. Errore (`LoadFailed`): cosa è successo, cosa fare e «Riprova», dentro la stessa superficie                                                                                                                                                                                                                 |
 
 ### Clienti e profili (proposta P)
 
@@ -341,14 +408,14 @@ Le schermate di ogni pagina, chiare e scure, da computer e da telefono, vanno ne
 
 Tela: pagine «E0 · Email transazionali · componenti» e «E1–E5 · Email transazionali» in `design/feedway-ui.pen`; tavole in `design/tavole/email/`. Componenti Pencil: `Email · Intestazione`, `Email · Pulsante` (con la variante sicurezza), `Email · Riquadro`, `Email · Piè di pagina`, `Email · Modello`. Per ogni email la tela riporta oggetto, anteprima, quando parte, variabili, versione 600 px, versione 320 px e versione solo testo: i testi esatti sono lì.
 
-| Email | Oggetto | Pulsante |
-|---|---|---|
-| E1 Invito, persona nuova | «[Agenzia] ti invita su Feedway», mittente «[Agenzia] tramite Feedway» (D-149 punto 6, 0.19.0) | Crea il tuo account (arancio) |
-| E2 Invito, account esistente | come E1 | Accedi per accettare (arancio) |
-| E3 Nuovo accesso o dispositivo | «Nuovo accesso al tuo account Feedway» | Non sono stato io (rosso, blocca l'account) |
-| E4 Reset della password | «Scegli una nuova password per Feedway» | Scegli una nuova password (arancio) |
-| E5 Conferma cambio email (nuovo indirizzo) | «Conferma il nuovo indirizzo del tuo account Feedway» | Conferma il nuovo indirizzo (arancio) |
-| E5b Avviso cambio email (vecchio indirizzo) | «È stato chiesto di cambiare l'email del tuo account Feedway» | Non sono stato io (rosso) |
+| Email                                       | Oggetto                                                                                        | Pulsante                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| E1 Invito, persona nuova                    | «[Agenzia] ti invita su Feedway», mittente «[Agenzia] tramite Feedway» (D-149 punto 6, 0.19.0) | Crea il tuo account (arancio)               |
+| E2 Invito, account esistente                | come E1                                                                                        | Accedi per accettare (arancio)              |
+| E3 Nuovo accesso o dispositivo              | «Nuovo accesso al tuo account Feedway»                                                         | Non sono stato io (rosso, blocca l'account) |
+| E4 Reset della password                     | «Scegli una nuova password per Feedway»                                                        | Scegli una nuova password (arancio)         |
+| E5 Conferma cambio email (nuovo indirizzo)  | «Conferma il nuovo indirizzo del tuo account Feedway»                                          | Conferma il nuovo indirizzo (arancio)       |
+| E5b Avviso cambio email (vecchio indirizzo) | «È stato chiesto di cambiare l'email del tuo account Feedway»                                  | Non sono stato io (rosso)                   |
 
 E5b è l'«avviso inviato anche al vecchio indirizzo»: parte insieme a E5, al momento della richiesta, e non ha un link di conferma, solo il blocco («Non sono stato io» annulla il cambio e blocca l'account).
 
@@ -406,15 +473,15 @@ Matteo: «mi piace, seguire le linee guida di Hallmark con più gerarchia di col
 
 **Regole del colore**
 
-| Colore | Dove va | Dove non va |
-|---|---|---|
-| Arancio pieno | Logo (una volta per schermata), azione principale, voce o giorno selezionato (segno sottile), conteggi delle cose nuove per te (barra laterale, campanella) | Sfondi di riquadri, filetti decorativi, icone delle liste, barre di avanzamento, testo sotto i 24 px su fondo chiaro |
-| Pesca (`brand-soft`) | Voce attiva, riepilogo del giorno, avvisi «aspetta te» (approvazioni, richieste, shooting da accettare), fondo caldo di alcune sezioni della landing | Al posto dell'arancio sulle azioni |
-| Rosso | Problema: pieno solo nel conteggio del riquadro, tenue nella riga e nell'etichetta | Errori di forma da poco |
-| Ambra | In ritardo, da accertare, in scadenza, sotto il pacchetto | Avvisi generici |
-| Blu | Programmato | Link o azioni |
-| Verde | Fatto: confermato, approvato | Successi ovvi (nessun avviso di festa) |
-| Carbone | Testo, icone, numeri grandi, barre di avanzamento in regola, pulsante ripetuto in testata della landing | |
+| Colore               | Dove va                                                                                                                                                     | Dove non va                                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Arancio pieno        | Logo (una volta per schermata), azione principale, voce o giorno selezionato (segno sottile), conteggi delle cose nuove per te (barra laterale, campanella) | Sfondi di riquadri, filetti decorativi, icone delle liste, barre di avanzamento, testo sotto i 24 px su fondo chiaro |
+| Pesca (`brand-soft`) | Voce attiva, riepilogo del giorno, avvisi «aspetta te» (approvazioni, richieste, shooting da accettare), fondo caldo di alcune sezioni della landing        | Al posto dell'arancio sulle azioni                                                                                   |
+| Rosso                | Problema: pieno solo nel conteggio del riquadro, tenue nella riga e nell'etichetta                                                                          | Errori di forma da poco                                                                                              |
+| Ambra                | In ritardo, da accertare, in scadenza, sotto il pacchetto                                                                                                   | Avvisi generici                                                                                                      |
+| Blu                  | Programmato                                                                                                                                                 | Link o azioni                                                                                                        |
+| Verde                | Fatto: confermato, approvato                                                                                                                                | Successi ovvi (nessun avviso di festa)                                                                               |
+| Carbone              | Testo, icone, numeri grandi, barre di avanzamento in regola, pulsante ripetuto in testata della landing                                                     |                                                                                                                      |
 
 Gli stati usano sempre colore, icona e testo, con fondo tenue. Per schermata: un solo grande blocco arancio (sulla landing è la scritta del footer; la sezione del portale passa a pesca). Logo arancio in testata, barra laterale e footer: scelta di Matteo, la guida del marchio preferirebbe il carbone sul chiaro.
 

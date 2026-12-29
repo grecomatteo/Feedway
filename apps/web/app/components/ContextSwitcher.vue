@@ -61,7 +61,7 @@ const focusBack = (event: Event) => {
     }"
     :ui="{
       content:
-        'w-[300px] rounded-xl border border-(--app-border) bg-(--app-surface) p-1.5 shadow-(--app-shadow-2) ring-0',
+        'w-[300px] rounded-card border border-(--app-border) bg-(--app-surface) p-1.5 shadow-(--app-shadow-2) ring-0',
     }"
   >
     <button

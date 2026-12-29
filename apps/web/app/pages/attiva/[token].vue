@@ -264,8 +264,10 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
 
     <section v-else-if="step === 'method'" aria-labelledby="activate-method" class="space-y-4">
       <h1 id="activate-method" class="text-center">{{ $t('activate.methodTitle') }}</h1>
-      <p v-if="formError" role="alert" class="text-(--app-danger)">{{ formError }}</p>
-      <p>{{ $t('activate.methodExplain') }}</p>
+      <p v-if="formError" role="alert" class="text-detail text-(--app-danger)">{{ formError }}</p>
+      <p class="text-center text-detail text-(--app-text-muted)">
+        {{ $t('activate.methodExplain') }}
+      </p>
       <form
         v-if="choosingPassword"
         method="post"
@@ -275,7 +277,7 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
       >
         <UFormField
           :label="$t('signIn.password')"
-          :help="$t('reset.help')"
+          :description="$t('reset.help')"
           name="new-password"
           required
           :error="fieldError('password')"
@@ -285,11 +287,10 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
             type="password"
             autocomplete="new-password"
             class="w-full"
-            size="xl"
           />
         </UFormField>
         <PasswordStrength :password="form.password" />
-        <UButton type="submit" block size="xl" class="min-h-12" :loading="sending">
+        <UButton type="submit" block :loading="sending">
           {{ $t('activate.savePassword') }}
         </UButton>
       </form>
@@ -297,8 +298,6 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
         <UButton
           v-if="passkey.supported()"
           block
-          size="xl"
-          class="min-h-12"
           icon="i-lucide-key-round"
           :variant="choosingPassword ? 'outline' : 'solid'"
           :color="choosingPassword ? 'neutral' : 'primary'"
@@ -311,8 +310,6 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
         <UButton
           v-if="!choosingPassword"
           block
-          size="xl"
-          class="min-h-12"
           color="neutral"
           variant="outline"
           :disabled="sending"
@@ -326,47 +323,57 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
     <template v-else>
       <h1 class="text-center">{{ heading }}</h1>
 
-      <p v-if="!link && !linkProblem" role="status">{{ $t('activate.loading') }}</p>
+      <p
+        v-if="!link && !linkProblem"
+        role="status"
+        class="text-center text-detail text-(--app-text-muted)"
+      >
+        {{ $t('activate.loading') }}
+      </p>
       <template v-else-if="linkProblem">
-        <p role="alert" class="text-(--app-danger)">
+        <p role="alert" class="text-center text-detail text-(--app-danger)">
           {{ linkProblem.code === 'LINK_INVALID' ? $t('activate.invalid') : linkProblem.message }}
         </p>
         <!-- not a dead end: who already has an account goes in from here -->
-        <UButton class="min-h-control" color="neutral" variant="outline" to="/accedi">
+        <UButton block color="neutral" variant="outline" to="/accedi">
           {{ $t('activate.goToSignIn') }}
         </UButton>
       </template>
 
       <template v-else-if="link && link.existingUser">
-        <p>{{ $t('activate.existingExplain', { email: link.email }) }}</p>
+        <p class="text-center text-detail text-(--app-text-muted)">
+          {{ $t('activate.existingExplain', { email: link.email }) }}
+        </p>
         <template v-if="signedInAs === link.email">
-          <p v-if="formError" role="alert" class="text-(--app-danger)">{{ formError }}</p>
-          <UButton block size="xl" class="min-h-12" :loading="sending" @click="acceptExisting">
+          <p v-if="formError" role="alert" class="text-detail text-(--app-danger)">
+            {{ formError }}
+          </p>
+          <UButton block :loading="sending" @click="acceptExisting">
             {{ $t('activate.accept') }}
           </UButton>
         </template>
         <template v-else>
-          <p v-if="signedInAs" class="text-sm text-(--app-text-muted)">
+          <p v-if="signedInAs" class="text-center text-detail text-(--app-text-muted)">
             {{ $t('activate.otherAccount', { email: signedInAs }) }}
           </p>
-          <UButton block size="xl" class="min-h-12" :to="signInTo">
+          <UButton block :to="signInTo">
             {{ $t('activate.signInFirst') }}
           </UButton>
         </template>
       </template>
 
       <template v-else-if="link && signedInAs !== null && signedInAs !== link.email">
-        <p role="alert">
+        <p role="alert" class="text-center text-detail text-(--app-text-muted)">
           {{ $t('activate.otherAccountNew', { email: signedInAs, invited: link.email }) }}
         </p>
-        <p v-if="formError" role="alert" class="text-(--app-danger)">{{ formError }}</p>
-        <UButton block size="xl" class="min-h-12" :loading="sending" @click="leaveOther">
+        <p v-if="formError" role="alert" class="text-detail text-(--app-danger)">{{ formError }}</p>
+        <UButton block :loading="sending" @click="leaveOther">
           {{ $t('activate.signOutAndContinue') }}
         </UButton>
       </template>
 
       <form v-else-if="link" method="post" class="space-y-4" novalidate @submit.prevent="submitNew">
-        <p>
+        <p class="text-center text-detail text-(--app-text-muted)">
           {{
             link.organizationName
               ? $t('activate.intro', { agency: link.organizationName, email: link.email })
@@ -374,28 +381,27 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
           }}
         </p>
         <UFormField :label="$t('activate.name')" name="name" required :error="fieldError('name')">
-          <UInput v-model="form.name" autocomplete="name" class="w-full" size="xl" />
+          <UInput v-model="form.name" autocomplete="name" class="w-full" />
         </UFormField>
         <UFormField
-          :label="$t('account.profile.nickname')"
-          :hint="$t('account.optional')"
-          :help="$t('account.profile.nicknameHelp')"
+          :label="`${$t('account.profile.nickname')} ${$t('account.optional')}`"
+          :description="$t('account.profile.nicknameHelp')"
           name="nickname"
           :error="fieldError('nickname')"
         >
-          <UInput v-model="form.nickname" autocomplete="nickname" class="w-full" size="xl" />
+          <UInput v-model="form.nickname" autocomplete="nickname" class="w-full" />
         </UFormField>
         <UFormField :label="$t('activate.method')" name="method">
           <URadioGroup
             v-model="form.method"
             :items="methodItems"
-            :ui="{ item: 'min-h-11 items-start py-1' }"
+            :ui="{ item: 'min-h-control items-start py-1' }"
           />
         </UFormField>
         <template v-if="form.method === 'password'">
           <UFormField
             :label="$t('signIn.password')"
-            :help="$t('reset.help')"
+            :description="$t('reset.help')"
             name="new-password"
             required
             :error="fieldError('password')"
@@ -405,13 +411,12 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
               type="password"
               autocomplete="new-password"
               class="w-full"
-              size="xl"
             />
           </UFormField>
           <PasswordStrength :password="form.password" />
         </template>
-        <p v-if="formError" role="alert" class="text-(--app-danger)">{{ formError }}</p>
-        <UButton type="submit" block size="xl" class="min-h-12" :loading="sending">
+        <p v-if="formError" role="alert" class="text-detail text-(--app-danger)">{{ formError }}</p>
+        <UButton type="submit" block :loading="sending">
           {{ $t('activate.submit') }}
         </UButton>
       </form>

@@ -32,9 +32,14 @@ const mayPublish = computed(() =>
       :back="back"
       :max="BULK_TABLE_MAX_ROWS"
     />
-    <div v-else-if="client" class="mx-auto max-w-[42.5rem] space-y-3 px-gutter pt-page-top">
-      <p role="alert">{{ $t('bulk.notAllowed') }}</p>
-      <NuxtLink :to="back" class="underline">{{ $t('bulk.back', { name: client.name }) }}</NuxtLink>
+    <div v-else-if="client" class="mx-auto max-w-[42.5rem] px-gutter pt-page-top">
+      <PageMissing
+        :title="$t('bulk.title')"
+        :text="$t('bulk.notAllowed')"
+        :detail="$t('bulk.notAllowedText')"
+        :to="back"
+        :action="$t('bulk.toCalendar')"
+      />
     </div>
     <div v-else class="px-gutter pt-page-top"><ListSkeleton /></div>
     <template #fallback>

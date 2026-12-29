@@ -133,7 +133,7 @@ test('a menu, a window and a sheet keep the focus and give it back to their butt
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: 'Nuova cartella', exact: true }).click()
   await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Novembre')
-  await page.getByRole('button', { name: 'Crea' }).click()
+  await page.getByRole('button', { name: 'Crea cartella' }).click()
   const column = page.getByRole('navigation', { name: 'Cartelle' })
   const more = column.getByRole('button', { name: 'Azioni per la cartella Novembre' })
   await more.focus()

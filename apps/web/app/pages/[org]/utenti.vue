@@ -251,6 +251,15 @@ const inviteHead = computed(() => [
   { label: t('users.col.status'), hidden: true as const },
   { label: t('users.col.actions'), hidden: true as const },
 ])
+/** Disabled, or without the second factor its agency asks for; nothing when all is well. */
+const stateOf = (m: Member) =>
+  m.id === myId.value
+    ? null
+    : m.status !== 'active'
+      ? { tone: 'neutral' as const, label: t('users.disabled') }
+      : m.secondFactorConfigured
+        ? null
+        : { tone: 'warning' as const, label: t('users.noSecondFactor') }
 const ready = computed(() => data.value !== undefined && invites.value !== undefined)
 
 // ---- ownership
@@ -292,8 +301,8 @@ async function transferred() {
     </template>
 
     <div>
-      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
       <CopyLinkField
         v-if="resetUrl"
         class="mb-3"
@@ -325,12 +334,10 @@ async function transferred() {
       <LoadFailed v-else-if="error" :text="$t('users.loadError')" @retry="refresh()" />
 
       <template v-else-if="tab === 'invites'">
-        <p
+        <EmptyState
           v-if="shownInvites.length === 0"
-          class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-        >
-          {{ query.trim() ? $t('users.noMatch', { q: query.trim() }) : $t('users.noInvites') }}
-        </p>
+          :title="query.trim() ? $t('users.noMatch', { q: query.trim() }) : $t('users.noInvites')"
+        />
         <ListSurface
           v-else
           :columns="COLUMNS"
@@ -353,11 +360,9 @@ async function transferred() {
                 }}</span>
               </span>
             </span>
-            <span role="cell" class="max-md:text-detail max-md:text-(--app-text-muted)">{{
-              inviteRole(i)
-            }}</span>
+            <span role="cell" class="max-md:text-detail">{{ inviteRole(i) }}</span>
             <span role="cell" class="truncate max-md:hidden">{{ inviteClients(i) }}</span>
-            <span role="cell" class="truncate text-(--app-text-muted) max-xl:hidden">{{
+            <span role="cell" class="truncate max-xl:hidden">{{
               formatRelative(i.expiresAt, { time: false })
             }}</span>
             <span role="cell" class="max-md:hidden" />
@@ -369,18 +374,16 @@ async function transferred() {
       </template>
 
       <template v-else-if="data">
-        <p
+        <EmptyState
           v-if="shownMembers.length === 0"
-          class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-        >
-          {{
+          :title="
             query.trim()
               ? $t('users.noMatch', { q: query.trim() })
               : tab === 'disabled'
                 ? $t('users.noDisabled')
                 : $t('users.noActive')
-          }}
-        </p>
+          "
+        />
         <ListSurface
           v-else
           :columns="COLUMNS"
@@ -391,7 +394,7 @@ async function transferred() {
           <ListRow
             v-for="m in shownMembers"
             :key="m.id"
-            class="max-md:grid-cols-[minmax(0,1fr)_auto_auto] md:max-xl:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_170px_30px]"
+            class="max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:py-2 md:max-xl:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_170px_30px]"
             data-member-row
           >
             <span role="cell" class="flex min-w-0 items-center gap-3">
@@ -402,21 +405,24 @@ async function transferred() {
                 <span class="block truncate text-detail text-(--app-text-muted)">{{
                   m.email
                 }}</span>
+                <!-- on a phone the state goes under the name, never away -->
+                <StatusDot
+                  v-if="stateOf(m)"
+                  :tone="stateOf(m)!.tone"
+                  :label="stateOf(m)!.label"
+                  class="text-detail md:hidden [&>span:last-child]:whitespace-normal"
+                />
               </span>
             </span>
-            <span role="cell" class="max-md:text-detail max-md:text-(--app-text-muted)">{{
-              memberRole(m)
-            }}</span>
+            <span role="cell" class="max-md:text-detail">{{ memberRole(m) }}</span>
             <span role="cell" class="truncate max-md:hidden">{{ memberClients(m) }}</span>
-            <span role="cell" class="truncate text-(--app-text-muted) max-xl:hidden">{{
-              lastSeen(m)
-            }}</span>
+            <span role="cell" class="truncate max-xl:hidden">{{ lastSeen(m) }}</span>
             <span role="cell" class="min-w-0 max-md:hidden">
               <span v-if="m.id === myId" class="text-(--app-text-muted)">{{
                 $t('users.you')
               }}</span>
-              <template v-else-if="m.status !== 'active'">
-                <StatusDot :label="$t('users.disabled')" />
+              <template v-else-if="stateOf(m)">
+                <StatusDot :tone="stateOf(m)!.tone" :label="stateOf(m)!.label" />
                 <span
                   v-if="m.anonymizationScheduledFor"
                   class="block text-caption text-(--app-text-muted)"
@@ -427,11 +433,6 @@ async function transferred() {
                   }}</span
                 >
               </template>
-              <StatusDot
-                v-else-if="!m.secondFactorConfigured"
-                tone="warning"
-                :label="$t('users.noSecondFactor')"
-              />
             </span>
             <span role="cell" class="flex justify-end md:-me-2">
               <RowActions

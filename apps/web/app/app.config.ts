@@ -49,8 +49,25 @@ function joinSlots(...maps: Record<string, string>[]) {
 }
 const list = {
   slots: joinSlots({ base: 'rounded-control' }, popup, chosen, quietRow),
-  variants: { size: listSizes },
+  variants: { size: listSizes, variant: { outline: 'bg-(--app-surface)' } },
 }
+
+// Every window has one look (DESIGN.md «Finestre»): 480 wide with a 14 radius on a computer, a
+// sheet from the bottom on a phone; the title in Sora 16, one sentence under it, the actions at
+// the end of a bar with a hairline above, sharing the row on a phone. A window that needs more
+// room only passes its width.
+const windowOverlay = 'bg-[rgb(36_35_33/0.4)]'
+const windowSlots = {
+  header: 'min-h-0 border-0 py-0 pt-5 pr-14 pb-1 pl-5 sm:px-5 sm:pr-14 last:pb-5',
+  title: 'font-display text-base/[22px] font-semibold tracking-[-0.01em] break-words',
+  description: 'mt-1.5 max-w-[60ch] text-body text-(--app-text)',
+  body: 'px-5 pt-3 pb-5 sm:px-5 sm:pt-3 sm:pb-5',
+  footer:
+    'flex-wrap justify-end gap-2 px-5 py-3.5 sm:px-5 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:*:flex-1 max-md:*:justify-center',
+  close: 'top-3 end-3',
+}
+const panelSheet =
+  'max-h-[88dvh] rounded-t-[14px] border border-b-0 border-(--app-border) bg-(--app-surface) ring-0'
 
 export default defineAppConfig({
   ui: {
@@ -102,6 +119,18 @@ export default defineAppConfig({
           class:
             'bg-(--app-surface) ring-(--app-border-strong) shadow-1 hover:bg-(--app-surface-sunken) active:bg-(--app-surface-sunken)',
         },
+        // a link inside the page: only to go somewhere, never for an action
+        {
+          color: 'neutral',
+          variant: 'link',
+          class: 'px-0 font-medium text-(--app-text) underline underline-offset-3',
+        },
+        // danger stays an outline in a page; the full red is the confirm of a window
+        {
+          color: 'error',
+          variant: 'outline',
+          class: 'bg-(--app-surface) text-(--app-danger) shadow-1',
+        },
         {
           color: 'neutral',
           variant: 'ghost',
@@ -109,18 +138,67 @@ export default defineAppConfig({
         },
       ],
     },
-    input: { slots: { base: 'rounded-control' }, variants: { size: fieldSizes } },
+    input: {
+      slots: { base: 'rounded-control' },
+      variants: { size: fieldSizes, variant: { outline: 'bg-(--app-surface)' } },
+    },
+    textarea: {
+      slots: { base: 'rounded-control' },
+      variants: { variant: { outline: 'bg-(--app-surface)' } },
+    },
     select: list,
     selectMenu: list,
     inputMenu: list,
+    modal: {
+      slots: windowSlots,
+      variants: {
+        overlay: { true: { overlay: windowOverlay } },
+        fullscreen: {
+          false: {
+            content:
+              'w-[480px] max-w-[calc(100vw-2rem)] divide-(--app-border) rounded-[14px] border border-(--app-border) bg-(--app-surface) shadow-2 ring-0 max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0',
+          },
+        },
+      },
+    },
+    slideover: {
+      slots: {
+        ...windowSlots,
+        overlay: windowOverlay,
+        header: 'min-h-14 py-0 pr-14 pl-5 sm:px-5 sm:pr-14',
+        title: `${windowSlots.title} truncate`,
+        description: 'sr-only',
+        body: 'p-5 sm:p-5',
+        close: 'top-2.5 end-3',
+      },
+      variants: {
+        side: {
+          right: {
+            content:
+              'divide-(--app-border) border-s border-(--app-border) bg-(--app-surface) ring-0 md:max-w-[28rem]',
+          },
+          bottom: { content: `divide-(--app-border) ${panelSheet}` },
+        },
+      },
+    },
+    formField: {
+      slots: {
+        label: 'text-(--app-text)',
+        // what the field needs stands under its label, never under the field
+        description: 'mt-0.5 text-detail text-(--app-text-muted)',
+        error: 'mt-1.5 text-detail text-(--app-danger)',
+      },
+      // no asterisks: the few optional fields say so in their label
+      variants: { required: { true: { label: 'after:content-none' } } },
+    },
     dropdownMenu: {
       slots: popup,
       variants: { size: { md: row }, active: { false: quietRow } },
     },
     // ticks, radios and switches in charcoal, never in the accent (D-81)
-    checkbox: { defaultVariants: { color: 'neutral' } },
-    checkboxGroup: { defaultVariants: { color: 'neutral' } },
-    radioGroup: { defaultVariants: { color: 'neutral' } },
+    checkbox: { slots: { description: 'text-detail' }, defaultVariants: { color: 'neutral' } },
+    checkboxGroup: { slots: { description: 'text-detail' }, defaultVariants: { color: 'neutral' } },
+    radioGroup: { slots: { description: 'text-detail' }, defaultVariants: { color: 'neutral' } },
     switch: {
       slots: { base: 'data-[state=unchecked]:bg-(--app-field-border)' },
       defaultVariants: { color: 'neutral' },

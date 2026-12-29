@@ -81,7 +81,7 @@ const signIn = () => clearError({ redirect: '/accedi' })
         <h1 id="error-title" ref="heading" tabindex="-1" class="mb-2 outline-none">
           {{ t(`errorPage.${kind}.title`) }}
         </h1>
-        <p class="mb-6 text-(--app-text-muted)">
+        <p class="mb-6 text-detail text-(--app-text-muted)">
           {{ t(`errorPage.${kind}.description`) }}
         </p>
         <p
@@ -92,12 +92,11 @@ const signIn = () => clearError({ redirect: '/accedi' })
           <code class="break-all font-mono" data-testid="request-id">{{ requestId }}</code>
         </p>
         <div class="grid gap-3">
-          <UButton v-if="kind === 'unauthenticated'" block class="min-h-control" @click="signIn">
+          <UButton v-if="kind === 'unauthenticated'" block @click="signIn">
             {{ t('errorPage.signIn') }}
           </UButton>
           <UButton
             block
-            class="min-h-control"
             :color="kind === 'unauthenticated' ? 'neutral' : 'primary'"
             :variant="kind === 'unauthenticated' ? 'outline' : 'solid'"
             @click="goHome"

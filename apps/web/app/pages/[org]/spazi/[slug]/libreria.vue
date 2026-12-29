@@ -12,14 +12,10 @@ watchEffect(() => {
   if (client.value && !usesLibrary(client.value))
     showError(createError({ statusCode: 404, statusMessage: 'Not Found' }))
 })
-const used = ref(0)
 </script>
 
 <template>
   <div v-if="client && usesLibrary(client)">
-    <p class="mb-3 text-detail text-(--app-text-muted) md:hidden">
-      {{ $t('library.usageOf', { used: formatBytes(used) }) }}
-    </p>
-    <MediaLibrary :key="client.id" :workspace="client" @usage="used = $event" />
+    <MediaLibrary :key="client.id" :workspace="client" />
   </div>
 </template>

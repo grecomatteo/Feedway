@@ -54,7 +54,7 @@ const editor = computed(() => ({
       <ListRow v-for="i in items" :key="i.key" :data-share-row="i.name" :data-state="i.state">
         <div class="col-span-full flex min-h-row min-w-0 items-center gap-2 py-2">
           <div class="flex min-w-0 flex-1 flex-col justify-center">
-            <p class="truncate font-medium">{{ i.name }}</p>
+            <p class="truncate font-semibold">{{ i.name }}</p>
             <p :class="['text-detail tabular-nums', tone(i)]">{{ line(i) }}</p>
           </div>
           <!-- the dock hides these files while this page shows them: the same actions as the library -->
@@ -62,8 +62,8 @@ const editor = computed(() => ({
             v-if="i.state === 'paused'"
             color="neutral"
             variant="ghost"
+            size="sm"
             icon="i-lucide-play"
-            class="size-11 justify-center"
             :aria-label="$t('upload.resumeFor', { name: i.name })"
             @click="uploads.resume(i)"
           />
@@ -71,7 +71,7 @@ const editor = computed(() => ({
             v-if="i.state === 'error' || i.state === 'offline'"
             color="neutral"
             variant="outline"
-            class="min-h-control"
+            size="sm"
             :aria-label="$t('upload.retryFor', { name: i.name })"
             @click="i.state === 'offline' ? uploads.wake(i.key) : uploads.resume(i)"
           >
@@ -83,8 +83,8 @@ const editor = computed(() => ({
             "
             color="neutral"
             variant="ghost"
+            size="sm"
             icon="i-lucide-x"
-            class="size-11 justify-center"
             :aria-label="$t('upload.cancelFor', { name: i.name })"
             @click="uploads.cancel(i)"
           />
@@ -92,16 +92,10 @@ const editor = computed(() => ({
       </ListRow>
     </ListSurface>
     <div v-if="finished" class="flex flex-wrap gap-2">
-      <UButton
-        v-if="readyIds.length > 0"
-        class="min-h-control"
-        icon="i-lucide-square-pen"
-        :to="editor"
-      >
+      <UButton v-if="readyIds.length > 0" icon="i-lucide-square-pen" :to="editor">
         {{ $t('app.share.useInPost') }}
       </UButton>
       <UButton
-        class="min-h-control"
         color="neutral"
         variant="outline"
         icon="i-lucide-images"

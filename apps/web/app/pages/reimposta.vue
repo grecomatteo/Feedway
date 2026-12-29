@@ -48,40 +48,33 @@ async function submit() {
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('reset.title') }}</h1>
     <template v-if="done">
-      <p role="status" class="text-(--app-success)">{{ $t('reset.done') }}</p>
-      <UButton class="min-h-control" to="/accedi">{{ $t('reset.signIn') }}</UButton>
+      <p role="status" class="text-center text-detail text-(--app-text-muted)">
+        {{ $t('reset.done') }}
+      </p>
+      <UButton block to="/accedi">{{ $t('reset.signIn') }}</UButton>
     </template>
     <template v-else-if="invalid">
-      <p role="alert" class="text-(--app-danger)">{{ problem ?? $t('reset.invalid') }}</p>
-      <UButton
-        class="min-h-control"
-        color="neutral"
-        variant="outline"
-        to="/accedi/password-dimenticata"
-      >
+      <p role="alert" class="text-center text-detail text-(--app-danger)">
+        {{ problem ?? $t('reset.invalid') }}
+      </p>
+      <UButton block color="neutral" variant="outline" to="/accedi/password-dimenticata">
         {{ $t('reset.askAgain') }}
       </UButton>
     </template>
     <form v-else method="post" class="space-y-4" novalidate @submit.prevent="submit">
       <fieldset :disabled="!ready" class="min-w-0 space-y-4">
-        <p>{{ $t('reset.explain') }}</p>
+        <p class="text-center text-detail text-(--app-text-muted)">{{ $t('reset.explain') }}</p>
         <UFormField
           :label="$t('reset.password')"
-          :help="$t('reset.help')"
+          :description="$t('reset.help')"
           name="new-password"
           required
           :error="problem ?? undefined"
         >
-          <UInput
-            v-model="password"
-            type="password"
-            autocomplete="new-password"
-            class="w-full"
-            size="xl"
-          />
+          <UInput v-model="password" type="password" autocomplete="new-password" class="w-full" />
         </UFormField>
         <PasswordStrength :password="password" />
-        <UButton type="submit" block size="xl" class="min-h-12" :loading="sending">
+        <UButton type="submit" block :loading="sending">
           {{ $t('reset.submit') }}
         </UButton>
       </fieldset>

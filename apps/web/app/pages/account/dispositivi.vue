@@ -26,28 +26,21 @@ const allSignedOut = ref(false)
 
 <template>
   <SettingsShell>
-    <p v-if="allSignedOut" role="status" class="flex items-center gap-2 text-(--app-success)">
+    <p
+      v-if="allSignedOut"
+      role="status"
+      class="flex items-center gap-2 text-detail text-(--app-text-muted)"
+    >
       <UIcon name="i-lucide-circle-check" aria-hidden="true" />
       {{ $t('devices.allSignedOut') }}
     </p>
-    <p v-else-if="!data && !error" role="status">
-      {{ $t('account.loading') }}
-    </p>
-    <div v-else-if="error" role="alert" class="space-y-3">
-      <p class="flex items-center gap-2 text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-        {{ signedOut ? $t('account.signedOut') : $t('account.loadError') }}
-      </p>
-      <UButton
-        v-if="!signedOut"
-        class="min-h-control"
-        color="neutral"
-        variant="outline"
-        @click="() => refresh()"
-      >
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
+    <ListSkeleton v-else-if="!data && !error" :label="$t('account.loading')" />
+    <LoadFailed
+      v-else-if="error"
+      :text="signedOut ? $t('account.signedOut') : $t('account.loadError')"
+      :retry="!signedOut"
+      @retry="() => refresh()"
+    />
     <DeviceList
       v-else-if="data"
       :sessions="data.items"

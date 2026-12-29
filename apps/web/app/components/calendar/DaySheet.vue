@@ -4,7 +4,7 @@ import { CALENDAR_NEW_POST, dayCount, type CalendarCardInfo } from '~/utils/cale
 
 /**
  * A whole day of the calendar (plan 09 Task 3: «il giorno che si apre in un foglio»): a window on
- * a computer, a sheet from the bottom on a phone (DIALOG_UI). Its posts as the rows of «In uscita»
+ * a computer, a sheet from the bottom on a phone. Its posts as the rows of «In uscita»
  * in Oggi (CalendarRow).
  */
 const props = defineProps<{
@@ -32,7 +32,6 @@ const title = computed(() => {
   const day = long.charAt(0).toUpperCase() + long.slice(1)
   return props.date === props.today ? `${t('calendar.today')}, ${long}` : day
 })
-const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[560px]`, body: 'p-0 sm:p-0' }
 </script>
 
 <template>
@@ -40,11 +39,11 @@ const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[560px]`, body: '
     v-model:open="open"
     :title="title"
     :description="dayCount(cards, $t).join(', ')"
-    :ui="ui"
+    :ui="{ content: 'md:w-[560px]', body: 'p-0 pt-3 sm:p-0 sm:pt-3' }"
     data-day-sheet
   >
     <template #body>
-      <p v-if="cards.length === 0" class="px-5 pt-1 pb-5 text-(--app-text-muted)">
+      <p v-if="cards.length === 0" class="px-5 pt-1 pb-5 text-detail text-(--app-text-muted)">
         {{ $t('calendar.emptyDay') }}
       </p>
       <ul v-else class="max-h-[60vh] overflow-y-auto pb-2">
@@ -57,7 +56,7 @@ const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[560px]`, body: '
       <UButton
         :to="add"
         icon="i-lucide-plus"
-        class="min-h-control max-md:w-full max-md:justify-center"
+        class="max-md:w-full max-md:justify-center"
         data-day-add
         @click="open = false"
       >

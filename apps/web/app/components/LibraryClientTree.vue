@@ -74,7 +74,7 @@ const row =
             variant="ghost"
             size="sm"
             :icon="open.has(c.id) ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
-            class="size-8 shrink-0 justify-center pointer-coarse:size-11"
+            class="shrink-0 pointer-coarse:size-11"
             :aria-expanded="open.has(c.id)"
             :aria-controls="open.has(c.id) ? branchId(c) : undefined"
             :aria-label="t('library.tree.folders', { name: c.name })"
@@ -101,9 +101,8 @@ const row =
             {{ $t('library.tree.error') }}
             <UButton
               color="neutral"
-              variant="link"
-              size="xs"
-              class="p-0"
+              variant="outline"
+              size="sm"
               :label="$t('library.tree.retry')"
               @click="readFolders(c)"
             />

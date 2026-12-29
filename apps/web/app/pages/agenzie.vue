@@ -48,7 +48,7 @@ const organizations = computed(() => me.value?.organizations ?? [])
       </ListRow>
     </ListSurface>
     <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-      <UButton to="/account" color="neutral" variant="ghost" icon="i-lucide-settings">
+      <UButton to="/account" color="neutral" variant="outline" icon="i-lucide-settings">
         {{ $t('nav.settings') }}
       </UButton>
       <SignOutButton />

@@ -54,15 +54,16 @@ test('the external watch, for the platform administrator', async ({ page, isMobi
     await shot(page, 'monitoraggio-vuoto', isMobile)
 
     // only https
+    const watch = page.getByRole('region', { name: 'Sorveglianza esterna' })
     await page.getByLabel('Indirizzo del controllo').fill('http://hc-ping.com/abc')
-    await page.getByRole('button', { name: 'Salva', exact: true }).click()
+    await watch.getByRole('button', { name: 'Salva', exact: true }).click()
     const reauth = page.getByRole('dialog', { name: 'Conferma che sei tu' })
     await reauth.getByLabel('Password').fill(E2E_PASSWORD)
     await reauth.getByRole('button', { name: 'Conferma' }).click()
     await expect(page.getByText('L’indirizzo deve iniziare con https://')).toBeVisible()
 
     await page.getByLabel('Indirizzo del controllo').fill(UNREACHABLE)
-    await page.getByRole('button', { name: 'Salva', exact: true }).click()
+    await watch.getByRole('button', { name: 'Salva', exact: true }).click()
     await expect(page.getByRole('status').filter({ hasText: 'Indirizzo salvato' })).toBeVisible()
     await expect(page.getByTestId('external-watch-state')).toHaveText(
       'In attesa della prima chiamata',
@@ -89,8 +90,9 @@ test('the external watch, for the platform administrator', async ({ page, isMobi
        where kind = 'heartbeat'`,
     )
     await page.reload()
-    await expect(page.getByTestId('external-watch-state')).toHaveText('Attiva')
+    // working, no state is written: the last call says it
     await expect(page.getByTestId('external-watch-last')).toContainText('Riuscita oggi alle')
+    await expect(page.getByTestId('external-watch-state')).toHaveCount(0)
     await shot(page, 'monitoraggio-attivo', isMobile)
 
     await page.getByTestId('external-watch-remove').click()

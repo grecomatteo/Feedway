@@ -20,7 +20,12 @@ export interface AgentRow {
   revokePath: string
 }
 
-const props = defineProps<{ title: string; items: AgentRow[]; empty: string }>()
+const props = defineProps<{
+  title: string
+  items: AgentRow[]
+  empty: string
+  emptyText?: string
+}>()
 const emit = defineEmits<{ changed: [] }>()
 
 const { t } = useI18n()
@@ -71,13 +76,16 @@ async function revoke() {
 </script>
 
 <template>
-  <SettingsGroup :title="props.title">
+  <SettingsGroup :title="props.title" :bare="props.items.length === 0">
     <template #aside>
       <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>
     </template>
-    <p v-if="props.items.length === 0" class="px-4 py-3 text-(--app-text-muted)">
-      {{ props.empty }}
-    </p>
+    <EmptyState
+      v-if="props.items.length === 0"
+      :title="props.empty"
+      :text="props.emptyText"
+      icon="i-lucide-bot"
+    />
     <ul v-else :aria-label="props.title" data-agent-list>
       <li
         v-for="row in props.items"
@@ -91,13 +99,13 @@ async function revoke() {
           aria-hidden="true"
         />
         <div class="grid min-w-0 flex-1 gap-0.5">
-          <p class="flex flex-wrap items-baseline gap-x-2 font-medium">
+          <p class="flex flex-wrap items-baseline gap-x-2 font-semibold">
             <span class="min-w-0 truncate">{{ row.clientName }}</span>
             <span class="text-detail font-normal text-(--app-text-muted)">{{
               row.clientHost
             }}</span>
           </p>
-          <p class="text-detail">{{ scopesOf(row).join(' · ') }}</p>
+          <p class="text-detail text-(--app-text-muted)">{{ scopesOf(row).join(' · ') }}</p>
           <p class="text-detail text-(--app-text-muted)">{{ detailOf(row) }}</p>
         </div>
         <RowActions
@@ -116,7 +124,7 @@ async function revoke() {
       </li>
     </ul>
   </SettingsGroup>
-  <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+  <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
 
   <UModal
     v-model:open="confirmOpen"
@@ -124,14 +132,12 @@ async function revoke() {
     :description="$t('agents.list.confirmText')"
   >
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton color="error" :loading="sending" @click="revoke">
-          {{ $t('agents.list.revoke') }}
-        </UButton>
-        <UButton color="neutral" variant="outline" @click="confirmOpen = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="confirmOpen = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton color="error" :loading="sending" @click="revoke">
+        {{ $t('agents.list.revoke') }}
+      </UButton>
     </template>
   </UModal>
 </template>

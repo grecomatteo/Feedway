@@ -188,18 +188,13 @@ async function changeEmail() {
 
 <template>
   <SettingsShell :data-ready="me ? true : undefined">
-    <p v-if="status === 'pending' || status === 'idle'" role="status">
-      {{ $t('account.loading') }}
-    </p>
-    <div v-else-if="error" role="alert" class="space-y-3">
-      <p class="flex items-center gap-2 text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-        {{ signedOut ? $t('account.signedOut') : $t('account.loadError') }}
-      </p>
-      <UButton v-if="!signedOut" color="neutral" variant="outline" @click="() => refresh()">
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
+    <ListSkeleton v-if="status === 'pending' || status === 'idle'" :label="$t('account.loading')" />
+    <LoadFailed
+      v-else-if="error"
+      :text="signedOut ? $t('account.signedOut') : $t('account.loadError')"
+      :retry="!signedOut"
+      @retry="() => refresh()"
+    />
 
     <template v-else-if="me">
       <SettingsGroup :title="$t('account.profile.group')">
@@ -228,7 +223,6 @@ async function changeEmail() {
               v-model="profile.name"
               autocomplete="name"
               class="w-full"
-              :ui="{ base: 'bg-(--app-surface)' }"
               @change="saveProfile"
             />
           </UFormField>
@@ -246,7 +240,6 @@ async function changeEmail() {
               class="w-full"
               :title="$t('account.profile.nicknameHelp')"
               aria-describedby="profile-nickname-help"
-              :ui="{ base: 'bg-(--app-surface)' }"
               @change="saveProfile"
             />
             <span id="profile-nickname-help" class="sr-only">{{
@@ -259,24 +252,23 @@ async function changeEmail() {
             id="profile-email"
             :model-value="me.email"
             readonly
-            class="w-full max-w-[344px] flex-1 max-md:max-w-none max-md:basis-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
+            class="w-full max-w-[344px] flex-1 max-md:max-w-[360px] max-md:basis-full"
           />
-          <UButton color="neutral" variant="ghost" size="sm" @click="emailOpen = true">
+          <UButton color="neutral" variant="outline" size="sm" @click="emailOpen = true">
             {{ $t('account.email.change') }}
           </UButton>
         </SettingsRow>
         <p
           v-if="formError(profileState, ['name', 'nickname'])"
           role="alert"
-          class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
+          class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-danger)"
         >
           {{ formError(profileState, ['name', 'nickname']) }}
         </p>
         <p
           v-if="emailState.done"
           role="status"
-          class="border-t border-(--app-border) px-4 py-3 text-(--app-success)"
+          class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-text-muted)"
         >
           {{ $t('account.email.sent', { email: sentTo }) }}
         </p>
@@ -306,7 +298,6 @@ async function changeEmail() {
               :items="zoneItems"
               value-key="value"
               class="w-full"
-              :ui="{ base: 'bg-(--app-surface)' }"
               :search-input="{ placeholder: $t('account.preferences.searchZone') }"
             />
           </UFormField>
@@ -314,7 +305,7 @@ async function changeEmail() {
         <p
           v-if="formError(preferencesState, ['timezone'])"
           role="alert"
-          class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
+          class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-danger)"
         >
           {{ formError(preferencesState, ['timezone']) }}
         </p>
@@ -326,12 +317,9 @@ async function changeEmail() {
         v-model:open="emailOpen"
         :title="$t('account.email.change')"
         :description="$t('account.email.explain')"
-        :close="false"
-        :ui="DIALOG_UI"
       >
         <template #body>
           <form id="change-email" class="grid gap-4" novalidate @submit.prevent="changeEmail">
-            <p class="text-detail text-(--app-text-muted)">{{ $t('account.email.explain') }}</p>
             <UFormField
               :label="$t('account.email.newEmail')"
               name="newEmail"
@@ -347,7 +335,7 @@ async function changeEmail() {
             </UFormField>
             <UFormField
               :label="$t('account.email.password')"
-              :help="$t('account.email.passwordHelp')"
+              :description="$t('account.email.passwordHelp')"
               name="password"
               required
               :error="fieldError(emailState, 'password')"
@@ -362,27 +350,17 @@ async function changeEmail() {
             <p
               v-if="formError(emailState, ['newEmail', 'password'])"
               role="alert"
-              class="text-(--app-danger)"
+              class="text-detail text-(--app-danger)"
             >
               {{ formError(emailState, ['newEmail', 'password']) }}
             </p>
           </form>
         </template>
         <template #footer>
-          <UButton
-            class="max-md:flex-1 max-md:justify-center"
-            color="neutral"
-            variant="outline"
-            @click="emailOpen = false"
-          >
+          <UButton color="neutral" variant="ghost" @click="emailOpen = false">
             {{ $t('security.cancel') }}
           </UButton>
-          <UButton
-            type="submit"
-            form="change-email"
-            class="max-md:flex-1 max-md:justify-center"
-            :loading="emailState.sending"
-          >
+          <UButton type="submit" form="change-email" :loading="emailState.sending">
             {{ $t('account.email.submit') }}
           </UButton>
         </template>

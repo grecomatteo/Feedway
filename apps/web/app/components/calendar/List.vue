@@ -160,7 +160,7 @@ const groups = computed(() => {
       <UCheckbox
         :model-value="allPicked ? true : picked.length > 0 ? 'indeterminate' : false"
         :label="$t('trash.selectAll')"
-        :ui="{ root: 'min-h-11 items-center' }"
+        :ui="{ root: 'min-h-control items-center' }"
         data-select-all
         @update:model-value="pickAll()"
       />
@@ -173,7 +173,6 @@ const groups = computed(() => {
           color="neutral"
           variant="outline"
           icon="i-lucide-undo-2"
-          class="min-h-control"
           :aria-disabled="picked.length === 0 || undefined"
           data-selection-restore
           @click="act('restore')"
@@ -183,7 +182,6 @@ const groups = computed(() => {
           color="error"
           variant="outline"
           icon="i-lucide-trash-2"
-          class="min-h-control"
           :aria-disabled="picked.length === 0 || undefined"
           data-selection-purge
           @click="act('purge')"
@@ -195,20 +193,14 @@ const groups = computed(() => {
         color="error"
         variant="outline"
         icon="i-lucide-trash-2"
-        class="min-h-control"
         :aria-disabled="picked.length === 0 || undefined"
         data-selection-trash
         @click="act('trash')"
         >{{ $t('trash.trashSelected', { n: picked.length }) }}</UButton
       >
-      <UButton
-        color="neutral"
-        variant="ghost"
-        class="min-h-control"
-        data-selection-done
-        @click="stop()"
-        >{{ $t('trash.selectDone') }}</UButton
-      >
+      <UButton color="neutral" variant="outline" data-selection-done @click="stop()">{{
+        $t('trash.selectDone')
+      }}</UButton>
     </div>
     <!-- with a quick filter there is no «Bozze» section: «Seleziona» for the drafts of the days -->
     <div
@@ -217,8 +209,8 @@ const groups = computed(() => {
     >
       <UButton
         color="neutral"
-        variant="link"
-        class="px-0 underline underline-offset-3"
+        variant="outline"
+        size="sm"
         data-list-select
         @click="selecting = true"
         >{{ $t('trash.select') }}</UButton
@@ -232,13 +224,19 @@ const groups = computed(() => {
       :data-list-drafts="trash ? undefined : ''"
       :data-list-trash="trash ? '' : undefined"
     >
-      <SectionHead :title="sectionTitle" :count="drafts?.length ?? null" :level="3">
+      <SectionHead
+        :title="sectionTitle"
+        :description="trash ? $t('trash.keepNote') : null"
+        :count="drafts?.length ?? null"
+        :level="3"
+        :data-trash-note="trash || undefined"
+      >
         <template v-if="!selecting">
           <UButton
             v-if="!trash && removable > 0"
-            color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            color="error"
+            variant="outline"
+            size="sm"
             data-drafts-remove-empty
             @click="$emit('removeEmpty')"
             >{{ $t('calendar.list.removeEmpty', { n: removable }, removable) }}</UButton
@@ -246,26 +244,23 @@ const groups = computed(() => {
           <UButton
             v-if="choosable.length > 0"
             color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            variant="outline"
+            size="sm"
             data-list-select
             @click="selecting = true"
             >{{ $t('trash.select') }}</UButton
           >
           <UButton
             v-if="trash && choosable.length > 0"
-            color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            color="error"
+            variant="outline"
+            size="sm"
             data-trash-empty
             @click="$emit('empty')"
             >{{ $t('trash.empty') }}</UButton
           >
         </template>
       </SectionHead>
-      <p v-if="trash" class="-mt-1 mb-2 text-detail text-(--app-text-muted)" data-trash-note>
-        {{ $t('trash.keepNote') }}
-      </p>
       <LoadFailed
         v-if="draftsFailed"
         :text="trash ? $t('trash.loadFailed') : $t('calendar.list.draftsFailed')"
@@ -277,17 +272,21 @@ const groups = computed(() => {
         :rows="3"
         :action="false"
       />
-      <p
+      <EmptyState
         v-else-if="drafts !== null && drafts.length === 0"
-        class="text-(--app-text-muted)"
+        :title="
+          trash
+            ? narrowed
+              ? $t('trash.noneMatch')
+              : $t('trash.none')
+            : narrowed
+              ? $t('calendar.list.noDraftsMatch')
+              : $t('calendar.list.noDrafts')
+        "
+        :icon="trash ? 'i-lucide-trash-2' : 'i-lucide-file-pen'"
         :data-drafts-none="trash ? undefined : ''"
         :data-trash-none="trash ? '' : undefined"
-      >
-        <template v-if="trash">{{ narrowed ? $t('trash.noneMatch') : $t('trash.none') }}</template>
-        <template v-else>{{
-          narrowed ? $t('calendar.list.noDraftsMatch') : $t('calendar.list.noDrafts')
-        }}</template>
-      </p>
+      />
       <ul
         v-else-if="drafts !== null"
         class="divide-y divide-(--app-border) overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"
@@ -313,14 +312,12 @@ const groups = computed(() => {
 
     <template v-if="!trash">
       <ListSkeleton v-if="loading" :label="$t('calendar.list.loading')" :rows="4" :action="false" />
-      <p
+      <EmptyState
         v-else-if="groups.length === 0"
-        class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
         role="status"
         data-calendar-empty
-      >
-        {{ narrowed ? $t('calendar.noMatch') : $t('calendar.empty.list') }}
-      </p>
+        :title="narrowed ? $t('calendar.noMatch') : $t('calendar.empty.list')"
+      />
       <section
         v-for="g in groups"
         :key="`${g.key}-${g.days[0]?.date}`"
@@ -343,7 +340,7 @@ const groups = computed(() => {
           >
             <h4
               v-if="!SINGLE.includes(g.key)"
-              class="border-b border-(--app-border) bg-(--app-surface-sunken) px-5 py-1.5 text-caption font-medium text-(--app-text-muted) first-letter:uppercase max-md:px-4"
+              class="border-b border-(--app-border) bg-(--app-surface-sunken) px-4 py-1.5 text-caption font-medium text-(--app-text-muted) first-letter:uppercase max-md:px-3.5"
             >
               {{ dayLabel(d.date) }}
             </h4>

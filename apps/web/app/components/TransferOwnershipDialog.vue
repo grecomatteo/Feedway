@@ -50,19 +50,17 @@ async function confirm() {
 </script>
 
 <template>
-  <UModal
-    v-model:open="open"
-    :title="$t('transfer.title')"
-    :description="$t('transfer.explain')"
-    :ui="DIALOG_UI"
-  >
+  <UModal v-model:open="open" :title="$t('transfer.title')" :description="$t('transfer.explain')">
     <template #body>
-      <p class="mb-4 text-(--app-text-muted)">{{ $t('transfer.explain') }}</p>
       <p v-if="candidates.length === 0">{{ $t('transfer.noCandidates') }}</p>
       <form v-else id="transfer-owner" novalidate @submit.prevent="confirm">
         <div ref="field">
           <UFormField :label="$t('transfer.to')" name="new-owner">
-            <URadioGroup v-model="chosen" :items="items" :ui="{ item: 'min-h-11 items-center' }" />
+            <URadioGroup
+              v-model="chosen"
+              :items="items"
+              :ui="{ item: 'min-h-control items-center' }"
+            />
           </UFormField>
         </div>
         <p v-if="problem" role="alert" class="mt-3 text-detail text-(--app-danger)">
@@ -72,19 +70,13 @@ async function confirm() {
     </template>
     <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
     <template #footer>
-      <UButton
-        class="max-md:flex-1 max-md:justify-center"
-        color="neutral"
-        variant="outline"
-        @click="open = false"
-      >
+      <UButton color="neutral" variant="ghost" @click="open = false">
         {{ $t('security.cancel') }}
       </UButton>
       <UButton
         v-if="candidates.length > 0"
         type="submit"
         form="transfer-owner"
-        class="max-md:flex-1 max-md:justify-center"
         :loading="sending"
         :aria-disabled="chosen === '' || undefined"
       >

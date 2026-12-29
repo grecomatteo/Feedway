@@ -144,7 +144,7 @@ function uploaded(event: Event) {
     v-model:open="open"
     :title="$t('posts.library.title')"
     :description="$t('posts.library.text')"
-    :ui="{ content: 'sm:max-w-4xl' }"
+    :ui="{ content: 'md:w-[56rem]' }"
   >
     <template #body>
       <div class="sm:grid sm:grid-cols-[12rem_1fr] sm:gap-5" data-picker>
@@ -200,18 +200,17 @@ function uploaded(event: Event) {
               :items="folderItems"
               :aria-label="$t('library.folders.choose')"
               class="w-full"
-              size="xl"
               icon="i-lucide-folder"
             />
             <nav
               v-if="path.length > 0"
               :aria-label="$t('posts.library.path')"
-              class="flex flex-wrap items-center gap-1 text-sm"
+              class="flex flex-wrap items-center gap-1 text-body"
               data-picker-path
             >
               <button
                 type="button"
-                class="min-h-11 rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
+                class="min-h-control rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
                 @click="place = null"
               >
                 {{ $t('library.folders.all') }}
@@ -222,13 +221,13 @@ function uploaded(event: Event) {
                   class="size-3.5 text-(--app-text-muted)"
                   aria-hidden="true"
                 />
-                <span v-if="i === path.length - 1" aria-current="location" class="font-medium">{{
+                <span v-if="i === path.length - 1" aria-current="location" class="font-semibold">{{
                   p.name
                 }}</span>
                 <button
                   v-else
                   type="button"
-                  class="min-h-11 rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
+                  class="min-h-control rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
                   @click="place = p.id"
                 >
                   {{ p.name }}
@@ -256,7 +255,6 @@ function uploaded(event: Event) {
               color="neutral"
               variant="outline"
               icon="i-lucide-upload"
-              class="min-h-control"
               :aria-disabled="full || undefined"
               @click="!full && input?.click()"
             >
@@ -266,25 +264,29 @@ function uploaded(event: Event) {
           <UCheckbox
             v-if="searching && place !== null"
             v-model="everywhere"
-            :ui="{ root: 'min-h-11 items-center' }"
+            :ui="{ root: 'min-h-control items-center' }"
             :label="$t('posts.library.everywhere', { client: client.name })"
             data-picker-everywhere
           />
           <p
             v-if="left !== null"
-            class="text-sm text-(--app-text-muted)"
+            class="text-detail text-(--app-text-muted)"
             aria-live="polite"
             data-picker-room
           >
             {{ $t('posts.library.room', { n: left, max: maxFiles }, left) }}
           </p>
           <ListSkeleton v-if="lib.status.value === 'pending' && shown.length === 0" />
-          <p v-else-if="lib.status.value === 'error'" role="alert" class="text-(--app-danger)">
-            {{ $t('posts.library.error') }}
-          </p>
-          <p v-else-if="shown.length === 0" class="text-(--app-text-muted)">
-            {{ $t('posts.library.empty') }}
-          </p>
+          <LoadFailed
+            v-else-if="lib.status.value === 'error'"
+            :text="$t('posts.library.error')"
+            @retry="lib.load()"
+          />
+          <EmptyState
+            v-else-if="shown.length === 0"
+            :title="$t('posts.library.empty')"
+            icon="i-lucide-images"
+          />
           <ul
             v-else
             :aria-label="$t('posts.library.title')"
@@ -296,7 +298,7 @@ function uploaded(event: Event) {
                 :aria-pressed="isChosen(f)"
                 :aria-disabled="full && !isChosen(f) ? 'true' : undefined"
                 :aria-label="f.originalName"
-                class="relative block aspect-[4/5] w-full overflow-hidden rounded-lg border-2 bg-(--app-surface-sunken) aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                class="relative block aspect-[4/5] w-full overflow-hidden rounded-control border-2 bg-(--app-surface-sunken) aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                 :class="isChosen(f) ? 'border-(--app-brand)' : 'border-transparent'"
                 @click="toggle(f)"
               >
@@ -309,12 +311,12 @@ function uploaded(event: Event) {
                 />
                 <span
                   v-if="isChosen(f)"
-                  class="absolute top-1 left-1 flex size-6 items-center justify-center rounded-full bg-(--app-brand) text-xs font-semibold text-(--app-on-brand) tabular-nums"
+                  class="absolute top-1 left-1 flex size-6 items-center justify-center rounded-full bg-(--app-brand) text-caption font-semibold text-(--app-on-brand) tabular-nums"
                   aria-hidden="true"
                   >{{ chosen.findIndex((c) => c.id === f.id) + 1 }}</span
                 >
               </button>
-              <p class="mt-1 line-clamp-2 text-xs break-all" :title="f.originalName">
+              <p class="mt-1 line-clamp-2 text-caption break-all" :title="f.originalName">
                 {{ f.originalName }}
               </p>
             </li>
@@ -323,7 +325,7 @@ function uploaded(event: Event) {
             v-if="lib.next.value"
             color="neutral"
             variant="outline"
-            class="min-h-control self-start"
+            class="self-start"
             :loading="lib.loadingMore.value"
             @click="lib.more()"
           >
@@ -343,18 +345,12 @@ function uploaded(event: Event) {
       />
     </template>
     <template #footer>
-      <div class="flex w-full flex-wrap justify-end gap-3">
-        <UButton color="neutral" variant="ghost" class="min-h-control" @click="open = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-        <UButton
-          class="min-h-control"
-          :aria-disabled="chosen.length === 0 || undefined"
-          @click="done"
-        >
-          {{ $t('posts.library.add', { n: chosen.length }, chosen.length) }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton :aria-disabled="chosen.length === 0 || undefined" @click="done">
+        {{ $t('posts.library.add', { n: chosen.length }, chosen.length) }}
+      </UButton>
     </template>
   </UModal>
 </template>

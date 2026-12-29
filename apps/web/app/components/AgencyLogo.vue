@@ -29,7 +29,7 @@ const image = useTemplateRef<HTMLImageElement>('image')
 onMounted(() => {
   if (image.value?.complete && image.value.naturalWidth === 0) failed.value = true
 })
-const box = computed(() => (props.size === 'lg' ? 'size-24 rounded-xl' : 'size-8 rounded-md'))
+const box = computed(() => (props.size === 'lg' ? 'size-24 rounded-card' : 'size-8 rounded-thumb'))
 </script>
 
 <template>

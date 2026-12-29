@@ -77,19 +77,15 @@ function focusSearch(event: Event) {
   <UModal
     v-model:open="open"
     :title="$t('clientChooser.title')"
-    :description="$t('clientChooser.title')"
-    :close="false"
     :content="{ onOpenAutoFocus: focusSearch }"
     :ui="{
-      ...DIALOG_UI,
-      content: `${DIALOG_UI.content} w-[400px]`,
+      content: 'w-[400px]',
       body: 'px-3.5 pt-2 pb-3.5 sm:px-3.5 sm:pt-2 sm:pb-3.5 max-md:pb-6',
-      header: 'min-h-0 border-0 px-5 pt-5 pb-1',
     }"
     data-client-chooser
   >
     <template #body>
-      <p v-if="clients.length === 0" class="px-1.5 pb-1.5 text-(--app-text-muted)">
+      <p v-if="clients.length === 0" class="px-1.5 pb-1.5 text-detail text-(--app-text-muted)">
         {{ none ?? $t('context.none') }}
       </p>
       <template v-else>
@@ -130,7 +126,7 @@ function focusSearch(event: Event) {
             role="option"
             :aria-selected="i === active"
             :data-active="(keyboarding && i === active) || undefined"
-            class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-(--app-nav-hover) aria-selected:bg-(--app-nav-hover) data-active:outline-2 data-active:-outline-offset-2 data-active:outline-(--app-focus) max-md:min-h-12"
+            class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-thumb px-2 hover:bg-(--app-nav-hover) aria-selected:bg-(--app-nav-hover) data-active:outline-2 data-active:-outline-offset-2 data-active:outline-(--app-focus) max-md:min-h-12"
             @click="pick(option.workspace.slug)"
             @mousemove="hover(i)"
           >
@@ -161,7 +157,7 @@ function focusSearch(event: Event) {
           <li
             v-if="options.length === 0"
             role="presentation"
-            class="flex min-h-9 items-center px-2 text-(--app-text-muted) max-md:min-h-12"
+            class="flex min-h-9 items-center px-2 text-detail text-(--app-text-muted) max-md:min-h-12"
           >
             {{ $t('context.noMatch') }}
           </li>

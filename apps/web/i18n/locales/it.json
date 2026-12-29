@@ -28,7 +28,7 @@
     "retry": "Riprova",
     "save": "Salva",
     "saved": "Modifiche salvate.",
-    "optional": "Facoltativo",
+    "optional": "(facoltativo)",
     "tabs": {
       "profile": "Profilo e preferenze",
       "notifications": "Notifiche",
@@ -67,7 +67,7 @@
     },
     "telegram": {
       "title": "Telegram",
-      "none": "Nessun bot di Telegram è impostato per le tue agenzie: quando ci sarà, lo colleghi da qui.",
+      "none": "Nessun bot di Telegram",
       "loadError": "Non riesco a leggere i collegamenti con Telegram.",
       "linked": "Collegato",
       "pending": "In attesa di «Avvia»",
@@ -78,7 +78,8 @@
       "link": "Collega Telegram",
       "open": "Apri Telegram",
       "pressStart": "Apri il bot e premi «Avvia» entro 15 minuti: questa pagina si aggiorna da sola.",
-      "unlink": "Scollega"
+      "unlink": "Scollega",
+      "noneText": "Quando una delle tue agenzie ne imposta uno, lo colleghi da qui."
     }
   },
   "confirmEmail": {
@@ -90,7 +91,10 @@
     "doneNext": "Da adesso accedi con il nuovo indirizzo. Le sessioni aperte restano attive."
   },
   "security": {
-    "onlyPasskey": "Hai un solo modo per il secondo passaggio: una passkey. Se perdi il dispositivo non potrai più accedere. Aggiungi l'app di autenticazione, con i 10 codici di recupero, oppure una seconda passkey da un altro dispositivo.",
+    "onlyPasskey": {
+      "title": "Hai una sola passkey e nessun altro modo per accedere",
+      "detail": "Se perdi il dispositivo resti fuori. Aggiungi l'app di autenticazione, con i 10 codici di recupero, oppure una seconda passkey da un altro dispositivo."
+    },
     "title": "Sicurezza",
     "cancel": "Annulla",
     "lastFactor": "La verifica in due passaggi è obbligatoria per il tuo ruolo: aggiungi prima un altro metodo (una passkey o l'app di autenticazione), poi potrai togliere questo.",
@@ -103,19 +107,19 @@
       "nextHelp": "Almeno 12 caratteri. Una frase lunga è più sicura e più facile da ricordare.",
       "submit": "Cambia password",
       "done": "Password cambiata.",
-      "firstDone": "Password impostata: ora puoi accedere anche con email e password.",
+      "firstDone": "Password impostata.",
       "firstExplain": "Non hai ancora una password: impostala per poter accedere anche senza passkey.",
       "setSubmit": "Imposta la password",
       "none": "Non ancora scelta: accedi con le passkey",
-      "set": "Scegli",
+      "set": "Imposta",
       "change": "Cambia"
     },
     "totp": {
       "title": "App di autenticazione",
-      "on": "Attiva",
+      "on": "Attiva: la chiediamo a ogni accesso",
       "off": "Non attiva",
       "explain": "Un codice di 6 cifre dall'app (per esempio Google Authenticator o 1Password) oltre alla password, a ogni accesso.",
-      "passwordHelp": "Serve per attivarla, rigenerare i codici o disattivarla.",
+      "passwordHelp": "Serve per confermare che sei tu.",
       "enable": "Attiva l'app di autenticazione",
       "scan": "Inquadra il QR code con l'app di autenticazione, oppure scrivi la chiave qui sotto o apri il link da questo dispositivo. Poi scrivi il codice che ti mostra.",
       "qrLabel": "QR code da inquadrare con l'app",
@@ -137,7 +141,9 @@
       "turnOnLabel": "Attiva l'app di autenticazione",
       "turnOn": "Attiva",
       "newCodes": "Nuovi codici",
-      "codesHint": "Servono se non hai l'app a portata di mano"
+      "codesHint": "Servono se non hai l'app a portata di mano",
+      "newCodesExplain": "Ne creiamo 10 nuovi: quelli di prima smettono di valere.",
+      "createCodes": "Crea i codici"
     },
     "passkeys": {
       "title": "Passkey",
@@ -148,9 +154,7 @@
       "created": "Aggiunta il {date}",
       "name": "Nome della passkey",
       "rename": "Rinomina",
-      "renameOf": "Rinomina {name}",
       "remove": "Elimina",
-      "removeOf": "Elimina {name}",
       "add": "Aggiungi passkey",
       "added": "Passkey aggiunta.",
       "renamed": "Nome salvato.",
@@ -178,7 +182,6 @@
     "ipUnknown": "IP non disponibile",
     "lastActive": "Ultimo uso: {date}",
     "signOut": "Esci",
-    "signOutOf": "Esci da {device}",
     "signedOut": "Il dispositivo è uscito.",
     "signOutAll": "Esci da tutti i dispositivi",
     "confirmTitle": "Uscire da tutti i dispositivi?",
@@ -211,17 +214,15 @@
     "now": "Si cancellano subito: password, passkey, app di autenticazione, sessioni aperte, dispositivi riconosciuti, foto profilo e file dei tuoi dati. Esci da tutte le agenzie e da tutti i clienti.",
     "stays": "Nelle agenzie resta lo storico di ciò che hai fatto, ma senza nome, email o foto: comparirai come «Utente rimosso».",
     "final": "Non si può annullare. Se ti servono i tuoi dati, scaricali prima.",
-    "owner": "Sei l'Owner di {agency}: prima passa la proprietà a un Admin dalla pagina Utenti.",
+    "owner": "Sei l'Owner di {agency}: prima cedi l'agenzia a un Admin dalla pagina Utenti.",
     "platformAdmin": "Sei l'amministratore della piattaforma: il tuo account si elimina solo dal server.",
-    "start": "Elimina il mio account",
-    "confirmTitle": "Eliminare l'account?",
     "confirmExplain": "Dopo ti chiediamo anche la password, o una passkey.",
     "typeEmail": "Per confermare scrivi la tua email: {email}",
     "confirm": "Elimina definitivamente",
     "doneTitle": "Account eliminato",
     "done": "Il tuo account non esiste più: accessi, foto e dispositivi sono stati cancellati e sei uscito da tutte le agenzie.",
     "signIn": "Vai all'accesso",
-    "rowLabel": "Elimina il tuo account",
+    "rowLabel": "Elimina il mio account",
     "rowButton": "Elimina",
     "short": "Non si può annullare",
     "ownerShort": "Prima cedi l'agenzia a un Admin",
@@ -764,12 +765,12 @@
       "emptyDay": "Niente in programma questo giorno.",
       "none": "Niente in programma.",
       "failed": "Non siamo riusciti a leggere i post in uscita.",
-      "calendar": "Apri il calendario"
+      "calendar": "Tutti i post"
     },
     "drafts": {
       "title": "Bozze da finire",
-      "all": "Tutte",
-      "ready": "pronta da programmare",
+      "all": "Tutte le bozze",
+      "ready": "pronta",
       "missing": {
         "media": "mancano i file",
         "text": "manca il testo",
@@ -778,7 +779,7 @@
     },
     "clients": {
       "title": "Clienti recenti",
-      "all": "Tutti",
+      "all": "Tutti i clienti",
       "none": "niente in programma",
       "scheduled": "{n} in programma | {n} in programma"
     }
@@ -799,7 +800,6 @@
     "title": "Email di sistema",
     "explain": "Il server SMTP con cui Feedway manda inviti, reset e avvisi di sicurezza. Lo vedi solo tu, come amministratore della piattaforma.",
     "settings": "Server SMTP",
-    "configured": "Configurata",
     "notConfigured": "Non configurata",
     "updatedAt": "Ultima modifica: {when}.",
     "verifiedAt": "Ultima prova riuscita: {when}.",
@@ -877,7 +877,7 @@
   },
   "agencies": {
     "title": "Scegli l'agenzia",
-    "empty": "Non fai parte di nessuna agenzia.",
+    "empty": "Non fai parte di nessuna agenzia",
     "suspended": "Sospesa",
     "signedInAs": "Hai fatto l'accesso come {email}"
   },
@@ -899,15 +899,15 @@
     "activeFilter": "Attivi",
     "archivedFilter": "Archiviati",
     "search": "Cerca un cliente o un profilo",
-    "noMatch": "Nessun cliente trovato per «{q}».",
-    "noArchived": "Nessun cliente archiviato.",
+    "noMatch": "Nessun cliente trovato per «{q}»",
+    "noArchived": "Nessun cliente archiviato",
     "loading": "Carico i clienti…",
     "loadError": "Non siamo riusciti a caricare i clienti.",
     "column": {
       "client": "Cliente",
       "profiles": "Profili",
       "next": "Prossimo post",
-      "link": "Collegamento",
+      "link": "Stato",
       "actions": "Azioni"
     },
     "noProfile": "Nessun profilo",
@@ -922,7 +922,7 @@
     "reconnect": "Ricollega",
     "reconnectOf": "Ricollega i profili di {name}",
     "open": "Apri",
-    "empty": "Nessun cliente per ora.",
+    "empty": "Nessun cliente per ora",
     "emptyCreate": "Aggiungi il primo con «Nuovo cliente».",
     "emptyAsk": "Chiedi a chi gestisce l'agenzia di aggiungerti a un cliente.",
     "members": "Persone",
@@ -969,7 +969,7 @@
     "title": "Persone del cliente",
     "titleOf": "Persone di {name}",
     "missing": "Questo cliente non esiste o non lo vedi.",
-    "empty": "Nessuna persona su questo cliente.",
+    "empty": "Nessuna persona su questo cliente",
     "listLabel": "Persone del cliente",
     "roleOf": "Ruolo di {name}",
     "remove": "Togli dal cliente",
@@ -1049,11 +1049,11 @@
       "invites": "Inviti",
       "disabled": "Sospesi"
     },
-    "noMatch": "Nessuna persona per «{q}».",
-    "noInvites": "Nessun invito in attesa.",
+    "noMatch": "Nessuna persona per «{q}»",
+    "noInvites": "Nessun invito in attesa",
     "loadError": "Non siamo riusciti a caricare le persone dell’agenzia.",
-    "noActive": "Nessuna persona attiva.",
-    "noDisabled": "Nessuna persona sospesa.",
+    "noActive": "Nessuna persona attiva",
+    "noDisabled": "Nessuna persona sospesa",
     "now": "adesso",
     "you": "Sei tu",
     "noSecondFactor": "Senza verifica in due passaggi",
@@ -1061,19 +1061,19 @@
     "makeMember": "Rendi Membro"
   },
   "transfer": {
-    "button": "Passa la proprietà",
-    "title": "Passa la proprietà dell'agenzia",
-    "pickAdmin": "Scegli a chi passarla.",
+    "button": "Cedi l'agenzia",
+    "title": "Cedi l'agenzia",
+    "pickAdmin": "Scegli a chi cederla.",
     "explain": "Scegli un Admin attivo con la verifica in due passaggi. Diventerà Owner e tu diventerai Admin. Poi entrambi dovrete accedere di nuovo.",
     "to": "Nuovo Owner",
     "noCandidates": "Nessun Admin attivo con la verifica in due passaggi: nominane prima uno.",
-    "confirm": "Passa la proprietà",
-    "done": "Proprietà passata. Ora sei Admin."
+    "confirm": "Cedi l'agenzia",
+    "done": "Agenzia ceduta. Ora sei Admin."
   },
   "audit": {
     "title": "Registro attività",
     "loadError": "Non siamo riusciti a caricare il registro attività.",
-    "empty": "Nessuna attività registrata.",
+    "empty": "Nessuna attività registrata",
     "more": "Mostra altre",
     "actions": {
       "auth_login": "è entrato nel pannello",
@@ -1173,7 +1173,7 @@
     },
     "show": "Mostra",
     "search": "Cerca",
-    "noMatch": "Nessuna attività con questi filtri.",
+    "noMatch": "Nessuna attività con questi filtri",
     "byDay": "Attività per giorno",
     "kinds": {
       "all": "Tutto",
@@ -1206,8 +1206,8 @@
       "missing": "Manca il titolare",
       "controllerName": "Titolare del trattamento",
       "contactEmail": "Email per la privacy",
-      "extraText": "Testo aggiuntivo",
-      "extraTextHelp": "Facoltativo: per esempio il responsabile della protezione dei dati o la sede. Fino a 2000 caratteri, testo semplice."
+      "extraText": "Testo aggiuntivo (facoltativo)",
+      "extraTextHelp": "Per esempio il responsabile della protezione dei dati o la sede. Fino a 2000 caratteri."
     },
     "tabs": {
       "general": "Generali",
@@ -1249,9 +1249,7 @@
     "explain": "L'app con cui Feedway parla con Facebook e Instagram. Il token degli account sta sul collegamento, non qui.",
     "notConfigured": "Da configurare",
     "notVerified": "Da provare",
-    "verified": "Funziona",
     "rejected": "Non funziona",
-    "rejectedAt": "Meta l'ha rifiutata il {when}: aggiorna App ID o App Secret.",
     "updatedAt": "Ultima modifica: {when}.",
     "verifiedAt": "Meta l'ha accettata il {when}.",
     "emptyTitle": "L'app Meta non è ancora configurata",
@@ -1260,11 +1258,11 @@
     "appSecret": "App Secret",
     "appSecretKeep": "È impostato. Lascia vuoto per tenerlo; scrivine uno nuovo per sostituirlo.",
     "appSecretSet": "impostato (non si rilegge mai)",
-    "businessId": "ID del Business Manager",
-    "businessIdHelp": "Facoltativo: con questo i link delle guide aprono direttamente il tuo Business Manager e i Collegamenti mostrano il suo nome. Lo trovi in Impostazioni del business → Informazioni sul business.",
+    "businessId": "ID del Business Manager (facoltativo)",
+    "businessIdHelp": "Con questo i link delle guide aprono direttamente il tuo Business Manager e i Collegamenti mostrano il suo nome. Lo trovi in Impostazioni del business → Informazioni sul business.",
     "dataUseCheckup": "Scadenza del Data Use Checkup",
-    "dataUseCheckupHelp": "Facoltativa. La data entro cui Meta chiede la verifica annuale sull'uso dei dati: la trovi nella dashboard dell'app. Ti avvisiamo 30 giorni prima.",
-    "save": "Salva e verifica",
+    "dataUseCheckupHelp": "La data entro cui Meta chiede la verifica annuale sull'uso dei dati: la trovi nella dashboard dell'app. Ti avvisiamo 30 giorni prima.",
+    "save": "Salva",
     "saved": "Impostazioni di Meta salvate.",
     "test": "Prova",
     "testResult": {
@@ -1281,10 +1279,10 @@
       "pagePermissions": "Se l'app non ha ancora i permessi delle Pagine non serve aggiungerli a mano: Meta li aggiunge da solo quando generi il token dell'utente di sistema."
     },
     "clearDay": "Togli",
-    "secretSaved": "Salvata il {when}",
-    "secret": "Chiave segreta",
+    "secretSaved": "Salvato il {when}",
+    "secret": "App Secret",
     "loadError": "Non siamo riusciti a caricare l’app Meta dell’agenzia.",
-    "appIdRow": "ID dell'app",
+    "appIdRow": "App ID",
     "replace": "Sostituisci",
     "edit": "Modifica l'app Meta",
     "live": "L'app è in Live",
@@ -1299,8 +1297,10 @@
       "coverMissing": "Permessi che mancano per la copertina dei reel su Facebook",
       "insightsMissing": "Permessi che mancano per le statistiche",
       "insightsPermissions": "Permessi per le statistiche",
-      "notes": "Note"
-    }
+      "notes": "Note",
+      "businessId": "ID del Business Manager"
+    },
+    "dataUseCheckupField": "Scadenza del Data Use Checkup (facoltativa)"
   },
   "socialAccounts": {
     "list": "Profili",
@@ -1324,8 +1324,6 @@
     "syncAgainIn": "Puoi sincronizzare di nuovo tra {n} minuto. | Puoi sincronizzare di nuovo tra {n} minuti.",
     "syncTooSoon": "Hai già sincronizzato questo collegamento da poco.",
     "replaceToken": "Sostituisci token",
-    "coverPermissions": "La copertina scelta per i reel non va su Facebook: all'utente di sistema mancano dei permessi (in «Dettagli tecnici»). Aggiungili su Meta, poi «Sostituisci token». Il resto della pubblicazione non cambia.",
-    "insightsPermissions": "Le statistiche dei profili non si possono raccogliere: all'utente di sistema mancano dei permessi (in «Dettagli tecnici»). Aggiungili su Meta, poi «Sostituisci token». La pubblicazione non cambia.",
     "reconnect": "Ricollega",
     "tokenDone": {
       "replaced": "Token sostituito: il collegamento funziona di nuovo.",
@@ -1356,14 +1354,15 @@
     "col": {
       "connection": "Account Meta",
       "profiles": "Profili",
-      "expires": "Scadenza del token",
+      "expires": "Scadenza",
       "state": "Stato",
       "profile": "Profilo",
       "clients": "Clienti"
     },
     "since": "Collegato il {when}",
     "neverExpires": "Non scade",
-    "noConnections": "Nessun collegamento: aggiungi un account per collegare Meta."
+    "noConnections": "Nessun collegamento",
+    "noConnectionsText": "Aggiungi un account per collegare Meta."
   },
   "addAccount": {
     "title": "Aggiungi account",
@@ -1397,9 +1396,11 @@
       "messageLabel": "Messaggio per il cliente",
       "copied": "Messaggio copiato.",
       "businessIdMissing": "[ID del Business Manager dell'agenzia]",
-      "noBusinessIdOwner": "Nel messaggio manca l'ID del tuo Business Manager: aggiungilo in",
-      "noBusinessIdAdmin": "Nel messaggio manca l'ID del Business Manager dell'agenzia: chiedilo all'Owner, o scrivilo tu prima di mandarlo.",
-      "message": "Ciao! Per pubblicare sulla tua Pagina Facebook e sul tuo profilo Instagram da Feedway, {agency} ha bisogno dell'accesso come partner al tuo Business Manager. Ci vogliono due minuti:\n\n1. Apri business.facebook.com/settings e scegli il tuo business.\n2. In Utenti → Partner premi «Aggiungi» e poi «Dai a un partner l'accesso alle tue risorse».\n3. Scrivi l'ID del nostro Business Manager: {businessId}\n4. Scegli la tua Pagina e il tuo profilo Instagram e attiva il controllo completo.\n\nNon ci servono la tua password né altri accessi. Grazie!"
+      "noBusinessIdOwner": "Il messaggio per il cliente deve dirlo: scrivilo nell'app Meta dell'agenzia.",
+      "noBusinessIdAdmin": "Il messaggio per il cliente deve dirlo: chiedilo all'Owner, o scrivilo tu prima di mandarlo.",
+      "message": "Ciao! Per pubblicare sulla tua Pagina Facebook e sul tuo profilo Instagram da Feedway, {agency} ha bisogno dell'accesso come partner al tuo Business Manager. Ci vogliono due minuti:\n\n1. Apri business.facebook.com/settings e scegli il tuo business.\n2. In Utenti → Partner premi «Aggiungi» e poi «Dai a un partner l'accesso alle tue risorse».\n3. Scrivi l'ID del nostro Business Manager: {businessId}\n4. Scegli la tua Pagina e il tuo profilo Instagram e attiva il controllo completo.\n\nNon ci servono la tua password né altri accessi. Grazie!",
+      "noBusinessId": "Manca l'ID del Business Manager",
+      "addBusinessId": "Aggiungi l'ID"
     },
     "assign": {
       "title": "Dai l'account all'utente di sistema",
@@ -1476,24 +1477,55 @@
     "explain": "Incolla il token generato per l'utente di sistema nel Business Manager. Lo verifichiamo con Meta prima di salvarlo: fino ad allora resta valido quello di prima.",
     "token": "Token dell'utente di sistema",
     "tokenHelp": "Non si rilegge mai: dopo il salvataggio vedi solo se funziona. Facoltativi: pages_manage_engagement e pages_read_user_content mandano anche la copertina dei reel su Facebook.",
-    "confirm": "Verifica e salva",
+    "confirm": "Salva",
     "permissionsMissing": "Meta ha accettato il token, ma mancano dei permessi. Rigeneralo spuntando quelli in rosso: non abbiamo salvato niente.",
     "permissions": "Permessi del token",
     "granted": "concesso",
     "notGranted": "manca"
   },
   "metaReminders": {
-    "title": "Da fare su Meta",
     "today": "oggi",
     "inDays": "tra {n} giorno | tra {n} giorni",
-    "appRejected": "Meta non accetta più l'App ID o l'App Secret dell'agenzia: aggiornali in Impostazioni → Integrazioni → Meta.",
-    "graphSunset": "Meta ritira la versione {version} della Graph API il {date} ({when}): aggiorna Feedway prima di allora.",
-    "graphRetired": "Meta ha ritirato la versione {version} della Graph API il {date}: aggiorna Feedway, le chiamate possono smettere di funzionare.",
-    "checkupDue": "Il Data Use Checkup dell'app Meta scade il {date} ({when}): completalo nella dashboard dell'app.",
-    "checkupOverdue": "Il Data Use Checkup dell'app Meta è scaduto il {date}: completalo subito nella dashboard dell'app, altrimenti Meta può bloccarla.",
-    "accessRevoked": "L'accesso a Meta di un collegamento è stato tolto: i suoi account non pubblicano finché non lo ricolleghi.",
-    "tokenExpiring": "Il token di un collegamento scade il {date} e non si rinnova da solo: sostituiscilo per non fermare le pubblicazioni.",
-    "tokenExpired": "Il token di un collegamento è scaduto il {date}: sostituiscilo, i suoi account non pubblicano.",
+    "appRejected": {
+      "title": "Meta non accetta più l'App ID o l'App Secret dell'agenzia",
+      "detail": "Sostituiscili in «App Meta», qui sotto."
+    },
+    "graphSunset": {
+      "title": "Meta ritira la versione {version} della Graph API il {date} ({when})",
+      "detail": "Aggiorna Feedway prima di allora."
+    },
+    "graphRetired": {
+      "title": "Meta ha ritirato la versione {version} della Graph API il {date}",
+      "detail": "Aggiorna Feedway: le chiamate possono smettere di funzionare."
+    },
+    "checkupDue": {
+      "title": "Il Data Use Checkup dell'app Meta scade il {date} ({when})",
+      "detail": "Completalo nella dashboard dell'app."
+    },
+    "checkupOverdue": {
+      "title": "Il Data Use Checkup dell'app Meta è scaduto il {date}",
+      "detail": "Completalo subito nella dashboard dell'app: Meta può bloccarla."
+    },
+    "accessRevoked": {
+      "title": "L'accesso a Meta di un collegamento è stato tolto",
+      "detail": "I suoi account non pubblicano finché non lo ricolleghi."
+    },
+    "tokenExpiring": {
+      "title": "Il token di un collegamento scade il {date}",
+      "detail": "Non si rinnova da solo: sostituiscilo per non fermare le pubblicazioni."
+    },
+    "tokenExpired": {
+      "title": "Il token di un collegamento è scaduto il {date}",
+      "detail": "I suoi account non pubblicano finché non lo sostituisci."
+    },
+    "cover": {
+      "title": "Le copertine dei reel non vanno su Facebook",
+      "detail": "Al token mancano dei permessi, elencati in «Dettagli tecnici»: aggiungili su Meta, poi sostituisci il token."
+    },
+    "insights": {
+      "title": "Le statistiche dei profili non si raccolgono",
+      "detail": "Al token mancano dei permessi, elencati in «Dettagli tecnici»: aggiungili su Meta, poi sostituisci il token."
+    },
     "openOnMeta": "Apri su Meta"
   },
   "avatar": {
@@ -1536,8 +1568,7 @@
     "notAColor": "Scrivi il colore come #RRGGBB.",
     "default": "predefinito",
     "footer": "Piè delle email",
-    "footerHint": "Sotto ogni email dell'agenzia, prima di «Inviato con Feedway».",
-    "footerHelp": "Testo semplice, fino a 300 caratteri: ragione sociale, indirizzo, partita IVA.",
+    "footerHint": "Sotto ogni email dell'agenzia, prima di «Inviato con Feedway». Fino a 300 caratteri.",
     "preview": "Anteprima",
     "previewLink": "Link del cliente",
     "previewEmail": "Email",
@@ -1547,8 +1578,6 @@
     "sampleTitle": "2 post da controllare",
     "sampleButton": "Apri i post",
     "sentWith": "Inviato con Feedway",
-    "save": "Salva",
-    "saved": "Brand salvato.",
     "palette": {
       "orange": "Arancio Feedway",
       "red": "Rosso",
@@ -1650,7 +1679,6 @@
   },
   "clients": {
     "match": {
-      "step": "Abbina ai clienti",
       "title": "Abbiamo trovato {n} profilo | Abbiamo trovato {n} profili",
       "intro": "Ti proponiamo un cliente per ogni profilo. Togli la spunta a quelli che non sono clienti e correggi i nomi, poi conferma. Quelli senza spunta restano in «Sistemali».",
       "introPhone": "Tocca un cliente per cambiare nome o unirlo a un altro.",
@@ -1681,7 +1709,7 @@
       "already": "Già nei tuoi clienti, non cambia niente",
       "alreadyCount": "{n} già nei tuoi clienti",
       "blocked": "Non si possono importare",
-      "none": "Nessun profilo nuovo da abbinare.",
+      "none": "Nessun profilo nuovo da abbinare",
       "later": "Decido dopo",
       "create": "Importa i profili | Crea {n} cliente | Crea {n} clienti",
       "rest": "{n} profilo resta in «Sistemali» | {n} profili restano in «Sistemali»",
@@ -1734,7 +1762,6 @@
   },
   "client": {
     "title": "Cliente",
-    "backToClients": "Torna ai clienti",
     "archived": "Archiviato",
     "newPost": "Nuovo post",
     "tabs": {
@@ -1752,14 +1779,12 @@
     "loading": "Carico i profili del cliente",
     "column": {
       "profile": "Profilo",
-      "state": "Collegamento",
+      "state": "Stato",
       "quota": "Pubblicati in 24 ore",
       "synced": "Ultima sincronizzazione"
     },
-    "linked": "Collegato",
     "quota": "{used} su {total}",
     "neverSynced": "Mai sincronizzato",
-    "inactive": "{name} non è più raggiungibile su Meta: non pubblica e non è tra i profili finché non lo riattivi da Impostazioni → Meta.",
     "profilesLoadError": "Non siamo riusciti a caricare i profili del cliente.",
     "noProfiles": "Questo cliente non ha ancora profili",
     "noProfilesAdd": "Aggiungi uno dei profili trovati che non sono ancora in un cliente.",
@@ -1783,8 +1808,7 @@
     "people": "Chi ci lavora",
     "loadingPeople": "Carico le persone del cliente",
     "peopleLoadError": "Non siamo riusciti a caricare chi ci lavora.",
-    "noPeople": "Per ora ci lavorano solo Owner e Admin dell'agenzia, che vedono ogni cliente.",
-    "managePeople": "Gestisci le persone",
+    "noPeople": "Solo Owner e Admin dell’agenzia",
     "syncedShort": "sincronizzato {when}",
     "pickLegend": "Profili senza cliente",
     "pickMissing": "Scegli un profilo.",
@@ -1792,9 +1816,12 @@
     "allPosts": "Tutti i post",
     "loadingPosts": "Carico i prossimi post",
     "postsError": "Non siamo riusciti a caricare i prossimi post.",
-    "noNextPosts": "Nessun post in programma.",
+    "noNextPosts": "Nessun post in programma",
     "files": "{n} file",
-    "libraryLink": "Libreria"
+    "allPeople": "Tutte le persone",
+    "allFiles": "Tutti i file",
+    "allClients": "Tutti i clienti",
+    "noPeopleText": "Vedono ogni cliente: qui compaiono le altre persone quando le aggiungi."
   },
   "library": {
     "title": "Libreria",
@@ -1802,7 +1829,7 @@
     "summaryEmpty": "Nessun file · {used} occupati",
     "chooseClient": "Scegli un cliente",
     "chooseClientText": "La libreria è di ogni cliente: scegli di chi vuoi vedere foto e video.",
-    "noClients": "Non hai ancora clienti con una libreria.",
+    "noClients": "Non hai ancora clienti con una libreria",
     "loading": "Carico la libreria",
     "loadError": "Non siamo riusciti a caricare la libreria.",
     "kind": {
@@ -1824,7 +1851,7 @@
       "new": "Nuova cartella",
       "newInside": "Nuova cartella dentro «{name}»",
       "name": "Nome della cartella",
-      "create": "Crea",
+      "create": "Crea cartella",
       "created": "Cartella «{name}» creata.",
       "rename": "Rinomina",
       "renameTitle": "Rinomina «{name}»",
@@ -1867,7 +1894,7 @@
     "emptyText": "Le foto e i video di questo cliente compaiono qui. Usa «Carica file», trascinali qui o incolla un'immagine.",
     "emptyFolder": "Questa cartella è vuota",
     "emptyFolderText": "Carica qui dei file, oppure sposta un file con «Sposta in…».",
-    "noMatch": "Nessun file corrisponde ai filtri.",
+    "noMatch": "Nessun file corrisponde ai filtri",
     "clearFilters": "Togli i filtri",
     "more": "Mostra altri file",
     "status": {
@@ -1947,7 +1974,6 @@
       "fixes": "Correzioni fatte",
       "warnings": "Da sapere",
       "noFixes": "Nessuna correzione: il file andava già bene.",
-      "failure": "Perché non è riuscito",
       "failureRemoved": "Feedway lo cancella da solo dopo 24 ore, per liberare lo spazio.",
       "retry": "Riprova",
       "noPreview": "Anteprima non disponibile",
@@ -2003,7 +2029,7 @@
     "usageOf": "{used} occupati",
     "recent": "Ultimi file",
     "openLibrary": "Apri la libreria",
-    "noRecent": "Ancora nessun file nella libreria.",
+    "noRecent": "Ancora nessun file nella libreria",
     "view": {
       "label": "Vista",
       "grid": "Griglia",
@@ -2548,7 +2574,7 @@
       "photos": "Foto",
       "videos": "Video",
       "error": "Non riesco a leggere la libreria. Riprova tra poco.",
-      "empty": "Nessun file da aggiungere.",
+      "empty": "Nessun file da aggiungere",
       "more": "Mostra altri",
       "room": "Hai scelto tutti i file che il post può avere: al massimo {max}. | Puoi sceglierne ancora uno: un post ha al massimo {max} file. | Puoi sceglierne ancora {n}: un post ha al massimo {max} file.",
       "add": "Aggiungi | Aggiungi un file | Aggiungi {n} file"
@@ -2645,7 +2671,8 @@
       "gaps": "Mancano: {what}",
       "gap": {
         "no_media": "file",
-        "no_destinations": "account"
+        "no_destinations": "account",
+        "no_day": "giorno"
       },
       "toChoose": "Nessuna scelta | 1 scelta da fare | {n} scelte da fare",
       "ready": "Pronto",
@@ -2666,7 +2693,8 @@
       "postWithPhotos": "Post con foto | Post con 1 foto | Post con {n} foto",
       "postWithFiles": "Post con file | Post con 1 file | Post con {n} file",
       "photos": "nessuna foto | 1 foto | {n} foto",
-      "videos": "nessun video | 1 video | {n} video"
+      "videos": "nessun video | 1 video | {n} video",
+      "noDay": "Scegli il giorno e l’ora: poi qui vedi cosa esce su ogni account."
     },
     "save": {
       "saving": "Salvataggio…",
@@ -2676,10 +2704,11 @@
       "failedShort": "Non salvata",
       "retry": "Riprova",
       "conflict": "Modificato da un'altra persona",
-      "conflictText": "Il post è stato modificato da un'altra persona: ricarica per vedere la versione nuova. Le tue modifiche restano qui finché non ricarichi: copia il testo se ti serve.",
+      "conflictText": "Ricarica per vedere la versione nuova. Le tue modifiche restano qui finché non ricarichi: copia il testo se ti serve.",
       "reload": "Ricarica",
       "savedShort": "Bozza salvata",
-      "savedAt": "alle {time}"
+      "savedAt": "alle {time}",
+      "conflictTitle": "Un'altra persona ha modificato il post"
     },
     "actions": {
       "saveDraft": "Salva bozza",
@@ -2956,7 +2985,7 @@
       "searching": "{platform} non ha risposto in tempo: controlliamo sul profilo se il post è uscito.",
       "checkFirstTitle": "Controlla il profilo prima",
       "checkFirstText": "Meta potrebbe averlo pubblicato lo stesso. Se il post è già sul profilo, riprovare lo pubblica due volte.",
-      "pausedTitle": "In pausa.",
+      "pausedTitle": "Il post è in pausa",
       "pausedText": "Chi l'aveva programmato non può più pubblicare su questo cliente, oppure l'agenzia è sospesa. Riprendilo a tuo nome o annullalo.",
       "pausedAskManager": "Può riprenderlo o annullarlo chi gestisce i post degli altri: chiedi a un Manager.",
       "resume": "Riprendi",
@@ -3047,7 +3076,7 @@
       "otherDay": "Previsto dal piano per {day}.",
       "otherType": "Tipo diverso dal piano: previsto {planned}, scelto {chosen}.",
       "preparing": "Preparo il post dal piano…",
-      "prepareFailed": "Il post non si è preparato: {message}",
+      "prepareFailed": "Il post non si è preparato",
       "backToPlan": "Torna al piano",
       "retry": "Riprova"
     }
@@ -3074,9 +3103,9 @@
     "time": {
       "title": "Orario abituale",
       "label": "I nuovi post partono da",
-      "rome": "ora di Roma · il fuso lo sceglie l'Owner in Impostazioni → Agenzia",
-      "zone": "fuso {zone} · lo sceglie l'Owner in Impostazioni → Agenzia",
-      "agency": "nel fuso dell'agenzia · lo sceglie l'Owner in Impostazioni → Agenzia",
+      "rome": "Ora di Roma: il fuso lo sceglie l'Owner in Impostazioni → Generali",
+      "zone": "Fuso {zone}: lo sceglie l'Owner in Impostazioni → Generali",
+      "agency": "Nel fuso dell'agenzia: lo sceglie l'Owner in Impostazioni → Generali",
       "noneChoice": "Nessuno (14:00)"
     },
     "slots": {
@@ -3685,7 +3714,6 @@
     "title": "Sorveglianza esterna",
     "none": "Da configurare",
     "waiting": "In attesa della prima chiamata",
-    "active": "Attiva",
     "failing": "Ultima chiamata fallita",
     "explain": "Un servizio fuori dal server, come healthchecks.io, che Feedway chiama ogni minuto. Se il server si ferma del tutto e le chiamate smettono, è lui ad avvisarti.",
     "address": "Indirizzo",
@@ -3702,7 +3730,6 @@
     "replace": "Sostituisci",
     "urlField": "Indirizzo del controllo",
     "urlHelp": "Quello che healthchecks.io mostra come «Ping URL», per esempio https://hc-ping.com/… Feedway non lo mostra più dopo averlo salvato.",
-    "save": "Salva",
     "cancel": "Annulla",
     "saved": "Indirizzo salvato",
     "removed": "Sorveglianza tolta",
@@ -3715,12 +3742,11 @@
       "account": "Crea un account gratuito su healthchecks.io.",
       "check": "Aggiungi un controllo: periodo 1 minuto, tolleranza 3 minuti, e scegli dove vuoi l'allarme (email, Telegram).",
       "copy": "Copia il suo «Ping URL».",
-      "paste": "Incollalo qui sopra e premi Salva. Entro un minuto healthchecks.io lo vede verde."
+      "paste": "Incollalo qui sopra e premi «Salva». Entro un minuto healthchecks.io lo vede verde."
     }
   },
   "telegramBot": {
     "title": "Bot Telegram",
-    "active": "Attivo",
     "rejected": "Token rifiutato",
     "none": {
       "platform": "Da configurare",
@@ -3736,7 +3762,6 @@
     "tokenField": "Token del bot",
     "tokenHelp": "Lo trovi nella risposta di {'@'}BotFather a /newbot. Feedway lo prova prima di salvarlo e poi non lo mostra più.",
     "replace": "Sostituisci token",
-    "save": "Prova e salva",
     "cancel": "Annulla",
     "saved": "Bot salvato",
     "removed": "Bot tolto",
@@ -3755,7 +3780,7 @@
       "open": "Su Telegram apri {'@'}BotFather e scrivi /newbot.",
       "newbot": "Scegli il nome che le persone vedono (per esempio «Feedway») e un nome utente che finisce con «bot».",
       "copy": "{'@'}BotFather risponde con il token: copialo, e non mandarlo in chat a nessuno.",
-      "paste": "Incollalo qui sopra e premi «Prova e salva»."
+      "paste": "Incollalo qui sopra e premi «Salva»."
     },
     "agencyTitle": "Bot dell'agenzia"
   },
@@ -3815,12 +3840,12 @@
     "addHere": "Nuovo post in questo giorno",
     "failed": "Il calendario non si è caricato.",
     "truncated": "Ci sono più di 2.000 post in questo periodo: ne vedi una parte. Restringi con i filtri.",
-    "noMatch": "Nessun post con questi filtri in questo periodo.",
+    "noMatch": "Nessun post con questi filtri in questo periodo",
     "noPlanMatch": "Nessun contenuto del piano da preparare in questo periodo.",
     "empty": {
       "month": "Nessun post in questo mese.",
       "week": "Nessun post in questa settimana.",
-      "list": "Nessun post in questi giorni."
+      "list": "Nessun post in questi giorni"
     },
     "view": {
       "label": "Vista",
@@ -3892,8 +3917,8 @@
     "planned": "Niente da preparare | 1 da preparare | {n} da preparare",
     "list": {
       "drafts": "Bozze senza data",
-      "noDrafts": "Nessuna bozza senza data.",
-      "noDraftsMatch": "Nessuna bozza senza data con questi filtri.",
+      "noDrafts": "Nessuna bozza senza data",
+      "noDraftsMatch": "Nessuna bozza senza data con questi filtri",
       "draftsFailed": "Le bozze senza data non si sono caricate.",
       "draftsTruncated": "Vedi le 200 bozze cambiate per ultime.",
       "removeEmpty": "Elimina le bozze vuote | Elimina la bozza vuota | Elimina le {n} bozze vuote",
@@ -3980,15 +4005,15 @@
   },
   "plan": {
     "title": "Piano editoriale",
-    "off": "Il piano editoriale non è attivo per questa agenzia.",
+    "off": "Il piano editoriale non è attivo per questa agenzia",
     "loadError": "Non riesco a leggere il piano. Riprova tra poco.",
     "prevMonth": "Mese precedente",
     "nextMonth": "Mese successivo",
     "today": "Oggi",
     "counts": "Nessun contenuto | Un contenuto | {n} contenuti",
     "preparedCount": "{n} preparato | {n} preparati",
-    "empty": "Il mese è vuoto. Scegli un giorno e scrivi cosa uscirà.",
-    "emptyRead": "Nel piano di questo mese non c’è ancora nulla.",
+    "empty": "Il mese è vuoto",
+    "emptyRead": "Nel piano di questo mese non c’è ancora nulla",
     "readOnly": "Puoi leggere il piano di questo cliente, non cambiarlo.",
     "addOn": "Aggiungi un contenuto il {day}",
     "choose": {
@@ -4052,7 +4077,8 @@
     "undo": "Annulla",
     "actionError": "Non è andata. Riprova tra poco.",
     "notFound": "Questo contenuto non c’è più: ho ricaricato il piano.",
-    "print": "Stampa o salva PDF"
+    "print": "Stampa o salva PDF",
+    "emptyText": "Scegli un giorno e scrivi cosa uscirà."
   },
   "bulk": {
     "title": "In blocco",
@@ -4204,7 +4230,7 @@
       "done": "Ho creato {n} copia. | Ho creato {n} copie.",
       "cancel": "Chiudi"
     },
-    "notAllowed": "«In blocco» è per chi può programmare in questo cliente, e il cliente non deve essere archiviato.",
+    "notAllowed": "Qui non puoi programmare in blocco",
     "sheet": {
       "title": "Da un foglio",
       "text": "Un foglio preparato in Excel, Numbers o Google Fogli: una riga per post. Poi scegli i file che nomina.",
@@ -4251,11 +4277,12 @@
         "too_big": "Il foglio è troppo grande per un'importazione di 50 righe.",
         "empty": "Il foglio è vuoto."
       }
-    }
+    },
+    "toCalendar": "Torna al calendario",
+    "notAllowedText": "Serve un ruolo che programma i post di questo cliente, e il cliente non deve essere archiviato."
   },
   "trash": {
     "action": "Elimina",
-    "actionFor": "Elimina {name}",
     "restore": "Ripristina",
     "purge": "Elimina per sempre",
     "empty": "Svuota",
@@ -4278,8 +4305,8 @@
     "filter": "Eliminati",
     "title": "Eliminati",
     "keepNote": "Si cancellano da soli dopo 30 giorni.",
-    "none": "Niente negli Eliminati.",
-    "noneMatch": "Niente negli Eliminati con questi filtri.",
+    "none": "Niente negli Eliminati",
+    "noneMatch": "Niente negli Eliminati con questi filtri",
     "loadFailed": "Gli Eliminati non si sono caricati.",
     "truncated": "Vedi i 200 post eliminati per ultimi.",
     "purgeIn": "Si cancella stanotte | Si cancella domani | Si cancella tra {n} giorni",
@@ -4345,7 +4372,7 @@
       "text": "Feedway non ha un indirizzo pubblico (PUBLIC_URL), quindi un link non si aprirebbe. Va acceso sul server: guida «Host pubblico dei media», sezione «Accenderlo» (docs/runbooks/media.md)."
     },
     "failed": "Non riesco a leggere i link.",
-    "empty": "Ancora nessun link. Creane uno e mandalo al cliente: vedrà il suo calendario, anche dal telefono.",
+    "empty": "Ancora nessun link",
     "active": "Attivi · {n}",
     "stopped": "Non più attivi",
     "stoppedKept": "Restano qui {n} giorni dopo la scadenza o la revoca, poi spariscono.",
@@ -4424,7 +4451,8 @@
       "shows": "Cosa va sul foglio",
       "help": "Si apre in una scheda nuova con l'anteprima dei fogli: da lì «Stampa o salva PDF» e scegli la stampante o «Salva come PDF». Le note interne non ci sono mai.",
       "open": "Apri la stampa"
-    }
+    },
+    "emptyText": "Creane uno e mandalo al cliente: vedrà il suo calendario, anche dal telefono."
   },
   "agents": {
     "via": "con {name}",
@@ -4549,8 +4577,8 @@
     "list": {
       "everyone": "Agenti collegati nell’agenzia",
       "mine": "I tuoi agenti",
-      "empty": "Nessun agente collegato.",
-      "emptyMine": "Non hai ancora collegato un agente. Collegane uno con l’indirizzo qui sotto.",
+      "empty": "Nessun agente collegato",
+      "emptyMine": "Collegane uno con l’indirizzo qui sotto.",
       "by": "di {name}",
       "in": "in {agency}",
       "lastUsed": "Usato {date}",
@@ -4558,7 +4586,7 @@
       "since": "Collegato {date}",
       "revoke": "Scollega",
       "revokeOf": "Scollega {client}",
-      "revoked": "{client} è scollegato: il suo accesso non funziona più.",
+      "revoked": "{client} scollegato.",
       "confirmTitle": "Scollegare {client}?",
       "confirmText": "L’agente perde subito l’accesso. Per usarlo di nuovo bisogna collegarlo da capo dalla chat.",
       "loadError": "Non siamo riusciti a caricare gli agenti."
@@ -4572,15 +4600,13 @@
       "maxScope": "Il massimo che possono fare",
       "maxScopeHint": "Un collegamento non va mai oltre. Abbassarlo scollega gli agenti che hanno di più.",
       "dailyPostLimit": "Post al giorno",
-      "dailyPostLimitHint": "Quanti post programmati o pubblicati da agenti, in tutta l’agenzia, ogni giorno.",
-      "save": "Salva le regole",
-      "saved": "Regole salvate."
+      "dailyPostLimitHint": "Quanti post programmati o pubblicati da agenti, in tutta l’agenzia, ogni giorno."
     },
     "tokens": {
       "title": "Token personali",
       "intro": "Per script e automazioni: un token lavora per te in una sola agenzia, con i permessi che scegli.",
       "new": "Nuovo token",
-      "empty": "Nessun token personale. Creane uno solo se ti serve per uno script o un’automazione.",
+      "empty": "Nessun token personale",
       "allOff": "Gli agenti sono spenti nelle tue agenzie: lì i token personali non funzionano. L’Owner li riaccende da Impostazioni → Agenti dell'agenzia.",
       "noAgency": "Un token lavora sempre dentro un’agenzia. Quando ti invitano in una, potrai crearlo.",
       "loadError": "Non siamo riusciti a caricare i token.",
@@ -4616,7 +4642,9 @@
         "mcp": "Con Claude Code, senza passare dal browser:",
         "docs": "Tutte le operazioni e il permesso che serve a ognuna sono in",
         "done": "Fatto, l’ho copiato"
-      }
+      },
+      "offTitle": "I token personali non sono disponibili",
+      "emptyText": "Creane uno solo se ti serve per uno script o un’automazione."
     }
   },
   "insights": {
@@ -4715,7 +4743,7 @@
     "permissionText": "La pubblicazione funziona lo stesso. Rigenera il token con il permesso delle statistiche.",
     "permissionAsk": "La pubblicazione funziona lo stesso. Chiedi a chi gestisce l’agenzia di dare il permesso delle statistiche.",
     "permissionShort": "Manca il permesso",
-    "rejected": "Meta ha rifiutato l’ultima lettura: controlla il collegamento del profilo.",
+    "rejected": "Meta ha rifiutato l’ultima lettura",
     "waiting": "Meta era occupato all’ultima lettura: i numeri si aggiornano al prossimo giro.",
     "unavailable": "L’ultima lettura da Meta non è riuscita: si riprova al prossimo giro.",
     "reconnect": "Vai a Meta",
@@ -4757,7 +4785,6 @@
       "profiles": "Profili",
       "sections": "Sezioni",
       "note": "Commento",
-      "noteHint": "Facoltativo",
       "noteHelp": "Apre il report, sotto i loghi.",
       "noteReadOnly": "Il commento lo scrive chi può programmare i post del cliente.",
       "logos": "Loghi",
@@ -4788,7 +4815,8 @@
     "when": {
       "today": "oggi alle {time}",
       "on": "il {day} alle {time}"
-    }
+    },
+    "rejectedText": "Controlla il collegamento del profilo: i numeri restano quelli di prima."
   },
   "askFiles": {
     "menu": "Chiedi file al cliente",

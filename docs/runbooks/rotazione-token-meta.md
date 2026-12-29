@@ -31,12 +31,12 @@ Nel Business Manager **«Revoca token» revoca tutti i token dell'utente di sist
 
 1. Nel Business Manager dell'agenzia: **Impostazioni del business → Utenti → Utenti di sistema** → l'utente di sistema di Feedway → **«Genera token»**.
 2. Scegli l'app Meta di Feedway, la scadenza **«Mai»** e i sei permessi: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`. Per le statistiche spunta anche `instagram_manage_insights` e `read_insights` (facoltativi: senza, Feedway pubblica lo stesso ma non raccoglie i numeri).
-3. Nel pannello: **Impostazioni → Integrazioni → Meta** → nel riquadro Collegamenti, sull'utente di sistema, premi **«Sostituisci token»** (oppure **«Ricollega»** se il collegamento è rosso). Conferma la password se te la chiede, incolla il token e premi **«Verifica e salva»**.
+3. Nel pannello: **Impostazioni → Integrazioni → Meta** → in «Collegamenti», nel «⋯» dell'utente di sistema, scegli **«Sostituisci token»** (oppure premi **«Ricollega»** se il collegamento è da ricollegare). Conferma la password se te la chiede, incolla il token e premi **«Salva»**.
 4. Il risultato:
    - «Token sostituito: il collegamento funziona di nuovo»: fatto. Gli account restano quelli di prima, con i clienti a cui sono assegnati.
    - «Meta ha accettato il token, ma mancano dei permessi»: non è stato salvato niente. Rigenera il token spuntando quelli in rosso.
    - «Token salvato: è un nuovo collegamento, con un altro utente di sistema»: hai generato il token da un **altro** utente di sistema. Il vecchio collegamento resta com'era. Se non era quello che volevi, rigenera il token dall'utente di sistema giusto.
-5. Premi **Sincronizza** sul collegamento: dopo qualche minuto gli account devono essere «Attivo».
+5. Premi **Sincronizza** nel «⋯» del collegamento: dopo qualche minuto accanto agli account non deve restare nessuno stato.
 
 **Non verificato:** se il token vecchio resta valido dopo averne generato uno nuovo. Per questo, se il vecchio è finito dove non doveva, segui la strada qui sotto.
 
@@ -45,7 +45,7 @@ Nel Business Manager **«Revoca token» revoca tutti i token dell'utente di sist
 1. Nel Business Manager, sulla pagina dell'utente di sistema, premi **«Revoca token»** e conferma («revocare tutti i token»).
 2. Premi **«Genera token»** e generane uno nuovo, come al passo 2 sopra.
 3. Nel pannello, sul collegamento, premi **Sincronizza**: diventa «token scaduto: va ricollegato» e gli account «Da ricollegare». Puoi saltare questo passo: serve solo a vedere che la revoca è arrivata.
-4. Premi **«Ricollega»**, incolla il token nuovo, «Verifica e salva». Gli account tornano «Attivo» e restano assegnati ai loro clienti (verificato il 2026-11-12).
+4. Premi **«Ricollega»**, incolla il token nuovo, «Salva». Gli account non hanno più nessuno stato e restano assegnati ai loro clienti (verificato il 2026-11-12).
 
 Il registro attività segna «ha sostituito il token di un collegamento», senza il token.
 
@@ -55,9 +55,9 @@ Il secret firma ogni chiamata di Feedway (`appsecret_proof`). Tra il momento in 
 
 1. Apri due schede: il pannello su **Impostazioni → Integrazioni → Meta**, e developers.facebook.com → l'app → **Impostazioni → Di base**.
 2. Su Meta, accanto ad App Secret, premi **«Reimposta»** e conferma. Copia il secret nuovo.
-3. Nel pannello scrivi il secret nuovo nel campo App Secret, lascia il resto com'è e premi **«Salva e verifica»**. Conferma la password se te la chiede. Feedway salva solo se Meta accetta il secret: se risponde «Meta non accetta questo App ID con questo App Secret», ricopialo (spesso è uno spazio in più).
+3. Nel pannello scrivi il secret nuovo nel campo App Secret, lascia il resto com'è e premi **«Salva»**. Conferma la password se te la chiede. Feedway salva solo se Meta accetta il secret: se risponde «Meta non accetta questo App ID con questo App Secret», ricopialo (spesso è uno spazio in più).
 4. Premi **Prova**: deve dire «Funziona».
-5. In **Impostazioni → Integrazioni → Meta** premi **Sincronizza** su ogni collegamento e controlla che gli account tornino «Attivo».
+5. In **Impostazioni → Integrazioni → Meta** premi **Sincronizza** su ogni collegamento e controlla che accanto agli account non resti nessuno stato.
 
 Se al passo 5 un collegamento diventa «token scaduto: va ricollegato», il token non vale più con il secret nuovo: sostituiscilo come sopra, con «Ricollega».
 

@@ -119,7 +119,7 @@ test('a month planned in a row, moved, prepared and given back', async ({ page, 
   await title.fill('Gli orari delle feste')
   await title.press('Enter')
   await expect(form.locator('[data-plan-added]')).toContainText('Gli orari delle feste')
-  await form.getByRole('button', { name: 'Chiudi' }).click()
+  await form.getByRole('button', { name: 'Chiudi' }).last().click()
   await expect(cardsOf(page, isMobile)).toHaveCount(3)
   await expect(page.locator('[data-plan-counts]')).toHaveText('3 contenuti')
   await expect(dayOf(page, isMobile, next.day(10)).locator('[data-plan-item]')).toHaveCount(3)

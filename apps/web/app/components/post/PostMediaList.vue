@@ -297,7 +297,7 @@ function release() {
               $t('posts.media.tile', { n: index + 1, name: nameOf(entry) }) +
               (stateOf(entry) ? ` · ${stateOf(entry)?.text}` : '')
             "
-            class="relative h-30 w-24 overflow-hidden rounded-lg bg-(--app-surface-sunken) select-none outline-1 -outline-offset-1 outline-(--app-img-outline) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--app-focus)"
+            class="relative h-30 w-24 overflow-hidden rounded-control bg-(--app-surface-sunken) select-none outline-1 -outline-offset-1 outline-(--app-img-outline) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--app-focus)"
             :class="[
               reorderable ? 'cursor-grab' : '',
               dragging === entry.key ? 'cursor-grabbing opacity-60' : '',
@@ -337,13 +337,13 @@ function release() {
             </span>
             <span
               v-if="e.entries.value.length > 1"
-              class="absolute top-1.5 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-md bg-black/70 px-1 text-xs font-semibold text-white tabular-nums"
+              class="absolute top-1.5 left-1.5 flex h-5 min-w-5 items-center justify-center rounded-thumb bg-black/70 px-1 text-caption font-semibold text-white tabular-nums"
               aria-hidden="true"
               >{{ index + 1 }}</span
             >
             <span
               v-if="entry.file?.kind === 'video' && entry.file.durationMs"
-              class="absolute bottom-1.5 left-1.5 flex h-5 items-center gap-1 rounded-md bg-black/70 px-1.5 text-xs font-semibold text-white tabular-nums"
+              class="absolute bottom-1.5 left-1.5 flex h-5 items-center gap-1 rounded-thumb bg-black/70 px-1.5 text-caption font-semibold text-white tabular-nums"
               aria-hidden="true"
             >
               <UIcon name="i-lucide-clapperboard" class="size-3" />{{
@@ -359,7 +359,7 @@ function release() {
               @pointerdown.prevent="grab(entry, $event)"
             >
               <span
-                class="flex size-5 items-center justify-center rounded-md bg-black/70 text-white"
+                class="flex size-5 items-center justify-center rounded-thumb bg-black/70 text-white"
               >
                 <UIcon name="i-lucide-grip-vertical" class="size-[13px]" aria-hidden="true" />
               </span>
@@ -375,10 +375,10 @@ function release() {
               />
             </div>
           </div>
-          <p class="mt-1.5 truncate text-xs text-(--app-text-muted)" :title="nameOf(entry)">
+          <p class="mt-1.5 truncate text-caption text-(--app-text-muted)" :title="nameOf(entry)">
             {{ nameOf(entry) }}
           </p>
-          <p v-if="stateOf(entry)" class="text-xs" :class="stateOf(entry)?.tone">
+          <p v-if="stateOf(entry)" class="text-caption" :class="stateOf(entry)?.tone">
             {{ stateOf(entry)?.text }}
           </p>
           <div v-if="e.editable.value && focused === entry.key" class="mt-1 flex gap-0.5">
@@ -426,7 +426,7 @@ function release() {
           type="button"
           :disabled="full"
           :aria-describedby="full ? 'post-media-full' : undefined"
-          class="flex h-30 w-24 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border-[1.5px] border-dashed text-xs text-(--app-text-muted) not-disabled:hover:text-(--app-text) disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex h-30 w-24 shrink-0 flex-col items-center justify-center gap-1.5 rounded-control border-[1.5px] border-dashed text-caption text-(--app-text-muted) not-disabled:hover:text-(--app-text) disabled:cursor-not-allowed disabled:opacity-50"
           :class="
             dragOver
               ? 'border-(--app-text) bg-(--app-surface-sunken)'
@@ -498,7 +498,7 @@ function release() {
     <p
       v-if="e.editable.value && full && !single"
       id="post-media-full"
-      class="mt-2 text-sm text-(--app-text-muted)"
+      class="mt-2 text-detail text-(--app-text-muted)"
       data-media-full
     >
       {{
@@ -525,10 +525,10 @@ function release() {
     <!-- the alert around the list: on the <ul> itself the role would hide the list -->
     <div v-if="e.refused.value.length > 0 || e.leftOut.value > 0" role="alert">
       <ul class="mt-2 flex flex-col gap-1">
-        <li v-if="e.leftOut.value > 0" class="text-sm text-(--app-danger)" data-media-left-out>
+        <li v-if="e.leftOut.value > 0" class="text-detail text-(--app-danger)" data-media-left-out>
           {{ $t('posts.media.leftOut', { n: e.leftOut.value, max: MAX }, e.leftOut.value) }}
         </li>
-        <li v-for="r in e.refused.value" :key="r.key" class="text-sm text-(--app-danger)">
+        <li v-for="r in e.refused.value" :key="r.key" class="text-detail text-(--app-danger)">
           {{ r.name }}: {{ r.message }}
         </li>
       </ul>
@@ -537,7 +537,7 @@ function release() {
       <li
         v-for="d in duplicates"
         :key="d.key"
-        class="flex items-start gap-1.5 text-sm text-(--app-warning)"
+        class="flex items-start gap-1.5 text-detail text-(--app-warning)"
       >
         <UIcon name="i-lucide-copy" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span class="min-w-0 break-words">{{

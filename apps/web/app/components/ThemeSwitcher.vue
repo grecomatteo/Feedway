@@ -43,8 +43,7 @@ async function toggle(event: MouseEvent) {
   <UButton
     color="neutral"
     variant="ghost"
-    size="xl"
-    class="theme-toggle min-h-control min-w-control justify-center"
+    class="theme-toggle justify-center"
     :aria-label="$t('theme.toggle')"
     :title="$t('theme.toggle')"
     @click="toggle"

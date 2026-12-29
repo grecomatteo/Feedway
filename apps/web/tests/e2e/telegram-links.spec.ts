@@ -50,7 +50,7 @@ test('a person links the agency’s bot from the profile, then unlinks it', asyn
   // the agency's own bot, as the Owner saves it
   await page.goto(`/${org}/impostazioni/integrazioni/telegram`)
   await page.getByLabel('Token del bot').fill(bot.token)
-  await page.getByRole('button', { name: 'Prova e salva' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   const reauth = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   await reauth.getByLabel('Password').fill(E2E_PASSWORD)
   await reauth.getByRole('button', { name: 'Conferma' }).click()
@@ -88,6 +88,21 @@ test('a person links the agency’s bot from the profile, then unlinks it', asyn
   await expect(row.getByTestId('telegram-link-state')).toHaveText('Collegato', { timeout: 10_000 })
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'telegram-profilo-collegato', isMobile)
+
+  // linked, the digest can go on Telegram alone; the last channel cannot be taken off
+  await page.goto('/account/notifiche')
+  const digest = page.locator('[data-digest-channels]')
+  await digest.getByRole('checkbox', { name: 'Email' }).click()
+  await expect
+    .poll(async () =>
+      adminQuery<{ digest_channels: string[] }>(
+        'select digest_channels from notification_settings where user_id = $1',
+        [owner.userId],
+      ),
+    )
+    .toEqual([{ digest_channels: ['telegram'] }])
+  await expect(digest.getByRole('checkbox', { name: 'Telegram' })).toBeDisabled()
+  await page.goto('/account')
 
   await row.getByTestId('telegram-unlink').click()
   await expect(row.getByTestId('telegram-link-state')).toHaveText('Non collegato')

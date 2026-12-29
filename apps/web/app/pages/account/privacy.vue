@@ -44,16 +44,14 @@ watch(
 
 <template>
   <SettingsShell>
-    <p v-if="signedOut" role="alert" class="flex items-center gap-2 text-(--app-danger)">
-      <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-      {{ $t('account.signedOut') }}
-    </p>
+    <LoadFailed v-if="signedOut" :text="$t('account.signedOut')" :retry="false" />
     <template v-else>
       <DataExportPanel :me="me ?? null" />
       <SettingsGroup
         v-if="org.active.value"
         id="informativa"
         :title="$t('privacyNotice.group')"
+        :bare="!notice"
         data-agency-notice
       >
         <SettingsRow v-if="notice" :label="agencyNotice" inline>
@@ -61,13 +59,11 @@ watch(
             {{ $t('privacyNotice.read') }}
           </UButton>
         </SettingsRow>
-        <p
+        <ListSkeleton
           v-else-if="noticeStatus === 'pending' || noticeStatus === 'idle'"
-          role="status"
-          class="px-4 py-3"
-        >
-          {{ $t('account.loading') }}
-        </p>
+          :label="$t('account.loading')"
+          :rows="1"
+        />
         <LoadFailed
           v-else-if="noticeError"
           :text="$t('privacyNotice.loadError')"
@@ -78,11 +74,7 @@ watch(
         v-if="notice"
         v-model:open="reading"
         :title="agencyNotice"
-        :description="agencyNotice"
-        :ui="{
-          ...DIALOG_UI,
-          content: `${DIALOG_UI.content} sm:w-[640px]`,
-        }"
+        :ui="{ content: 'md:w-[640px]' }"
       >
         <template #body>
           <!-- the notice scrolls inside the dialog: the region takes the focus for the keys -->
@@ -96,12 +88,7 @@ watch(
           </div>
         </template>
         <template #footer>
-          <UButton
-            class="max-md:flex-1 max-md:justify-center"
-            color="neutral"
-            variant="outline"
-            @click="reading = false"
-          >
+          <UButton color="neutral" variant="outline" @click="reading = false">
             {{ $t('accountDeletion.close') }}
           </UButton>
         </template>

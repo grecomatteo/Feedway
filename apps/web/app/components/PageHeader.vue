@@ -9,20 +9,22 @@ defineProps<{ title?: string; summary?: string }>()
 </script>
 
 <template>
-  <header class="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1 max-md:gap-x-3">
-    <h1 class="min-w-0 break-words">
-      <slot name="title">{{ title }}</slot>
-    </h1>
-    <span v-if="$slots.aside" class="text-(--app-text-muted)" data-page-aside>
-      <slot name="aside" />
-    </span>
-    <span class="flex-1" />
-    <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">
-      <slot name="actions" />
+  <header>
+    <div class="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1 max-md:gap-x-3">
+      <h1 class="min-w-0 break-words">
+        <slot name="title">{{ title }}</slot>
+      </h1>
+      <span v-if="$slots.aside" class="text-(--app-text-muted)" data-page-aside>
+        <slot name="aside" />
+      </span>
+      <span class="flex-1" />
+      <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">
+        <slot name="actions" />
+      </div>
     </div>
     <p
       v-if="summary || $slots.summary"
-      class="w-full max-w-prose text-(--app-text-muted)"
+      class="mt-1 max-w-prose text-detail text-(--app-text-muted)"
       data-page-summary
     >
       <slot name="summary">{{ summary }}</slot>

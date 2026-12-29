@@ -140,15 +140,20 @@ const profileList = computed(() => profiles.data.value?.items ?? [])
       v-else-if="prepareProblem"
       class="mx-auto flex max-w-[42.5rem] flex-col gap-3 px-gutter pt-page-top"
     >
-      <p role="alert" class="rounded-card border-2 border-(--app-danger) px-4 py-3">
-        {{ $t('posts.plan.prepareFailed', { message: prepareProblem }) }}
-      </p>
-      <div class="flex flex-wrap items-center gap-3">
-        <UButton color="neutral" variant="outline" data-prepare-retry @click="prepareFromPlan">
+      <PageProblem :title="$t('posts.plan.prepareFailed')" :detail="prepareProblem">
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          data-prepare-retry
+          @click="prepareFromPlan"
+        >
           {{ $t('posts.plan.retry') }}
         </UButton>
+      </PageProblem>
+      <p>
         <NuxtLink :to="planPage" class="underline">{{ $t('posts.plan.backToPlan') }}</NuxtLink>
-      </div>
+      </p>
     </div>
     <PostOutcome
       v-else-if="client && outcome"

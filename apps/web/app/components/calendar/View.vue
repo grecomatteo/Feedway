@@ -463,7 +463,14 @@ async function emptyNow() {
   purgeBusy.value = false
   emptying.value = false
 }
-/** A draft has its bin beside the «⋯» (`trash` below); a post in «Eliminati» its two actions. */
+/** «Elimina» of a draft: the last of its «⋯», in red. */
+const deleteAction = (card: CalendarCardInfo): DropdownMenuItem => ({
+  label: t('trash.action'),
+  icon: 'i-lucide-trash-2',
+  color: 'error',
+  onSelect: () => void trashCards([card]),
+})
+/** A post in «Eliminati» has its own two actions. */
 function trashActions(card: CalendarCardInfo): DropdownMenuItem[][] {
   if (card.handleable && card.trashed)
     return [
@@ -488,8 +495,12 @@ provide(CALENDAR_MOVING, {
   actionsOf: (card: CalendarCardInfo) =>
     card.trashed
       ? trashActions(card)
-      : [...mover.moving.actionsOf(card), ...duplicateActions(card), ...planActions(card)],
-  trash: (card: CalendarCardInfo) => void trashCards([card]),
+      : [
+          ...mover.moving.actionsOf(card),
+          ...duplicateActions(card),
+          ...planActions(card),
+          ...(card.trashable ? [[deleteAction(card)]] : []),
+        ],
 })
 // the copies show in the calendar once the window closes
 watch(
@@ -818,6 +829,26 @@ const listedTitle = computed(() => {
             @click="cal.toToday()"
             >{{ $t('calendar.today') }}</UButton
           >
+          <!-- only what is there: the problems of the days shown, «Togli i filtri» -->
+          <UButton
+            v-if="problems > 0 || problemOnly"
+            color="neutral"
+            :variant="problemOnly ? 'soft' : 'ghost'"
+            :aria-pressed="problemOnly"
+            data-calendar-problems
+            @click="quick = problemOnly ? 'all' : 'with_problem'"
+          >
+            <StatusDot tone="danger" :label="problemLabel" />
+            <UIcon v-if="problemOnly" name="i-lucide-x" class="size-4" aria-hidden="true" />
+          </UButton>
+          <UButton
+            v-if="narrowed"
+            color="neutral"
+            variant="outline"
+            data-calendar-clear
+            @click="cal.clearFilters()"
+            >{{ $t('calendar.filters.clear') }}</UButton
+          >
         </template>
         <!-- «Eliminati» has no days: the way back to them in their place -->
         <UButton
@@ -881,54 +912,24 @@ const listedTitle = computed(() => {
         </CalendarFilters>
       </div>
 
-      <!-- only what is there: the search of the list, the problems, «Togli i filtri» -->
-      <Toolbar
-        v-if="view === 'list' || ((problems > 0 || problemOnly || narrowed) && !trashView)"
-        class="mb-0"
-        data-calendar-toolbar
-      >
+      <Toolbar v-if="view === 'list'" class="mb-0" data-calendar-toolbar>
         <SearchField
-          v-if="view === 'list'"
           v-model="search"
           :label="workspace ? $t('calendar.list.searchText') : $t('calendar.list.search')"
           class="max-md:w-auto max-md:min-w-0 max-md:flex-1 md:w-64"
         />
-        <UButton
-          v-if="!trashView && (problems > 0 || problemOnly)"
-          color="neutral"
-          :variant="problemOnly ? 'soft' : 'ghost'"
-          class="min-h-control"
-          :aria-pressed="problemOnly"
-          data-calendar-problems
-          @click="quick = problemOnly ? 'all' : 'with_problem'"
-        >
-          <StatusDot tone="danger" :label="problemLabel" />
-          <UIcon v-if="problemOnly" name="i-lucide-x" class="size-4" aria-hidden="true" />
-        </UButton>
-        <UButton
-          v-if="narrowed && !trashView"
-          color="neutral"
-          variant="link"
-          class="px-0 underline underline-offset-3"
-          data-calendar-clear
-          @click="cal.clearFilters()"
-          >{{ $t('calendar.filters.clear') }}</UButton
-        >
       </Toolbar>
 
       <LoadFailed v-if="failed && !trashView" :text="$t('calendar.failed')" @retry="cal.reload()" />
-      <p
+      <NoteLine
         v-else-if="cal.truncated.value && !trashView"
-        class="flex items-center gap-2 text-(--app-text-muted)"
         role="status"
+        :text="$t('calendar.truncated')"
         data-calendar-truncated
-      >
-        <UIcon name="i-lucide-info" class="size-4 shrink-0" aria-hidden="true" />
-        {{ $t('calendar.truncated') }}
-      </p>
+      />
       <p
         v-else-if="nothing && view !== 'list'"
-        class="text-(--app-text-muted)"
+        class="text-detail text-(--app-text-muted)"
         role="status"
         data-calendar-empty
       >
@@ -944,7 +945,7 @@ const listedTitle = computed(() => {
       <p
         v-if="trashProblem"
         role="alert"
-        class="flex items-start gap-2 text-(--app-danger)"
+        class="flex items-start gap-2 text-detail text-(--app-danger)"
         data-trash-problem
       >
         <UIcon name="i-lucide-circle-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -953,7 +954,7 @@ const listedTitle = computed(() => {
       <p
         v-if="moveProblem"
         role="alert"
-        class="flex items-start gap-2 text-(--app-danger)"
+        class="flex items-start gap-2 text-detail text-(--app-danger)"
         data-calendar-move-problem
       >
         <UIcon name="i-lucide-circle-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -985,12 +986,11 @@ const listedTitle = computed(() => {
             color="neutral"
             variant="ghost"
             icon="i-lucide-plus"
-            class="size-11 justify-center"
             :aria-label="$t('calendar.add', { day: listedTitle })"
             data-day-add
           />
         </SectionHead>
-        <p v-if="listedCards.length === 0" class="text-(--app-text-muted)">
+        <p v-if="listedCards.length === 0" class="text-detail text-(--app-text-muted)">
           {{ $t('calendar.emptyDay') }}
         </p>
         <ul
@@ -1040,20 +1040,12 @@ const listedTitle = computed(() => {
         :description="$t('trash.purgeText')"
       >
         <template #footer>
-          <div class="flex w-full flex-wrap justify-end gap-3">
-            <UButton color="neutral" variant="ghost" class="min-h-control" @click="purging = null">
-              {{ $t('trash.keep') }}
-            </UButton>
-            <UButton
-              color="error"
-              class="min-h-control"
-              :loading="purgeBusy"
-              data-trash-purge-confirm
-              @click="purgeNow()"
-            >
-              {{ $t('trash.purge') }}
-            </UButton>
-          </div>
+          <UButton color="neutral" variant="ghost" @click="purging = null">
+            {{ $t('trash.keep') }}
+          </UButton>
+          <UButton color="error" :loading="purgeBusy" data-trash-purge-confirm @click="purgeNow()">
+            {{ $t('trash.purge') }}
+          </UButton>
         </template>
       </UModal>
       <UModal
@@ -1062,25 +1054,12 @@ const listedTitle = computed(() => {
         :description="$t('trash.emptyText')"
       >
         <template #footer>
-          <div class="flex w-full flex-wrap justify-end gap-3">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              class="min-h-control"
-              @click="emptying = false"
-            >
-              {{ $t('trash.keep') }}
-            </UButton>
-            <UButton
-              color="error"
-              class="min-h-control"
-              :loading="purgeBusy"
-              data-trash-empty-confirm
-              @click="emptyNow()"
-            >
-              {{ $t('trash.empty') }}
-            </UButton>
-          </div>
+          <UButton color="neutral" variant="ghost" @click="emptying = false">
+            {{ $t('trash.keep') }}
+          </UButton>
+          <UButton color="error" :loading="purgeBusy" data-trash-empty-confirm @click="emptyNow()">
+            {{ $t('trash.empty') }}
+          </UButton>
         </template>
       </UModal>
       <UModal
@@ -1089,35 +1068,27 @@ const listedTitle = computed(() => {
         :description="$t('calendar.list.removeText')"
       >
         <template #body>
-          <p class="text-(--app-text-muted)">
+          <p class="text-detail text-(--app-text-muted)">
             {{
               $t('calendar.list.removeEmpty', { n: removableDrafts.length }, removableDrafts.length)
             }}
           </p>
-          <p v-if="removeFailed" role="alert" class="mt-2 text-(--app-danger)">
+          <p v-if="removeFailed" role="alert" class="mt-2 text-detail text-(--app-danger)">
             {{ removeFailed }}
           </p>
         </template>
         <template #footer>
-          <div class="flex w-full flex-wrap justify-end gap-3">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              class="min-h-control"
-              @click="confirmRemove = false"
-            >
-              {{ $t('calendar.list.keep') }}
-            </UButton>
-            <UButton
-              color="error"
-              class="min-h-control"
-              :loading="removing"
-              data-drafts-remove-confirm
-              @click="removeEmpty()"
-            >
-              {{ $t('calendar.list.removeOk') }}
-            </UButton>
-          </div>
+          <UButton color="neutral" variant="ghost" @click="confirmRemove = false">
+            {{ $t('calendar.list.keep') }}
+          </UButton>
+          <UButton
+            color="error"
+            :loading="removing"
+            data-drafts-remove-confirm
+            @click="removeEmpty()"
+          >
+            {{ $t('calendar.list.removeOk') }}
+          </UButton>
         </template>
       </UModal>
 
