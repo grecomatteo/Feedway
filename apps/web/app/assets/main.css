@@ -175,6 +175,12 @@
   --ui-text-inverted: var(--app-surface);
 }
 
+/* the iPhone's home indicator, where the page reaches it: the phone's bottom bar grows by it, and
+   whatever floats above the bar (uploads, notices, selection bars) moves up with it */
+:root {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* the shadows of a surface and of a menu: stronger on dark, where a soft one would not show */
 :root {
   --app-shadow-1: 0 1px 2px rgb(36 35 33 / 0.06);

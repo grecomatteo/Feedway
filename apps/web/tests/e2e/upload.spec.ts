@@ -395,6 +395,37 @@ test('an upload goes on while the person moves around the panel, in the corner (
   await expect(dock).toHaveCount(0)
 })
 
+// controllo generale 29/12: on an iPhone the bar at the bottom grows by the home indicator; the
+// uploads in the corner move up with it and never cover «Oggi» or «Nuovo post»
+test('on a phone with the home indicator, the uploads in the corner stay above the bar', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'the bar at the bottom of the phone')
+  test.setTimeout(90_000)
+  // env(safe-area-inset-bottom) of an iPhone, which Chromium does not have
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.setProperty('--safe-bottom', '34px')
+    })
+  })
+  const { org } = await editorOnLibrary(page)
+  const gate = await holdPieces(page)
+  await input(page).setInputFiles(fixture('frame.jpg'))
+  await expect.poll(() => gate.held.length).toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'Panoramica' }).click()
+  const dock = page.getByTestId('uploads-dock')
+  await expect(dock).toBeVisible()
+  const bar = page.getByRole('navigation', { name: 'Navigazione principale' })
+  const dockBox = await dock.boundingBox()
+  const barBox = await bar.boundingBox()
+  expect(barBox?.height).toBeGreaterThanOrEqual(59 + 34)
+  expect((dockBox?.y ?? 0) + (dockBox?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0)
+  // the tab «Oggi» takes the tap, not the corner
+  await bar.getByRole('link', { name: /^Oggi/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/${org}(\\?.*)?$`))
+  await gate.release()
+})
+
 // prova 0.19.0, 2.2: all arrived, the corner closes by itself after six seconds; the pointer on
 // it holds it, and a file that did not arrive keeps it open with what to do
 test('the uploads in the corner close by themselves once all arrived', async ({ page }) => {

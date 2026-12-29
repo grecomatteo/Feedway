@@ -566,7 +566,7 @@ const columns = computed<DataColumn[]>(() => [
 
     <div
       v-if="rows.length > 0"
-      class="flex items-center justify-between gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) px-4 py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[60px] max-md:z-10 max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:py-2.5"
+      class="flex items-center justify-between gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) px-4 py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(60px+var(--safe-bottom))] max-md:z-10 max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:py-2.5"
     >
       <UButton
         class="min-h-control max-md:hidden"
