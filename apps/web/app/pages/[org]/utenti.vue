@@ -292,8 +292,8 @@ async function transferred() {
     </template>
 
     <div>
-      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
       <CopyLinkField
         v-if="resetUrl"
         class="mb-3"
@@ -325,12 +325,10 @@ async function transferred() {
       <LoadFailed v-else-if="error" :text="$t('users.loadError')" @retry="refresh()" />
 
       <template v-else-if="tab === 'invites'">
-        <p
+        <EmptyState
           v-if="shownInvites.length === 0"
-          class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-        >
-          {{ query.trim() ? $t('users.noMatch', { q: query.trim() }) : $t('users.noInvites') }}
-        </p>
+          :title="query.trim() ? $t('users.noMatch', { q: query.trim() }) : $t('users.noInvites')"
+        />
         <ListSurface
           v-else
           :columns="COLUMNS"
@@ -369,18 +367,16 @@ async function transferred() {
       </template>
 
       <template v-else-if="data">
-        <p
+        <EmptyState
           v-if="shownMembers.length === 0"
-          class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-        >
-          {{
+          :title="
             query.trim()
               ? $t('users.noMatch', { q: query.trim() })
               : tab === 'disabled'
                 ? $t('users.noDisabled')
                 : $t('users.noActive')
-          }}
-        </p>
+          "
+        />
         <ListSurface
           v-else
           :columns="COLUMNS"

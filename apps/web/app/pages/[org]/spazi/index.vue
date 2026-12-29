@@ -338,8 +338,8 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
     </template>
 
     <div>
-      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
       <Toolbar v-if="tools">
         <SegmentedFilter v-model="filter" :label="$t('workspaces.show')" :options="options" />
@@ -387,19 +387,17 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
           {{ $t('workspaces.new') }}
         </UButton>
       </EmptyState>
-      <p
+      <EmptyState
         v-else-if="visible.length === 0"
-        class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
         data-clients-none
-      >
-        {{
+        :title="
           query.trim()
             ? $t('workspaces.noMatch', { q: query.trim() })
             : filter === 'archived'
               ? $t('workspaces.noArchived')
               : $t('workspaces.empty')
-        }}
-      </p>
+        "
+      />
       <ListSurface
         v-else
         class="max-xl:[&>[data-list-head]]:sr-only"
@@ -510,7 +508,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
     <div
       v-if="lastImport"
       role="status"
-      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-[10px] bg-(--app-text) px-4 py-2 text-sm text-(--app-bg) max-md:bottom-[calc(76px+var(--safe-bottom))] max-md:w-[calc(100%-2rem)]"
+      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-[10px] bg-(--app-text) px-4 py-2 text-body text-(--app-bg) max-md:bottom-[calc(76px+var(--safe-bottom))] max-md:w-[calc(100%-2rem)]"
     >
       <span class="flex-1">{{
         lastImport.created > 0
@@ -522,7 +520,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
             )
       }}</span>
       <UButton
-        class="min-h-control font-semibold text-(--app-bg) underline underline-offset-3"
+        class="font-semibold text-(--app-bg)"
         color="neutral"
         variant="link"
         :loading="undoing"
@@ -543,19 +541,17 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
             name="rename"
             :error="renameProblem ?? undefined"
           >
-            <UInput v-model="newName" class="w-full" size="xl" autofocus />
+            <UInput v-model="newName" class="w-full" autofocus />
           </UFormField>
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="rename-client" class="min-h-control">
-            {{ $t('account.save') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="renaming = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="renaming = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="rename-client">
+          {{ $t('account.save') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -565,19 +561,12 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
       :description="archiveText"
     >
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            class="min-h-control"
-            color="error"
-            :loading="scheduledCount === null"
-            @click="archive"
-          >
-            {{ $t('workspaces.archive') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="archiving = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="archiving = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton color="error" :loading="scheduledCount === null" @click="archive">
+          {{ $t('workspaces.archive') }}
+        </UButton>
       </template>
     </UModal>
   </PageShell>

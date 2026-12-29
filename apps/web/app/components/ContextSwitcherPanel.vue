@@ -241,7 +241,7 @@ const row = computed(() => (props.phone ? 'min-h-12' : 'min-h-9'))
       <li
         v-if="clients.length === 0"
         role="presentation"
-        class="relative mt-3 flex items-center px-2 text-(--app-text-muted) before:absolute before:inset-x-[-6px] before:-top-1.5 before:border-t before:border-(--app-border)"
+        class="relative mt-3 flex items-center px-2 text-detail text-(--app-text-muted) before:absolute before:inset-x-[-6px] before:-top-1.5 before:border-t before:border-(--app-border)"
         :class="row"
       >
         {{ query.trim() ? $t('context.noMatch') : $t('context.none') }}

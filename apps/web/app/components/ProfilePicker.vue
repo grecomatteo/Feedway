@@ -16,10 +16,8 @@ const props = withDefaults(
     problem?: string | null
     /** What the change also does, said before it (posts of the profile replaced). */
     warning?: string | null
-    /** What a screen reader hears when the window opens, if more than the description. */
-    announced?: string | null
   }>(),
-  { busy: false, problem: null, warning: null, announced: null },
+  { busy: false, problem: null, warning: null },
 )
 const emit = defineEmits<{ pick: [key: string] }>()
 const org = useOrganization()
@@ -55,16 +53,14 @@ const submit = () => {
 </script>
 
 <template>
-  <UModal
-    v-model:open="open"
-    :title="title"
-    :description="announced ?? description"
-    :ui="DIALOG_UI"
-  >
+  <UModal v-model:open="open" :title="title">
+    <!-- the warning is part of what the window says when it opens -->
+    <template #description>
+      {{ description }}
+      <WarningNote v-if="warning" :text="warning" class="mt-3" />
+    </template>
     <template #body>
-      <p class="mb-3 text-(--app-text-muted)">{{ description }}</p>
-      <WarningNote v-if="warning" :text="warning" class="mb-3" />
-      <p v-if="profiles.length === 0" class="text-(--app-text-muted)">
+      <p v-if="profiles.length === 0" class="text-detail text-(--app-text-muted)">
         {{ $t('client.pickNone') }}
         <NuxtLink
           v-if="org.may.value.manageAccounts"
@@ -135,19 +131,13 @@ const submit = () => {
     </template>
     <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
     <template #footer>
-      <UButton
-        class="max-md:flex-1 max-md:justify-center"
-        color="neutral"
-        variant="outline"
-        @click="open = false"
-      >
+      <UButton color="neutral" variant="ghost" @click="open = false">
         {{ $t('security.cancel') }}
       </UButton>
       <UButton
         v-if="profiles.length > 0"
         type="submit"
         form="pick-profile"
-        class="max-md:flex-1 max-md:justify-center"
         :loading="busy"
         :aria-disabled="choice === null || undefined"
         data-pick-confirm

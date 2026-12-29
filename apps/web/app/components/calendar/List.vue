@@ -173,7 +173,6 @@ const groups = computed(() => {
           color="neutral"
           variant="outline"
           icon="i-lucide-undo-2"
-          class="min-h-control"
           :aria-disabled="picked.length === 0 || undefined"
           data-selection-restore
           @click="act('restore')"
@@ -183,7 +182,6 @@ const groups = computed(() => {
           color="error"
           variant="outline"
           icon="i-lucide-trash-2"
-          class="min-h-control"
           :aria-disabled="picked.length === 0 || undefined"
           data-selection-purge
           @click="act('purge')"
@@ -195,34 +193,23 @@ const groups = computed(() => {
         color="error"
         variant="outline"
         icon="i-lucide-trash-2"
-        class="min-h-control"
         :aria-disabled="picked.length === 0 || undefined"
         data-selection-trash
         @click="act('trash')"
         >{{ $t('trash.trashSelected', { n: picked.length }) }}</UButton
       >
-      <UButton
-        color="neutral"
-        variant="ghost"
-        class="min-h-control"
-        data-selection-done
-        @click="stop()"
-        >{{ $t('trash.selectDone') }}</UButton
-      >
+      <UButton color="neutral" variant="outline" data-selection-done @click="stop()">{{
+        $t('trash.selectDone')
+      }}</UButton>
     </div>
     <!-- with a quick filter there is no «Bozze» section: «Seleziona» for the drafts of the days -->
     <div
       v-if="drafts === null && !draftsFailed && !trash && !selecting && choosable.length > 0"
       class="-mb-4 flex justify-end"
     >
-      <UButton
-        color="neutral"
-        variant="link"
-        class="px-0 underline underline-offset-3"
-        data-list-select
-        @click="selecting = true"
-        >{{ $t('trash.select') }}</UButton
-      >
+      <UButton color="neutral" variant="outline" data-list-select @click="selecting = true">{{
+        $t('trash.select')
+      }}</UButton>
     </div>
     <!-- the drafts without a date: on top, they are the work still to place (Scelta 2); in
          «Eliminati» the deleted posts, alone (Scelta 12) -->
@@ -236,9 +223,8 @@ const groups = computed(() => {
         <template v-if="!selecting">
           <UButton
             v-if="!trash && removable > 0"
-            color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            color="error"
+            variant="outline"
             data-drafts-remove-empty
             @click="$emit('removeEmpty')"
             >{{ $t('calendar.list.removeEmpty', { n: removable }, removable) }}</UButton
@@ -246,17 +232,15 @@ const groups = computed(() => {
           <UButton
             v-if="choosable.length > 0"
             color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            variant="outline"
             data-list-select
             @click="selecting = true"
             >{{ $t('trash.select') }}</UButton
           >
           <UButton
             v-if="trash && choosable.length > 0"
-            color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            color="error"
+            variant="outline"
             data-trash-empty
             @click="$emit('empty')"
             >{{ $t('trash.empty') }}</UButton
@@ -279,7 +263,7 @@ const groups = computed(() => {
       />
       <p
         v-else-if="drafts !== null && drafts.length === 0"
-        class="text-(--app-text-muted)"
+        class="text-detail text-(--app-text-muted)"
         :data-drafts-none="trash ? undefined : ''"
         :data-trash-none="trash ? '' : undefined"
       >
@@ -313,14 +297,12 @@ const groups = computed(() => {
 
     <template v-if="!trash">
       <ListSkeleton v-if="loading" :label="$t('calendar.list.loading')" :rows="4" :action="false" />
-      <p
+      <EmptyState
         v-else-if="groups.length === 0"
-        class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
         role="status"
         data-calendar-empty
-      >
-        {{ narrowed ? $t('calendar.noMatch') : $t('calendar.empty.list') }}
-      </p>
+        :title="narrowed ? $t('calendar.noMatch') : $t('calendar.empty.list')"
+      />
       <section
         v-for="g in groups"
         :key="`${g.key}-${g.days[0]?.date}`"

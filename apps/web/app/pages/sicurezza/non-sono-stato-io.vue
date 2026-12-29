@@ -60,19 +60,11 @@ async function lock() {
     </p>
     <template v-else>
       <p>{{ $t('notMe.intro') }}</p>
-      <p v-if="problem" role="alert" class="flex items-start gap-2 text-(--app-danger)">
+      <p v-if="problem" role="alert" class="flex items-start gap-2 text-detail text-(--app-danger)">
         <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         {{ problem.message }}
       </p>
-      <UButton
-        block
-        size="xl"
-        class="min-h-control"
-        color="error"
-        :loading="sending"
-        :disabled="!ready"
-        @click="lock"
-      >
+      <UButton block color="error" :loading="sending" :disabled="!ready" @click="lock">
         {{ $t('notMe.submit') }}
       </UButton>
     </template>

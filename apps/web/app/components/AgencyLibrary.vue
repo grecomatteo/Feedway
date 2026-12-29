@@ -299,8 +299,8 @@ function clearFilters() {
         <UButton
           v-if="files.length > 0 && !selecting"
           color="neutral"
-          variant="link"
-          class="px-0 underline underline-offset-3 max-md:hidden"
+          variant="outline"
+          class="max-md:hidden"
           data-library-select
           @click="selecting = true"
           >{{ $t('library.selection.start') }}</UButton
@@ -342,8 +342,8 @@ function clearFilters() {
         @remove="startDelete"
       />
 
-      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
       <ListSkeleton
         v-if="status === 'pending' && files.length === 0"
@@ -373,8 +373,7 @@ function clearFilters() {
         <div v-if="files.length > 0 && !selecting" class="-mt-2 mb-2 flex justify-end md:hidden">
           <UButton
             color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            variant="outline"
             data-library-select
             @click="selecting = true"
             >{{ $t('library.selection.start') }}</UButton
@@ -396,7 +395,7 @@ function clearFilters() {
         >
           <h2
             :id="`library-day-${g.key}`"
-            class="mb-2.5 text-xs font-medium text-(--app-text-muted)"
+            class="mb-2.5 text-caption font-medium text-(--app-text-muted)"
             data-library-day
           >
             {{ g.label }}
@@ -464,30 +463,18 @@ function clearFilters() {
         )
       "
       :description="deleteManyText"
-      :ui="DIALOG_UI"
     >
       <template #body>
-        <p class="text-(--app-text-muted)">{{ deleteManyText }}</p>
-        <p
-          v-if="deletable.length > 0 && deleteKept > 0"
-          class="mt-3 text-sm text-(--app-text-muted)"
-          data-delete-kept
-        >
+        <p v-if="deletable.length > 0 && deleteKept > 0" class="text-(--app-text)" data-delete-kept>
           {{ $t('library.selection.deleteKept', { n: deleteKept }, deleteKept) }}
         </p>
       </template>
       <template #footer>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="neutral"
-          variant="outline"
-          @click="deletingMany = null"
-        >
+        <UButton color="neutral" variant="ghost" @click="deletingMany = null">
           {{ $t('security.cancel') }}
         </UButton>
         <UButton
           v-if="deletable.length > 0"
-          class="max-md:flex-1 max-md:justify-center"
           color="error"
           data-confirm-delete-many
           @click="confirmDeleteMany"
@@ -501,21 +488,12 @@ function clearFilters() {
       v-model:open="deleteOpen"
       :title="$t('library.deleteTitle', { name: deleting?.originalName ?? '' })"
       :description="$t('library.deleteText')"
-      :ui="DIALOG_UI"
     >
-      <template #body>
-        <p class="text-(--app-text-muted)">{{ $t('library.deleteText') }}</p>
-      </template>
       <template #footer>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="neutral"
-          variant="outline"
-          @click="deleting = null"
-        >
+        <UButton color="neutral" variant="ghost" @click="deleting = null">
           {{ $t('security.cancel') }}
         </UButton>
-        <UButton class="max-md:flex-1 max-md:justify-center" color="error" @click="confirmDelete">
+        <UButton color="error" @click="confirmDelete">
           {{ $t('library.delete') }}
         </UButton>
       </template>

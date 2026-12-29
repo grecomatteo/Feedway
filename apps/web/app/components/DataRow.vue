@@ -32,7 +32,7 @@ withDefaults(
       <span v-else class="block truncate text-[0.9375rem] leading-5 font-semibold">{{ name }}</span>
       <span
         v-if="detail || $slots.detail"
-        class="block truncate text-[0.8125rem] leading-[1.125rem] text-(--app-text-muted)"
+        class="block truncate text-detail leading-[1.125rem] text-(--app-text-muted)"
       >
         <slot name="detail">{{ detail }}</slot>
       </span>

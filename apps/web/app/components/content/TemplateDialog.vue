@@ -69,11 +69,11 @@ const errorOf = (field: string) =>
           name="template-name"
           :error="errorOf('name')"
         >
-          <UInput v-model="form.name" class="w-full" size="xl" maxlength="80" />
+          <UInput v-model="form.name" class="w-full" maxlength="80" />
         </UFormField>
         <UFormField
           :label="$t('contentSettings.templates.body')"
-          :help="$t('contentSettings.templates.bodyHelp')"
+          :description="$t('contentSettings.templates.bodyHelp')"
           name="template-body"
           :error="errorOf('body')"
         >
@@ -89,21 +89,19 @@ const errorOf = (field: string) =>
         <p
           v-if="problem && !['name', 'body'].includes(problem.field)"
           role="alert"
-          class="text-sm text-(--app-danger)"
+          class="text-detail text-(--app-danger)"
         >
           {{ problem.message }}
         </p>
       </form>
     </template>
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton type="submit" form="template-form" class="min-h-control" :loading="sending">
-          {{ template ? $t('contentSettings.save') : $t('contentSettings.templates.create') }}
-        </UButton>
-        <UButton class="min-h-control" color="neutral" variant="ghost" @click="open = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton type="submit" form="template-form" :loading="sending">
+        {{ template ? $t('contentSettings.save') : $t('contentSettings.templates.create') }}
+      </UButton>
     </template>
   </UModal>
 </template>

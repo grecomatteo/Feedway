@@ -49,10 +49,10 @@ const passkeys = computed(() =>
 
     <ReauthDialog v-model:open="reauthOpen" :passkeys="passkeys" @done="reauthDone" />
     <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-      <UButton v-if="home" :to="home" color="neutral" variant="ghost" icon="i-lucide-arrow-left">
+      <UButton v-if="home" :to="home" color="neutral" variant="outline" icon="i-lucide-arrow-left">
         {{ $t('nav.agency') }}
       </UButton>
-      <UButton to="/account" color="neutral" variant="ghost" icon="i-lucide-settings">
+      <UButton to="/account" color="neutral" variant="outline" icon="i-lucide-settings">
         {{ $t('nav.settings') }}
       </UButton>
       <SignOutButton />

@@ -4,10 +4,10 @@ const roles = ['manager', 'publisher', 'editor', 'viewer'] as const
 </script>
 
 <template>
-  <dl class="space-y-2 text-sm">
+  <dl class="space-y-2 text-body">
     <div v-for="r in roles" :key="r">
       <dt class="font-semibold">{{ $t(`roles.${r}`) }}</dt>
-      <dd class="text-(--app-text-muted)">{{ $t(`roleExplain.${r}`) }}</dd>
+      <dd class="text-detail text-(--app-text-muted)">{{ $t(`roleExplain.${r}`) }}</dd>
     </div>
   </dl>
 </template>

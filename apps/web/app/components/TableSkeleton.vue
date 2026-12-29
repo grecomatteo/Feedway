@@ -19,7 +19,7 @@ const cells = computed(() => props.columns.length)
       aria-hidden="true"
       class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface) max-md:hidden"
     >
-      <table class="w-full border-collapse text-sm">
+      <table class="w-full border-collapse text-body">
         <thead>
           <tr>
             <th

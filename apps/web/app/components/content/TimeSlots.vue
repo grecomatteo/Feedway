@@ -183,7 +183,7 @@ const count = computed(() => (slots.value ? slots.value.length : null))
           <li
             v-for="time in timesOf(day)"
             :key="time"
-            class="inline-flex h-7 items-center gap-1 rounded-control border border-(--app-border-strong) bg-(--app-surface) ps-2 pe-1 text-[0.8125rem] tabular-nums"
+            class="inline-flex h-7 items-center gap-1 rounded-control border border-(--app-border-strong) bg-(--app-surface) ps-2 pe-1 text-detail tabular-nums"
             :class="manages ? '' : 'pe-2'"
             data-time-slot
           >
@@ -221,7 +221,7 @@ const count = computed(() => (slots.value ? slots.value.length : null))
             v-else
             size="sm"
             color="neutral"
-            variant="ghost"
+            variant="outline"
             icon="i-lucide-plus"
             :disabled="saving"
             :aria-label="$t('contentSettings.slots.addTo', { day: dayName(day) })"
@@ -240,6 +240,6 @@ const count = computed(() => (slots.value ? slots.value.length : null))
     >
       {{ $t('contentSettings.savedShort') }}
     </p>
-    <p v-if="problem" role="alert" class="mt-2 text-sm text-(--app-danger)">{{ problem }}</p>
+    <p v-if="problem" role="alert" class="mt-2 text-detail text-(--app-danger)">{{ problem }}</p>
   </section>
 </template>

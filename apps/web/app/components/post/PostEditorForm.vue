@@ -394,7 +394,7 @@ const confirmText = computed(() => {
         <UButton
           v-if="!wide"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           icon="i-lucide-eye"
           class="shrink-0"
           @click="previewOpen = true"
@@ -407,7 +407,7 @@ const confirmText = computed(() => {
         <UButton
           v-if="e.loadState.value === 'ready'"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           icon="i-lucide-eye"
           class="shrink-0"
           @click="previewOpen = true"
@@ -458,7 +458,7 @@ const confirmText = computed(() => {
             "
             class="flex flex-col gap-3 pt-5"
           >
-            <p v-if="flash" role="status" class="text-(--app-success)">{{ flash }}</p>
+            <p v-if="flash" role="status" class="text-detail text-(--app-success)">{{ flash }}</p>
             <p
               v-if="readOnly"
               role="note"
@@ -483,7 +483,6 @@ const confirmText = computed(() => {
                 color="neutral"
                 variant="outline"
                 icon="i-lucide-undo-2"
-                class="min-h-control"
                 :loading="e.acting.value === 'restore'"
                 data-editor-restore
                 @click="e.restore()"
@@ -516,7 +515,7 @@ const confirmText = computed(() => {
               class="flex flex-wrap items-center gap-2 rounded-card bg-(--app-surface-sunken) px-4 py-2"
             >
               {{ $t('posts.contentSettingsFailed') }}
-              <UButton color="neutral" variant="link" @click="settings.load()">
+              <UButton color="neutral" variant="outline" size="sm" @click="settings.load()">
                 {{ $t('account.retry') }}
               </UButton>
             </p>
@@ -664,7 +663,6 @@ const confirmText = computed(() => {
       v-model:open="asking"
       :title="$t('posts.confirm.publishTitle')"
       :description="$t('posts.confirm.publishText')"
-      :ui="{ description: 'sr-only' }"
     >
       <template #body>
         <ul
@@ -677,23 +675,19 @@ const confirmText = computed(() => {
             <span class="shrink-0 text-detail text-(--app-text-muted)">{{ d.what }}</span>
           </li>
         </ul>
-        <p class="mt-4 text-(--app-text-muted)">{{ $t('posts.confirm.publishText') }}</p>
       </template>
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton color="neutral" variant="outline" class="min-h-control" @click="asking = false">
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton
-            icon="i-lucide-send"
-            class="min-h-control"
-            :loading="e.acting.value === 'publishNow'"
-            data-publish-now-confirm
-            @click="publishNow"
-          >
-            {{ $t('posts.confirm.publish') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="asking = false">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton
+          icon="i-lucide-send"
+          :loading="e.acting.value === 'publishNow'"
+          data-publish-now-confirm
+          @click="publishNow"
+        >
+          {{ $t('posts.confirm.publish') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -708,18 +702,12 @@ const confirmText = computed(() => {
       "
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton color="neutral" variant="ghost" class="min-h-control" @click="confirm = null">
-            {{ $t('posts.confirm.stay') }}
-          </UButton>
-          <UButton
-            :color="confirm === 'leave' ? 'primary' : 'error'"
-            class="min-h-control"
-            @click="confirmed"
-          >
-            {{ confirmText?.ok }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="confirm = null">
+          {{ $t('posts.confirm.stay') }}
+        </UButton>
+        <UButton :color="confirm === 'leave' ? 'primary' : 'error'" @click="confirmed">
+          {{ confirmText?.ok }}
+        </UButton>
       </template>
     </UModal>
   </div>

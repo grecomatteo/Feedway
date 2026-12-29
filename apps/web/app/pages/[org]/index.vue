@@ -218,7 +218,7 @@ const ready = computed(
       />
       <p
         v-else-if="issuesRead.data.value"
-        class="flex items-center gap-2 text-(--app-text-muted)"
+        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
         data-today-calm
       >
         <UIcon
@@ -365,7 +365,10 @@ const ready = computed(
                   <h3 class="px-4 pt-3.5 pb-1.5 text-caption font-medium text-(--app-text-muted)">
                     {{ g.label }}
                   </h3>
-                  <p v-if="g.posts.length === 0" class="px-4 pb-3 text-(--app-text-muted)">
+                  <p
+                    v-if="g.posts.length === 0"
+                    class="px-4 pb-3 text-detail text-(--app-text-muted)"
+                  >
                     {{ $t('today.out.none') }}
                   </p>
                   <ul v-else>

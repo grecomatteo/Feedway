@@ -290,7 +290,7 @@ const menu = computed(() => [
         <UButton
           color="neutral"
           variant="ghost"
-          square
+          size="sm"
           icon="i-lucide-ellipsis"
           :aria-label="$t('bulk.row.menu', { n })"
           class="pointer-coarse:size-11"

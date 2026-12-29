@@ -69,6 +69,7 @@
   --spacing-stack: 1rem; /* inside a section: its title to its content, between blocks. Not `block`: Tailwind would make `.inline-block` 1rem wide */
   /* the only limited widths: a form (fields as wide as what they hold) and long text */
   --container-form: 40rem;
+  --container-settings: 48rem; /* Impostazioni and the client's Contenuti: one width */
 }
 
 /* phone: the row at the top and the bar at the bottom stay on screen; what gets the focus or is

@@ -2,10 +2,22 @@
 import type { MetaReminder } from '@app/contracts'
 
 /**
- * «Da fare su Meta» in Integrazioni → Meta (spec §8.4, RF-21): one row per thing to do, with the
- * way to Meta where it is done there. A dot says how many, not a red box (review 1/12, n. 15).
+ * «Da sistemare» in Integrazioni → Meta (spec §8.4, RF-21): what Meta wants done and the
+ * permissions the token lacks, one `ProblemRow` each, with the way to Meta where it is done there
+ * and «Sostituisci token» where a new token is what it takes.
  */
-const props = defineProps<{ items: MetaReminder[]; appId?: string | null }>()
+const props = withDefaults(
+  defineProps<{
+    items: MetaReminder[]
+    appId?: string | null
+    /** some system user lacks the permissions of the cover of the reels on Facebook */
+    cover?: boolean
+    /** … or those of the statistics */
+    insights?: boolean
+  }>(),
+  { appId: null, cover: false, insights: false },
+)
+defineEmits<{ replaceToken: [] }>()
 const { t } = useI18n()
 
 const day = (localDate: string) => formatDate(localDate)
@@ -26,72 +38,94 @@ const urgent = (r: MetaReminder) =>
     ? new Date(r.expiresAt).getTime() <= Date.now()
     : 'daysLeft' in r && r.daysLeft < 0)
 
-const lines = computed(() =>
-  props.items.map((r) => {
-    const text = lineOf(r)
-    // what is done on Meta's own pages gets the way there; a token is replaced in Collegamenti
-    const onMeta = r.kind === 'data_use_checkup' || r.kind === 'app_rejected'
-    return { text, onMeta, urgent: urgent(r) }
+type Fix = 'meta' | 'token' | null
+const rows = computed(() => [
+  ...props.items.map((r) => {
+    const { key, params } = wordsOf(r)
+    // what is done on Meta's own pages gets the way there; a broken token has «Ricollega» below
+    const fix: Fix = r.kind === 'data_use_checkup' || r.kind === 'app_rejected' ? 'meta' : null
+    return {
+      key: `reminder-${key}-${JSON.stringify(params)}`,
+      title: t(`metaReminders.${key}.title`, params),
+      detail: t(`metaReminders.${key}.detail`, params),
+      tone: urgent(r) ? ('danger' as const) : ('warning' as const),
+      fix,
+    }
   }),
-)
-const tone = computed(() => (lines.value.some((l) => l.urgent) ? 'danger' : 'warning'))
+  // after them: publishing works without these permissions
+  ...(['cover', 'insights'] as const)
+    .filter((k) => props[k])
+    .map((k) => ({
+      key: k,
+      title: t(`metaReminders.${k}.title`),
+      detail: t(`metaReminders.${k}.detail`),
+      tone: 'warning' as const,
+      fix: 'token' as Fix,
+    })),
+])
 
-function lineOf(r: MetaReminder) {
+function wordsOf(r: MetaReminder): { key: string; params: Record<string, string> } {
   switch (r.kind) {
     case 'app_rejected':
-      return t('metaReminders.appRejected')
+      return { key: 'appRejected', params: {} }
     case 'graph_version_sunset':
-      return r.daysLeft < 0
-        ? t('metaReminders.graphRetired', { version: r.version, date: day(r.dueOn) })
-        : t('metaReminders.graphSunset', {
-            version: r.version,
-            date: day(r.dueOn),
-            when: when(r.daysLeft),
-          })
+      return {
+        key: r.daysLeft < 0 ? 'graphRetired' : 'graphSunset',
+        params: { version: r.version, date: day(r.dueOn), when: when(r.daysLeft) },
+      }
     case 'data_use_checkup':
-      return r.daysLeft < 0
-        ? t('metaReminders.checkupOverdue', { date: day(r.dueOn) })
-        : t('metaReminders.checkupDue', { date: day(r.dueOn), when: when(r.daysLeft) })
+      return {
+        key: r.daysLeft < 0 ? 'checkupOverdue' : 'checkupDue',
+        params: { date: day(r.dueOn), when: when(r.daysLeft) },
+      }
     case 'access_revoked':
-      return t('metaReminders.accessRevoked')
+      return { key: 'accessRevoked', params: {} }
     case 'token_expiring':
       // the health check marks it expired later: until then it may already be past
-      return t(
-        new Date(r.expiresAt).getTime() <= Date.now()
-          ? 'metaReminders.tokenExpired'
-          : 'metaReminders.tokenExpiring',
-        { date: formatDate(r.expiresAt, { time: true }) },
-      )
+      return {
+        key: new Date(r.expiresAt).getTime() <= Date.now() ? 'tokenExpired' : 'tokenExpiring',
+        params: { date: formatDate(r.expiresAt, { time: true }) },
+      }
   }
 }
 </script>
 
 <template>
-  <SettingsGroup v-if="items.length > 0" :title="$t('metaReminders.title')" data-meta-reminders>
+  <SettingsGroup v-if="rows.length > 0" :title="$t('today.issues.title')" bare data-meta-reminders>
     <template #aside>
-      <StatusDot :tone="tone" :label="String(items.length)" />
+      <span class="text-detail text-(--app-text-muted) tabular-nums">{{ rows.length }}</span>
     </template>
-    <div
-      v-for="(line, i) in lines"
-      :key="i"
-      class="flex min-h-row flex-wrap items-center gap-x-4 gap-y-2 border-t border-(--app-border) px-4 py-3 first:border-t-0"
-    >
-      <p class="min-w-0 flex-1" :class="line.urgent ? 'text-(--app-danger)' : ''">
-        {{ line.text }}
-      </p>
-      <UButton
-        v-if="line.onMeta"
-        :to="appUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-        color="neutral"
-        variant="outline"
-        size="sm"
-        icon="i-lucide-external-link"
+    <ProblemList :label="$t('today.issues.title')">
+      <ProblemRow
+        v-for="row in rows"
+        :key="row.key"
+        :title="row.title"
+        :detail="row.detail"
+        :tone="row.tone"
+        :data-reminder="row.key"
       >
-        {{ $t('metaReminders.openOnMeta') }}
-        <span class="sr-only">{{ $t('addAccount.newTab') }}</span>
-      </UButton>
-    </div>
+        <UButton
+          v-if="row.fix === 'meta'"
+          :to="appUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          color="neutral"
+          variant="outline"
+          size="sm"
+        >
+          {{ $t('metaReminders.openOnMeta') }}
+          <span class="sr-only">{{ $t('addAccount.newTab') }}</span>
+        </UButton>
+        <UButton
+          v-else-if="row.fix === 'token'"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          @click="$emit('replaceToken')"
+        >
+          {{ $t('socialAccounts.replaceToken') }}
+        </UButton>
+      </ProblemRow>
+    </ProblemList>
   </SettingsGroup>
 </template>

@@ -112,7 +112,9 @@ function apply() {
     :open="open"
     :title="title"
     :description="subtitle"
-    :ui="{ content: 'sm:max-w-4xl max-sm:h-dvh max-sm:max-h-none max-sm:rounded-none' }"
+    :ui="{
+      content: 'md:w-[56rem] max-md:h-dvh max-md:max-h-none max-md:rounded-none max-md:border-0',
+    }"
     @update:open="
       (v: boolean) => {
         if (!v) emit('close')
@@ -174,7 +176,7 @@ function apply() {
         </div>
         <div class="flex w-full shrink-0 flex-col gap-4 md:w-60">
           <div class="flex flex-col gap-2 max-md:hidden">
-            <h3 class="text-sm font-semibold">
+            <h3 class="text-body font-semibold">
               {{ t('posts.crop.result', { ratio: ratioLabel }) }}
             </h3>
             <div
@@ -183,13 +185,13 @@ function apply() {
               data-crop-result
             />
           </div>
-          <div class="flex flex-col gap-2 text-sm max-md:hidden">
+          <div class="flex flex-col gap-2 text-body max-md:hidden">
             <h3 class="font-semibold">{{ t('posts.crop.keyboard') }}</h3>
             <p><kbd class="kbd">← ↑ → ↓</kbd> {{ t('posts.crop.keyMove') }}</p>
             <p><kbd class="kbd">Maiusc + frecce</kbd> {{ t('posts.crop.keyMoveBig') }}</p>
             <p><kbd class="kbd">+ −</kbd> {{ t('posts.crop.keySize') }}</p>
           </div>
-          <p class="text-sm text-(--app-text-muted)">
+          <p class="text-detail text-(--app-text-muted)">
             <span class="max-md:hidden">{{ t('posts.crop.mouse', { ratio: ratioLabel }) }}</span>
             <span class="md:hidden">{{ t('posts.crop.touch', { ratio: ratioLabel }) }}</span>
           </p>
@@ -197,7 +199,6 @@ function apply() {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-zoom-in"
               :aria-label="t('posts.crop.smaller')"
               :disabled="!cropper.canZoomIn.value"
@@ -206,7 +207,6 @@ function apply() {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-zoom-out"
               :aria-label="t('posts.crop.larger')"
               :disabled="!cropper.canZoomOut.value"
@@ -217,25 +217,21 @@ function apply() {
       </div>
     </template>
     <template #footer>
-      <div class="flex w-full flex-wrap items-center justify-between gap-3">
-        <UButton
-          color="neutral"
-          variant="ghost"
-          trailing-icon="i-lucide-rotate-ccw"
-          class="min-h-control"
-          @click="cropper.reset()"
-        >
-          {{ t('posts.crop.center') }}
-        </UButton>
-        <div class="flex gap-3">
-          <UButton color="neutral" variant="outline" class="min-h-control" @click="emit('close')">
-            {{ t('posts.crop.cancel') }}
-          </UButton>
-          <UButton icon="i-lucide-check" class="min-h-control" data-crop-apply @click="apply">
-            {{ t('posts.crop.apply') }}
-          </UButton>
-        </div>
-      </div>
+      <UButton
+        color="neutral"
+        variant="ghost"
+        class="me-auto"
+        trailing-icon="i-lucide-rotate-ccw"
+        @click="cropper.reset()"
+      >
+        {{ t('posts.crop.center') }}
+      </UButton>
+      <UButton color="neutral" variant="ghost" @click="emit('close')">
+        {{ t('posts.crop.cancel') }}
+      </UButton>
+      <UButton icon="i-lucide-check" data-crop-apply @click="apply">
+        {{ t('posts.crop.apply') }}
+      </UButton>
     </template>
   </UModal>
 </template>

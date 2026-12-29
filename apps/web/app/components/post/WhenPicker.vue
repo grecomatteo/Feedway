@@ -177,10 +177,9 @@ const today = computed(() => {
         <UButton
           v-if="hasSlots && e.editable.value"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           size="sm"
           icon="i-lucide-clock-arrow-up"
-          class="h-9"
           :loading="slotState === 'asking'"
           data-next-free-slot
           @click="useFreeSlot"

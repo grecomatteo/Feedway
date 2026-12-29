@@ -53,15 +53,15 @@ async function submit() {
             required
             :error="problem ?? undefined"
           >
-            <UInput v-model="email" type="email" autocomplete="email" class="w-full" size="xl" />
+            <UInput v-model="email" type="email" autocomplete="email" class="w-full" />
           </UFormField>
-          <UButton type="submit" block size="xl" class="min-h-12" :loading="sending">
+          <UButton type="submit" block :loading="sending">
             {{ $t('forgot.submit') }}
           </UButton>
         </fieldset>
       </form>
     </template>
-    <UButton class="min-h-control" color="neutral" variant="link" to="/accedi">
+    <UButton color="neutral" variant="link" to="/accedi">
       {{ $t('verify.back') }}
     </UButton>
   </div>

@@ -30,8 +30,8 @@ const keyOf = (row: T) => props.rowKey(row)
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-(--app-border) bg-(--app-surface)">
-    <table class="w-full border-collapse text-sm" :class="$slots.mobile ? 'max-md:hidden' : ''">
+  <div class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)">
+    <table class="w-full border-collapse text-body" :class="$slots.mobile ? 'max-md:hidden' : ''">
       <caption class="sr-only">
         {{
           caption
@@ -43,7 +43,7 @@ const keyOf = (row: T) => props.rowKey(row)
             v-for="c in columns"
             :key="c.key"
             scope="col"
-            class="border-b border-(--app-border-strong) px-4 py-2.5 text-[0.8125rem] font-medium text-(--app-text-muted)"
+            class="border-b border-(--app-border-strong) px-4 py-2.5 text-detail font-medium text-(--app-text-muted)"
             :class="[c.align === 'end' ? 'text-right' : 'text-left', c.class]"
           >
             <span :class="c.hideLabel ? 'sr-only' : ''">{{ c.label }}</span>

@@ -242,7 +242,12 @@ const name = computed(() => {
     data-calendar-grid
     :data-ready="data !== null || failed || undefined"
   >
-    <p v-if="accounts.length === 0" class="text-(--app-text-muted)" role="status" data-grid-none>
+    <p
+      v-if="accounts.length === 0"
+      class="text-detail text-(--app-text-muted)"
+      role="status"
+      data-grid-none
+    >
       {{ $t('calendar.grid.noAccount') }}
     </p>
     <template v-else>
@@ -264,7 +269,7 @@ const name = computed(() => {
           <UIcon name="i-lucide-instagram" class="size-4" aria-hidden="true" />
           {{ name }}
         </h2>
-        <p class="max-w-[75ch] text-(--app-text-muted)" data-grid-hint>
+        <p class="max-w-[75ch] text-detail text-(--app-text-muted)" data-grid-hint>
           <template v-if="movable.length > 1">
             <!-- a touch screen does not drag: only «Scambia con…» -->
             <span class="pointer-coarse:hidden">{{ $t('calendar.grid.hintMove') }}</span>
@@ -304,7 +309,7 @@ const name = computed(() => {
             >
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               icon="i-lucide-refresh-cw"
               data-grid-retry
@@ -316,7 +321,7 @@ const name = computed(() => {
         <p
           v-if="problem"
           role="alert"
-          class="flex items-start gap-2 text-(--app-danger)"
+          class="flex items-start gap-2 text-detail text-(--app-danger)"
           data-grid-problem
         >
           <UIcon name="i-lucide-circle-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -324,7 +329,7 @@ const name = computed(() => {
         </p>
         <p
           v-if="!loading && scheduled.length === 0"
-          class="text-(--app-text-muted)"
+          class="text-detail text-(--app-text-muted)"
           role="status"
           data-grid-no-scheduled
         >
@@ -403,7 +408,7 @@ const name = computed(() => {
                 class="absolute top-1 left-1 rounded-control bg-(--app-surface) opacity-0 shadow-1 group-hover/place:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
                 data-grid-actions
               >
-                <RowActions :name="s.title" :items="actionsOf(s)" compact />
+                <RowActions :name="s.title" :items="actionsOf(s)" />
               </div>
             </li>
             <li

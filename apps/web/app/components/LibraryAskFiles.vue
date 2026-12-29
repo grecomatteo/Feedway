@@ -39,18 +39,16 @@ defineExpose({ start })
 </script>
 
 <template>
-  <UModal
-    v-model:open="open"
-    :title="$t('askFiles.title', { client: workspace.name })"
-    :ui="DIALOG_UI"
-  >
+  <UModal v-model:open="open" :title="$t('askFiles.title', { client: workspace.name })">
     <template #body>
       <div class="grid gap-4" data-ask-files>
         <p class="max-w-[60ch]">{{ $t('askFiles.intro', { client: workspace.name }) }}</p>
-        <p v-if="busy" role="status" class="text-(--app-text-muted)">
+        <p v-if="busy" role="status" class="text-detail text-(--app-text-muted)">
           {{ $t('askFiles.making') }}
         </p>
-        <p v-else-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+        <p v-else-if="problem" role="alert" class="text-detail text-(--app-danger)">
+          {{ problem }}
+        </p>
         <template v-else-if="link">
           <CopyLinkField :url="link.url" :label="$t('askFiles.link')" />
           <p class="text-detail text-(--app-text-muted)">
@@ -65,17 +63,10 @@ defineExpose({ start })
       </div>
     </template>
     <template #footer>
-      <UButton
-        v-if="problem"
-        color="neutral"
-        variant="outline"
-        class="max-md:flex-1 max-md:justify-center"
-        @click="start"
-        >{{ $t('askFiles.retry') }}</UButton
-      >
-      <UButton class="max-md:flex-1 max-md:justify-center" @click="open = false">{{
-        $t('askFiles.done')
+      <UButton v-if="problem" color="neutral" variant="outline" @click="start">{{
+        $t('askFiles.retry')
       }}</UButton>
+      <UButton @click="open = false">{{ $t('askFiles.done') }}</UButton>
     </template>
   </UModal>
 </template>

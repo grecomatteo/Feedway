@@ -75,7 +75,7 @@ async function revoke() {
     <template #aside>
       <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>
     </template>
-    <p v-if="props.items.length === 0" class="px-4 py-3 text-(--app-text-muted)">
+    <p v-if="props.items.length === 0" class="px-4 py-3 text-detail text-(--app-text-muted)">
       {{ props.empty }}
     </p>
     <ul v-else :aria-label="props.title" data-agent-list>
@@ -116,7 +116,7 @@ async function revoke() {
       </li>
     </ul>
   </SettingsGroup>
-  <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+  <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
 
   <UModal
     v-model:open="confirmOpen"
@@ -124,14 +124,12 @@ async function revoke() {
     :description="$t('agents.list.confirmText')"
   >
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton color="error" :loading="sending" @click="revoke">
-          {{ $t('agents.list.revoke') }}
-        </UButton>
-        <UButton color="neutral" variant="outline" @click="confirmOpen = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="confirmOpen = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton color="error" :loading="sending" @click="revoke">
+        {{ $t('agents.list.revoke') }}
+      </UButton>
     </template>
   </UModal>
 </template>

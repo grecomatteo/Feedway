@@ -165,7 +165,7 @@ const initials = (name: string) =>
         <UDropdownMenu :items="labelItems" :content="{ align: 'start' }">
           <UButton
             color="neutral"
-            variant="ghost"
+            variant="outline"
             size="sm"
             icon="i-lucide-plus"
             :loading="labels === null"
@@ -174,7 +174,7 @@ const initials = (name: string) =>
           </UButton>
         </UDropdownMenu>
       </li>
-      <li v-else-if="chosen.length === 0" class="text-(--app-text-muted)">
+      <li v-else-if="chosen.length === 0" class="text-detail text-(--app-text-muted)">
         {{ $t('posts.labels.noneOnPost') }}
       </li>
     </ul>
@@ -185,31 +185,31 @@ const initials = (name: string) =>
         v-if="notesFailed || (notes && notes.length > 0)"
         class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"
       >
-        <p v-if="notesFailed" role="alert" class="px-4 py-3 text-sm text-(--app-danger)">
+        <p v-if="notesFailed" role="alert" class="px-4 py-3 text-detail text-(--app-danger)">
           {{ $t('posts.notes.loadError') }}
-          <UButton color="neutral" variant="link" class="min-h-control" @click="loadNotes">
+          <UButton color="neutral" variant="outline" size="sm" @click="loadNotes">
             {{ $t('account.retry') }}
           </UButton>
         </p>
         <ul v-else-if="notes && notes.length > 0" class="divide-y divide-(--app-border)">
           <li v-for="n in notes" :key="n.id" class="flex gap-3 px-4 py-3">
             <span
-              class="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--app-surface-sunken) text-xs font-semibold"
+              class="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--app-surface-sunken) text-caption font-semibold"
               aria-hidden="true"
               >{{ initials(n.authorName) }}</span
             >
             <div class="min-w-0 flex-1">
-              <p class="text-xs text-(--app-text-muted)">
+              <p class="text-caption text-(--app-text-muted)">
                 {{ authorOf(n) }} · <time :datetime="n.createdAt">{{ when(n.createdAt) }}</time>
               </p>
-              <p class="text-sm break-words whitespace-pre-line">{{ n.body }}</p>
+              <p class="text-body break-words whitespace-pre-line">{{ n.body }}</p>
             </div>
             <UButton
               v-if="n.canDelete && !archived"
               color="neutral"
               variant="ghost"
               icon="i-lucide-trash-2"
-              class="size-11 shrink-0 justify-center"
+              class="shrink-0"
               :aria-label="$t('posts.notes.remove')"
               @click="removing = n"
             />
@@ -251,11 +251,11 @@ const initials = (name: string) =>
       </form>
       <p
         v-else-if="!notes || notes.length === 0"
-        class="flex min-h-control items-center text-(--app-text-muted)"
+        class="flex min-h-control items-center text-detail text-(--app-text-muted)"
       >
         {{ $t('posts.notes.empty') }}
       </p>
-      <p v-if="problem" role="alert" class="text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
       <UModal
         :open="removing !== null"
         :title="$t('posts.notes.removeTitle')"
@@ -267,14 +267,12 @@ const initials = (name: string) =>
         "
       >
         <template #footer>
-          <div class="flex w-full flex-wrap justify-end gap-3">
-            <UButton color="neutral" variant="ghost" class="min-h-control" @click="removing = null">
-              {{ $t('posts.notes.keep') }}
-            </UButton>
-            <UButton color="error" class="min-h-control" @click="removing && remove(removing)">
-              {{ $t('posts.notes.remove') }}
-            </UButton>
-          </div>
+          <UButton color="neutral" variant="ghost" @click="removing = null">
+            {{ $t('posts.notes.keep') }}
+          </UButton>
+          <UButton color="error" @click="removing && remove(removing)">
+            {{ $t('posts.notes.remove') }}
+          </UButton>
         </template>
       </UModal>
     </div>

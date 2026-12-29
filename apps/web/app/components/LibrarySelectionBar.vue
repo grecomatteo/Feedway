@@ -36,7 +36,6 @@ defineEmits<{ all: []; move: []; remove: []; done: [] }>()
       color="neutral"
       variant="outline"
       icon="i-lucide-folder-input"
-      class="min-h-control"
       :aria-disabled="count === 0 || undefined"
       data-selection-move
       @click="count > 0 && $emit('move')"
@@ -46,19 +45,13 @@ defineEmits<{ all: []; move: []; remove: []; done: [] }>()
       color="error"
       variant="outline"
       icon="i-lucide-trash-2"
-      class="min-h-control"
       :aria-disabled="count === 0 || undefined"
       data-selection-delete
       @click="count > 0 && $emit('remove')"
       >{{ $t('library.selection.delete', { n: count }) }}</UButton
     >
-    <UButton
-      color="neutral"
-      variant="ghost"
-      class="min-h-control"
-      data-selection-done
-      @click="$emit('done')"
-      >{{ $t('library.selection.done') }}</UButton
-    >
+    <UButton color="neutral" variant="outline" data-selection-done @click="$emit('done')">{{
+      $t('library.selection.done')
+    }}</UButton>
   </div>
 </template>

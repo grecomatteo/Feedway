@@ -143,8 +143,12 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
       class="mb-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4"
     >
       <h2 id="upload-leftovers" class="font-semibold">{{ $t('upload.leftovers.title') }}</h2>
-      <p class="mt-1 text-sm text-(--app-text-muted)">{{ $t('upload.leftovers.text') }}</p>
-      <p v-if="uploads.leftoverProblem.value" role="alert" class="mt-2 text-sm text-(--app-danger)">
+      <p class="mt-1 text-detail text-(--app-text-muted)">{{ $t('upload.leftovers.text') }}</p>
+      <p
+        v-if="uploads.leftoverProblem.value"
+        role="alert"
+        class="mt-2 text-detail text-(--app-danger)"
+      >
         {{ uploads.leftoverProblem.value }}
       </p>
       <ul class="mt-3 divide-y divide-(--app-border)">
@@ -157,7 +161,7 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
             <p class="line-clamp-2 font-medium [overflow-wrap:anywhere]" :title="u.name">
               {{ u.name }}
             </p>
-            <p class="text-sm text-(--app-text-muted) tabular-nums">
+            <p class="text-detail text-(--app-text-muted) tabular-nums">
               {{
                 $t('upload.leftovers.progress', {
                   percent: leftoverPercent(u),
@@ -170,7 +174,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
           <div class="flex flex-wrap gap-2">
             <UButton
               v-if="leftoverComplete(u)"
-              class="min-h-control"
               color="neutral"
               variant="outline"
               icon="i-lucide-check"
@@ -180,7 +183,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
             </UButton>
             <UButton
               v-else
-              class="min-h-control"
               color="neutral"
               variant="outline"
               icon="i-lucide-file-up"
@@ -190,7 +192,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
               {{ $t('upload.leftovers.chooseAgain') }}
             </UButton>
             <UButton
-              class="min-h-control"
               color="neutral"
               variant="ghost"
               :aria-label="$t('upload.cancelFor', { name: u.name })"
@@ -211,13 +212,12 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
       <div class="flex flex-wrap items-start gap-x-4 gap-y-1">
         <div class="min-w-0 flex-1">
           <h2 id="upload-title" class="font-semibold">{{ $t('upload.title') }}</h2>
-          <p class="text-sm text-(--app-text-muted) tabular-nums">{{ summary }}</p>
+          <p class="text-detail text-(--app-text-muted) tabular-nums">{{ summary }}</p>
         </div>
         <UButton
           v-if="finished"
-          class="-my-1 min-h-control"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           size="sm"
           @click="uploads.clearFinished()"
         >
@@ -291,12 +291,12 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
             <p class="line-clamp-2 font-medium [overflow-wrap:anywhere]" :title="i.name">
               {{ i.name }}
             </p>
-            <p class="text-sm tabular-nums" :class="tone(i)" data-upload-line>
+            <p class="text-body tabular-nums" :class="tone(i)" data-upload-line>
               {{ line(i) }}
             </p>
             <p
               v-if="i.reused"
-              class="flex items-start gap-1.5 text-sm text-(--app-text-muted)"
+              class="flex items-start gap-1.5 text-detail text-(--app-text-muted)"
               data-upload-reused
             >
               <UIcon name="i-lucide-copy-check" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -304,7 +304,7 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
             </p>
             <p
               v-else-if="i.duplicateOf"
-              class="flex items-start gap-1.5 text-sm text-(--app-warning)"
+              class="flex items-start gap-1.5 text-detail text-(--app-warning)"
               data-upload-duplicate
             >
               <UIcon name="i-lucide-copy" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -315,16 +315,15 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
             <UButton
               v-if="i.duplicateOf && !i.reused && i.media && i.state === 'ready'"
               color="error"
-              variant="link"
+              variant="outline"
               size="sm"
-              icon="i-lucide-trash-2"
-              class="-ms-1.5 mt-0.5 pointer-coarse:min-h-11"
+              class="mt-0.5"
               data-upload-duplicate-delete
               @click="emit('remove', i.media)"
             >
               {{ $t('upload.duplicateDelete') }}
             </UButton>
-            <p v-if="waitsPreview(i)" class="text-sm text-(--app-text-muted)">
+            <p v-if="waitsPreview(i)" class="text-detail text-(--app-text-muted)">
               {{ $t('library.detail.preparing') }}
             </p>
             <div
@@ -356,7 +355,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
               color="neutral"
               variant="ghost"
               icon="i-lucide-pause"
-              class="size-11 justify-center"
               :aria-label="$t('upload.pauseFor', { name: i.name })"
               @click="uploads.pause(i)"
             />
@@ -365,7 +363,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
               color="neutral"
               variant="ghost"
               icon="i-lucide-play"
-              class="size-11 justify-center"
               :aria-label="$t('upload.resumeFor', { name: i.name })"
               @click="uploads.resume(i)"
             />
@@ -373,7 +370,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
               v-if="i.state === 'error' || i.state === 'offline'"
               color="neutral"
               variant="outline"
-              class="min-h-control"
               :aria-label="$t('upload.retryFor', { name: i.name })"
               @click="i.state === 'offline' ? uploads.wake(i.key) : uploads.resume(i)"
             >
@@ -386,7 +382,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
               color="neutral"
               variant="ghost"
               icon="i-lucide-x"
-              class="size-11 justify-center"
               :aria-label="$t('upload.cancelFor', { name: i.name })"
               @click="uploads.cancel(i)"
             />
@@ -395,7 +390,6 @@ const leftoverComplete = (u: Leftover) => u.received.length >= u.partCount
               color="neutral"
               variant="ghost"
               icon="i-lucide-x"
-              class="size-11 justify-center"
               :aria-label="$t('upload.dismissFor', { name: i.name })"
               @click="uploads.dismiss(i)"
             />

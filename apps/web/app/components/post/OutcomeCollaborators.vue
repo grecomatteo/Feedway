@@ -67,10 +67,9 @@ const readAt = computed(() =>
     <div v-else-if="canRefresh" class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <UButton
         color="neutral"
-        variant="ghost"
+        variant="outline"
         size="sm"
         icon="i-lucide-refresh-cw"
-        class="-ms-2 max-md:min-h-control"
         :loading="refreshing"
         :aria-label="$t('posts.outcome.collaborators.refreshOn', { account })"
         data-outcome-collaborators-refresh

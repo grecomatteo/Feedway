@@ -46,7 +46,7 @@ async function confirm(how: 'password' | 'passkey') {
 <template>
   <UModal v-model:open="open" :title="$t('reauth.title')" :description="$t('reauth.description')">
     <template #body>
-      <form class="space-y-4" novalidate @submit.prevent="confirm('password')">
+      <form id="reauth" class="space-y-4" novalidate @submit.prevent="confirm('password')">
         <UFormField
           :label="$t('reauth.password')"
           name="reauth-password"
@@ -57,27 +57,27 @@ async function confirm(how: 'password' | 'passkey') {
             type="password"
             autocomplete="current-password"
             class="w-full"
-            size="xl"
           />
         </UFormField>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" class="min-h-control" :loading="sending">
-            {{ $t('reauth.confirm') }}
-          </UButton>
-          <UButton
-            v-if="props.passkeys > 0 && passkey.supported()"
-            type="button"
-            class="min-h-control"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-fingerprint"
-            :disabled="sending"
-            @click="confirm('passkey')"
-          >
-            {{ $t('reauth.withPasskey') }}
-          </UButton>
-        </div>
       </form>
+    </template>
+    <template #footer>
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton
+        v-if="props.passkeys > 0 && passkey.supported()"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-fingerprint"
+        :disabled="sending"
+        @click="confirm('passkey')"
+      >
+        {{ $t('reauth.withPasskey') }}
+      </UButton>
+      <UButton type="submit" form="reauth" :loading="sending">
+        {{ $t('reauth.confirm') }}
+      </UButton>
     </template>
   </UModal>
 </template>

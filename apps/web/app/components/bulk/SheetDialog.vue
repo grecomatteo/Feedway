@@ -102,8 +102,6 @@ function add() {
   emit('add', ready.value, files.value)
   open.value = false
 }
-/** The window of the redesign, wider: the list of the files the sheet names (control 29/12). */
-const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[40rem]` }
 </script>
 
 <template>
@@ -111,11 +109,10 @@ const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[40rem]` }
     v-model:open="open"
     :title="$t('bulk.sheet.title')"
     :description="$t('bulk.sheet.text')"
-    :ui="ui"
+    :ui="{ content: 'md:w-[40rem]' }"
   >
     <template #body>
       <div class="space-y-5" data-sheet-dialog>
-        <p class="text-(--app-text-muted)">{{ $t('bulk.sheet.text') }}</p>
         <input
           ref="sheetInput"
           type="file"
@@ -152,7 +149,7 @@ const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[40rem]` }
             </UButton>
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               icon="i-lucide-download"
               data-sheet-template="xlsx"
               @click="template('xlsx')"
@@ -161,7 +158,7 @@ const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[40rem]` }
             </UButton>
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               icon="i-lucide-download"
               data-sheet-template="csv"
               @click="template('csv')"
@@ -170,14 +167,14 @@ const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[40rem]` }
             </UButton>
           </div>
           <p class="text-detail text-(--app-text-muted)">{{ $t('bulk.sheet.columns') }}</p>
-          <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+          <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
           <!-- there before the sheet is read, so a screen reader hears what was found in it -->
           <div aria-live="polite" class="space-y-2">
             <template v-if="result">
               <p
                 v-if="result.missing.length > 0"
                 role="alert"
-                class="text-(--app-danger)"
+                class="text-detail text-(--app-danger)"
                 data-sheet-missing
               >
                 {{
@@ -248,17 +245,11 @@ const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[40rem]` }
       </div>
     </template>
     <template #footer>
-      <UButton
-        class="max-md:flex-1 max-md:justify-center"
-        color="neutral"
-        variant="outline"
-        @click="open = false"
-      >
+      <UButton color="neutral" variant="ghost" @click="open = false">
         {{ $t('bulk.sheet.cancel') }}
       </UButton>
       <UButton
         :aria-disabled="ready.length === 0 ? 'true' : undefined"
-        class="max-md:flex-1 max-md:justify-center"
         :class="ready.length === 0 ? 'opacity-50' : ''"
         data-sheet-add
         @click="add"

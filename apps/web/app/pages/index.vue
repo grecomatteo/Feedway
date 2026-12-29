@@ -20,7 +20,7 @@ const { data, status, error, refresh } = useFetch('/api/ready', {
   <div class="grid gap-5">
     <h1 class="sr-only">{{ PRODUCT_NAME }}</h1>
     <!-- signed in, /accedi goes straight to the person's agency -->
-    <UButton to="/accedi" block size="xl" class="min-h-control" icon="i-lucide-log-in">
+    <UButton to="/accedi" block icon="i-lucide-log-in">
       {{ $t('home.signIn') }}
     </UButton>
     <section
@@ -31,7 +31,7 @@ const { data, status, error, refresh } = useFetch('/api/ready', {
       <p
         v-if="status === 'pending' || status === 'idle'"
         role="status"
-        class="flex flex-1 items-center gap-2 text-(--app-text-muted)"
+        class="flex flex-1 items-center gap-2 text-detail text-(--app-text-muted)"
       >
         <UIcon name="i-lucide-loader" class="size-4 shrink-0" aria-hidden="true" />
         {{ $t('home.loading') }}

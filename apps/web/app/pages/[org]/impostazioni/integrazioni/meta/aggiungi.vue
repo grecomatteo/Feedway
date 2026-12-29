@@ -159,20 +159,11 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       >
         {{ $t('account.loading') }}
       </p>
-      <div v-else-if="appError" role="alert" class="space-y-3">
-        <p class="flex items-center gap-2 text-(--app-danger)">
-          <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-          {{ $t('account.loadError') }}
-        </p>
-        <UButton
-          class="min-h-control"
-          color="neutral"
-          variant="outline"
-          @click="() => refreshApp()"
-        >
-          {{ $t('account.retry') }}
-        </UButton>
-      </div>
+      <LoadFailed
+        v-else-if="appError"
+        :text="$t('account.loadError')"
+        @retry="() => refreshApp()"
+      />
 
       <EmptyState
         v-else-if="integration === null"
@@ -277,13 +268,8 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 
           <div class="space-y-3 border-t border-(--app-border) pt-4">
             <div v-if="connectionsError" role="alert" class="space-y-3">
-              <p class="text-(--app-danger)">{{ $t('addAccount.connectionsError') }}</p>
-              <UButton
-                class="min-h-control"
-                color="neutral"
-                variant="outline"
-                @click="() => refreshConnections()"
-              >
+              <p class="text-detail text-(--app-danger)">{{ $t('addAccount.connectionsError') }}</p>
+              <UButton color="neutral" variant="outline" @click="() => refreshConnections()">
                 {{ $t('account.retry') }}
               </UButton>
             </div>
@@ -298,7 +284,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             <template v-else-if="connectionId === null">
               <p>{{ $t('addAccount.noSystemUser') }}</p>
               <UButton
-                class="min-h-control"
                 color="neutral"
                 variant="outline"
                 icon="i-lucide-key-round"
@@ -317,13 +302,11 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                   :model-value="connectionId"
                   :items="connectionItems"
                   class="w-full sm:w-72"
-                  size="xl"
                   @update:model-value="chooseConnection($event as string)"
                 />
               </UFormField>
               <div class="flex flex-wrap gap-3">
                 <UButton
-                  class="min-h-control"
                   color="neutral"
                   variant="outline"
                   icon="i-lucide-search"
@@ -333,7 +316,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                   {{ $t('addAccount.search') }}
                 </UButton>
                 <UButton
-                  class="min-h-control"
                   color="neutral"
                   variant="outline"
                   icon="i-lucide-key-round"
@@ -343,7 +325,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 </UButton>
               </div>
             </template>
-            <p v-if="search.problem" role="alert" class="text-(--app-danger)">
+            <p v-if="search.problem" role="alert" class="text-detail text-(--app-danger)">
               {{ search.problem }}
             </p>
           </div>

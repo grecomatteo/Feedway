@@ -325,7 +325,7 @@ const columns = computed<DataColumn[]>(() => [
   <section class="space-y-4" :aria-labelledby="'match-title'">
     <div class="flex items-start justify-between gap-4">
       <div>
-        <p class="text-[0.8125rem] font-semibold">{{ $t('clients.match.step') }}</p>
+        <p class="text-detail font-semibold">{{ $t('clients.match.step') }}</p>
         <component
           :is="`h${headingLevel}`"
           id="match-title"
@@ -335,12 +335,16 @@ const columns = computed<DataColumn[]>(() => [
         >
           {{ $t('clients.match.title', { n: total }, total) }}
         </component>
-        <p class="mt-1 text-(--app-text-muted) max-md:hidden">{{ $t('clients.match.intro') }}</p>
-        <p class="mt-1 text-(--app-text-muted) md:hidden">{{ $t('clients.match.introPhone') }}</p>
+        <p class="mt-1 text-detail text-(--app-text-muted) max-md:hidden">
+          {{ $t('clients.match.intro') }}
+        </p>
+        <p class="mt-1 text-detail text-(--app-text-muted) md:hidden">
+          {{ $t('clients.match.introPhone') }}
+        </p>
       </div>
       <UButton
         v-if="rows.length > 0"
-        class="min-h-11 shrink-0 underline underline-offset-3 md:hidden"
+        class="shrink-0 md:hidden"
         color="neutral"
         variant="link"
         :loading="sending === 'later'"
@@ -353,7 +357,7 @@ const columns = computed<DataColumn[]>(() => [
 
     <p
       v-if="rows.length === 0"
-      class="max-w-none rounded-xl border border-(--app-border) bg-(--app-surface) px-4 py-5 text-(--app-text-muted)"
+      class="max-w-none rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-5 text-detail text-(--app-text-muted)"
     >
       {{ $t('clients.match.none') }}
     </p>
@@ -398,12 +402,12 @@ const columns = computed<DataColumn[]>(() => [
         </span>
       </template>
       <template #cell-why="{ row }">
-        <span v-if="row.target" class="text-[0.8125rem] font-semibold">{{
+        <span v-if="row.target" class="text-detail font-semibold">{{
           $t('clients.match.goesTo', { name: row.target.name })
         }}</span>
         <span
           v-else
-          class="text-[0.8125rem]"
+          class="text-detail"
           :class="
             row.why === 'paired' || row.why === 'merged'
               ? 'text-(--app-text-muted)'
@@ -429,7 +433,7 @@ const columns = computed<DataColumn[]>(() => [
                 row.name
               }}</span>
               <span
-                class="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-[1.125rem] text-(--app-text-muted)"
+                class="flex min-w-0 items-center gap-1.5 text-detail leading-[1.125rem] text-(--app-text-muted)"
               >
                 <UIcon
                   v-for="a in row.accounts"
@@ -456,18 +460,18 @@ const columns = computed<DataColumn[]>(() => [
       v-if="revive.length > 0"
       data-match-revive
       aria-labelledby="match-revive-title"
-      class="overflow-hidden rounded-xl border border-(--app-border) bg-(--app-surface)"
+      class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"
     >
       <div class="bg-(--app-surface-sunken) px-4 py-3">
         <p
           id="match-revive-title"
           ref="reviveTitle"
           tabindex="-1"
-          class="text-sm font-semibold outline-none"
+          class="text-body font-semibold outline-none"
         >
           {{ $t('clients.match.revive', { n: revive.length }, revive.length) }}
         </p>
-        <p class="mt-0.5 text-[0.8125rem] text-(--app-text-muted)">
+        <p class="mt-0.5 text-detail text-(--app-text-muted)">
           {{ $t('clients.match.reviveIntro', revive.length) }}
         </p>
       </div>
@@ -481,14 +485,14 @@ const columns = computed<DataColumn[]>(() => [
           <RowAvatar :name="r.name" :src="avatarOf(r)" />
           <span class="min-w-0 flex-1">
             <span class="block truncate font-semibold">{{ r.name }}</span>
-            <span class="block truncate text-[0.8125rem] text-(--app-text-muted)">{{
+            <span class="block truncate text-detail text-(--app-text-muted)">{{
               r.accounts.map(handleOf).join(' · ')
             }}</span>
           </span>
           <span
             v-if="r.state === 'done'"
             data-match-revived
-            class="inline-flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-semibold text-(--app-success)"
+            class="inline-flex shrink-0 items-center gap-1.5 text-detail font-semibold text-(--app-success)"
           >
             <UIcon name="i-lucide-check" class="size-4" aria-hidden="true" />
             {{ $t('clients.match.revived') }}
@@ -508,18 +512,18 @@ const columns = computed<DataColumn[]>(() => [
         </li>
       </ul>
       <p role="status" class="sr-only">{{ reviveSaid }}</p>
-      <p v-if="reviveProblem" role="alert" class="px-4 pb-3 text-(--app-danger)">
+      <p v-if="reviveProblem" role="alert" class="px-4 pb-3 text-detail text-(--app-danger)">
         {{ reviveProblem }}
       </p>
     </section>
 
     <div
       v-if="already.length > 0"
-      class="overflow-hidden rounded-xl border border-(--app-border) bg-(--app-surface)"
+      class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"
     >
       <details class="group" :open="alreadyOpen">
         <summary
-          class="flex min-h-14 cursor-pointer items-center gap-3 bg-(--app-surface-sunken) px-4 text-sm font-semibold text-(--app-text-muted)"
+          class="flex min-h-14 cursor-pointer items-center gap-3 bg-(--app-surface-sunken) px-4 text-detail font-semibold text-(--app-text-muted)"
         >
           <span class="max-md:hidden">{{ $t('clients.match.already') }}</span>
           <span class="md:hidden">{{
@@ -531,7 +535,7 @@ const columns = computed<DataColumn[]>(() => [
             <RowAvatar :name="p.name" :src="avatarOf(p)" />
             <span class="min-w-0">
               <span class="block truncate font-semibold">{{ p.name }}</span>
-              <span class="block truncate text-[0.8125rem] text-(--app-text-muted)">{{
+              <span class="block truncate text-detail text-(--app-text-muted)">{{
                 p.accounts.map(handleOf).join(' · ')
               }}</span>
             </span>
@@ -542,9 +546,11 @@ const columns = computed<DataColumn[]>(() => [
 
     <div
       v-if="blocked.length > 0"
-      class="rounded-xl border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm"
+      class="rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 text-body"
     >
-      <p class="font-semibold text-(--app-text-muted)">{{ $t('clients.match.blocked') }}</p>
+      <p class="font-semibold text-detail text-(--app-text-muted)">
+        {{ $t('clients.match.blocked') }}
+      </p>
       <ul class="mt-1 space-y-1">
         <li
           v-for="a in blocked"
@@ -562,14 +568,14 @@ const columns = computed<DataColumn[]>(() => [
       </ul>
     </div>
 
-    <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+    <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
 
     <div
       v-if="rows.length > 0"
-      class="flex items-center justify-between gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) px-4 py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(60px+var(--safe-bottom))] max-md:z-10 max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:py-2.5"
+      class="flex items-center justify-between gap-3 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(60px+var(--safe-bottom))] max-md:z-10 max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:py-2.5"
     >
       <UButton
-        class="min-h-control max-md:hidden"
+        class="max-md:hidden"
         color="neutral"
         variant="ghost"
         :loading="sending === 'later'"
@@ -581,11 +587,11 @@ const columns = computed<DataColumn[]>(() => [
       <span class="flex items-center gap-3 max-md:flex-col max-md:items-stretch max-md:gap-1">
         <span
           v-if="restText"
-          class="text-[0.8125rem] text-(--app-text-muted) max-md:order-2 max-md:text-center"
+          class="text-detail text-(--app-text-muted) max-md:order-2 max-md:text-center"
           >{{ restText }}</span
         >
         <UButton
-          class="min-h-control justify-center max-md:min-h-12 max-md:text-[0.9375rem]"
+          class="justify-center max-md:min-h-12 max-md:text-[0.9375rem]"
           :loading="sending === 'create'"
           :disabled="sending !== null"
           @click="submit('create')"
@@ -601,7 +607,7 @@ const columns = computed<DataColumn[]>(() => [
         <div v-if="sheet" class="space-y-4">
           <div class="flex items-center gap-3">
             <RowAvatar :name="sheet.name" :src="avatarOf(sheet)" />
-            <span class="flex flex-wrap gap-x-3 text-sm text-(--app-text-muted)">
+            <span class="flex flex-wrap gap-x-3 text-detail text-(--app-text-muted)">
               <span
                 v-for="a in sheet.accounts"
                 :key="a.externalId"
@@ -614,7 +620,7 @@ const columns = computed<DataColumn[]>(() => [
             </span>
           </div>
           <UFormField :label="$t('clients.match.column.client')" name="sheet-name">
-            <UInput v-model="sheet.name" class="w-full" size="xl" />
+            <UInput v-model="sheet.name" class="w-full" />
           </UFormField>
           <div class="divide-y divide-(--app-border) border-y border-(--app-border)">
             <button
@@ -666,7 +672,7 @@ const columns = computed<DataColumn[]>(() => [
             </button>
           </div>
           <UButton
-            class="min-h-12 w-full justify-center"
+            class="w-full justify-center"
             color="neutral"
             variant="outline"
             @click="sheet = null"
@@ -683,7 +689,7 @@ const columns = computed<DataColumn[]>(() => [
       :description="$t('clients.match.mergeHelp')"
     >
       <template #body>
-        <ul class="divide-y divide-(--app-border) rounded-xl border border-(--app-border)">
+        <ul class="divide-y divide-(--app-border) rounded-card border border-(--app-border)">
           <li v-for="other in rows.filter((r) => r !== merging)" :key="other.key">
             <button
               type="button"
@@ -693,7 +699,7 @@ const columns = computed<DataColumn[]>(() => [
               <RowAvatar :name="other.name" :src="avatarOf(other)" />
               <span class="min-w-0">
                 <span class="block truncate font-semibold">{{ other.name }}</span>
-                <span class="block truncate text-[0.8125rem] text-(--app-text-muted)">{{
+                <span class="block truncate text-detail text-(--app-text-muted)">{{
                   other.accounts.map(handleOf).join(' · ')
                 }}</span>
               </span>
@@ -708,10 +714,10 @@ const columns = computed<DataColumn[]>(() => [
       :title="$t('clients.match.existingTitle', { name: placing?.name ?? '' })"
     >
       <template #body>
-        <p v-if="activeClients.length === 0" class="text-(--app-text-muted)">
+        <p v-if="activeClients.length === 0" class="text-detail text-(--app-text-muted)">
           {{ $t('clients.match.existingNone') }}
         </p>
-        <ul v-else class="divide-y divide-(--app-border) rounded-xl border border-(--app-border)">
+        <ul v-else class="divide-y divide-(--app-border) rounded-card border border-(--app-border)">
           <li v-for="w in activeClients" :key="w.id">
             <button
               type="button"

@@ -244,7 +244,7 @@ watch(open, (value) => {
     :class="
       compact
         ? 'flex w-full flex-wrap items-center justify-end gap-3'
-        : 'space-y-4 rounded-xl border border-(--app-border) bg-(--app-surface) p-4 sm:p-6'
+        : 'space-y-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4 sm:p-6'
     "
   >
     <h2 v-if="!compact" :id="id" class="text-lg">{{ tx('title') }}</h2>
@@ -263,7 +263,7 @@ watch(open, (value) => {
       <UButton
         v-if="current"
         color="neutral"
-        variant="ghost"
+        variant="outline"
         size="sm"
         :loading="removing"
         :disabled="!ready || busy"
@@ -295,12 +295,11 @@ watch(open, (value) => {
       <UserAvatar v-if="cropping" :name="name" :src="current" size="lg" />
       <AgencyLogo v-else :name="name" :src="current" size="lg" />
       <div class="min-w-0 flex-1 space-y-2">
-        <p class="text-sm text-(--app-text-muted)">
+        <p class="text-detail text-(--app-text-muted)">
           {{ dragging ? tx('dropHere') : tx('help') }}
         </p>
         <div class="flex flex-wrap gap-2">
           <UButton
-            class="min-h-control"
             icon="i-lucide-image-up"
             :loading="uploading"
             :disabled="!ready || busy"
@@ -310,7 +309,6 @@ watch(open, (value) => {
           </UButton>
           <UButton
             v-if="current"
-            class="min-h-control"
             color="neutral"
             variant="outline"
             icon="i-lucide-trash-2"
@@ -334,8 +332,10 @@ watch(open, (value) => {
       @change="onPicked"
     />
     <p v-if="uploading" role="status">{{ tx('uploading') }}</p>
-    <p v-if="problem && !open" role="alert" class="text-(--app-danger)">{{ problem }}</p>
-    <p v-if="done" role="status" class="text-(--app-success)">{{ done }}</p>
+    <p v-if="problem && !open" role="alert" class="text-detail text-(--app-danger)">
+      {{ problem }}
+    </p>
+    <p v-if="done" role="status" class="text-detail text-(--app-success)">{{ done }}</p>
 
     <UModal
       v-model:open="open"
@@ -383,7 +383,6 @@ watch(open, (value) => {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-arrow-left"
               :aria-label="$t('avatar.moveLeft')"
               @click="move(-1, 0)"
@@ -391,7 +390,6 @@ watch(open, (value) => {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-arrow-up"
               :aria-label="$t('avatar.moveUp')"
               @click="move(0, -1)"
@@ -399,7 +397,6 @@ watch(open, (value) => {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-arrow-down"
               :aria-label="$t('avatar.moveDown')"
               @click="move(0, 1)"
@@ -407,7 +404,6 @@ watch(open, (value) => {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-arrow-right"
               :aria-label="$t('avatar.moveRight')"
               @click="move(1, 0)"
@@ -415,7 +411,6 @@ watch(open, (value) => {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-zoom-in"
               :aria-label="$t('avatar.zoomIn')"
               :disabled="!canZoomIn"
@@ -424,7 +419,6 @@ watch(open, (value) => {
             <UButton
               color="neutral"
               variant="outline"
-              class="min-h-control min-w-control"
               icon="i-lucide-zoom-out"
               :aria-label="$t('avatar.zoomOut')"
               :disabled="!canZoomOut"
@@ -438,13 +432,13 @@ watch(open, (value) => {
                 :style="previewStyle(128)"
                 data-testid="avatar-preview-large"
               />
-              <figcaption class="text-sm text-(--app-text-muted)">
+              <figcaption class="text-detail text-(--app-text-muted)">
                 {{ tx('previewLarge') }}
               </figcaption>
             </figure>
             <figure class="space-y-1 text-center">
               <div class="size-8 rounded-full bg-no-repeat" :style="previewStyle(32)" />
-              <figcaption class="text-sm text-(--app-text-muted)">
+              <figcaption class="text-detail text-(--app-text-muted)">
                 {{ tx('previewSmall') }}
               </figcaption>
             </figure>
@@ -453,11 +447,11 @@ watch(open, (value) => {
           <div v-else class="flex items-end justify-center gap-6">
             <figure class="space-y-1 text-center">
               <div
-                class="size-32 rounded-xl border border-(--app-border) bg-(--app-surface) bg-contain bg-center bg-no-repeat"
+                class="size-32 rounded-card border border-(--app-border) bg-(--app-surface) bg-contain bg-center bg-no-repeat"
                 :style="fitStyle"
                 :data-testid="`${texts}-preview-large`"
               />
-              <figcaption class="text-sm text-(--app-text-muted)">
+              <figcaption class="text-detail text-(--app-text-muted)">
                 {{ tx('previewLarge') }}
               </figcaption>
             </figure>
@@ -466,29 +460,21 @@ watch(open, (value) => {
                 class="size-8 rounded-md border border-(--app-border) bg-(--app-surface) bg-contain bg-center bg-no-repeat"
                 :style="fitStyle"
               />
-              <figcaption class="text-sm text-(--app-text-muted)">
+              <figcaption class="text-detail text-(--app-text-muted)">
                 {{ tx('previewSmall') }}
               </figcaption>
             </figure>
           </div>
-          <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+          <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
         </div>
       </template>
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-2">
-          <UButton
-            color="neutral"
-            variant="outline"
-            class="min-h-control"
-            :disabled="saving"
-            @click="open = false"
-          >
-            {{ tx('cancel') }}
-          </UButton>
-          <UButton class="min-h-control" :loading="saving" @click="save">
-            {{ tx('save') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" :disabled="saving" @click="open = false">
+          {{ tx('cancel') }}
+        </UButton>
+        <UButton :loading="saving" @click="save">
+          {{ tx('save') }}
+        </UButton>
       </template>
     </UModal>
   </component>

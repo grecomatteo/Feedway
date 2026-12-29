@@ -147,10 +147,9 @@ async function refreshItem(item: PostInsightsTarget) {
           >
           <UButton
             color="neutral"
-            variant="ghost"
+            variant="outline"
             size="sm"
             icon="i-lucide-refresh-cw"
-            class="text-detail"
             :class="afterOf(item) ? 'opacity-50' : ''"
             :aria-disabled="afterOf(item) || busy ? 'true' : undefined"
             :loading="busy === item.id"

@@ -572,7 +572,7 @@ const ready = computed(
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-left"
-          class="size-control justify-center pointer-coarse:size-11"
+          class="size-control pointer-coarse:size-11"
           :to="monthLink(shiftMonth(month, -1))"
           :aria-label="$t('plan.prevMonth')"
           replace
@@ -581,7 +581,7 @@ const ready = computed(
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-right"
-          class="size-control justify-center pointer-coarse:size-11"
+          class="size-control pointer-coarse:size-11"
           :to="monthLink(shiftMonth(month, 1))"
           :aria-label="$t('plan.nextMonth')"
           replace
@@ -619,10 +619,10 @@ const ready = computed(
         </div>
       </div>
 
-      <p v-if="!canEdit" class="mb-3 text-(--app-text-muted)" data-plan-read-only>
+      <p v-if="!canEdit" class="mb-3 text-detail text-(--app-text-muted)" data-plan-read-only>
         {{ $t('plan.readOnly') }}
       </p>
-      <p v-if="actionProblem" role="alert" class="mb-3 text-(--app-danger)">
+      <p v-if="actionProblem" role="alert" class="mb-3 text-detail text-(--app-danger)">
         {{ actionProblem }}
       </p>
 
@@ -736,7 +736,7 @@ const ready = computed(
                 color="neutral"
                 variant="ghost"
                 icon="i-lucide-plus"
-                class="ms-auto size-11 justify-center"
+                class="ms-auto"
                 :aria-label="$t('plan.addOn', { day: dayName(date) })"
                 data-plan-add
                 @click="openNew(date)"
@@ -789,20 +789,17 @@ const ready = computed(
       :description="$t('plan.removeWithDraftText')"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton color="neutral" variant="ghost" class="min-h-control" @click="dropping = null">
-            {{ $t('plan.keep') }}
-          </UButton>
-          <UButton
-            color="error"
-            class="min-h-control"
-            :loading="droppingBusy"
-            data-plan-remove-with-draft
-            @click="removeWithDraft()"
-          >
-            {{ $t('plan.actions.removeWithDraft') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="dropping = null">
+          {{ $t('plan.keep') }}
+        </UButton>
+        <UButton
+          color="error"
+          :loading="droppingBusy"
+          data-plan-remove-with-draft
+          @click="removeWithDraft()"
+        >
+          {{ $t('plan.actions.removeWithDraft') }}
+        </UButton>
       </template>
     </UModal>
     <Toast

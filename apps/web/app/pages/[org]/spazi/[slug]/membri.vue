@@ -132,11 +132,13 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       :rows="2"
       :action="false"
     />
-    <p v-else-if="error" role="alert" class="text-(--app-danger)">{{ failure(error).message }}</p>
+    <p v-else-if="error" role="alert" class="text-detail text-(--app-danger)">
+      {{ failure(error).message }}
+    </p>
 
     <template v-else-if="data">
-      <p v-if="done" role="status" class="text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
 
       <EmptyState
         v-if="data.items.length === 0"

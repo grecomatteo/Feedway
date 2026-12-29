@@ -72,7 +72,6 @@ const moving = inject(CALENDAR_MOVING, null)
         color="neutral"
         variant="ghost"
         icon="i-lucide-x"
-        class="size-8 justify-center"
         :aria-label="$t('calendar.library.close')"
         data-calendar-library-close
         @click="emit('close')"

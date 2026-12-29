@@ -137,21 +137,7 @@ async function submit() {
 </script>
 
 <template>
-  <UModal
-    v-model:open="open"
-    :title="heading"
-    :close="false"
-    :ui="{
-      overlay: 'bg-[rgb(36_35_33/0.24)]',
-      content:
-        'w-[440px] max-w-[calc(100vw-2rem)] divide-(--app-border) rounded-[14px] border border-(--app-border) bg-(--app-surface) shadow-2 ring-0 max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:w-full max-md:max-w-full max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0',
-      header: 'min-h-0 border-0 px-5 pt-5 pb-1',
-      title: 'font-display text-base/[22px] font-semibold tracking-[-0.01em]',
-      body: 'px-5 pt-3 pb-5 sm:px-5 sm:pt-3 sm:pb-5',
-      footer: 'justify-end gap-2 px-5 py-3.5 sm:px-5 max-md:pb-5',
-    }"
-    data-plan-form
-  >
+  <UModal v-model:open="open" :title="heading" :ui="{ content: 'w-[440px]' }" data-plan-form>
     <template #body>
       <dl v-if="mode === 'view' && item" class="grid gap-3" data-plan-view>
         <div class="grid gap-0.5">
@@ -183,7 +169,7 @@ async function submit() {
           :label="$t('plan.form.title')"
           name="plan-title"
           :error="titleError ?? undefined"
-          :help="titleError ? undefined : $t('plan.form.titleHint')"
+          :description="$t('plan.form.titleHint')"
         >
           <UInput
             ref="titleField"
@@ -223,7 +209,7 @@ async function submit() {
             @keydown.enter.exact.prevent="submit"
           />
         </UFormField>
-        <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+        <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
         <p
           class="text-detail text-(--app-success)"
           :class="added ? '' : 'sr-only'"
@@ -237,47 +223,26 @@ async function submit() {
 
     <template #footer>
       <template v-if="mode === 'view' && item">
-        <UButton
-          color="neutral"
-          variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="open = false"
-        >
+        <UButton color="neutral" variant="ghost" @click="open = false">
           {{ $t('plan.form.close') }}
         </UButton>
         <UButton
           v-if="item.state === 'prepared'"
           color="neutral"
           variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
           @click="emit('openPost', item)"
         >
           {{ $t('plan.actions.openPost') }}
         </UButton>
-        <UButton
-          v-else-if="canPrepare"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="emit('prepare', item)"
-        >
+        <UButton v-else-if="canPrepare" @click="emit('prepare', item)">
           {{ $t('plan.actions.prepare') }}
         </UButton>
       </template>
       <template v-else>
-        <UButton
-          color="neutral"
-          variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="open = false"
-        >
+        <UButton color="neutral" variant="ghost" @click="open = false">
           {{ mode === 'new' && added ? $t('plan.form.close') : $t('plan.form.cancel') }}
         </UButton>
-        <UButton
-          type="submit"
-          form="plan-item"
-          :loading="sending"
-          class="max-md:flex-1 max-md:justify-center"
-          data-plan-submit
-        >
+        <UButton type="submit" form="plan-item" :loading="sending" data-plan-submit>
           {{ mode === 'new' ? $t('plan.form.add') : $t('plan.form.save') }}
         </UButton>
       </template>

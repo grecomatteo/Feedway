@@ -22,7 +22,7 @@ defineProps<{ title?: string; summary?: string }>()
     </div>
     <p
       v-if="summary || $slots.summary"
-      class="w-full max-w-prose text-(--app-text-muted)"
+      class="w-full max-w-prose text-detail text-(--app-text-muted)"
       data-page-summary
     >
       <slot name="summary">{{ summary }}</slot>

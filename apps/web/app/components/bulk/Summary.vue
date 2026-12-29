@@ -139,7 +139,7 @@ const TONE = {
     <p class="sr-only" role="status">{{ status }}</p>
     <div v-if="running" class="rounded-card border border-(--app-border) bg-(--app-surface) p-5">
       <h2 class="text-[15px]/5 font-semibold">{{ $t('bulk.progress.title') }}</h2>
-      <p class="mt-1 text-(--app-text-muted) tabular-nums" data-bulk-progress>
+      <p class="mt-1 text-detail text-(--app-text-muted) tabular-nums" data-bulk-progress>
         {{ $t('bulk.progress.line', { done: result.done, total: result.total }) }}
       </p>
       <div
@@ -166,7 +166,7 @@ const TONE = {
           <h2 class="text-[15px]/5 font-semibold">
             {{ undone ? $t('bulk.summary.titleUndone') : $t('bulk.summary.title') }}
           </h2>
-          <p class="text-(--app-text-muted)" data-bulk-line>
+          <p class="text-detail text-(--app-text-muted)" data-bulk-line>
             <template v-if="undone">
               {{ $t('bulk.summary.undoneLine', { removed: s.removed }, s.removed) }}
               <template v-if="s.kept > 0"> {{ $t('bulk.summary.kept', s.kept) }}</template>
@@ -211,7 +211,7 @@ const TONE = {
           {{ $t('bulk.summary.calendar') }}
         </UButton>
       </div>
-      <p v-if="undoProblem" role="alert" class="text-(--app-danger)">
+      <p v-if="undoProblem" role="alert" class="text-detail text-(--app-danger)">
         {{ $t('bulk.summary.undoFailed', { message: undoProblem }) }}
       </p>
 

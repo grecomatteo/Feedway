@@ -135,7 +135,9 @@ async function skipPasskey() {
   <PasskeyPrompt v-if="offerPasskey" @done="skipPasskey" />
   <div v-else class="grid gap-4">
     <h1 class="mb-1 text-center">{{ $t('signIn.title') }}</h1>
-    <p v-if="notice" role="status" class="text-center text-(--app-success)">{{ notice }}</p>
+    <p v-if="notice" role="status" class="text-center text-detail text-(--app-success)">
+      {{ notice }}
+    </p>
 
     <UButton
       block
@@ -195,7 +197,9 @@ async function skipPasskey() {
             :ui="{ base: 'h-11! bg-(--app-surface)' }"
           />
         </div>
-        <p v-if="problemText" role="alert" class="text-(--app-danger)">{{ problemText }}</p>
+        <p v-if="problemText" role="alert" class="text-detail text-(--app-danger)">
+          {{ problemText }}
+        </p>
         <UButton
           type="submit"
           block

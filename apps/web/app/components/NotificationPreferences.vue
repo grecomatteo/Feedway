@@ -305,9 +305,8 @@ const description = computed(() =>
               <UButton
                 v-if="row.changed"
                 color="neutral"
-                variant="link"
-                size="xs"
-                class="px-0"
+                variant="outline"
+                size="sm"
                 :aria-label="$t('notifications.prefs.resetLabel', { kind: kindName(row.kind) })"
                 @click="reset(row.kind)"
                 >{{ $t('notifications.prefs.reset') }}</UButton
@@ -333,7 +332,7 @@ const description = computed(() =>
       <p
         v-if="problem"
         role="alert"
-        class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
+        class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-danger)"
       >
         {{ problem }}
       </p>

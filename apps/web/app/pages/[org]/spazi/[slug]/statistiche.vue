@@ -14,7 +14,6 @@ import {
   type ChangeOf,
   type Series,
 } from '#shared/charts'
-import { DIALOG_UI } from '~/utils/dialog-ui'
 
 /**
  * «Statistiche», a tab of the client's page (plan 12b, Task S3; tavole S0 01–12): the numbers
@@ -769,10 +768,9 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
             >
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               icon="i-lucide-refresh-cw"
-              class="text-detail"
               :class="refreshAfter ? 'opacity-50' : ''"
               :aria-disabled="refreshAfter || refreshing ? 'true' : undefined"
               :loading="refreshing"
@@ -892,7 +890,10 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 />{{ s.name }}</span
               >
             </div>
-            <p v-if="!hasSeries(followersSeries)" class="py-16 text-center text-(--app-text-muted)">
+            <p
+              v-if="!hasSeries(followersSeries)"
+              class="py-16 text-center text-detail text-(--app-text-muted)"
+            >
               {{ t('insights.chartFromFirstDay') }}
             </p>
             <InsightsLineChart
@@ -921,7 +922,10 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 }}</span
               >
             </div>
-            <p v-if="!hasSeries(viewsSeries)" class="py-16 text-center text-(--app-text-muted)">
+            <p
+              v-if="!hasSeries(viewsSeries)"
+              class="py-16 text-center text-detail text-(--app-text-muted)"
+            >
               {{ t('insights.chartFromFirstDay') }}
             </p>
             <InsightsLineChart
@@ -1006,10 +1010,9 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
           <UDropdownMenu :items="orderItems" :content="{ align: 'end' }">
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               trailing-icon="i-lucide-chevron-down"
-              class="text-detail"
               >{{ t(`insights.order.${order}`) }}</UButton
             >
           </UDropdownMenu>
@@ -1098,7 +1101,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
     </template>
 
     <!-- «Da… a…» -->
-    <UModal v-model:open="rangeOpen" :title="t('insights.rangeTitle')" :ui="DIALOG_UI">
+    <UModal v-model:open="rangeOpen" :title="t('insights.rangeTitle')">
       <template #body>
         <div class="flex flex-col gap-4">
           <div class="grid grid-cols-2 gap-3 max-md:grid-cols-1">
@@ -1122,7 +1125,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         </div>
       </template>
       <template #footer>
-        <UButton color="neutral" variant="outline" @click="rangeOpen = false">{{
+        <UButton color="neutral" variant="ghost" @click="rangeOpen = false">{{
           t('insights.cancel')
         }}</UButton>
         <UButton :disabled="!from || !to || !!rangeProblem" @click="showRange">{{
@@ -1132,7 +1135,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
     </UModal>
 
     <!-- the client's link: apart from the report, who manages the links -->
-    <UModal v-model:open="linkOpen" :title="t('insights.link.title')" :ui="DIALOG_UI">
+    <UModal v-model:open="linkOpen" :title="t('insights.link.title')">
       <template #body>
         <div class="flex flex-col gap-5" data-insights-link-dialog>
           <USwitch
@@ -1186,25 +1189,17 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         </div>
       </template>
       <template #footer>
-        <UButton
-          color="neutral"
-          variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="linkOpen = false"
-          >{{ t('insights.cancel') }}</UButton
-        >
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          :loading="linkSaving"
-          data-insights-link-save
-          @click="saveLink"
-          >{{ t('insights.save') }}</UButton
-        >
+        <UButton color="neutral" variant="ghost" @click="linkOpen = false">{{
+          t('insights.cancel')
+        }}</UButton>
+        <UButton :loading="linkSaving" data-insights-link-save @click="saveLink">{{
+          t('insights.save')
+        }}</UButton>
       </template>
     </UModal>
 
     <!-- «Esporta» -->
-    <UModal v-model:open="exportOpen" :title="t('insights.exportDialog.title')" :ui="DIALOG_UI">
+    <UModal v-model:open="exportOpen" :title="t('insights.exportDialog.title')">
       <template #body>
         <div class="flex flex-col gap-6" data-insights-export-dialog>
           <div class="flex flex-col gap-2">
@@ -1273,7 +1268,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
             v-if="settings?.can.report"
             :label="t('insights.exportDialog.note')"
             :hint="t('insights.exportDialog.noteHint')"
-            :help="t('insights.exportDialog.noteHelp')"
+            :description="t('insights.exportDialog.noteHelp')"
           >
             <UTextarea
               autocomplete="off"
@@ -1306,18 +1301,13 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
           color="neutral"
           variant="outline"
           icon="i-lucide-sheet"
-          class="max-md:flex-1 max-md:justify-center"
           data-insights-csv
           @click="downloadCsv"
           >{{ t('insights.exportDialog.csv') }}</UButton
         >
-        <UButton
-          icon="i-lucide-file-text"
-          class="max-md:flex-1 max-md:justify-center"
-          data-insights-pdf
-          @click="openPdf"
-          >{{ t('insights.exportDialog.pdf') }}</UButton
-        >
+        <UButton icon="i-lucide-file-text" data-insights-pdf @click="openPdf">{{
+          t('insights.exportDialog.pdf')
+        }}</UButton>
       </template>
     </UModal>
   </div>

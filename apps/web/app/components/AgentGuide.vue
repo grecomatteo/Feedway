@@ -44,7 +44,7 @@ const apiUrl = computed(() =>
       <StatusDot tone="warning" :label="$t('agents.guide.missing')" />
     </template>
     <div v-if="mcpUrl" class="grid gap-5 px-4 py-4" data-agent-guide>
-      <p class="text-(--app-text-muted)">{{ $t('agents.guide.text') }}</p>
+      <p class="text-detail text-(--app-text-muted)">{{ $t('agents.guide.text') }}</p>
       <CopyLinkField
         :url="mcpUrl"
         :label="$t('agents.guide.url')"
@@ -109,11 +109,11 @@ const apiUrl = computed(() =>
         <div class="mt-5 grid gap-4 border-t border-(--app-border) pt-4 md:grid-cols-3">
           <div class="grid content-start gap-1">
             <h3 class="font-semibold">{{ $t('agents.guide.first.title') }}</h3>
-            <p class="text-(--app-text-muted)">{{ $t('agents.guide.first.text') }}</p>
+            <p class="text-detail text-(--app-text-muted)">{{ $t('agents.guide.first.text') }}</p>
           </div>
           <div class="grid content-start gap-1">
             <h3 class="font-semibold">{{ $t('agents.guide.remove.title') }}</h3>
-            <p class="text-(--app-text-muted)">{{ $t('agents.guide.remove.text') }}</p>
+            <p class="text-detail text-(--app-text-muted)">{{ $t('agents.guide.remove.text') }}</p>
           </div>
           <div class="grid content-start gap-1">
             <h3 class="font-semibold">{{ $t('agents.guide.trouble.title') }}</h3>
@@ -124,6 +124,8 @@ const apiUrl = computed(() =>
         </div>
       </details>
     </div>
-    <p v-else class="px-4 py-3 text-(--app-text-muted)">{{ $t('agents.guide.missingText') }}</p>
+    <p v-else class="px-4 py-3 text-detail text-(--app-text-muted)">
+      {{ $t('agents.guide.missingText') }}
+    </p>
   </SettingsGroup>
 </template>

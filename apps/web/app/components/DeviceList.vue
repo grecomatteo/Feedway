@@ -119,7 +119,7 @@ const signOutAll = () =>
       </UButton>
     </div>
   </SettingsGroup>
-  <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+  <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
 
   <UModal
     v-model:open="confirmOpen"
@@ -127,14 +127,12 @@ const signOutAll = () =>
     :description="$t('devices.confirmText')"
   >
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton color="error" :loading="sending === 'all'" @click="signOutAll">
-          {{ $t('devices.confirm') }}
-        </UButton>
-        <UButton color="neutral" variant="outline" @click="confirmOpen = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="confirmOpen = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton color="error" :loading="sending === 'all'" @click="signOutAll">
+        {{ $t('devices.confirm') }}
+      </UButton>
     </template>
   </UModal>
 </template>

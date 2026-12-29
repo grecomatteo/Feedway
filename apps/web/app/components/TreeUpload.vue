@@ -254,14 +254,15 @@ const title = computed(() =>
     :title="title"
     :dismissible="!running"
     :close="!running"
-    :ui="DIALOG_UI"
     data-tree-upload
   >
     <template #body>
-      <p v-if="reading" role="status" class="text-(--app-text-muted)">
+      <p v-if="reading" role="status" class="text-detail text-(--app-text-muted)">
         {{ $t('treeUpload.reading') }}
       </p>
-      <p v-else-if="readProblem" role="alert" class="text-(--app-danger)">{{ readProblem }}</p>
+      <p v-else-if="readProblem" role="alert" class="text-detail text-(--app-danger)">
+        {{ readProblem }}
+      </p>
       <form
         v-else-if="source"
         id="tree-upload"
@@ -275,13 +276,12 @@ const title = computed(() =>
             :items="targetItems"
             :disabled="running"
             class="w-full"
-            size="xl"
             icon="i-lucide-folder"
             data-tree-target
           />
         </UFormField>
         <fieldset v-if="clash" class="flex flex-col gap-2" data-tree-clash>
-          <legend class="mb-2 text-sm font-medium">
+          <legend class="mb-2 text-body font-medium">
             {{ $t('treeUpload.clash', { name: clash.name, place: placeName }) }}
           </legend>
           <URadioGroup
@@ -294,37 +294,46 @@ const title = computed(() =>
             :ui="{ item: 'min-h-11 items-center' }"
           />
         </fieldset>
-        <p v-if="problemText" role="alert" class="text-(--app-danger)" data-tree-problem>
+        <p
+          v-if="problemText"
+          role="alert"
+          class="text-detail text-(--app-danger)"
+          data-tree-problem
+        >
           {{ problemText }}
         </p>
         <p v-else class="text-lg font-semibold text-pretty" data-tree-summary>{{ summary }}</p>
         <details v-if="plan && plan.skipped.length > 0" data-tree-skipped>
-          <summary class="min-h-11 cursor-pointer py-2.5 text-sm text-(--app-text-muted)">
+          <summary class="min-h-11 cursor-pointer py-2.5 text-detail text-(--app-text-muted)">
             {{ $t('treeUpload.skipped', { n: plan.skipped.length }, plan.skipped.length) }}
           </summary>
-          <ul class="mt-1 flex flex-col gap-1 text-sm">
+          <ul class="mt-1 flex flex-col gap-1 text-body">
             <li v-for="s in skippedShown" :key="s.path" class="break-all">
               {{ s.path }} <span class="text-(--app-text-muted)">· {{ reasonText(s.reason) }}</span>
             </li>
-            <li v-if="plan.skipped.length > skippedShown.length" class="text-(--app-text-muted)">
+            <li
+              v-if="plan.skipped.length > skippedShown.length"
+              class="text-detail text-(--app-text-muted)"
+            >
               {{ $t('treeUpload.skippedMore', { n: plan.skipped.length - skippedShown.length }) }}
             </li>
           </ul>
         </details>
-        <p v-if="source?.kind === 'zip'" class="text-sm text-(--app-text-muted)">
+        <p v-if="source?.kind === 'zip'" class="text-detail text-(--app-text-muted)">
           {{ $t('treeUpload.zipNote') }}
         </p>
-        <p v-if="running" role="status" class="text-sm">
+        <p v-if="running" role="status" class="text-body">
           {{ $t('treeUpload.running', { done: sent, n: plan?.files.length ?? 0 }) }}
         </p>
-        <p v-if="runProblem" role="alert" class="text-(--app-danger)">{{ runProblem }}</p>
+        <p v-if="runProblem" role="alert" class="text-detail text-(--app-danger)">
+          {{ runProblem }}
+        </p>
       </form>
     </template>
     <!-- the secondary first, the main action at the end (DESIGN.md, revisione 1.0) -->
     <template #footer>
       <UButton
         v-if="running"
-        class="min-h-control"
         color="neutral"
         variant="outline"
         :disabled="stopped"
@@ -333,13 +342,12 @@ const title = computed(() =>
       >
         {{ $t('treeUpload.stop') }}
       </UButton>
-      <UButton v-else class="min-h-control" color="neutral" variant="ghost" @click="open = false">
+      <UButton v-else color="neutral" variant="ghost" @click="open = false">
         {{ $t('security.cancel') }}
       </UButton>
       <UButton
         type="submit"
         form="tree-upload"
-        class="min-h-control"
         :disabled="!plan || reading"
         :loading="running"
         data-tree-go

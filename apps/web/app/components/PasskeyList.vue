@@ -114,18 +114,12 @@ const remove = (p: Passkey) =>
             :name="`passkey-name-${p.id}`"
             class="grow"
           >
-            <UInput v-model="newName" maxlength="60" class="w-full" size="xl" />
+            <UInput v-model="newName" maxlength="60" class="w-full" />
           </UFormField>
-          <UButton
-            type="submit"
-            class="min-h-control"
-            color="neutral"
-            variant="outline"
-            :loading="sending === p.id"
-          >
+          <UButton type="submit" color="neutral" variant="outline" :loading="sending === p.id">
             {{ $t('account.save') }}
           </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="renaming = null">
+          <UButton color="neutral" variant="ghost" @click="renaming = null">
             {{ $t('security.cancel') }}
           </UButton>
         </form>
@@ -138,7 +132,6 @@ const remove = (p: Passkey) =>
           </div>
           <div class="flex flex-wrap gap-2">
             <UButton
-              class="min-h-control"
               color="neutral"
               variant="outline"
               :aria-label="$t('security.passkeys.renameOf', { name: label(p) })"
@@ -147,7 +140,6 @@ const remove = (p: Passkey) =>
               {{ $t('security.passkeys.rename') }}
             </UButton>
             <UButton
-              class="min-h-control"
               color="error"
               variant="outline"
               :loading="sending === p.id"
@@ -170,12 +162,11 @@ const remove = (p: Passkey) =>
       {{ $t('security.lastFactor') }}
     </p>
 
-    <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
-    <p v-if="done" role="status" class="text-(--app-success)">{{ done }}</p>
+    <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
+    <p v-if="done" role="status" class="text-detail text-(--app-success)">{{ done }}</p>
 
     <UButton
       v-if="passkey.supported()"
-      class="min-h-control"
       color="neutral"
       variant="outline"
       icon="i-lucide-fingerprint"

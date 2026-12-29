@@ -93,7 +93,7 @@ async function disconnect(bot: MyTelegramBot) {
   <SettingsGroup :title="$t('account.telegram.title')">
     <LoadFailed v-if="error" :text="$t('account.telegram.loadError')" @retry="() => refresh()" />
     <ListSkeleton v-else-if="!data" :label="$t('account.loading')" :rows="1" :action="false" />
-    <p v-else-if="bots.length === 0" class="p-4 text-(--app-text-muted)">
+    <p v-else-if="bots.length === 0" class="p-4 text-detail text-(--app-text-muted)">
       {{ $t('account.telegram.none') }}
     </p>
     <template v-else>
@@ -117,8 +117,8 @@ async function disconnect(bot: MyTelegramBot) {
         </div>
         <template v-if="bot.linkedAt">
           <UButton
-            color="neutral"
-            variant="ghost"
+            color="error"
+            variant="outline"
             size="sm"
             :loading="busy === bot.bot"
             data-testid="telegram-unlink"
@@ -153,7 +153,11 @@ async function disconnect(bot: MyTelegramBot) {
           {{ $t('account.telegram.link') }}
         </UButton>
       </SettingsRow>
-      <p v-if="problem" role="alert" class="border-t border-(--app-border) p-4 text-(--app-danger)">
+      <p
+        v-if="problem"
+        role="alert"
+        class="border-t border-(--app-border) p-4 text-detail text-(--app-danger)"
+      >
         {{ problem }}
       </p>
     </template>

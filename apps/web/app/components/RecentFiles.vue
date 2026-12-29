@@ -68,7 +68,9 @@ const libraryPage = computed(() => org.to(`/spazi/${props.workspace.slug}/librer
         $t('client.libraryLink')
       }}</NuxtLink>
     </SectionHead>
-    <p v-if="failed" role="alert" class="text-(--app-danger)">{{ $t('library.loadError') }}</p>
+    <p v-if="failed" role="alert" class="text-detail text-(--app-danger)">
+      {{ $t('library.loadError') }}
+    </p>
     <ul
       v-else-if="!page"
       :aria-label="$t('library.loading')"
@@ -77,12 +79,7 @@ const libraryPage = computed(() => org.to(`/spazi/${props.workspace.slug}/librer
     >
       <li v-for="n in 6" :key="n" class="skeleton aspect-square rounded-lg" aria-hidden="true" />
     </ul>
-    <p
-      v-else-if="page.items.length === 0"
-      class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-    >
-      {{ $t('library.noRecent') }}
-    </p>
+    <EmptyState v-else-if="page.items.length === 0" :title="$t('library.noRecent')" />
     <ul
       v-else
       :aria-label="$t('library.recent')"
@@ -125,7 +122,7 @@ const libraryPage = computed(() => org.to(`/spazi/${props.workspace.slug}/librer
             data-failed
           >
             <UIcon name="i-lucide-file-x" class="size-6" />
-            <span class="text-xs font-semibold">{{ $t('library.status.failed') }}</span>
+            <span class="text-caption font-semibold">{{ $t('library.status.failed') }}</span>
           </span>
           <span
             v-else
@@ -133,7 +130,7 @@ const libraryPage = computed(() => org.to(`/spazi/${props.workspace.slug}/librer
             aria-hidden="true"
           >
             <UIcon :name="f.kind === 'video' ? 'i-lucide-film' : 'i-lucide-image'" class="size-6" />
-            <span v-if="f.status !== 'ready'" class="text-xs">{{
+            <span v-if="f.status !== 'ready'" class="text-caption">{{
               $t(`library.status.${f.status}`)
             }}</span>
           </span>

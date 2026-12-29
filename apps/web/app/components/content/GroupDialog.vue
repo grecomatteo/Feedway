@@ -80,21 +80,21 @@ async function submit() {
           name="group-name"
           :error="problem?.field === 'name' ? problem.message : undefined"
         >
-          <UInput v-model="name" class="w-full" size="xl" maxlength="80" autofocus />
+          <UInput v-model="name" class="w-full" maxlength="80" autofocus />
         </UFormField>
         <fieldset class="min-w-0">
-          <legend class="mb-2 text-sm font-semibold">
+          <legend class="mb-2 text-body font-semibold">
             {{ $t('contentSettings.groups.accounts') }}
           </legend>
-          <p v-if="profiles.length === 0" class="text-sm text-(--app-text-muted)">
+          <p v-if="profiles.length === 0" class="text-detail text-(--app-text-muted)">
             {{ $t('contentSettings.groups.noAccounts') }}
           </p>
           <ul
             v-else
-            class="max-h-72 divide-y divide-(--app-border) overflow-y-auto rounded-xl border border-(--app-border)"
+            class="max-h-72 divide-y divide-(--app-border) overflow-y-auto rounded-card border border-(--app-border)"
           >
             <li v-for="p in profiles" :key="p.key" class="px-4 py-2">
-              <p class="py-1 text-sm font-semibold">{{ profileName(p) }}</p>
+              <p class="py-1 text-body font-semibold">{{ profileName(p) }}</p>
               <ul>
                 <li v-for="a in p.accounts" :key="a.id">
                   <!-- the whole row ticks the account, not only the box -->
@@ -115,34 +115,31 @@ async function submit() {
               </ul>
             </li>
           </ul>
-          <p v-if="gone > 0" class="mt-2 text-sm text-(--app-warning)">
+          <p v-if="gone > 0" class="mt-2 text-detail text-(--app-warning)">
             {{ $t('contentSettings.groups.goneInDialog', { n: gone }, gone) }}
           </p>
         </fieldset>
         <p
           v-if="problem && problem.field !== 'name'"
           role="alert"
-          class="text-sm text-(--app-danger)"
+          class="text-detail text-(--app-danger)"
         >
           {{ problem.message }}
         </p>
       </form>
     </template>
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton
-          type="submit"
-          form="group-form"
-          class="min-h-control"
-          :loading="sending"
-          :aria-disabled="picked.length === 0 || undefined"
-        >
-          {{ group ? $t('contentSettings.save') : $t('contentSettings.groups.create') }}
-        </UButton>
-        <UButton class="min-h-control" color="neutral" variant="ghost" @click="open = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton
+        type="submit"
+        form="group-form"
+        :loading="sending"
+        :aria-disabled="picked.length === 0 || undefined"
+      >
+        {{ group ? $t('contentSettings.save') : $t('contentSettings.groups.create') }}
+      </UButton>
     </template>
   </UModal>
 </template>

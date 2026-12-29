@@ -208,10 +208,6 @@ function scheduledOff(p: WorkspaceProfile | null | undefined) {
   const n = list.value.find((x) => x.key === p.key)?.scheduledPosts ?? p.scheduledPosts
   return n > 0 ? t('client.scheduledOff', { name: profileName(p), n }, n) : null
 }
-/** The window's description, read when it opens: the warning too, not only the note shown. */
-const described = (text: string, p: WorkspaceProfile | null | undefined) =>
-  [text, scheduledOff(p)].filter(Boolean).join(' ')
-
 async function change(remove: string[], add: string[], message: string) {
   const c = client.value
   if (!c || busy.value) return false
@@ -341,8 +337,8 @@ watch(
 
 <template>
   <div class="flex flex-col gap-section" :data-ready="ready || undefined">
-    <p v-if="done" role="status" class="text-sm text-(--app-success)">{{ done }}</p>
-    <p v-if="problem && !pickOpen" role="alert" class="text-sm text-(--app-danger)">
+    <p v-if="done" role="status" class="text-detail text-(--app-success)">{{ done }}</p>
+    <p v-if="problem && !pickOpen" role="alert" class="text-detail text-(--app-danger)">
       {{ problem }}
     </p>
 
@@ -384,12 +380,7 @@ watch(
             :text="$t('client.postsError')"
             @retry="agenda.refresh()"
           />
-          <p
-            v-else-if="nextPosts.length === 0"
-            class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-          >
-            {{ $t('client.noNextPosts') }}
-          </p>
+          <EmptyState v-else-if="nextPosts.length === 0" :title="$t('client.noNextPosts')" />
           <!-- the date on one line only where the title still has room (from lg) -->
           <ListSurface
             v-else
@@ -614,7 +605,7 @@ watch(
           />
           <p
             v-else-if="members && members.items.length === 0"
-            class="rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-4 text-(--app-text-muted)"
+            class="rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-4 text-detail text-(--app-text-muted)"
           >
             {{ $t('client.noPeople') }}
           </p>
@@ -643,11 +634,9 @@ watch(
           client: client?.name ?? '',
         })
       "
-      :description="described($t('client.removeText'), removing)"
-      :ui="DIALOG_UI"
     >
-      <template #body>
-        <p class="text-(--app-text-muted)">{{ $t('client.removeText') }}</p>
+      <template #description>
+        {{ $t('client.removeText') }}
         <WarningNote
           v-if="scheduledOff(removing)"
           :text="scheduledOff(removing) ?? ''"
@@ -657,20 +646,10 @@ watch(
       </template>
       <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
       <template #footer>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="neutral"
-          variant="outline"
-          @click="removing = null"
-        >
+        <UButton color="neutral" variant="ghost" @click="removing = null">
           {{ $t('security.cancel') }}
         </UButton>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="error"
-          :loading="busy"
-          @click="remove"
-        >
+        <UButton color="error" :loading="busy" @click="remove">
           {{ $t('client.remove') }}
         </UButton>
       </template>
@@ -684,7 +663,6 @@ watch(
           : $t('client.addTitle', { client: client?.name ?? '' })
       "
       :description="picking?.replace ? $t('client.replaceHelp') : $t('client.addHelp')"
-      :announced="picking?.replace ? described($t('client.replaceHelp'), picking.replace) : null"
       :confirm="picking?.replace ? $t('client.replace') : $t('client.add')"
       :profiles="orphans"
       :busy="busy"

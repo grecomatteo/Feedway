@@ -129,7 +129,7 @@ async function download(item: DataExport) {
             />
             {{ $t('dataExport.stepPreparing') }}
           </li>
-          <li aria-hidden="true" class="text-(--app-text-muted)">→</li>
+          <li aria-hidden="true" class="text-detail text-(--app-text-muted)">→</li>
           <li
             class="flex items-center gap-1.5"
             :class="latest.status === 'ready' ? 'font-semibold' : 'text-(--app-text-muted)'"
@@ -175,11 +175,15 @@ async function download(item: DataExport) {
         </span>
       </div>
 
-      <p v-if="!preparing" class="text-(--app-text-muted)">
+      <p v-if="!preparing" class="text-detail text-(--app-text-muted)">
         {{ $t('dataExport.limit') }} {{ $t('dataExport.reauth') }}
       </p>
 
-      <p v-if="problem" role="alert" class="flex items-center gap-2 text-(--app-danger)">
+      <p
+        v-if="problem"
+        role="alert"
+        class="flex items-center gap-2 text-detail text-(--app-danger)"
+      >
         <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
         {{ problem }}
       </p>

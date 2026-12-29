@@ -183,29 +183,6 @@ async function revoke() {
   }
 }
 
-// a side panel; on a phone a sheet from the bottom, as the client's links
-const phone = ref(false)
-let phoneQuery: MediaQueryList | null = null
-const onPhone = () => (phone.value = phoneQuery?.matches ?? false)
-onMounted(() => {
-  phoneQuery = window.matchMedia('(max-width: 63.99rem)')
-  onPhone()
-  phoneQuery.addEventListener('change', onPhone)
-})
-onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
-const ui = computed(() => ({
-  overlay: 'bg-[rgb(36_35_33/0.4)]',
-  content: phone.value
-    ? 'max-h-[88dvh] rounded-t-2xl border border-b-0 border-(--app-border) bg-(--app-surface) ring-0'
-    : 'md:max-w-[28rem] border-s border-(--app-border) bg-(--app-surface) ring-0',
-  header: 'min-h-14 py-0 pr-12 pl-5 border-b border-(--app-border)',
-  title: 'truncate font-display text-base/[22px] font-semibold tracking-[-0.01em]',
-  close: 'top-7 end-3 -translate-y-1/2',
-  description: 'sr-only',
-  body: 'p-5 sm:p-5',
-  footer:
-    'justify-end gap-2 border-t border-(--app-border) px-5 py-3.5 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))]',
-}))
 const expiryOptions = computed(() =>
   EXPIRIES.map((value) => ({ value, label: t(`agents.tokens.expiry.${value}`) })),
 )
@@ -227,17 +204,21 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
       >
     </template>
     <div class="border-b border-(--app-border) px-4 py-3">
-      <p class="text-(--app-text-muted)">{{ $t('agents.tokens.intro') }}</p>
+      <p class="text-detail text-(--app-text-muted)">{{ $t('agents.tokens.intro') }}</p>
     </div>
     <ListSkeleton v-if="!data && !error" :rows="1" />
     <LoadFailed v-else-if="error" :text="$t('agents.tokens.loadError')" @retry="refresh()" />
     <template v-else-if="data">
-      <p v-if="usable.length === 0" class="px-4 py-3 text-(--app-text-muted)" data-token-off>
+      <p
+        v-if="usable.length === 0"
+        class="px-4 py-3 text-detail text-(--app-text-muted)"
+        data-token-off
+      >
         {{ data.agencies.length === 0 ? $t('agents.tokens.noAgency') : $t('agents.tokens.allOff') }}
       </p>
       <p
         v-else-if="data.items.length === 0"
-        class="px-4 py-3 text-(--app-text-muted)"
+        class="px-4 py-3 text-detail text-(--app-text-muted)"
         data-token-empty
       >
         {{ $t('agents.tokens.empty') }}
@@ -277,14 +258,14 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
       </ul>
     </template>
   </SettingsGroup>
-  <p v-if="revokeProblem" role="alert" class="text-(--app-danger)">{{ revokeProblem }}</p>
+  <p v-if="revokeProblem" role="alert" class="text-detail text-(--app-danger)">
+    {{ revokeProblem }}
+  </p>
 
-  <USlideover
+  <UModal
     v-model:open="open"
-    :side="phone ? 'bottom' : 'right'"
     :title="mode === 'created' ? $t('agents.tokens.created.title') : $t('agents.tokens.form.title')"
-    :description="$t('agents.tokens.intro')"
-    :ui="ui"
+    :description="mode === 'created' ? undefined : $t('agents.tokens.intro')"
   >
     <template #body>
       <form
@@ -297,7 +278,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
       >
         <UFormField
           :label="$t('agents.tokens.form.name')"
-          :help="$t('agents.tokens.form.nameHelp')"
+          :description="$t('agents.tokens.form.nameHelp')"
           name="token-name"
           :error="errorOf('name')"
         >
@@ -310,7 +291,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
         >
           <USelect v-model="form.organizationId" :items="agencyOptions" class="w-full" />
         </UFormField>
-        <p v-else class="text-(--app-text-muted)">
+        <p v-else class="text-detail text-(--app-text-muted)">
           {{ $t('agents.tokens.form.onlyAgency', { agency: agency?.name ?? '' }) }}
         </p>
         <fieldset class="grid min-w-0 gap-3">
@@ -341,7 +322,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
         <p
           v-if="problem && !['name', 'scopes', 'expiresInDays'].includes(problem.field ?? '')"
           role="alert"
-          class="text-(--app-danger)"
+          class="text-detail text-(--app-danger)"
         >
           {{ problem.message }}
         </p>
@@ -388,7 +369,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
     </template>
     <template #footer>
       <template v-if="mode === 'form'">
-        <UButton color="neutral" variant="outline" @click="open = false">{{
+        <UButton color="neutral" variant="ghost" @click="open = false">{{
           $t('security.cancel')
         }}</UButton>
         <UButton type="submit" form="token-form" :loading="saving">{{
@@ -397,7 +378,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
       </template>
       <UButton v-else @click="open = false">{{ $t('agents.tokens.created.done') }}</UButton>
     </template>
-  </USlideover>
+  </UModal>
 
   <UModal
     v-model:open="revokeOpen"
@@ -405,14 +386,12 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
     :description="$t('agents.tokens.confirmText')"
   >
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton color="error" :loading="revokeBusy" @click="revoke">
-          {{ $t('agents.tokens.revoke') }}
-        </UButton>
-        <UButton color="neutral" variant="outline" @click="revokeOpen = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="revokeOpen = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton color="error" :loading="revokeBusy" @click="revoke">
+        {{ $t('agents.tokens.revoke') }}
+      </UButton>
     </template>
   </UModal>
   <ReauthDialog

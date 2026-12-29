@@ -53,8 +53,8 @@ async function confirm() {
         />
         {{ $t('confirmEmail.done', { email: confirmed }) }}
       </p>
-      <p class="text-(--app-text-muted)">{{ $t('confirmEmail.doneNext') }}</p>
-      <UButton to="/accedi" block size="xl" class="min-h-control">
+      <p class="text-detail text-(--app-text-muted)">{{ $t('confirmEmail.doneNext') }}</p>
+      <UButton to="/accedi" block>
         {{ $t('home.signIn') }}
       </UButton>
     </template>
@@ -68,18 +68,11 @@ async function confirm() {
     </p>
     <template v-else>
       <p>{{ $t('confirmEmail.intro') }}</p>
-      <p v-if="problem" role="alert" class="flex items-start gap-2 text-(--app-danger)">
+      <p v-if="problem" role="alert" class="flex items-start gap-2 text-detail text-(--app-danger)">
         <UIcon name="i-lucide-triangle-alert" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         {{ problem.message }}
       </p>
-      <UButton
-        block
-        size="xl"
-        class="min-h-control"
-        :loading="sending"
-        :disabled="!ready"
-        @click="confirm"
-      >
+      <UButton block :loading="sending" :disabled="!ready" @click="confirm">
         {{ $t('confirmEmail.button') }}
       </UButton>
     </template>

@@ -159,10 +159,10 @@ const canAccept = computed(
           : $t(`agents.consent.${blocked}.title`)
       }}
     </h1>
-    <p v-if="blocked !== 'loadError'" class="text-(--app-text-muted)">
+    <p v-if="blocked !== 'loadError'" class="text-detail text-(--app-text-muted)">
       {{ $t(`agents.consent.${blocked}.text`) }}
     </p>
-    <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+    <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
     <div class="flex flex-wrap justify-center gap-3">
       <UButton
         v-if="blocked === 'loadError'"
@@ -189,7 +189,7 @@ const canAccept = computed(
     </div>
   </div>
 
-  <p v-else-if="!request" role="status" class="text-center text-(--app-text-muted)">
+  <p v-else-if="!request" role="status" class="text-center text-detail text-(--app-text-muted)">
     {{ $t('agents.consent.loading') }}
   </p>
 
@@ -204,13 +204,13 @@ const canAccept = computed(
   <form v-else class="grid gap-7" novalidate data-consent @submit.prevent="answer(true)">
     <header class="grid justify-items-center gap-3 text-center">
       <span
-        class="flex size-12 items-center justify-center rounded-xl border border-(--app-border) bg-(--app-surface)"
+        class="flex size-12 items-center justify-center rounded-card border border-(--app-border) bg-(--app-surface)"
         aria-hidden="true"
       >
         <UIcon name="i-lucide-bot" class="size-6" />
       </span>
       <h1>{{ $t('agents.consent.title', { client: clientName }) }}</h1>
-      <p class="text-(--app-text-muted)">
+      <p class="text-detail text-(--app-text-muted)">
         {{ $t('agents.consent.lead', { client: clientName }) }}
       </p>
       <p
@@ -324,7 +324,7 @@ const canAccept = computed(
     </fieldset>
 
     <div class="grid gap-3">
-      <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+      <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
       <UButton
         type="submit"
         block

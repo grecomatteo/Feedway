@@ -57,17 +57,17 @@ async function submit() {
           name="label-name"
           :error="problem?.field === 'name' ? problem.message : undefined"
         >
-          <UInput v-model="name" class="w-full" size="xl" maxlength="40" autofocus />
+          <UInput v-model="name" class="w-full" maxlength="40" autofocus />
         </UFormField>
         <fieldset class="min-w-0">
-          <legend class="mb-2 text-sm font-semibold">
+          <legend class="mb-2 text-body font-semibold">
             {{ $t('contentSettings.labels.color') }}
           </legend>
           <div class="flex flex-wrap gap-2">
             <label
               v-for="c in LABEL_COLOR_NAMES"
               :key="c"
-              class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
+              class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-body has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
               :class="
                 color === c
                   ? 'border-(--app-text) font-semibold'
@@ -83,21 +83,19 @@ async function submit() {
         <p
           v-if="problem && problem.field !== 'name'"
           role="alert"
-          class="text-sm text-(--app-danger)"
+          class="text-detail text-(--app-danger)"
         >
           {{ problem.message }}
         </p>
       </form>
     </template>
     <template #footer>
-      <div class="flex flex-wrap gap-3">
-        <UButton type="submit" form="label-form" class="min-h-control" :loading="sending">
-          {{ label ? $t('contentSettings.save') : $t('contentSettings.labels.create') }}
-        </UButton>
-        <UButton class="min-h-control" color="neutral" variant="ghost" @click="open = false">
-          {{ $t('security.cancel') }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton type="submit" form="label-form" :loading="sending">
+        {{ label ? $t('contentSettings.save') : $t('contentSettings.labels.create') }}
+      </UButton>
     </template>
   </UModal>
 </template>

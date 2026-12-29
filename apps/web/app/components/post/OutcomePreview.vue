@@ -159,7 +159,7 @@ watch([view, accountId], () => (feedAt.value = 0))
       />
     </div>
     <template v-if="tab && view && version">
-      <label v-if="tab.differ" class="flex flex-col gap-1 text-sm">
+      <label v-if="tab.differ" class="flex flex-col gap-1 text-body">
         <span class="sr-only">{{ t('posts.preview.account') }}</span>
         <select
           v-model="accountId"

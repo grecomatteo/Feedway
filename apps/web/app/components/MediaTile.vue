@@ -170,7 +170,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
       </span>
       <span
         v-if="file.kind === 'video' && file.status === 'ready' && file.durationMs !== null"
-        class="absolute bottom-1.5 left-1.5 flex h-5 items-center gap-1 rounded-md bg-[rgb(20_20_20/0.72)] px-1.5 text-xs text-white tabular-nums"
+        class="absolute bottom-1.5 left-1.5 flex h-5 items-center gap-1 rounded-md bg-[rgb(20_20_20/0.72)] px-1.5 text-caption text-white tabular-nums"
       >
         <UIcon name="i-lucide-clapperboard" class="size-3" />
         {{ formatDuration(file.durationMs) }}
@@ -181,7 +181,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
            tooltip and for the screen reader -->
       <button
         type="button"
-        class="truncate text-left text-[0.8125rem] leading-[1.125rem] font-medium select-none after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
+        class="truncate text-left text-detail leading-[1.125rem] font-medium select-none after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
         :title="file.originalName"
         :tabindex="selecting ? -1 : undefined"
         :aria-hidden="selecting || undefined"
@@ -191,7 +191,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
           file.originalName
         }}
       </button>
-      <span class="truncate text-xs text-(--app-text-muted) max-md:hidden" data-meta>
+      <span class="truncate text-caption text-(--app-text-muted) max-md:hidden" data-meta>
         <template v-if="state"
           >{{ state.label }}<template v-if="percent !== null"> · {{ percent }}%</template></template
         >
@@ -199,13 +199,13 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
       </span>
       <span
         v-if="state && state.tone === 'danger'"
-        class="truncate text-xs text-(--app-danger) md:hidden"
+        class="truncate text-caption text-(--app-danger) md:hidden"
         >{{ state.label }}</span
       >
       <!-- the use is a fact, not a link: neutral text after a small dot (revisione 1.0) -->
       <span
         v-if="used"
-        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-(--app-text-muted)"
+        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-(--app-text-muted)"
         data-used-in
       >
         <span class="size-1.5 shrink-0 rounded-full bg-(--app-info)" aria-hidden="true" />
@@ -243,7 +243,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
   </li>
   <li
     v-else
-    class="group relative flex min-w-0 items-center gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) p-2 transition-shadow focus-within:ring-2 focus-within:ring-(--app-focus) hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
+    class="group relative flex min-w-0 items-center gap-3 rounded-card border border-(--app-border) bg-(--app-surface) p-2 transition-shadow focus-within:ring-2 focus-within:ring-(--app-focus) hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
     :class="selected ? 'ring-2 ring-(--app-text)' : ''"
     draggable="true"
     :data-media-id="file.id"
@@ -302,7 +302,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
       <div class="min-w-0 flex-1 px-0.5">
         <button
           type="button"
-          class="line-clamp-2 w-full text-left text-sm font-semibold select-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+          class="line-clamp-2 w-full text-left text-body font-semibold select-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
           :title="file.originalName"
           :tabindex="selecting ? -1 : undefined"
           :aria-hidden="selecting || undefined"
@@ -313,7 +313,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
           }}
         </button>
         <p
-          class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-[0.8125rem] text-(--app-text-muted)"
+          class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-detail text-(--app-text-muted)"
         >
           <StatusDot v-if="state?.tone === 'danger'" :tone="state.tone" :label="state.label" />
           <span v-else-if="state" class="truncate"

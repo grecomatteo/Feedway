@@ -94,19 +94,19 @@ const previews = computed(() =>
     <p role="status" class="sr-only">
       <template v-if="result === 'saved'">{{ $t('palette.saved') }}</template>
     </p>
-    <p v-if="result === 'failed'" role="alert" class="mt-2 text-sm text-(--app-danger)">
+    <p v-if="result === 'failed'" role="alert" class="mt-2 text-detail text-(--app-danger)">
       {{ $t('palette.failed') }}
     </p>
   </fieldset>
   <fieldset v-else class="space-y-3" aria-describedby="palette-help">
-    <legend class="text-sm font-medium">{{ $t('palette.label') }}</legend>
-    <p id="palette-help" class="text-sm text-(--app-text-muted)">{{ $t('palette.help') }}</p>
+    <legend class="text-body font-medium">{{ $t('palette.label') }}</legend>
+    <p id="palette-help" class="text-detail text-(--app-text-muted)">{{ $t('palette.help') }}</p>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       <label
         v-for="p in previews"
         :key="p.id"
         :data-palette-option="p.id"
-        class="group relative flex cursor-pointer flex-col gap-2 rounded-xl border border-(--app-border) bg-(--app-surface) p-2 has-checked:border-(--app-focus) has-checked:ring-1 has-checked:ring-(--app-focus) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--app-focus) hover:border-(--app-field-border)"
+        class="group relative flex cursor-pointer flex-col gap-2 rounded-card border border-(--app-border) bg-(--app-surface) p-2 has-checked:border-(--app-focus) has-checked:ring-1 has-checked:ring-(--app-focus) has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--app-focus) hover:border-(--app-field-border)"
       >
         <input
           type="radio"
@@ -137,8 +137,8 @@ const previews = computed(() =>
         </span>
         <span class="flex min-h-6 items-center justify-between gap-1 px-0.5">
           <span class="flex flex-col leading-tight">
-            <span class="text-sm font-medium">{{ p.name }}</span>
-            <span v-if="p.id === 'feedway'" class="text-xs text-(--app-text-muted)">
+            <span class="text-body font-medium">{{ p.name }}</span>
+            <span v-if="p.id === 'feedway'" class="text-caption text-(--app-text-muted)">
               {{ $t('palette.default') }}
             </span>
           </span>
@@ -151,10 +151,10 @@ const previews = computed(() =>
       </label>
     </div>
     <!-- always there, so screen readers hear what appears in it -->
-    <p role="status" class="min-h-5 text-sm text-(--app-success)">
+    <p role="status" class="min-h-5 text-detail text-(--app-success)">
       <template v-if="result === 'saved'">{{ $t('palette.saved') }}</template>
     </p>
-    <p v-if="result === 'failed'" role="alert" class="text-sm text-(--app-danger)">
+    <p v-if="result === 'failed'" role="alert" class="text-detail text-(--app-danger)">
       {{ $t('palette.failed') }}
     </p>
   </fieldset>

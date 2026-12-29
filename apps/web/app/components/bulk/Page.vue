@@ -230,7 +230,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
         @undo="tb.undo"
         @again="tb.again"
       />
-      <p v-if="tb.followProblem.value" role="alert" class="text-(--app-danger)">
+      <p v-if="tb.followProblem.value" role="alert" class="text-detail text-(--app-danger)">
         {{ $t('bulk.progress.lost', { message: tb.followProblem.value }) }}
       </p>
 
@@ -238,7 +238,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
       <template v-if="!tb.result.value">
         <p
           v-if="blocker && blockerPressed"
-          class="text-(--app-text-muted) lg:hidden"
+          class="text-detail text-(--app-text-muted) lg:hidden"
           aria-hidden="true"
           data-bulk-blocker-below
         >
@@ -273,7 +273,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
           <UIcon name="i-lucide-images" class="size-7 text-(--app-text-muted)" aria-hidden="true" />
           <h2 class="text-[15px]/5 font-semibold">{{ $t('bulk.drop.title') }}</h2>
           <!-- a finger cannot drag files here: on a touch screen the sentence says to choose them -->
-          <p class="max-w-prose text-(--app-text-muted)">
+          <p class="max-w-prose text-detail text-(--app-text-muted)">
             <span class="pointer-coarse:hidden">{{ $t('bulk.drop.text') }}</span>
             <span class="hidden pointer-coarse:inline">{{ $t('bulk.drop.textTouch') }}</span>
           </p>
@@ -367,7 +367,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
               <UTooltip :text="$t('bulk.drop.sheet')" :content="{ side: 'bottom' }">
                 <UButton
                   color="neutral"
-                  variant="ghost"
+                  variant="outline"
                   icon="i-lucide-file-spreadsheet"
                   :disabled="tb.room.value === 0"
                   data-bulk-sheet
@@ -390,14 +390,22 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
           </div>
 
           <div class="space-y-1 text-detail" aria-live="polite">
-            <p v-if="tb.mergeRefused.value" class="text-(--app-warning)" data-bulk-merge-refused>
+            <p
+              v-if="tb.mergeRefused.value"
+              class="text-detail text-(--app-warning)"
+              data-bulk-merge-refused
+            >
               {{
                 tb.mergeRefused.value === 'many'
                   ? $t('bulk.tools.mergeMany')
                   : $t('bulk.tools.mergeFew')
               }}
             </p>
-            <p v-if="tb.slotState.value === 'none'" class="text-(--app-warning)" data-bulk-no-slots>
+            <p
+              v-if="tb.slotState.value === 'none'"
+              class="text-detail text-(--app-warning)"
+              data-bulk-no-slots
+            >
               {{ $t('bulk.tools.noSlots') }}
               <NuxtLink
                 v-if="['owner', 'admin', 'manager'].includes(client.myRole)"
@@ -406,25 +414,41 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
                 >{{ $t('bulk.tools.contentSettings') }}</NuxtLink
               >
             </p>
-            <p v-if="tb.slotState.value === 'short'" class="text-(--app-warning)">
+            <p v-if="tb.slotState.value === 'short'" class="text-detail text-(--app-warning)">
               {{ $t('bulk.tools.slotsShort', tb.slotsLeft.value) }}
             </p>
-            <p v-if="tb.slotState.value === 'failed'" role="alert" class="text-(--app-danger)">
+            <p
+              v-if="tb.slotState.value === 'failed'"
+              role="alert"
+              class="text-detail text-(--app-danger)"
+            >
               {{ $t('bulk.tools.slotsFailed') }}
             </p>
-            <p v-if="uploading" class="text-(--app-text-muted) tabular-nums" data-bulk-uploads>
+            <p
+              v-if="uploading"
+              class="text-detail text-(--app-text-muted) tabular-nums"
+              data-bulk-uploads
+            >
               {{ $t('bulk.upload.overall', { done: readyCount, n: fileCount }) }}
             </p>
-            <p v-if="tb.leftOut.value > 0" class="text-(--app-warning)">
+            <p v-if="tb.leftOut.value > 0" class="text-detail text-(--app-warning)">
               {{ $t('bulk.upload.leftOut', tb.leftOut.value) }}
             </p>
-            <p v-for="item in tb.refused.value" :key="item.key" class="text-(--app-danger)">
+            <p
+              v-for="item in tb.refused.value"
+              :key="item.key"
+              class="text-detail text-(--app-danger)"
+            >
               {{ $t('bulk.upload.refused', { name: item.name, reason: item.message ?? '' }) }}
             </p>
-            <p v-if="tb.undated.value > 0" class="text-(--app-text-muted)" data-bulk-undated>
+            <p
+              v-if="tb.undated.value > 0"
+              class="text-detail text-(--app-text-muted)"
+              data-bulk-undated
+            >
               {{ $t('bulk.schedule.undated', tb.undated.value) }}
             </p>
-            <p v-if="tb.sendProblem.value" role="alert" class="text-(--app-danger)">
+            <p v-if="tb.sendProblem.value" role="alert" class="text-detail text-(--app-danger)">
               {{ $t('bulk.schedule.failed', { message: tb.sendProblem.value }) }}
             </p>
           </div>

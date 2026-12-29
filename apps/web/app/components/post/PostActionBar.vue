@@ -197,6 +197,18 @@ const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */
 const busyElsewhere = computed(() => e.acting.value === 'unschedule' || e.acting.value === 'cancel')
 /** The two rare actions of a scheduled post go in its «⋯» (review 1/12): the dangerous one last. */
+/** «Elimina» never stands alone in the bar: it is in the «⋯», as in every row. */
+const draftMenu = computed(() => [
+  [
+    {
+      label: t('posts.actions.trashDraft'),
+      icon: 'i-lucide-trash-2',
+      color: 'error' as const,
+      disabled: e.acting.value === 'delete',
+      onSelect: () => emit('remove'),
+    },
+  ],
+])
 const scheduledMenu = computed(() => [
   [
     {
@@ -276,16 +288,12 @@ const scheduledMenu = computed(() => [
         <span class="max-lg:sr-only">{{ missing.text }}</span>
       </button>
       <template v-if="draft && e.editable.value">
-        <UButton
+        <RowActions
           v-if="mayTrash"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-trash-2"
-          class="size-11 shrink-0 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
-          :aria-label="$t('posts.actions.trashDraft')"
-          :loading="e.acting.value === 'delete'"
-          data-editor-trash
-          @click="emit('remove')"
+          :name="''"
+          :label="$t('posts.actions.more')"
+          :items="draftMenu"
+          data-editor-more
         />
         <UButton
           :color="e.may.value.publish ? 'neutral' : 'primary'"
@@ -403,7 +411,7 @@ const scheduledMenu = computed(() => [
         color="neutral"
         variant="outline"
         size="sm"
-        class="shrink-0 max-md:min-h-control"
+        class="shrink-0"
         @click="e.flush()"
       >
         {{ $t('posts.save.retry') }}
@@ -413,7 +421,7 @@ const scheduledMenu = computed(() => [
         color="neutral"
         variant="outline"
         size="sm"
-        class="shrink-0 max-md:min-h-control"
+        class="shrink-0"
         @click="e.reload()"
       >
         {{ $t('posts.save.reload') }}
@@ -421,16 +429,12 @@ const scheduledMenu = computed(() => [
     </div>
     <div class="ms-auto flex min-w-0 flex-wrap justify-end gap-2">
       <template v-if="draft && e.editable.value">
-        <UButton
+        <RowActions
           v-if="mayTrash"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-trash-2"
-          class="size-11 shrink-0 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
-          :aria-label="$t('posts.actions.trashDraft')"
-          :loading="e.acting.value === 'delete'"
-          data-editor-trash
-          @click="emit('remove')"
+          :name="''"
+          :label="$t('posts.actions.more')"
+          :items="draftMenu"
+          data-editor-more
         />
         <UButton
           v-if="e.may.value.publish"

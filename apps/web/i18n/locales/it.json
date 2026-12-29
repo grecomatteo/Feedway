@@ -1206,8 +1206,8 @@
       "missing": "Manca il titolare",
       "controllerName": "Titolare del trattamento",
       "contactEmail": "Email per la privacy",
-      "extraText": "Testo aggiuntivo",
-      "extraTextHelp": "Facoltativo: per esempio il responsabile della protezione dei dati o la sede. Fino a 2000 caratteri, testo semplice."
+      "extraText": "Testo aggiuntivo (facoltativo)",
+      "extraTextHelp": "Per esempio il responsabile della protezione dei dati o la sede. Fino a 2000 caratteri."
     },
     "tabs": {
       "general": "Generali",
@@ -1251,7 +1251,6 @@
     "notVerified": "Da provare",
     "verified": "Funziona",
     "rejected": "Non funziona",
-    "rejectedAt": "Meta l'ha rifiutata il {when}: aggiorna App ID o App Secret.",
     "updatedAt": "Ultima modifica: {when}.",
     "verifiedAt": "Meta l'ha accettata il {when}.",
     "emptyTitle": "L'app Meta non è ancora configurata",
@@ -1260,10 +1259,10 @@
     "appSecret": "App Secret",
     "appSecretKeep": "È impostato. Lascia vuoto per tenerlo; scrivine uno nuovo per sostituirlo.",
     "appSecretSet": "impostato (non si rilegge mai)",
-    "businessId": "ID del Business Manager",
-    "businessIdHelp": "Facoltativo: con questo i link delle guide aprono direttamente il tuo Business Manager e i Collegamenti mostrano il suo nome. Lo trovi in Impostazioni del business → Informazioni sul business.",
+    "businessId": "ID del Business Manager (facoltativo)",
+    "businessIdHelp": "Con questo i link delle guide aprono direttamente il tuo Business Manager e i Collegamenti mostrano il suo nome. Lo trovi in Impostazioni del business → Informazioni sul business.",
     "dataUseCheckup": "Scadenza del Data Use Checkup",
-    "dataUseCheckupHelp": "Facoltativa. La data entro cui Meta chiede la verifica annuale sull'uso dei dati: la trovi nella dashboard dell'app. Ti avvisiamo 30 giorni prima.",
+    "dataUseCheckupHelp": "La data entro cui Meta chiede la verifica annuale sull'uso dei dati: la trovi nella dashboard dell'app. Ti avvisiamo 30 giorni prima.",
     "save": "Salva e verifica",
     "saved": "Impostazioni di Meta salvate.",
     "test": "Prova",
@@ -1299,8 +1298,10 @@
       "coverMissing": "Permessi che mancano per la copertina dei reel su Facebook",
       "insightsMissing": "Permessi che mancano per le statistiche",
       "insightsPermissions": "Permessi per le statistiche",
-      "notes": "Note"
-    }
+      "notes": "Note",
+      "businessId": "ID del Business Manager"
+    },
+    "dataUseCheckupField": "Scadenza del Data Use Checkup (facoltativa)"
   },
   "socialAccounts": {
     "list": "Profili",
@@ -1324,8 +1325,6 @@
     "syncAgainIn": "Puoi sincronizzare di nuovo tra {n} minuto. | Puoi sincronizzare di nuovo tra {n} minuti.",
     "syncTooSoon": "Hai già sincronizzato questo collegamento da poco.",
     "replaceToken": "Sostituisci token",
-    "coverPermissions": "La copertina scelta per i reel non va su Facebook: all'utente di sistema mancano dei permessi (in «Dettagli tecnici»). Aggiungili su Meta, poi «Sostituisci token». Il resto della pubblicazione non cambia.",
-    "insightsPermissions": "Le statistiche dei profili non si possono raccogliere: all'utente di sistema mancano dei permessi (in «Dettagli tecnici»). Aggiungili su Meta, poi «Sostituisci token». La pubblicazione non cambia.",
     "reconnect": "Ricollega",
     "tokenDone": {
       "replaced": "Token sostituito: il collegamento funziona di nuovo.",
@@ -1483,17 +1482,48 @@
     "notGranted": "manca"
   },
   "metaReminders": {
-    "title": "Da fare su Meta",
     "today": "oggi",
     "inDays": "tra {n} giorno | tra {n} giorni",
-    "appRejected": "Meta non accetta più l'App ID o l'App Secret dell'agenzia: aggiornali in Impostazioni → Integrazioni → Meta.",
-    "graphSunset": "Meta ritira la versione {version} della Graph API il {date} ({when}): aggiorna Feedway prima di allora.",
-    "graphRetired": "Meta ha ritirato la versione {version} della Graph API il {date}: aggiorna Feedway, le chiamate possono smettere di funzionare.",
-    "checkupDue": "Il Data Use Checkup dell'app Meta scade il {date} ({when}): completalo nella dashboard dell'app.",
-    "checkupOverdue": "Il Data Use Checkup dell'app Meta è scaduto il {date}: completalo subito nella dashboard dell'app, altrimenti Meta può bloccarla.",
-    "accessRevoked": "L'accesso a Meta di un collegamento è stato tolto: i suoi account non pubblicano finché non lo ricolleghi.",
-    "tokenExpiring": "Il token di un collegamento scade il {date} e non si rinnova da solo: sostituiscilo per non fermare le pubblicazioni.",
-    "tokenExpired": "Il token di un collegamento è scaduto il {date}: sostituiscilo, i suoi account non pubblicano.",
+    "appRejected": {
+      "title": "Meta non accetta più l'App ID o l'App Secret dell'agenzia",
+      "detail": "Sostituiscili in «App Meta», qui sotto."
+    },
+    "graphSunset": {
+      "title": "Meta ritira la versione {version} della Graph API il {date} ({when})",
+      "detail": "Aggiorna Feedway prima di allora."
+    },
+    "graphRetired": {
+      "title": "Meta ha ritirato la versione {version} della Graph API il {date}",
+      "detail": "Aggiorna Feedway: le chiamate possono smettere di funzionare."
+    },
+    "checkupDue": {
+      "title": "Il Data Use Checkup dell'app Meta scade il {date} ({when})",
+      "detail": "Completalo nella dashboard dell'app."
+    },
+    "checkupOverdue": {
+      "title": "Il Data Use Checkup dell'app Meta è scaduto il {date}",
+      "detail": "Completalo subito nella dashboard dell'app: Meta può bloccarla."
+    },
+    "accessRevoked": {
+      "title": "L'accesso a Meta di un collegamento è stato tolto",
+      "detail": "I suoi account non pubblicano finché non lo ricolleghi."
+    },
+    "tokenExpiring": {
+      "title": "Il token di un collegamento scade il {date}",
+      "detail": "Non si rinnova da solo: sostituiscilo per non fermare le pubblicazioni."
+    },
+    "tokenExpired": {
+      "title": "Il token di un collegamento è scaduto il {date}",
+      "detail": "I suoi account non pubblicano finché non lo sostituisci."
+    },
+    "cover": {
+      "title": "Le copertine dei reel non vanno su Facebook",
+      "detail": "Al token mancano dei permessi, elencati in «Dettagli tecnici»: aggiungili su Meta, poi sostituisci il token."
+    },
+    "insights": {
+      "title": "Le statistiche dei profili non si raccolgono",
+      "detail": "Al token mancano dei permessi, elencati in «Dettagli tecnici»: aggiungili su Meta, poi sostituisci il token."
+    },
     "openOnMeta": "Apri su Meta"
   },
   "avatar": {
@@ -3715,12 +3745,11 @@
       "account": "Crea un account gratuito su healthchecks.io.",
       "check": "Aggiungi un controllo: periodo 1 minuto, tolleranza 3 minuti, e scegli dove vuoi l'allarme (email, Telegram).",
       "copy": "Copia il suo «Ping URL».",
-      "paste": "Incollalo qui sopra e premi Salva. Entro un minuto healthchecks.io lo vede verde."
+      "paste": "Incollalo qui sopra e premi «Salva». Entro un minuto healthchecks.io lo vede verde."
     }
   },
   "telegramBot": {
     "title": "Bot Telegram",
-    "active": "Attivo",
     "rejected": "Token rifiutato",
     "none": {
       "platform": "Da configurare",
@@ -3736,7 +3765,6 @@
     "tokenField": "Token del bot",
     "tokenHelp": "Lo trovi nella risposta di {'@'}BotFather a /newbot. Feedway lo prova prima di salvarlo e poi non lo mostra più.",
     "replace": "Sostituisci token",
-    "save": "Prova e salva",
     "cancel": "Annulla",
     "saved": "Bot salvato",
     "removed": "Bot tolto",
@@ -3755,7 +3783,7 @@
       "open": "Su Telegram apri {'@'}BotFather e scrivi /newbot.",
       "newbot": "Scegli il nome che le persone vedono (per esempio «Feedway») e un nome utente che finisce con «bot».",
       "copy": "{'@'}BotFather risponde con il token: copialo, e non mandarlo in chat a nessuno.",
-      "paste": "Incollalo qui sopra e premi «Prova e salva»."
+      "paste": "Incollalo qui sopra e premi «Salva»."
     },
     "agencyTitle": "Bot dell'agenzia"
   },

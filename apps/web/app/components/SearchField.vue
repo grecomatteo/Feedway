@@ -27,7 +27,7 @@ function clear() {
       type="search"
       :aria-label="label"
       :placeholder="label"
-      class="min-w-0 flex-1 self-stretch bg-transparent py-0 text-sm text-(--app-text) placeholder:text-(--app-text-muted) focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+      class="min-w-0 flex-1 self-stretch bg-transparent py-0 text-body text-(--app-text) placeholder:text-(--app-text-muted) focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       @keydown.esc="model ? clear() : undefined"
     />
     <button

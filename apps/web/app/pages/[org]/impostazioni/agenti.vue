@@ -64,6 +64,15 @@ watch(
   { immediate: true },
 )
 const editable = computed(() => data.value?.canManageSettings === true)
+const dirty = computed(() => {
+  const saved = data.value?.settings
+  return (
+    !!saved &&
+    (form.enabled !== saved.enabled ||
+      form.maxScope !== saved.maxScope ||
+      form.dailyPostLimit !== saved.dailyPostLimit)
+  )
+})
 const SCOPES: Scope[] = ['read', 'drafts', 'schedule', 'publish']
 const scopeItems = computed(() =>
   SCOPES.map((s) => ({ value: s, label: t(`agents.scopes.${s}.label`) })),
@@ -94,16 +103,8 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
 
 <template>
   <SettingsShell>
-    <p v-if="!data && !error" role="status">{{ $t('account.loading') }}</p>
-    <div v-else-if="error" role="alert" class="space-y-3">
-      <p class="flex items-center gap-2 text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-        {{ $t('agents.list.loadError') }}
-      </p>
-      <UButton color="neutral" variant="outline" @click="() => refresh()">
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
+    <ListSkeleton v-if="!data && !error" :label="$t('account.loading')" />
+    <LoadFailed v-else-if="error" :text="$t('agents.list.loadError')" @retry="() => refresh()" />
     <template v-else-if="data">
       <AgentConnectionList
         :title="data.seesEveryone ? $t('agents.list.everyone') : $t('agents.list.mine')"
@@ -112,11 +113,11 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         @changed="() => refresh()"
       />
 
-      <form v-if="data.settings" class="grid gap-4" novalidate @submit.prevent="save">
-        <SettingsGroup :title="$t('agents.rules.title')">
-          <template v-if="!editable" #aside>
-            <p class="text-detail text-(--app-text-muted)">{{ $t('agents.rules.ownerOnly') }}</p>
-          </template>
+      <form v-if="data.settings" class="grid gap-3" novalidate @submit.prevent="save">
+        <SettingsGroup
+          :title="$t('agents.rules.title')"
+          :description="editable ? null : $t('agents.rules.ownerOnly')"
+        >
           <SettingsRow
             :label="$t('agents.rules.enabled')"
             :hint="
@@ -169,21 +170,13 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             </UFormField>
           </SettingsRow>
         </SettingsGroup>
-        <p
-          v-if="state.problem && !['maxScope', 'dailyPostLimit'].includes(state.field)"
-          role="alert"
-          class="text-(--app-danger)"
-        >
-          {{ state.problem }}
-        </p>
-        <div v-if="editable" class="flex flex-wrap items-center gap-3">
-          <UButton type="submit" color="neutral" variant="outline" :loading="state.sending">
-            {{ $t('agents.rules.save') }}
-          </UButton>
-          <p v-if="state.done" role="status" class="text-(--app-success)">
-            {{ $t('agents.rules.saved') }}
-          </p>
-        </div>
+        <SaveRow
+          v-if="editable"
+          :dirty="dirty"
+          :sending="state.sending"
+          :done="state.done"
+          :problem="['maxScope', 'dailyPostLimit'].includes(state.field) ? null : state.problem"
+        />
       </form>
       <!-- the list and the rules first, then the guide, closed (review 1/12, n. 7) -->
       <AgentGuide :mcp-url="data.mcpUrl" />

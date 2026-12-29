@@ -263,9 +263,9 @@ const actions = (edit: () => void, remove: () => void) => [
     data-content-settings
   >
     <h2 class="sr-only">{{ $t('client.tabs.content') }}</h2>
-    <p v-if="flash" role="status" class="text-(--app-success)">{{ flash }}</p>
-    <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
-    <p v-if="client && !manages" class="text-(--app-text-muted)">
+    <p v-if="flash" role="status" class="text-detail text-(--app-success)">{{ flash }}</p>
+    <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
+    <p v-if="client && !manages" class="text-detail text-(--app-text-muted)">
       {{ client.archivedAt ? $t('contentSettings.archived') : $t('contentSettings.readOnly') }}
     </p>
 
@@ -290,7 +290,7 @@ const actions = (edit: () => void, remove: () => void) => [
           </span>
         </SettingsRow>
       </div>
-      <p v-if="timeProblem" role="alert" class="mt-2 text-sm text-(--app-danger)">
+      <p v-if="timeProblem" role="alert" class="mt-2 text-detail text-(--app-danger)">
         {{ timeProblem }}
       </p>
     </section>
@@ -324,7 +324,7 @@ const actions = (edit: () => void, remove: () => void) => [
           </span>
         </SettingsRow>
       </div>
-      <p v-if="retentionProblem" role="alert" class="mt-2 text-sm text-(--app-danger)">
+      <p v-if="retentionProblem" role="alert" class="mt-2 text-detail text-(--app-danger)">
         {{ retentionProblem }}
       </p>
     </section>
@@ -550,14 +550,12 @@ const actions = (edit: () => void, remove: () => void) => [
         <p>{{ removing?.text }}</p>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton color="error" class="min-h-control" :loading="deleting" @click="confirmRemove">
-            {{ $t('contentSettings.remove') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="removing = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="removing = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton color="error" :loading="deleting" @click="confirmRemove">
+          {{ $t('contentSettings.remove') }}
+        </UButton>
       </template>
     </UModal>
   </div>

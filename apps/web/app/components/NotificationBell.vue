@@ -25,7 +25,7 @@ const close = () => (open.value = false)
     :content="{ side: 'right', align: 'start', sideOffset: 14, alignOffset: -6 }"
     :ui="{
       content:
-        'w-[400px] max-h-[min(640px,calc(100dvh-24px))] overflow-y-auto rounded-xl border border-(--app-border) bg-(--app-surface) shadow-(--app-shadow-2) ring-0',
+        'w-[400px] max-h-[min(640px,calc(100dvh-24px))] overflow-y-auto rounded-card border border-(--app-border) bg-(--app-surface) shadow-(--app-shadow-2) ring-0',
     }"
   >
     <button

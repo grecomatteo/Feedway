@@ -92,8 +92,6 @@ async function submit() {
     v-model:open="open"
     :title="$t('users.invite.title')"
     :description="$t('users.invite.explain')"
-    :close="false"
-    :ui="DIALOG_UI"
     data-invite
   >
     <template #body>
@@ -165,7 +163,7 @@ async function submit() {
             <UDropdownMenu :items="menu" :content="{ align: 'start' }">
               <UButton
                 color="neutral"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 icon="i-lucide-plus"
                 :aria-label="$t('users.invite.addClient')"
@@ -182,27 +180,16 @@ async function submit() {
             {{ $t('users.invite.noClientChosen') }}
           </p>
         </div>
-        <p v-if="problem && field !== 'email'" role="alert" class="text-(--app-danger)">
+        <p v-if="problem && field !== 'email'" role="alert" class="text-detail text-(--app-danger)">
           {{ problem }}
         </p>
       </form>
     </template>
     <template #footer>
-      <UButton
-        class="max-md:flex-1 max-md:justify-center"
-        color="neutral"
-        variant="outline"
-        @click="open = false"
-      >
+      <UButton color="neutral" variant="ghost" @click="open = false">
         {{ $t('security.cancel') }}
       </UButton>
-      <UButton
-        type="submit"
-        form="invite"
-        icon="i-lucide-mail"
-        class="max-md:flex-1 max-md:justify-center"
-        :loading="sending"
-      >
+      <UButton type="submit" form="invite" icon="i-lucide-mail" :loading="sending">
         {{ $t('users.invite.send') }}
       </UButton>
     </template>

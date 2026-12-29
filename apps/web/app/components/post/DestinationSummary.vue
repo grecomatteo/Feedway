@@ -376,22 +376,24 @@ const crop = computed(() => {
           />
           {{ w.title }}
         </p>
-        <p class="text-(--app-text-muted)">{{ w.text }}</p>
+        <p class="text-detail text-(--app-text-muted)">{{ w.text }}</p>
       </div>
-      <p v-if="e.archived.value" data-archived class="text-(--app-text-muted)">
+      <p v-if="e.archived.value" data-archived class="text-detail text-(--app-text-muted)">
         {{ $t('posts.summary.archived') }}
       </p>
-      <p v-else-if="!e.mayCheck.value" data-checks-off class="text-(--app-text-muted)">
+      <p v-else-if="!e.mayCheck.value" data-checks-off class="text-detail text-(--app-text-muted)">
         {{ $t('posts.summary.readOnly') }}
       </p>
       <template v-else-if="uploading.length > 0" />
       <ListSkeleton v-else-if="!report && e.checking.value" />
-      <p v-else-if="!report" class="text-(--app-text-muted)">{{ $t('posts.summary.empty') }}</p>
+      <p v-else-if="!report" class="text-detail text-(--app-text-muted)">
+        {{ $t('posts.summary.empty') }}
+      </p>
       <template v-else>
         <!-- what a post just begun lacks: one neutral line, no red yet (22) -->
         <p
           v-if="gapLine"
-          class="rounded-card border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-(--app-text-muted)"
+          class="rounded-card border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-detail text-(--app-text-muted)"
           data-gaps
         >
           {{ gapLine }}
@@ -468,7 +470,7 @@ const crop = computed(() => {
             >
               {{ $t('posts.crop.edit') }}
             </UButton>
-            <UButton color="neutral" variant="link" size="sm" @click="e.choose(o.key, null)">
+            <UButton color="neutral" variant="outline" size="sm" @click="e.choose(o.key, null)">
               {{ $t('posts.summary.undoChoice') }}
             </UButton>
           </div>

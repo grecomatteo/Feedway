@@ -20,11 +20,7 @@ const open = ref(false)
   <UModal
     v-model:open="open"
     :title="$t('calendar.filters.title')"
-    :description="$t('calendar.filters.title')"
-    :ui="{
-      ...DIALOG_UI,
-      body: 'max-h-[65vh] overflow-y-auto px-5 pt-3 pb-5 sm:px-5 sm:pt-3 sm:pb-5',
-    }"
+    :ui="{ body: 'max-h-[65vh] overflow-y-auto' }"
     data-library-filters
   >
     <UButton
@@ -71,7 +67,7 @@ const open = ref(false)
     <template #footer>
       <UButton
         v-if="count > 0"
-        class="me-auto max-md:flex-1 max-md:justify-center"
+        class="me-auto"
         color="neutral"
         variant="ghost"
         data-filters-clear
@@ -79,12 +75,7 @@ const open = ref(false)
       >
         {{ $t('calendar.filters.clear') }}
       </UButton>
-      <UButton
-        class="max-md:flex-1 max-md:justify-center"
-        color="neutral"
-        variant="outline"
-        @click="open = false"
-      >
+      <UButton color="neutral" variant="outline" @click="open = false">
         {{ $t('calendar.filters.done') }}
       </UButton>
     </template>

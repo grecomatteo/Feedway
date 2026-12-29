@@ -251,28 +251,15 @@ onMounted(() => {
   phoneQuery.addEventListener('change', onPhone)
 })
 onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
-const ui = computed(() => ({
-  overlay: 'bg-[rgb(36_35_33/0.4)]',
-  content: phone.value
-    ? 'max-h-[88dvh] rounded-t-2xl border border-b-0 border-(--app-border) bg-(--app-surface) ring-0'
-    : 'md:max-w-[28rem] border-s border-(--app-border) bg-(--app-surface) ring-0',
-  header: 'min-h-14 py-0 pr-12 pl-5 border-b border-(--app-border)',
-  title: 'truncate font-display text-base/[22px] font-semibold tracking-[-0.01em]',
-  close: 'top-7 end-3 -translate-y-1/2',
-  description: 'sr-only',
-  body: 'p-5 sm:p-5',
-  footer:
-    'justify-end gap-2 border-t border-(--app-border) px-5 py-3.5 max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))]',
-}))
 </script>
 
 <template>
-  <USlideover v-model:open="open" :side="phone ? 'bottom' : 'right'" :title="title" :ui="ui">
+  <USlideover v-model:open="open" :side="phone ? 'bottom' : 'right'" :title="title">
     <template #body>
       <div data-share-body>
         <!-- the list -->
         <div v-if="mode === 'list'" class="grid gap-5">
-          <p class="max-w-[60ch] text-(--app-text-muted)">
+          <p class="max-w-[60ch] text-detail text-(--app-text-muted)">
             {{ $t('share.intro', { client: client.name }) }}
           </p>
 
@@ -287,13 +274,19 @@ const ui = computed(() => ({
               :label="$t('share.noPublicUrl.title')"
               class="font-semibold"
             />
-            <p class="max-w-[60ch] text-(--app-text-muted)">{{ $t('share.noPublicUrl.text') }}</p>
+            <p class="max-w-[60ch] text-detail text-(--app-text-muted)">
+              {{ $t('share.noPublicUrl.text') }}
+            </p>
           </div>
 
           <LoadFailed v-if="loadFailed" :text="$t('share.failed')" @retry="load()" />
           <ListSkeleton v-else-if="links === null" :rows="2" />
           <template v-else>
-            <p v-if="links.length === 0" class="text-(--app-text-muted)" data-share-empty>
+            <p
+              v-if="links.length === 0"
+              class="text-detail text-(--app-text-muted)"
+              data-share-empty
+            >
               {{ $t('share.empty') }}
             </p>
             <section v-if="active.length > 0" class="grid gap-2">
@@ -343,13 +336,17 @@ const ui = computed(() => ({
                   data-share-link
                   :data-state="link.state"
                 >
-                  <p class="truncate font-semibold text-(--app-text-muted)">{{ link.label }}</p>
+                  <p class="truncate font-semibold text-detail text-(--app-text-muted)">
+                    {{ link.label }}
+                  </p>
                   <p class="text-detail text-(--app-text-muted)">{{ summary(link) }}</p>
                   <p class="text-detail text-(--app-text-muted)">{{ views(link) }}</p>
                 </li>
               </ul>
             </section>
-            <p v-if="noNew" class="text-(--app-text-muted)" data-share-no-new>{{ noNew }}</p>
+            <p v-if="noNew" class="text-detail text-(--app-text-muted)" data-share-no-new>
+              {{ noNew }}
+            </p>
           </template>
         </div>
 
@@ -363,7 +360,7 @@ const ui = computed(() => ({
         >
           <UFormField
             :label="$t('share.form.label')"
-            :help="$t('share.form.labelHelp')"
+            :description="$t('share.form.labelHelp')"
             name="share-label"
             :error="errorOf('label')"
           >
@@ -399,9 +396,9 @@ const ui = computed(() => ({
                 <span class="text-(--app-text-muted)">{{ $t('share.form.hasPassword') }}</span>
                 <UButton
                   color="neutral"
-                  variant="link"
-                  class="px-0 underline underline-offset-3"
+                  variant="outline"
                   @click="form.password = 'set'"
+                  size="sm"
                   >{{ $t('share.form.changePassword') }}</UButton
                 >
               </p>
@@ -409,7 +406,7 @@ const ui = computed(() => ({
             <UFormField
               v-else-if="form.password === 'set'"
               :label="$t('share.form.passwordField')"
-              :help="$t('share.form.passwordHelp')"
+              :description="$t('share.form.passwordHelp')"
               name="share-password"
               :error="errorOf('password')"
             >
@@ -437,7 +434,7 @@ const ui = computed(() => ({
           <p
             v-if="problem && !['label', 'password', 'expiresOn'].includes(problem.field ?? '')"
             role="alert"
-            class="text-(--app-danger)"
+            class="text-detail text-(--app-danger)"
           >
             {{ problem.message }}
           </p>
@@ -445,7 +442,7 @@ const ui = computed(() => ({
 
         <!-- the print: what goes on paper -->
         <div v-else-if="mode === 'print'" class="grid gap-5" data-share-print-form>
-          <p class="max-w-[60ch] text-(--app-text-muted)">
+          <p class="max-w-[60ch] text-detail text-(--app-text-muted)">
             {{ $t('share.print.intro', { client: client.name }) }}
           </p>
           <fieldset class="grid min-w-0 gap-1">
@@ -487,7 +484,7 @@ const ui = computed(() => ({
             class="justify-self-start"
             >{{ $t('share.created.openAsClient') }}</UButton
           >
-          <p v-if="created.locked" class="max-w-[60ch] text-(--app-text-muted)">
+          <p v-if="created.locked" class="max-w-[60ch] text-detail text-(--app-text-muted)">
             {{ $t('share.created.password') }}
           </p>
         </div>
@@ -501,7 +498,6 @@ const ui = computed(() => ({
           color="neutral"
           variant="outline"
           icon="i-lucide-printer"
-          class="max-md:flex-1 max-md:justify-center"
           data-share-print
           @click="startPrint"
           >{{ $t('share.print.button') }}</UButton
@@ -509,85 +505,57 @@ const ui = computed(() => ({
         <UButton
           v-if="offer.create && links !== null"
           icon="i-lucide-plus"
-          class="max-md:flex-1 max-md:justify-center"
           data-share-new
           @click="startNew"
           >{{ $t('share.new') }}</UButton
         >
-        <UButton
-          v-else
-          color="neutral"
-          variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="open = false"
-          >{{ $t('share.close') }}</UButton
-        >
+        <UButton v-else color="neutral" variant="outline" @click="open = false">{{
+          $t('share.close')
+        }}</UButton>
       </template>
       <template v-else-if="mode === 'form'">
-        <UButton
-          color="neutral"
-          variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="mode = 'list'"
-          >{{ $t('security.cancel') }}</UButton
-        >
-        <UButton
-          type="submit"
-          form="share-form"
-          class="max-md:flex-1 max-md:justify-center"
-          :loading="saving"
-          >{{ editing ? $t('share.form.save') : $t('share.form.create') }}</UButton
-        >
+        <UButton color="neutral" variant="ghost" @click="mode = 'list'">{{
+          $t('security.cancel')
+        }}</UButton>
+        <UButton type="submit" form="share-form" :loading="saving">{{
+          editing ? $t('share.form.save') : $t('share.form.create')
+        }}</UButton>
       </template>
       <template v-else-if="mode === 'print'">
-        <UButton
-          color="neutral"
-          variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="mode = 'list'"
-          >{{ $t('security.cancel') }}</UButton
-        >
+        <UButton color="neutral" variant="ghost" @click="mode = 'list'">{{
+          $t('security.cancel')
+        }}</UButton>
         <UButton
           :to="printUrl"
           target="_blank"
           external
           icon="i-lucide-printer"
-          class="max-md:flex-1 max-md:justify-center"
           data-share-print-open
           >{{ $t('share.print.open') }}</UButton
         >
       </template>
-      <UButton v-else class="max-md:flex-1 max-md:justify-center" @click="mode = 'list'">{{
-        $t('share.created.done')
-      }}</UButton>
+      <UButton v-else @click="mode = 'list'">{{ $t('share.created.done') }}</UButton>
     </template>
   </USlideover>
 
   <UModal
     :open="revoking !== null"
     :title="$t('share.revokeConfirm.title', { label: revokeLabel })"
-    :ui="DIALOG_UI"
     @update:open="!$event && (revoking = null)"
   >
     <template #body>
       <p class="max-w-[60ch]">{{ $t('share.revokeConfirm.text') }}</p>
-      <p v-if="revokeProblem" role="alert" class="mt-3 text-(--app-danger)">{{ revokeProblem }}</p>
+      <p v-if="revokeProblem" role="alert" class="mt-3 text-detail text-(--app-danger)">
+        {{ revokeProblem }}
+      </p>
     </template>
     <template #footer>
-      <UButton
-        color="neutral"
-        variant="outline"
-        class="max-md:flex-1 max-md:justify-center"
-        @click="revoking = null"
-        >{{ $t('security.cancel') }}</UButton
-      >
-      <UButton
-        color="error"
-        class="max-md:flex-1 max-md:justify-center"
-        :loading="revokeBusy"
-        @click="revoke"
-        >{{ $t('share.revokeConfirm.confirm') }}</UButton
-      >
+      <UButton color="neutral" variant="ghost" @click="revoking = null">{{
+        $t('security.cancel')
+      }}</UButton>
+      <UButton color="error" :loading="revokeBusy" @click="revoke">{{
+        $t('share.revokeConfirm.confirm')
+      }}</UButton>
     </template>
   </UModal>
 </template>

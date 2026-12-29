@@ -193,7 +193,7 @@ async function sendTest() {
           </UFormField>
           <UFormField
             :label="$t('systemEmail.from')"
-            :help="$t('systemEmail.fromHelp')"
+            :description="$t('systemEmail.fromHelp')"
             name="from"
             required
             :error="fieldError('from')"
@@ -202,7 +202,7 @@ async function sendTest() {
           </UFormField>
           <UFormField
             :label="$t('systemEmail.password')"
-            :help="settings ? $t('systemEmail.passwordKeep') : undefined"
+            :description="settings ? $t('systemEmail.passwordKeep') : undefined"
             name="smtp-password"
             :required="!settings"
             :error="fieldError('password')"
@@ -214,9 +214,11 @@ async function sendTest() {
               class="w-full"
             />
           </UFormField>
-          <p v-if="saveError" role="alert" class="text-(--app-danger)">{{ saveError }}</p>
+          <p v-if="saveError" role="alert" class="text-detail text-(--app-danger)">
+            {{ saveError }}
+          </p>
           <div class="flex flex-wrap items-center gap-3">
-            <UButton type="submit" class="min-h-control" :loading="save.sending">
+            <UButton type="submit" :loading="save.sending">
               {{ $t('account.save') }}
             </UButton>
             <p v-if="save.done" role="status" class="flex items-center gap-1.5 text-detail">
@@ -261,7 +263,7 @@ async function sendTest() {
           </div>
           <UButton
             type="submit"
-            class="min-h-control justify-self-start"
+            class="justify-self-start"
             color="neutral"
             variant="outline"
             :loading="test.sending"
@@ -276,10 +278,10 @@ async function sendTest() {
     </template>
     <!-- no bar at the top here: the way back to the panel, the settings and out -->
     <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-      <UButton v-if="home" :to="home" color="neutral" variant="ghost" icon="i-lucide-arrow-left">
+      <UButton v-if="home" :to="home" color="neutral" variant="outline" icon="i-lucide-arrow-left">
         {{ $t('nav.agency') }}
       </UButton>
-      <UButton to="/account" color="neutral" variant="ghost" icon="i-lucide-settings">
+      <UButton to="/account" color="neutral" variant="outline" icon="i-lucide-settings">
         {{ $t('nav.settings') }}
       </UButton>
       <SignOutButton />

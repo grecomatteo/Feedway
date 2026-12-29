@@ -426,7 +426,6 @@ const home = computed(() => {
           <UButton
             color="neutral"
             variant="outline"
-            class="min-h-control"
             :loading="asked.sending"
             :disabled="backup.request !== null || backup.running !== null"
             data-testid="backup-now"
@@ -448,7 +447,7 @@ const home = computed(() => {
       </SettingsGroup>
 
       <SettingsGroup :title="$t('platformStatus.disk.title')" data-testid="status-disk">
-        <p v-if="disks.length === 0" class="p-4 text-(--app-text-muted)">
+        <p v-if="disks.length === 0" class="p-4 text-detail text-(--app-text-muted)">
           {{ $t('platformStatus.disk.none') }}
         </p>
         <div
@@ -526,10 +525,10 @@ const home = computed(() => {
     </template>
 
     <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-      <UButton v-if="home" :to="home" color="neutral" variant="ghost" icon="i-lucide-arrow-left">
+      <UButton v-if="home" :to="home" color="neutral" variant="outline" icon="i-lucide-arrow-left">
         {{ $t('nav.agency') }}
       </UButton>
-      <UButton to="/account" color="neutral" variant="ghost" icon="i-lucide-settings">
+      <UButton to="/account" color="neutral" variant="outline" icon="i-lucide-settings">
         {{ $t('nav.settings') }}
       </UButton>
       <SignOutButton />
