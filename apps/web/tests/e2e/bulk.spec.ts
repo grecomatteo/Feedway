@@ -246,7 +246,12 @@ test('the tools stay on one line, the time keeps out of «⋯» and the day read
   // the time field ends before the row's «⋯» begins
   const time = await box('[data-bulk-row] [data-time-field]')
   const menu = await box('[data-bulk-row] [data-bulk-menu]')
-  if (!phone) expect(time.x + time.width).toBeLessThanOrEqual(menu.x)
+  if (!phone) {
+    expect(time.x + time.width).toBeLessThanOrEqual(menu.x)
+    // the head says «Ora» above the time field, not beside it
+    const head = await page.getByText('Ora', { exact: true }).first().boundingBox()
+    expect(Math.abs((head?.x ?? 0) - time.x)).toBeLessThanOrEqual(2)
+  }
   // «Scegli il giorno» whole, not «Sceg…»
   const cut = await row
     .locator('[data-day-field]')

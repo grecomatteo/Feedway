@@ -963,9 +963,14 @@ test('the windows of the library are those of the redesign: «Annulla» first, a
   await expect(buttons).toHaveText(['Annulla', 'Crea'])
   if (isPhone(page)) {
     // from the bottom, as every window of the panel on a phone
-    const box = await dialog.boundingBox()
-    const bottom = (box?.y ?? 0) + (box?.height ?? 0)
-    expect(Math.abs(bottom - (page.viewportSize()?.height ?? 0))).toBeLessThanOrEqual(2)
+    // measured again until the opening animation (a scale) has finished
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox()
+        const bottom = (box?.y ?? 0) + (box?.height ?? 0)
+        return Math.abs(bottom - (page.viewportSize()?.height ?? 0))
+      })
+      .toBeLessThanOrEqual(2)
   }
   await page.keyboard.type('Natale')
   await page.keyboard.press('Enter')

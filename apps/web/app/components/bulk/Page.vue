@@ -418,8 +418,9 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
             @dragleave="dragOver = false"
             @drop.prevent="dropped"
           >
+            <!-- the columns of BulkRow, the same template (the time field is 10 rem) -->
             <div
-              class="hidden min-h-9 grid-cols-[1.5rem_3.5rem_7.5rem_minmax(0,1fr)_12rem_12.5rem_6.5rem_2.25rem] items-center gap-x-3 border-b border-(--app-border) px-4 text-caption font-medium text-(--app-text-muted) @min-[60rem]:grid"
+              class="hidden min-h-9 grid-cols-[1.5rem_3.5rem_7.5rem_minmax(0,1fr)_10.5rem_11.5rem_10rem_2.25rem] items-center gap-x-3 border-b border-(--app-border) px-4 text-caption font-medium text-(--app-text-muted) @min-[60rem]:grid"
               aria-hidden="true"
             >
               <span />
