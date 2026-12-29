@@ -38,7 +38,7 @@ const place =
   <nav
     v-show="!keyboard"
     :aria-label="$t('agency.nav.label')"
-    class="fixed inset-x-0 bottom-0 z-40 border-t border-(--app-border) bg-(--app-surface) pb-[env(safe-area-inset-bottom)] md:hidden"
+    class="fixed inset-x-0 bottom-0 z-40 border-t border-(--app-border) bg-(--app-surface) pb-(--safe-bottom) md:hidden"
   >
     <ul :class="['grid', newPost.allowed.value ? 'grid-cols-5' : 'grid-cols-4']">
       <li class="flex">

@@ -331,8 +331,9 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 
 - **Origine:** richiesta di Matteo del 28/12/2026 (controllo generale di tutte le schermate e i percorsi, al computer e al telefono). Report: `handoff/tappa-12/controllo-generale/REPORT-1.md`, nella cartella condivisa.
 - **Fatto:** «Prossimo post» in Clienti non più tagliato al computer; date con l'anno su una riga nella panoramica del cliente; sul telefono l'esito di «Pubblica subito» si apre dall'alto; link d'invito scaduto con «Vai all'accesso»; campo «Persona» del cliente con il testo d'esempio.
-- **Aperte** (scelte di prodotto, con la proposta):
-  1. **Panoramica del cliente senza «Da sistemare»:** Oggi e Clienti dicono «1 post non uscito», la pagina del cliente no (mostra solo i prossimi post e i profili). Opzioni: (a) una riga «Da sistemare» in cima alla panoramica, come in Oggi ma solo per quel cliente; (b) lasciare così. **Proposta: (a).**
-  2. **Clienti con due problemi insieme:** la colonna «Collegamento» mostra il più grave («1 post non uscito») e tace il profilo da ricollegare. Opzioni: (a) i due stati su due righe; (b) lasciare il più grave, il resto è nella pagina del cliente. **Proposta: (b)**, se si fa la 1.
+- **Scelte provvisorie** (fatte dalla coordinazione con la proposta del report, non da Matteo; si cambiano facilmente):
+  1. **«Da sistemare» nella panoramica del cliente:** in cima, come in «Oggi», con i post e i file di quel cliente e senza ripetere il suo nome; i profili da ricollegare restano nella sezione «Profili». Alternativa: niente riga, come prima.
+  2. **Clienti con due problemi insieme:** la colonna «Collegamento» resta com'è, con il più grave («1 post non uscito»); il resto si vede nella pagina del cliente. Alternativa: i due stati su due righe.
+- **Barra in basso del telefono e iPhone:** il riquadro dei caricamenti, gli avvisi e le barre di selezione stavano a una distanza fissa dal fondo, la barra cresce del margine dell'iPhone (`env(safe-area-inset-bottom)`): con un margine di 34 px il riquadro copriva la parte alta di «Oggi» e di «Nuovo post». Ora salgono insieme alla barra (provato in Chromium con il margine simulato). La pagina non ha `viewport-fit=cover`, quindi sull'iPhone vero il margine può valere 0 e questa non essere la causa del clic che non risponde: resta un'ipotesi.
 - **«Oggi» che non risponde dopo la pubblicazione:** ancora **non riprodotto** (sei percorsi al computer e al telefono, con file dalla libreria e caricati). Se ricapita: dove era il dito, se c'era il riquadro «Un file caricato» in basso, e se l'app era quella della Home.
-- **Stato:** fatte le correzioni; le due aperte aspettano Matteo.
+- **Stato:** provvisorie 1 e 2, Matteo può cambiarle.

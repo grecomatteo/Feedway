@@ -510,7 +510,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
     <div
       v-if="lastImport"
       role="status"
-      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-[10px] bg-(--app-text) px-4 py-2 text-sm text-(--app-bg) max-md:bottom-[76px] max-md:w-[calc(100%-2rem)]"
+      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-[10px] bg-(--app-text) px-4 py-2 text-sm text-(--app-bg) max-md:bottom-[calc(76px+var(--safe-bottom))] max-md:w-[calc(100%-2rem)]"
     >
       <span class="flex-1">{{
         lastImport.created > 0

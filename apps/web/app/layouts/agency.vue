@@ -63,7 +63,11 @@ useBellPolling()
       <main
         id="main"
         class="w-full min-w-0"
-        :class="editor && org.active.value ? '' : 'px-gutter pt-page-top pb-24 md:pb-16'"
+        :class="
+          editor && org.active.value
+            ? ''
+            : 'px-gutter pt-page-top pb-[calc(6rem+var(--safe-bottom))] md:pb-16'
+        "
       >
         <!-- The page stays mounted while the agency is suspended, only hidden: Nuxt moves the route
              the layout reads only once a page has loaded, so without it the first link out of a
