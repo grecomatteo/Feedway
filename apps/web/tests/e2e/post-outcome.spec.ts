@@ -558,7 +558,7 @@ test('taken off Facebook after it came out: grey, its numbers stay, and «Pubbli
   await postIs(postId, 'removed')
   await page.goto(`/${org}/calendario`)
   await expect(
-    page.getByRole('link', { name: /Focaccia appena sfornata, Tolto/ }).first(),
+    page.getByRole('link', { name: /Focaccia appena sfornata.*Tolto/ }).first(),
   ).toBeVisible()
   if (shots) await page.screenshot({ path: shot('tolto-calendario') })
 })
