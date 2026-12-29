@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.3](https://github.com/grecomatteo/Feedway/compare/v0.21.2...v0.21.3) (2026-12-29)
+
+
+### Correzioni
+
+* **identity:** passkey descritta come verifica in due passaggi ([#510](https://github.com/grecomatteo/Feedway/issues/510)) ([a53a994](https://github.com/grecomatteo/Feedway/commit/a53a99464a912a384a56c7c9f409039e5a0da379))
+* **publishing:** il post esce appena Meta scarica i file, da due indirizzi ([#508](https://github.com/grecomatteo/Feedway/issues/508)) ([0bcfd08](https://github.com/grecomatteo/Feedway/commit/0bcfd08f50cdf54d7784095a7a7f5df5bb619c97))
+
 ## [0.21.2](https://github.com/grecomatteo/Feedway/compare/v0.21.1...v0.21.2) (2026-12-29)
 
 
