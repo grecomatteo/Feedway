@@ -161,7 +161,7 @@ test('a person without clients: «Piano» and «Libreria» say so, with no windo
   await expect(page.locator('main [data-empty-state]')).toBeVisible()
 })
 
-test('the grid and the outcome do not say an account is missing when the profiles were not read', async ({
+test('the grid does not say the client has no Instagram when the profiles were not read', async ({
   page,
 }) => {
   const { org, client } = await agency(page, 'Olga Griglia')
