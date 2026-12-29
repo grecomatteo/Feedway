@@ -3334,7 +3334,7 @@
       "system_media_host_down": {
         "one": "Meta fatica a scaricare i file da Feedway",
         "many": "Meta fatica a scaricare i file da Feedway",
-        "line": "{reason} I post con video possono uscire in ritardo: Feedway riprova da solo.",
+        "line": "{reason} I post, soprattutto con video, possono uscire in ritardo: Feedway riprova da solo.",
         "some": "Tailscale Funnel non risponde su una parte dei suoi indirizzi ({failing} su {total}): è un guasto di Tailscale, il server va bene.",
         "all": "Tailscale Funnel non risponde su nessun indirizzo: guarda status.tailscale.com e, sulla VPS, se tailscale-public è acceso."
       },

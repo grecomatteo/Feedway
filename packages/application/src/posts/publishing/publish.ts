@@ -25,6 +25,7 @@ import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
   afterUnreachable,
+  attemptNumberOf,
   assertTargetJob,
   cancelArchived,
   clientArchived,
@@ -292,12 +293,15 @@ async function settle(
   }
   if (result.kind === 'permanent')
     return { log: await failTarget(tx, target, result.code), jobs: [] }
-  // Meta could not reach the files, and made nothing: the other address, then further rounds
-  if (result.code === 'media_unreachable') {
+  // Meta could not reach the files, and made nothing: the other address, then further rounds. A
+  // Page's video on the call that publishes keeps the attempts of any other error: that its 389
+  // always comes before the post exists is not verified on Meta
+  if (result.code === 'media_unreachable' && result.unreachable !== 'video') {
     const slow = await slowDownOf(tx, target, 'publish', now)
     const again = afterUnreachable(
       target,
       call,
+      result.unreachable,
       call.scheduledAt,
       now,
       latestOf(now, result.retryAt, slow),
@@ -321,7 +325,7 @@ async function settle(
       ],
     }
   }
-  const attempt = target.attempts + 1
+  const attempt = attemptNumberOf(call.record)
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
   // not before Meta serves the account again (§8.6): the answer said how busy it is

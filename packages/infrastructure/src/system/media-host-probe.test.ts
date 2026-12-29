@@ -70,6 +70,12 @@ test('an answer that is not a 200, or a certificate of another name, is not ok',
   expect(await other.measure()).toEqual([{ address: '127.0.0.1', ok: false }])
 })
 
+test('an answer that never comes to a response (a 101) ends the round all the same', async () => {
+  status = 101
+  expect(await probe(['127.0.0.1']).measure()).toEqual([{ address: '127.0.0.1', ok: false }])
+  status = 200
+})
+
 test('no address is an answer; a resolver that cannot be asked is not', async () => {
   expect(await probe([]).measure()).toEqual([])
   expect(await probe(null).measure()).toBeNull()

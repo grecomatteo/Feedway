@@ -259,7 +259,8 @@ Dalla pagina [Instagram Error Codes](https://developers.facebook.com/docs/instag
 | 36000 / 2207004, 36001 / 2207005, 36003 / 2207009 | Foto oltre 8 MiB, formato o rapporto non ammessi | `permanent` | `media_rejected` |
 | -2 / 2207020 | Contenitore scaduto: crearne uno nuovo | `permanent` (`container_expired`) | si prepara di nuovo, se il contenitore non risulta pubblicato (D-105.12) |
 | 24 / 2207008 | Il contenitore non esiste o è scaduto | `permanent` (`container_expired`) | si prepara di nuovo |
-| -1 / 2207001, -1 / 2207032, -1 / 2207053, -2 / 2207003 | Errore del server, creazione del contenitore fallita o scaricamento scaduto: riprovare | `transient` | `meta_error`; su `media_publish` vale incerto (D-105.11) |
+| -2 / 2207003 | Scaricamento scaduto: Meta non ha avuto il file in tempo (**non verificato**: mai visto) | `transient` | `media_unreachable`, come 2207052; su `media_publish` vale incerto (D-105.11) |
+| -1 / 2207001, -1 / 2207032, -1 / 2207053 | Errore del server o creazione del contenitore fallita: riprovare | `transient` | `meta_error`; su `media_publish` vale incerto (D-105.11) |
 | 9 / 2207042 | Raggiunto il massimo di post del giorno | `transient` | `quota_exhausted`, si aspetta la finestra |
 | 25 / 2207050 | Account professionale inattivo, bloccato o limitato | `permanent` | `account_restricted` |
 | 24 / 2207006 | Media non trovato (permesso mancante o token scaduto) | `permanent` | `meta_error` |

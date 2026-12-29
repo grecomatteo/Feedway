@@ -127,7 +127,7 @@ for ip in $(dig +short A "$H" @1.1.1.1); do
 done
 ```
 
-Ogni riga deve finire con `200`; `000` vuol dire che quell'indirizzo non risponde. **Non fissare un indirizzo in `/etc/hosts`:** Meta usa il DNS pubblico, non quello della VPS. Da dove Meta doveva prendere le foto di un tentativo lo dice `target_attempts.image_host` (`pages`: `pub.dominio`; `media`: Funnel).
+Ogni riga deve finire con `200`; `000` vuol dire che quell'indirizzo non risponde. **Non fissare un indirizzo in `/etc/hosts`:** Meta usa il DNS pubblico, non quello della VPS. Da dove Meta doveva prendere le foto di un tentativo lo dice `target_attempts.image_host` (`pages`: `pub.dominio`; `media`: Funnel): conta sulle righe con `error_code = 'media_unreachable'`, le altre possono non aver chiesto nessuna foto.
 
 ## Un file fermo in «In preparazione»
 

@@ -72,6 +72,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://pub.dominio/m/$(printf 'a%.0s' 
 curl -s -o /dev/null -w '%{http_code}\n' -I https://app.dominio/           # 302 verso Access
 ```
 
+**I log di `cloudflared` sono riservati:** quando una richiesta non riesce (per esempio il web che si riavvia) possono contenere l'indirizzo intero, con il token di `/m/`, `/share/` o `/carica/`. Non incollarli in chat o in un ticket.
+
 Dalla VPS, il pannello dal tunnel senza gettone deve rispondere 403:
 
 ```bash

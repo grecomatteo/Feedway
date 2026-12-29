@@ -301,6 +301,27 @@ describe('containers', () => {
     ])
   })
 
+  test('the refusal says which kind of file, when the call has one: only a picture changes address', async () => {
+    const refused = async (type: PostType, f: PublishFiles) => {
+      const t = target(type)
+      return (await failure(publisher.prepare(t, f, ctx()))).unreachable
+    }
+    mock.scenario('media_download_failed', { times: 5 })
+    expect(await refused('photo', files([image()]))).toBe('image')
+    expect(await refused('reel', files([video()]))).toBe('video')
+    // the cover and the video are fetched together: Meta does not say which failed
+    expect(
+      await refused('reel', {
+        ...files([video()]),
+        cover: { url: image().url, read: () => Promise.resolve(null) },
+      }),
+    ).toBeNull()
+    expect(await refused('carousel', files([image(), video()]))).toBe('image')
+    mock.scenario('default')
+    const noVideo = { ...video(), url: 'http://127.0.0.1:1/m/v.mp4' }
+    expect(await refused('carousel', files([image(), noVideo]))).toBe('video')
+  })
+
   test('a video Meta could not download: tried again with a new container (D-131.2)', async () => {
     const t = target('reel')
     mock.scenario('media_download_failed', { times: 1 })

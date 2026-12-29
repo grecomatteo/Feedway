@@ -199,6 +199,11 @@ export class PublishError extends Error {
   readonly platformCode: string | null
   readonly retryAt: Date | null
   readonly load: PlatformLoad | null
+  /**
+   * With `media_unreachable`, the kind of file the platform could not fetch; null when the answer
+   * does not say (a video and its cover in one call).
+   */
+  readonly unreachable: PublishFile['kind'] | null
 
   constructor(fields: {
     kind: PublishError['kind']
@@ -206,6 +211,7 @@ export class PublishError extends Error {
     platformCode?: string | null
     retryAt?: Date | null
     load?: PlatformLoad | null
+    unreachable?: PublishFile['kind'] | null
   }) {
     super(`publishing failed: ${fields.kind} ${fields.code}`)
     this.name = 'PublishError'
@@ -214,6 +220,7 @@ export class PublishError extends Error {
     this.platformCode = fields.platformCode ?? null
     this.retryAt = fields.retryAt ?? null
     this.load = fields.load ?? null
+    this.unreachable = fields.unreachable ?? null
   }
 }
 

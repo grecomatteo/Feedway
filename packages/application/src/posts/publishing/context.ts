@@ -5,6 +5,7 @@ import {
   UNREACHABLE_LATENESS_MINUTES,
   can,
   canMoveTarget,
+  isTooLate,
   isTooLateUnreachable,
   nextUnreachableAt,
   publishedCaption,
@@ -29,6 +30,7 @@ import type {
   PlatformLoad,
   PlatformPublisher,
   PlatformPublishers,
+  PublishError,
   PlatformQuota,
   PublishTarget,
 } from '../../ports/platform-publisher.js'
@@ -345,37 +347,56 @@ export const latestStartOf = (
 
 /**
  * The destination is late only because Meta could not reach its files, and still within what
- * that error is given (`UNREACHABLE_LATENESS_MINUTES`): it goes on.
+ * that error is given (`UNREACHABLE_LATENESS_MINUTES`): it goes on. Not when its next step has
+ * been due for more than the 15 minutes of D-77 (b): that is a worker that was stopped.
  */
 export const heldByFiles = (
-  target: Pick<PublishingTargetRecord, 'lastErrorCode'>,
+  target: Pick<PublishingTargetRecord, 'lastErrorCode' | 'nextAttemptAt'>,
   startAt: Date,
   now: Date,
-): boolean => target.lastErrorCode === 'media_unreachable' && !isTooLateUnreachable(startAt, now)
+): boolean =>
+  target.lastErrorCode === 'media_unreachable' &&
+  target.nextAttemptAt !== null &&
+  !isTooLate(target.nextAttemptAt, now) &&
+  !isTooLateUnreachable(startAt, now)
+
+/**
+ * The number of the attempt that just failed for another reason. The rounds on files Meta could
+ * not reach are not limited by a number, so they leave the other errors their three attempts.
+ */
+export const attemptNumberOf = (
+  before: Pick<PublishingTargetRecord, 'attempts' | 'lastErrorCode'>,
+): number => (before.lastErrorCode === 'media_unreachable' ? 1 : before.attempts + 1)
 
 /**
  * After a call Meta refused because it could not reach a file: at once on the other address of
- * the pictures when there is one, then rounds of both, further and further apart. Nothing of the
+ * the pictures when there is one (never for a video, which has only one: the pictures of its
+ * carousel stay where they work), then rounds of both, further and further apart. Nothing of the
  * post exists on the platform after such an answer, so trying again never doubles it. null: too
  * late for another round.
  */
 export function afterUnreachable(
   target: Pick<PublishingTargetRecord, 'attempts' | 'verification'>,
   files: { otherHost: boolean },
+  /** the kind of file Meta could not fetch; null when it did not say */
+  unreachable: PublishError['unreachable'],
   scheduledAt: Date,
   now: Date,
   /** not before the platform serves the account again (§8.6) */
   notBefore: Date,
 ): (Pick<TargetStepPatch, 'attempts' | 'verification'> & { nextAttemptAt: Date }) | null {
-  if (files.otherHost && !onOtherHost(target))
-    return { nextAttemptAt: notBefore, verification: withOtherHost(target, true) }
-  const attempts = target.attempts + 1
-  const at = latestOf(nextUnreachableAt(now, attempts), notBefore)
   const limit = plusMinutes(
     latestOf(scheduledAt, retriedAtOf(target)),
     UNREACHABLE_LATENESS_MINUTES,
   )
-  if (at.getTime() > limit.getTime()) return null
+  const inTime = (at: Date) => at.getTime() <= limit.getTime()
+  if (files.otherHost && unreachable !== 'video' && !onOtherHost(target))
+    return inTime(notBefore)
+      ? { nextAttemptAt: notBefore, verification: withOtherHost(target, true) }
+      : null
+  const attempts = target.attempts + 1
+  const at = latestOf(nextUnreachableAt(now, attempts), notBefore)
+  if (!inTime(at)) return null
   return { attempts, nextAttemptAt: at, verification: withOtherHost(target, false) }
 }
 

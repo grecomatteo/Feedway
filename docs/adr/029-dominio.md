@@ -72,6 +72,7 @@ Il 29/12/2026, tra le 15:21 e le 15:49, 2 dei 3 indirizzi pubblici di Funnel non
 - **Video** (`/m/<token>.mp4`): solo Funnel. I termini del CDN di Cloudflare escludono i video dai piani non Enterprise (riletti il 29/12), e il tunnel li rifiuta due volte: nella regola di `docker/cloudflared/config.json` e sulla porta 3003 del web.
 - **Niente cache:** ogni risposta della porta 3003 sotto `/m/` ha `Cache-Control: no-store`, 404 compreso. Un file cancellato non resta su Cloudflare.
 - **Il prezzo:** le foto da pubblicare passano **in chiaro dentro Cloudflare**, come già le pagine dei clienti che le mostrano. Sono foto che stanno per diventare pubbliche; il token resta di 192 bit e l'indirizzo non è elencato da nessuna parte.
+- **Letture contemporanee:** le 3 ricerche di `/m/` alla volta (D-148 F) valgono per porta, quindi 6 in tutto su 10 connessioni del web: una raffica su un nome non toglie il posto a Meta sull'altro.
 - **Controllo:** il web prova ogni minuto tutti gli indirizzi di Funnel e avvisa l'amministratore della piattaforma (specifica §16.7).
 - **Senza dominio** non cambia nulla: un solo indirizzo, `PUBLIC_URL`.
 

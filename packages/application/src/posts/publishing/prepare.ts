@@ -28,6 +28,7 @@ import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
   afterUnreachable,
+  attemptNumberOf,
   assertTargetJob,
   blocksOf,
   cancelArchived,
@@ -383,6 +384,7 @@ async function settle(
     const again = afterUnreachable(
       target,
       call,
+      result.unreachable,
       call.scheduledAt,
       now,
       latestOf(now, result.retryAt, slow),
@@ -407,7 +409,7 @@ async function settle(
       ],
     }
   }
-  const attempt = target.attempts + 1
+  const attempt = attemptNumberOf(call.record)
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
   // not before Meta serves the account again (§8.6): the answer said how busy it is

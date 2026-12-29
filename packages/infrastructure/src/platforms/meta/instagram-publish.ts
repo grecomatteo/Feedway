@@ -20,6 +20,7 @@ import type {
 } from './graph-client.js'
 import {
   classified,
+  fetching,
   FIND_WINDOW_MS,
   normalizeCaption,
   publishCallError,
@@ -81,8 +82,8 @@ const freshIds = (now: Date): InstagramIds => ({
 /** Back to the start of a round: the containers expired (or never finished). */
 class ContainersGone extends Error {}
 
-/** Instagram's subcode for a file it could not fetch from its URL (D-131.2). */
-const MEDIA_UNREACHABLE_SUBCODE = '2207052'
+/** Instagram's subcodes for a file it could not fetch from its URL, or not in time (D-131.2). */
+const MEDIA_UNREACHABLE_SUBCODES = new Set(['2207052', '2207003'])
 
 /** A container that failed because Meta could not fetch its file: it is made again. */
 class ContainerUnreachable extends Error {
@@ -132,6 +133,15 @@ const statusOf = (raw: string | null) => {
 
 /** The search starts a little before the step: the two clocks may not agree (Scelta 7). */
 const CLOCK_SKEW_MS = 2 * 60_000
+
+/** The files the container of a post asks Meta to fetch, when they are all of one kind. */
+function fetchedKind(target: PublishTarget, files: PublishFiles): PublishFile['kind'] | null {
+  const kinds = new Set(files.items.map((f) => f.kind))
+  // the cover of a reel is fetched with its video
+  if (target.type === 'reel' && files.cover !== null && 'url' in files.cover) kinds.add('image')
+  const [kind] = kinds
+  return kinds.size === 1 ? (kind ?? null) : null
+}
 
 export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPublisher {
   const { client, clock } = deps
@@ -202,7 +212,8 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       const platformCode = read.data.status?.match(/\b2207\d{3}\b/)?.[0] ?? null
       // Meta could not download the video (Feedway's public host down for a moment): the file
       // may be right, the round starts again at the next attempt (D-131.2)
-      if (platformCode === MEDIA_UNREACHABLE_SUBCODE) throw new ContainerUnreachable(platformCode)
+      if (platformCode !== null && MEDIA_UNREACHABLE_SUBCODES.has(platformCode))
+        throw new ContainerUnreachable(platformCode)
       throw new PublishError({ kind: 'permanent', code: 'media_rejected', platformCode })
     }
     return { status, usage: read.usage }
@@ -284,17 +295,21 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
     if (target.type === 'carousel') {
       for (const [i, file] of files.items.entries()) {
         if (ids.children[i] !== undefined) continue
-        const id = await create({
-          is_carousel_item: 'true',
-          // the carousel's video items: `media_type=VIDEO` (not verified)
-          ...(file.kind === 'video' ? { media_type: 'VIDEO' } : {}),
-          ...fileParams(file),
-        })
+        const id = await fetching(file.kind, () =>
+          create({
+            is_carousel_item: 'true',
+            // the carousel's video items: `media_type=VIDEO` (not verified)
+            ...(file.kind === 'video' ? { media_type: 'VIDEO' } : {}),
+            ...fileParams(file),
+          }),
+        )
         // an image is ready at once; a video is read before the carousel is made
         ids.children.push({ id, finished: file.kind === 'image' })
         await ctx.saveIds(ids)
       }
-      for (const child of ids.children) if (!(await finish(child))) return wait(child.id)
+      for (const [i, child] of ids.children.entries())
+        if (!(await fetching(files.items[i]?.kind ?? null, () => finish(child))))
+          return wait(child.id)
       if (ids.container === null) {
         const id = await createMain({
           media_type: 'CAROUSEL',
@@ -389,10 +404,11 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       // container is read first, as `publish` does, never made again over a post that is out
       if (known !== null && expired(known))
         await assertNotPublished(tokenCredentials(target.credentials), known, ctx.signal)
+      const kind = fetchedKind(target, files)
       let ids = known === null || expired(known) ? freshIds(clock.now()) : known
       if (ids !== known) await ctx.saveIds(ids)
       try {
-        return await prepareRound(target, files, ctx, ids)
+        return await fetching(kind, () => prepareRound(target, files, ctx, ids))
       } catch (err) {
         if (!(err instanceof ContainersGone)) throw err
       }
@@ -400,7 +416,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       ids = freshIds(clock.now())
       await ctx.saveIds(ids)
       try {
-        return await prepareRound(target, files, ctx, ids)
+        return await fetching(kind, () => prepareRound(target, files, ctx, ids))
       } catch (err) {
         if (err instanceof ContainersGone)
           throw new PublishError({ kind: 'transient', code: 'meta_error' })

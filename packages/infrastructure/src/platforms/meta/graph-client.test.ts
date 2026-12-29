@@ -237,7 +237,7 @@ describe('error classification', () => {
     ['24/2207008', { code: 24, subcode: 2207008 }, 'permanent', 'container_expired'],
     ['-1/2207032', { code: -1, subcode: 2207032 }, 'transient', 'meta_unavailable'],
     ['-1/2207001', { code: -1, subcode: 2207001 }, 'transient', 'meta_unavailable'],
-    ['-2/2207003', { code: -2, subcode: 2207003 }, 'transient', 'meta_unavailable'],
+    ['-2/2207003', { code: -2, subcode: 2207003 }, 'transient', 'media_unreachable'],
     ['9/2207042', { code: 9, subcode: 2207042 }, 'transient', 'quota_exhausted'],
     ['25/2207050', { code: 25, subcode: 2207050 }, 'permanent', 'account_restricted'],
   ]

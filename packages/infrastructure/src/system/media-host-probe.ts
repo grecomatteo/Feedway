@@ -1,6 +1,7 @@
 import { Resolver } from 'node:dns/promises'
 import { request } from 'node:https'
 import type { MediaHostProbe } from '@app/application'
+import { isPublicAddress } from '../mail/smtp/destination.js'
 
 /**
  * Public resolvers, never the machine's: on the tailnet the name of a Funnel node may lead to its
@@ -9,6 +10,8 @@ import type { MediaHostProbe } from '@app/application'
 const PUBLIC_RESOLVERS = ['1.1.1.1', '8.8.8.8']
 /** Meta gives up on a file after about 9 seconds (Instagram, test of 29/12/2026). */
 const ANSWER_MS = 8_000
+/** Tailscale gives 3 or so: a forged answer opens no crowd of connections. */
+const MAX_ADDRESSES = 16
 /** The name answers, and has no address. */
 const NO_ADDRESS = new Set(['ENODATA', 'ENOTFOUND'])
 
@@ -16,7 +19,8 @@ async function publicAddresses(name: string): Promise<string[] | null> {
   const resolver = new Resolver({ timeout: 3_000, tries: 2 })
   resolver.setServers(PUBLIC_RESOLVERS)
   try {
-    return await resolver.resolve4(name)
+    // a forged answer never leads into our own networks
+    return (await resolver.resolve4(name)).filter(isPublicAddress).slice(0, MAX_ADDRESSES)
   } catch (error) {
     return NO_ADDRESS.has((error as { code?: string }).code ?? '') ? [] : null
   }
@@ -43,6 +47,10 @@ function answers(url: URL, address: string, ca?: string): Promise<boolean> {
       },
     )
     req.on('error', () => {
+      resolve(false)
+    })
+    // an answer that is neither (a 101) only closes: without this the round never ends
+    req.on('close', () => {
       resolve(false)
     })
     req.end()
