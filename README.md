@@ -74,7 +74,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 ## Stato del progetto
 
 > [!NOTE]
-> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.21.0** (tappa 12: le correzioni della prova della 0.20.0, tra cui un profilo tornato su Meta che si riattiva dal pannello, numeri per i clienti più chiari, anteprime dei link anche su Facebook e la tastiera dell'iPhone senza l'indirizzo; è l'ultima prova prima della 1.0).
+> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.21.2** (tappa 12: le correzioni della prova della 0.21.1 e il controllo generale di tutte le schermate, con avvisi, elenchi, pulsanti e finestre uguali in ogni pagina ed errori e assenza di rete sempre detti).
 
 | Tappa | Contenuto | Stato |
 |---|---|---|
@@ -191,7 +191,7 @@ git checkout vX.Y.Z            # l'ultima versione con tag, mai main
 Lo script genera chiavi e password, avvia i container e stampa l'indirizzo del pannello e il link di primo accesso dell'Owner. Gli aggiornamenti eseguono prima la migrazione e tornano indietro con un comando:
 
 ```bash
-./scripts/update.sh v0.21.0    # o senza argomenti per l'ultima release
+./scripts/update.sh v0.21.2    # o senza argomenti per l'ultima release
 ./scripts/update.sh --rollback
 ```
 
