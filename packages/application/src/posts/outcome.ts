@@ -209,14 +209,18 @@ export async function getPostOutcome(
         destinations: targets.map((t) => ({
           accountId: t.accountId,
           status: t.status,
-          permalink: t.permalink,
+          // a post taken off has no page any more
+          permalink: t.status === 'removed' ? null : t.permalink,
           publishedAt: t.publishedAt?.toISOString() ?? null,
           verifiedAt: t.verifiedAt?.toISOString() ?? null,
           removedAt: t.removedAt?.toISOString() ?? null,
           errorCode: t.lastErrorCode,
           problem: problemOf(t.status, t.verification),
           nextAttemptAt: t.status === 'retrying' ? (t.nextAttemptAt?.toISOString() ?? null) : null,
-          cover: coverOutcomeOf(t.metaIds, t.status !== 'published' && t.status !== 'verifying'),
+          cover:
+            t.status === 'removed'
+              ? null
+              : coverOutcomeOf(t.metaIds, t.status !== 'published' && t.status !== 'verifying'),
           collaborators: collaboratorsOutcomeOf(t),
         })),
         activity: activityOf(fromLog, fromCalls)

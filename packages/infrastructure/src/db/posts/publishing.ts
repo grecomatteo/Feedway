@@ -380,6 +380,7 @@ export function drizzlePublishing(db: DbExecutor, ids: IdGenerator): PublishingR
           // the editor's choice for a reel beyond Facebook's length (`readTargetOf`)
           asVideo: sql<boolean>`${posts.options} -> 'choices' @> '[{"option":"publish_as_video"}]'::jsonb`,
           externalPostId: postTargets.externalPostId,
+          missingAt: postTargets.missingAt,
         })
         .from(postTargets)
         .innerJoin(
@@ -397,6 +398,8 @@ export function drizzlePublishing(db: DbExecutor, ids: IdGenerator): PublishingR
             isNotNull(postTargets.externalPostId),
             gte(postTargets.publishedAt, since),
             ne(posts.type, 'story'),
+            // Meta said it failed: it never came out, so it cannot be taken off
+            sql`coalesce(${postTargets.verification} ->> 'reason', '') <> 'failed'`,
           ),
         )
         .orderBy(
@@ -410,6 +413,7 @@ export function drizzlePublishing(db: DbExecutor, ids: IdGenerator): PublishingR
         type: r.type as PostType,
         asVideo: r.type === 'reel' && r.asVideo,
         externalPostId: r.externalPostId as string,
+        missing: r.missingAt !== null,
       }))
     },
   }

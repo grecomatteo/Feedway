@@ -106,6 +106,9 @@ export async function listClientPosts(
     }
     const files = p.mediaIds.flatMap(fileOf)
     const coverId = imageCover(p)
+    const ofPost = targets.filter((t) => t.postId === p.id)
+    // without the accounts it was taken off from
+    const shown = shownTargets(ofPost).filter((t) => t.status !== 'removed')
     return [
       {
         id: p.id,
@@ -117,20 +120,20 @@ export async function listClientPosts(
         caption: p.caption,
         platforms: [
           ...new Set(
-            shownTargets(p.targets).flatMap((t) => {
+            shown.flatMap((t) => {
               const platform = platforms.get(t.accountId)
               return platform ? [platform] : []
             }),
           ),
         ],
-        accounts: shownTargets(p.targets).flatMap((t) => {
+        accounts: shown.flatMap((t) => {
           const account = accounts.get(t.accountId)
           return account ? [{ ...account }] : []
         }),
         files,
         cover: (coverId !== null && fileOf(coverId)[0]) || null,
-        permalinks: targets
-          .filter((t) => t.postId === p.id && OUT.has(t.status) && t.permalink !== null)
+        permalinks: ofPost
+          .filter((t) => OUT.has(t.status) && t.permalink !== null)
           .flatMap((t) => {
             const platform = platforms.get(t.accountId)
             return platform && t.permalink ? [{ platform, url: t.permalink }] : []

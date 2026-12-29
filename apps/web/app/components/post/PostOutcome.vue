@@ -733,10 +733,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
 
           <!-- the post's statistics (plan 12b, Task S3), when the agency uses them -->
           <InsightsPost
-            v-if="
-              org.organization.value?.modules.insights &&
-              rows.some((r) => r.permalink || r.status === 'removed')
-            "
+            v-if="org.organization.value?.modules.insights"
             :workspace-id="client.id"
             :post-id="current.id"
             :account-name="accountName"

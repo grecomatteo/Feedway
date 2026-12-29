@@ -299,7 +299,7 @@ test('each round tells the publisher if it is the last, and the ids it changed a
 test('taken off the account after it came out: noticed at the second look, a light notice and nothing to fix', async () => {
   const { world, post, clock, deps, out } = await publishedNow()
   const publishedAt = clock.now()
-  mock.scenario('post_deleted', { id: out.external_post_id ?? '', code: 10 })
+  mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
   clock.set(plus(publishedAt, 3))
   // a post just out may take a moment to be readable: looked at again
   expect(await verifyTarget(deps, job(world, out))).toMatchObject({ outcome: 'waiting' })
@@ -379,7 +379,7 @@ test('«Riprova» from problem with the post taken off: never published again by
             next_attempt_at = now(), generation = generation + 2 where id = $1`,
     [out.id],
   )
-  mock.scenario('post_deleted', { id: out.external_post_id ?? '', code: 10 })
+  mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
   const before = publishCalls()
   clock.set(plus(clock.now(), 40))
   expect(await searchTarget(deps, job(world, await only(post.postId)))).toMatchObject({
@@ -387,6 +387,28 @@ test('«Riprova» from problem with the post taken off: never published again by
   })
   expect(publishCalls()).toBe(before)
   expect(sentOf(deps, 'target.prepare', out.id)).toHaveLength(0)
+})
+
+test('«Riprova» on a story that ended by itself after a day: a problem to look at, never «tolto»', async () => {
+  const { world, post, clock, deps, out } = await publishedNow()
+  await admin.query(`update posts set type = 'story' where id = $1`, [post.postId])
+  await admin.query(
+    `update post_targets set status = 'unknown', step = 'recheck', attempts = 0,
+            next_attempt_at = now(), generation = generation + 2 where id = $1`,
+    [out.id],
+  )
+  mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
+  const before = publishCalls()
+  clock.set(plus(clock.now(), 25 * 60))
+  expect(await searchTarget(deps, job(world, await only(post.postId)))).toMatchObject({
+    to: 'published',
+  })
+  clock.set(plus(clock.now(), 3))
+  expect(await verifyTarget(deps, job(world, await only(post.postId)))).toMatchObject({
+    to: 'problem',
+    code: 'not_found',
+  })
+  expect(publishCalls()).toBe(before)
 })
 
 describe('the rounds after the verification', () => {
@@ -415,7 +437,7 @@ describe('the rounds after the verification', () => {
     expect(await look(6)).toEqual({ outcome: 'read', removed: 0 })
     expect((await only(post.postId)).missing_at).toBeNull()
 
-    mock.scenario('post_deleted', { id: out.external_post_id ?? '', code: 10 })
+    mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
     expect(await look(24)).toEqual({ outcome: 'read', removed: 0 })
     // the same round run twice counts once
     expect(await look(24.5)).toEqual({ outcome: 'read', removed: 0 })
@@ -433,6 +455,53 @@ describe('the rounds after the verification', () => {
     await look(42)
     expect(await only(post.postId)).toMatchObject({ status: 'confirmed', removed_at: null })
     expect(await types()).toEqual([...known, 'post.target_removed'])
+  })
+
+  test('a problem is looked for too, unless Meta said the post failed', async () => {
+    const { post, out, look } = await confirmedNow()
+    const problem = (reason: string) =>
+      admin.query(
+        `update post_targets set status = 'problem', verification = $2, missing_at = null where id = $1`,
+        [out.id, JSON.stringify({ outcome: 'problem', reason })],
+      )
+    mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
+    await problem('failed')
+    expect(await look(24)).toEqual({ outcome: 'skipped' })
+    await problem('no_access')
+    await look(30)
+    expect(await look(36)).toEqual({ outcome: 'read', removed: 1 })
+    expect((await only(post.postId)).status).toBe('removed')
+  })
+
+  test('«Pubblica di nuovo» pressed while Meta is asked: the answer is of the old post', async () => {
+    const { world, deps, post, out, look, clock, publishedAt } = await confirmedNow()
+    mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
+    await look(24)
+    await look(30)
+    mock.scenario('post_restored', { id: out.external_post_id ?? '' })
+    clock.set(plus(publishedAt, 36 * HOUR))
+    const publisher = deps.publishers.instagram
+    if (!publisher) throw new Error('no publisher')
+    await checkPostsStillThere(
+      {
+        ...deps,
+        publishers: {
+          instagram: {
+            ...publisher,
+            async stillThere(...args) {
+              const answer = await publisher.stillThere(...args)
+              await admin.query(
+                `update post_targets set status = 'scheduled', external_post_id = null, removed_at = null where id = $1`,
+                [out.id],
+              )
+              return answer
+            },
+          },
+        },
+      },
+      { organizationId: world.organizationId, accountId: world.accounts.instagram },
+    )
+    expect((await only(post.postId)).status).toBe('scheduled')
   })
 
   test('an account that does not answer says nothing of its posts', async () => {

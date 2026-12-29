@@ -653,10 +653,10 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
             () => lookForPosts(readsOf(target, edge, signal), [{ externalPostId }]),
             { uncertainAs: 'transient' },
           )
-          return {
-            outcome: look.gone.includes(externalPostId) ? 'gone' : 'pending',
-            ...stepUsage(look.usage),
-          }
+          const usage = stepUsage(look.usage)
+          if (look.gone.includes(externalPostId)) return { outcome: 'gone', ...usage }
+          if (look.there.includes(externalPostId)) return { outcome: 'pending', ...usage }
+          // whether it is there could not be told: the refusal stands, as without an answer
         }
         if (err instanceof MetaError)
           throw publishErrorOf(err, clock.now(), {

@@ -16,6 +16,7 @@ import {
   readTargetOf,
   recordReadings,
   removeTarget,
+  storyOver,
   sendSteps,
   skipped,
   type PublishingWorkerDeps,
@@ -161,7 +162,7 @@ async function lookAgain(
 
 async function settle(
   tx: Tx,
-  check: Pick<Check, 'connectionId'> | null,
+  check: Pick<Check, 'connectionId' | 'target'> | null,
   target: PublishingTargetRecord,
   result: VerifyResult | PublishError | null,
   now: Date,
@@ -188,6 +189,8 @@ async function settle(
       jobs: [],
     }
   if (result.outcome === 'gone') {
+    if (check && storyOver(check.target.type, target, now))
+      return { log: await problemTarget(tx, target, 'not_found', round), jobs: [] }
     const last = verifyAt(verifyFromOf(target) ?? target.publishedAt ?? now, round + 1) === null
     if (last || target.missingAt !== null)
       return { log: await removeTarget(tx, target, now), jobs: [] }

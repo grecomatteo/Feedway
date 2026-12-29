@@ -15,6 +15,7 @@ import {
   type OrgActor,
   type Platform,
   type PlatformRules,
+  type PostType,
   type PublishErrorCode,
   type RuleReport,
   type TargetStatus,
@@ -291,6 +292,16 @@ export async function failTarget(
     })
   return { outcome: 'moved', to: 'failed', code }
 }
+
+/** A story leaves the account by itself after a day: missing from then on, it was not taken off. */
+export const storyOver = (
+  type: PostType,
+  target: Pick<PublishingTargetRecord, 'publishedAt'>,
+  now: Date,
+) =>
+  type === 'story' &&
+  target.publishedAt !== null &&
+  target.publishedAt <= plusMinutes(now, -23 * 60)
 
 /**
  * `removed` (§9.6): it was out, and the account works without it. Nobody's error, and Meta does

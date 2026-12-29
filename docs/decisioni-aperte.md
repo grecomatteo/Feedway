@@ -395,6 +395,9 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   2. Un post tolto da un account ma ancora fuori su un altro resta «Pubblicato» nel calendario; «Tolto» si legge sulla riga dell'account.
   3. Un post che ricompare (archiviato su Instagram e poi rimesso) torna «Pubblicato» senza avvisi.
   4. Le chat (Claude e altri) vedono «Tolto» ma non possono pubblicare di nuovo: solo una persona dal pannello.
-  5. Il link del cliente non mostra i post tolti da tutti gli account.
+  5. Il link del cliente non mostra i post tolti da tutti gli account, né gli account da cui un post è stato tolto.
+  6. Dopo un codice 10, se l'account non ha nessun altro post da leggere, Feedway non può distinguere il post tolto dal permesso mancante: non dice «Tolto».
+  7. Per account con più di 50 post in 30 giorni si leggono da soli al massimo 10 dei più vecchi a ogni giro, i più recenti per primi: gli altri restano «Pubblicato».
+  8. «Pubblica di nuovo» non conta nel limite di post al giorno dell'agenzia, come «Riprova»: il limite segue il giorno programmato.
 - **Non verificato** su Meta vera: la risposta di Instagram per un post tolto o archiviato, e quella di Facebook per un reel tolto. Sono passi della prossima guida (`handoff/tappa-12/`).
 - **Stato:** scelta provvisoria.

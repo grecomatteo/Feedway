@@ -546,7 +546,9 @@ test('taken off Facebook after it came out: grey, its numbers stay, and «Pubbli
   if (shots) await page.screenshot({ path: shot('pubblica-di-nuovo') })
   await dialog.locator('[data-outcome-republish-confirm]').click()
   await expect(row).toContainText('In attesa')
-  await expect(page.locator('[data-outcome-activity]')).toContainText("l'ha pubblicato di nuovo")
+  await expect(page.locator('[data-outcome-activity]')).toContainText(
+    'ha chiesto di pubblicarlo di nuovo',
+  )
   // the numbers of the old one are still there
   await expect(page.locator('[data-insights-stopped]')).toHaveCount(1)
 

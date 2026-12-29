@@ -140,6 +140,8 @@ export interface OutTarget {
   /** a reel that went out as a video on Facebook */
   asVideo: boolean
   externalPostId: string
+  /** the last look did not find it */
+  missing: boolean
 }
 
 export interface PublishingRepository {

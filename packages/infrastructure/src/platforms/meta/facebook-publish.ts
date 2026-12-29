@@ -282,16 +282,31 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
     page: string,
     edge: PageEdge,
     signal: AbortSignal,
-  ): PostReads => ({
-    async list(limit) {
-      const read = await client.listPagePublished(credentials, page, { edge, limit }, signal)
-      return { data: read.data.map((p) => p.id), usage: read.usage }
-    },
-    read: (id) =>
-      edge === 'published_posts'
+  ): PostReads => {
+    const read = (of: PageEdge, id: string): Promise<MetaResult<unknown>> =>
+      of === 'published_posts'
         ? client.getFacebookPost(credentials, id, signal)
-        : client.getFacebookVideo(credentials, id, signal),
-  })
+        : client.getFacebookVideo(credentials, id, signal)
+    return {
+      async list(limit) {
+        const list = await client.listPagePublished(credentials, page, { edge, limit }, signal)
+        return { data: list.data.map((p) => p.id), usage: list.usage }
+      },
+      read: (id) => read(edge, id),
+      // the only reel of a Page was taken off: its other posts tell whether it can be read
+      async readElsewhere() {
+        const other = edge === 'published_posts' ? 'videos' : 'published_posts'
+        const list = await client.listPagePublished(
+          credentials,
+          page,
+          { edge: other, limit: 1 },
+          signal,
+        )
+        const [first] = list.data
+        return first === undefined ? null : read(other, first.id)
+      },
+    }
+  }
 
   /** The search's candidates: the Page's posts, videos, reels or stories. */
   async function candidates(
@@ -541,7 +556,13 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
         const read = await client.listPageStories(credentials, pageOf(target), FIND_LIMIT, signal)
         const usage = stepUsage(read.usage)
         const story = read.data.find((s) => s.postId === postId)
-        if (story === undefined) return { outcome: 'gone', ...usage }
+        if (story === undefined) {
+          const video = shape === 'video_story' ? ids?.video : null
+          // a video story is listed once processed: its video still there is not a post taken off
+          return video
+            ? await unlistedVideo(credentials, video.id, signal)
+            : { outcome: 'gone', ...usage }
+        }
         return { outcome: 'confirmed', permalink: safePermalink(story.permalink), ...usage }
       }
       if (shape === 'reel' || shape === 'video') {
@@ -591,12 +612,32 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
           return { data, usage }
         })
         const usage = stepUsage(look.usage)
-        return look.data.gone.includes(postId)
-          ? { outcome: 'gone', ...usage, ...coverFailed }
-          : { outcome: 'pending', ...usage }
+        // taken off is told only at the second look: until the last one the cover may still go up
+        if (look.data.gone.includes(postId))
+          return { outcome: 'gone', ...usage, ...(ctx?.lastRound === true ? coverFailed : {}) }
+        if (look.data.there.includes(postId)) return { outcome: 'pending', ...usage }
+        // whether it is there could not be told: the refusal stands, a round without an answer
+        throw publishErrorOf(err as MetaError, clock.now(), { uncertainAs: 'transient' })
       }
       if (err instanceof MetaError)
         throw publishErrorOf(err, clock.now(), { uncertainAs: 'transient' })
+      throw err
+    }
+  }
+
+  /** A video story not among the Page's stories: what its video says. */
+  async function unlistedVideo(
+    credentials: MetaTokenCredentials,
+    videoId: string,
+    signal: AbortSignal,
+  ): Promise<VerifyResult> {
+    try {
+      const { data, usage } = await client.getFacebookVideo(credentials, videoId, signal)
+      return data.videoStatus === 'error' || data.videoStatus === 'expired'
+        ? { outcome: 'problem', reason: 'failed', ...stepUsage(usage) }
+        : { outcome: 'pending', ...stepUsage(usage) }
+    } catch (err) {
+      if (maybeGone(err)) return { outcome: 'gone', ...stepUsage(NO_USAGE) }
       throw err
     }
   }

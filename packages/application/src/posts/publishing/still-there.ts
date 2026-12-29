@@ -105,7 +105,7 @@ export async function checkPostsStillThere(
   const { load, usage } = look
   await deps.uow.run(scope, async (tx) => {
     await tx.connections.recordUsage(organizationId, opened.connectionId, usage)
-    if (load && (load.accountPercent !== null || load.appPercent !== null))
+    if (load.accountPercent !== null || load.appPercent !== null)
       await tx.accounts.recordUsageReading(organizationId, accountId, { ...load, readAt: now })
   })
   const there = new Set(look.there)
@@ -114,6 +114,8 @@ export async function checkPostsStillThere(
   for (const post of posts) {
     const isThere = there.has(post.externalPostId)
     if (!isThere && !gone.has(post.externalPostId)) continue
+    // out as Feedway already knows: nothing to write
+    if (isThere && post.status !== 'removed' && !post.missing) continue
     const taken = await deps.uow.run(scope, async (tx) => {
       const target = await tx.publishing.lockTarget(organizationId, post.targetId)
       // moved while the platform was asked («Riprova», «Pubblica di nuovo»)

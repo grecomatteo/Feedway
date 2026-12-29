@@ -191,13 +191,16 @@ export interface PostReads {
   list(limit: number): Promise<MetaResult<string[]>>
   /** reads one post by its id */
   read(id: string): Promise<MetaResult<unknown>>
+  /** reads a post of another list of the account; null: it has none, so nothing is proved */
+  readElsewhere?(): Promise<MetaResult<unknown> | null>
 }
 
 /**
  * Which posts are still on the account. A post is gone when the account lists its posts without
- * it and the post itself answers `maybeGone`; after a code 10 another post of the list must be
- * readable too, or it is the permission that is missing. A Meta error of the list, or of that
- * other post, is the account's and leaves as it is.
+ * it and the post itself answers `maybeGone`; after a code 10 another post of the account must
+ * be readable too, or it may be the permission that is missing: with no other post to read, the
+ * post is in neither list. A Meta error of the list, or of that other post, is the account's and
+ * leaves as it is.
  */
 export async function lookForPosts(
   reads: PostReads,
@@ -209,7 +212,8 @@ export async function lookForPosts(
   const there = posts.map((p) => p.externalPostId).filter((id) => listed.has(id))
   const unlisted = posts.filter((p) => !listed.has(p.externalPostId) && p.listedOnly !== true)
   const gone: string[] = []
-  let readable = false
+  /** whether the account lets its posts be read; null: not asked yet */
+  let readable: boolean | null = null
   for (const { externalPostId: id } of unlisted.slice(0, MAX_SINGLE_READS)) {
     try {
       usage = (await reads.read(id)).usage
@@ -222,10 +226,17 @@ export async function lookForPosts(
         if (err.reason === 'rate_limited' || err.reason === 'blocked') break
         continue
       }
-      const [other] = list.data
-      if (err.metaCode === 10 && !readable && other !== undefined) {
-        usage = (await reads.read(other)).usage
-        readable = true
+      if (err.metaCode === 10) {
+        if (readable === null) {
+          const [other] = list.data
+          const proof =
+            other === undefined
+              ? ((await reads.readElsewhere?.()) ?? null)
+              : await reads.read(other)
+          if (proof !== null) usage = proof.usage
+          readable = proof !== null
+        }
+        if (!readable) continue
       }
     }
     gone.push(id)

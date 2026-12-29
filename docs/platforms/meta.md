@@ -309,7 +309,7 @@ Ogni passo inizia con `GET /{page}?fields=access_token` fatto con il token del c
 Meta non ha una risposta apposta: l'id di un post tolto risponde 100/33 o codice 10 («requires the 'pages_read_engagement' permission…»), gli stessi errori di un permesso che manca. Feedway (`lookForPosts`, `publish-support.ts`) allora chiede all'account:
 
 1. l'elenco dei suoi ultimi 50 post: `/{ig}/media` o `/{ig}/stories`; `/{page}/published_posts`, `/video_reels`, `/videos` o `/stories`. Se l'elenco non risponde il problema è dell'account; se il post c'è, è ancora uscito;
-2. dopo un codice 10, un altro post dell'elenco letto da solo: se è rifiutato anche quello, manca il permesso.
+2. dopo un codice 10, un altro post dell'account letto da solo (su Facebook anche di un altro elenco): se è rifiutato anche quello, manca il permesso; se non ce ne sono, non si può dire.
 
 Solo dopo il post conta come tolto. Per i post più vecchi dell'elenco si legge il singolo id, al massimo 10 per account a ogni giro. **Verificato su Meta vera:** il codice 10 sul post tolto da una Pagina. **Non verificato:** la risposta per un post tolto o archiviato da Instagram, e per un reel tolto da Facebook.
 

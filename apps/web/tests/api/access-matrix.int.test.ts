@@ -250,7 +250,7 @@ async function twoScheduled(ids: SampleIds) {
 }
 
 /** The case's post scheduled, with its destination where the worker left it (plan 07 Task 8). */
-async function withTargetIn(ids: SampleIds, status: 'failed' | 'problem' | 'paused') {
+async function withTargetIn(ids: SampleIds, status: 'failed' | 'problem' | 'paused' | 'removed') {
   await schedulable(ids, 'scheduled')
   await fx.env.admin.pool.query(
     `update post_targets set status = $2,

@@ -1,4 +1,4 @@
-import { nextAttemptAt, searchAt, verifyAt } from '@app/domain'
+import { nextAttemptAt, searchAt, verifyAt, type PostType } from '@app/domain'
 import { PublishError } from '../../ports/platform-publisher.js'
 import type {
   FoundPost,
@@ -18,6 +18,7 @@ import {
   readTargetOf,
   recordReadings,
   removeTarget,
+  storyOver,
   sendSteps,
   skipped,
   type PublishingWorkerDeps,
@@ -71,6 +72,7 @@ function searchOf(target: PublishingTargetRecord): { since: Date; uncertainAt: D
 
 interface Look {
   record: PublishingTargetRecord
+  type: PostType
   generation: number
   read: { target: PublishTarget; publisher: PlatformPublisher; connectionId: string } | null
   /** the posts other destinations of the account already are: never this one's (R3) */
@@ -105,6 +107,7 @@ async function decide(tx: Tx, deps: PublishingWorkerDeps, job: TargetJob): Promi
     target.step === 'recheck' ? (target.publishedAt ?? new Date(0)) : searchOf(target).since
   return {
     record: target,
+    type: post.type,
     generation: target.generation,
     read: await readTargetOf(tx, deps, target, post),
     exclude: await othersNear(tx, target, since),
@@ -188,6 +191,7 @@ async function foundOut(
     nextAttemptAt: at,
     lastErrorCode: null,
     verification: { verifyFrom: from.toISOString() },
+    missingAt: null,
   })
   return {
     log: { outcome: 'moved', to: 'published' },
@@ -222,6 +226,7 @@ async function searchAgain(
 async function afterRecheck(
   tx: Tx,
   target: PublishingTargetRecord,
+  type: PostType,
   answer: Answer,
   now: Date,
 ): Promise<{ log: StepLog; jobs: StepJob[] }> {
@@ -276,7 +281,13 @@ async function afterRecheck(
     )
   if (found) return foundOut(tx, target, found, now)
   // it came out and was taken off, maybe on purpose: only «Pubblica di nuovo» makes a new one
-  if (verified?.outcome === 'gone') return { log: await removeTarget(tx, target, now), jobs: [] }
+  if (verified?.outcome === 'gone') {
+    const { externalPostId, permalink } = target
+    // a story that ended by itself: the verification tells it, as a problem to look at
+    if (storyOver(type, target, now) && externalPostId !== null)
+      return foundOut(tx, target, { externalPostId, permalink, publishedAt: now }, now)
+    return { log: await removeTarget(tx, target, now), jobs: [] }
+  }
   // failed on Meta, or never seen there: published again from the start (§9.3), with nothing of the
   // old round (its ids are of a post that went out, never to be thrown away as unpublished)
   const generation = await moveTarget(tx, target, 'retrying', {
@@ -288,6 +299,7 @@ async function afterRecheck(
     verifiedAt: null,
     // the «Riprova» that led here: the 60 minutes (R4) count from now, not from the post's time
     verification: retryMark(now),
+    missingAt: null,
     attempts: 0,
     nextAttemptAt: now,
     lastErrorCode: null,
@@ -332,7 +344,7 @@ export async function searchTarget(deps: PublishingWorkerDeps, data: TargetJob):
     if (error) await recordReadings(tx, target, error, now)
     else if (!('error' in answer) && answer.verified)
       await recordReadings(tx, target, answer.verified, now)
-    if (target.step === 'recheck') return afterRecheck(tx, target, answer, now)
+    if (target.step === 'recheck') return afterRecheck(tx, target, look.type, answer, now)
     if (!('error' in answer) && answer.found) return foundOut(tx, target, answer.found, now)
     return searchAgain(tx, target, now)
   })

@@ -535,6 +535,34 @@ describe('verify', () => {
     },
   )
 
+  test('code 10 and no other post to read: it cannot be told, never gone', async () => {
+    const { ready } = await goOut(target('photo'), files([image()]))
+    const id = ready.externalPostId ?? ''
+    mock.scenario('post_deleted', { id, code: 10 })
+    expect((await failure(publisher.verify(ready, signal()))).code).toBe('permission_missing')
+    const ref = { externalPostId: id, type: 'photo' as const, asVideo: false }
+    expect(await publisher.stillThere(ready, [ref], signal())).toMatchObject({
+      there: [],
+      gone: [],
+    })
+  })
+
+  test('the only reel of a Page: its other posts prove the permission', async () => {
+    const { ready } = await goOut(target('reel'), files([video()]))
+    await goOut(target('photo', { targetId: 'other' }), files([image()]))
+    mock.scenario('post_deleted', { id: ready.externalPostId ?? '', code: 10 })
+    expect((await publisher.verify(ready, signal())).outcome).toBe('gone')
+  })
+
+  test('a video story not listed yet: gone only when its video is gone too', async () => {
+    const { ready } = await goOut(target('story'), files([video()]))
+    const unlisted = { ...ready, externalPostId: '7300999' }
+    expect((await publisher.verify(unlisted, signal())).outcome).toBe('pending')
+    const video_ = (ready.metaIds as { video: { id: string } }).video.id
+    mock.scenario('post_deleted', { id: video_ })
+    expect((await publisher.verify(unlisted, signal())).outcome).toBe('gone')
+  })
+
   test('refused to be read, but in the list: still there', async () => {
     const { ready } = await goOut(target('photo'), files([image()]))
     mock.scenario('error', { path: `/${ready.externalPostId ?? ''}`, code: 10, status: 403 })
@@ -661,12 +689,21 @@ describe("the reel's cover (D-120.9), sent by the verification (review R5)", () 
     await expect(publisher.verify(held, signal(), round())).rejects.toBeInstanceOf(PublishError)
   })
 
-  test('a reel taken off: gone, and the cover is not left waiting', async () => {
+  test('a reel missing once keeps its cover to send; taken off at the last round, none waits', async () => {
     const { ready } = await goOut(withScopes(scopes), withCover())
-    mock.scenario('post_deleted', { id: ready.externalPostId ?? '' })
-    expect(await publisher.verify(ready, signal(), round())).toMatchObject({
+    const id = ready.externalPostId ?? ''
+    mock.scenario('post_deleted', { id })
+    const missing = await publisher.verify(ready, signal(), round())
+    expect(missing.outcome).toBe('gone')
+    expect(missing.metaIds).toBeUndefined()
+    expect(await publisher.verify(ready, signal(), round({ lastRound: true }))).toMatchObject({
       outcome: 'gone',
       metaIds: { cover: 'failed' },
+    })
+    mock.scenario('post_restored', { id })
+    expect(await publisher.verify(ready, signal(), round())).toMatchObject({
+      outcome: 'confirmed',
+      metaIds: { cover: 'done' },
     })
   })
 

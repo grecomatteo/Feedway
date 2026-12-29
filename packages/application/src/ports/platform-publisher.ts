@@ -168,8 +168,8 @@ export interface FoundPost {
 /**
  * `pending`: the platform is still processing it (look again later); `problem`: it failed or it
  * is not of the right type (§9.6); `gone`: it came out, and the platform no longer has it while
- * the account answers and its other posts are read, so it was taken off. `metaIds`: the ids changed by the
- * check (the cover sent after the post, review R5), saved with its outcome.
+ * the account answers and its other posts are read, so it was taken off. `metaIds`: the ids
+ * changed by the check (the cover sent after the post, review R5), saved with its outcome.
  */
 export type VerifyResult = StepUsage & { metaIds?: PublishMetaIds } & (
     | { outcome: 'confirmed'; permalink: string | null }
