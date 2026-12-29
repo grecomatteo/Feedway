@@ -372,10 +372,14 @@ watch(
           >
             {{ $t('client.noNextPosts') }}
           </p>
+          <!-- the date on one line only where the title still has room (from lg) -->
           <ListSurface
             v-else
+            class="[--next-when:150px] lg:[--next-when:11rem]"
             :columns="
-              nextExceptions ? 'minmax(0, 1fr) 150px 56px 124px' : 'minmax(0, 1fr) 150px 56px'
+              nextExceptions
+                ? 'minmax(0, 1fr) var(--next-when) 56px 124px'
+                : 'minmax(0, 1fr) var(--next-when) 56px'
             "
             :label="$t('client.nextPosts')"
           >
@@ -411,7 +415,7 @@ watch(
                   </span>
                 </span>
               </span>
-              <span class="max-md:hidden">{{ postWhen(p) }}</span>
+              <span class="max-md:hidden lg:whitespace-nowrap">{{ postWhen(p) }}</span>
               <PlatformIcons :platforms="platformsOf(p)" class="max-md:hidden" />
               <!-- «Programmato» is what «Prossimi post» means: only another state is said -->
               <span v-if="nextExceptions">

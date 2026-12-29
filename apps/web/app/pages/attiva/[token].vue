@@ -322,9 +322,15 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
       <h1 class="text-center">{{ heading }}</h1>
 
       <p v-if="!link && !linkProblem" role="status">{{ $t('activate.loading') }}</p>
-      <p v-else-if="linkProblem" role="alert" class="text-(--app-danger)">
-        {{ linkProblem.code === 'LINK_INVALID' ? $t('activate.invalid') : linkProblem.message }}
-      </p>
+      <template v-else-if="linkProblem">
+        <p role="alert" class="text-(--app-danger)">
+          {{ linkProblem.code === 'LINK_INVALID' ? $t('activate.invalid') : linkProblem.message }}
+        </p>
+        <!-- not a dead end: who already has an account goes in from here -->
+        <UButton class="min-h-control" color="neutral" variant="outline" to="/accedi">
+          {{ $t('activate.goToSignIn') }}
+        </UButton>
+      </template>
 
       <template v-else-if="link && link.existingUser">
         <p>{{ $t('activate.existingExplain', { email: link.email }) }}</p>
