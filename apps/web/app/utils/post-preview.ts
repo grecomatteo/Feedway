@@ -2,6 +2,8 @@
 // tabs a post has, how each file sits in its frame after the answers to the warnings, where the
 // text is cut. The components only draw what these say.
 
+import type { PostResponse } from '@app/contracts'
+
 export type PreviewView =
   | 'instagram_feed'
   | 'instagram_reel'
@@ -59,6 +61,42 @@ export function previewTabs(
   return PREVIEW_VIEWS.flatMap((view) => {
     const accountIds = by.get(view)
     return accountIds ? [{ view, accountIds }] : []
+  })
+}
+
+/** What each type becomes on each platform (§9.1), as `DestinationSummary.format` says it. */
+const SAVED_FORMATS = {
+  photo: { instagram: 'feed_photo', facebook: 'photo' },
+  carousel: { instagram: 'carousel', facebook: 'multi_photo' },
+  reel: { instagram: 'reel', facebook: 'reel' },
+  story: null,
+} as const
+
+/**
+ * The destinations of a post as it is saved, for a person the checks do not answer (they may
+ * read the post, not change it: §10.2): every account takes the post's type with all its files
+ * and the text of its platform, without the choices and the crops that only the checks know.
+ */
+export function savedDestinations(
+  type: PostResponse['type'] | null,
+  accountIds: readonly string[],
+  platformOf: (accountId: string) => 'instagram' | 'facebook' | null,
+  kinds: readonly ('image' | 'video' | null | undefined)[],
+  caption: PostResponse['caption'],
+) {
+  const media = kinds.map((_, i) => i)
+  return accountIds.map((accountId) => {
+    const platform = platformOf(accountId)
+    const format =
+      !type || !platform
+        ? null
+        : type === 'story'
+          ? kinds[0] === 'video'
+            ? 'story_video'
+            : 'story_photo'
+          : SAVED_FORMATS[type][platform]
+    const text = (platform && caption[platform]) ?? caption.common
+    return { accountId, platform, format, caption: text, media }
   })
 }
 

@@ -551,6 +551,66 @@ test('an Editor only saves drafts, and sees a draft of another without changing 
   await other.close()
 })
 
+test('an Editor reads the post of another: no red failure of the checks, the preview as it is saved', async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  const { org, client, ig, fb, files } = await clientWithFiles(page)
+  const made = await page.request.post(`/api/v1/orgs/${org}/workspaces/${client.id}/posts`, {
+    headers: { origin: new URL(process.env.E2E_BASE_URL ?? '').origin, 'x-app-request': '1' },
+    data: {
+      type: 'photo',
+      caption: { common: 'Il pane di Olga' },
+      mediaIds: [files.pane],
+      destinations: [{ accountId: ig }, { accountId: fb }],
+    },
+  })
+  expect(made.ok()).toBe(true)
+  const { id } = (await made.json()) as { id: string }
+
+  const editor = await addPerson(org, 'Elia Lettore', 'member', [
+    { workspaceId: client.id, role: 'editor' },
+  ])
+  const other = await browser.newContext({
+    baseURL: process.env.E2E_BASE_URL ?? '',
+    ...(isMobile ? { viewport: page.viewportSize(), isMobile, hasTouch: true } : {}),
+  })
+  const elia = await other.newPage()
+  await ownAddress(elia)
+  await signIn(elia.request, editor)
+  // the server refuses them the checks (403): they are not asked
+  let checksAsked = 0
+  elia.on('request', (r) => {
+    if (r.url().includes('/post-checks')) checksAsked += 1
+  })
+  await elia.goto(`/${org}/spazi/${client.slug}/post/${id}`)
+  await expect(elia.getByText("È la bozza di un'altra persona")).toBeVisible()
+  const summary = elia.locator('[data-checks]').locator('visible=true')
+  await expect(summary.locator('[data-checks-off]')).toHaveText(
+    'I controlli li vede chi può cambiare questo post.',
+  )
+  await expect(elia.getByText('Controlli non riusciti')).toHaveCount(0)
+
+  if (isMobile) await elia.getByRole('button', { name: 'Anteprima' }).click()
+  const shown = elia.locator('[data-preview]').locator('visible=true')
+  const tabs = shown.getByRole('group', { name: 'Come esce' })
+  await expect(tabs.getByRole('button', { name: 'Feed' })).toBeVisible()
+  await expect(tabs.getByRole('button', { name: 'Facebook' })).toBeVisible()
+  await expect(shown.locator('[data-preview-file] img').first()).toBeVisible()
+  await expect(shown).toContainText('Il pane di Olga')
+  // the crops and the choices come with the checks: the note does not promise them
+  if (isMobile) await expect(shown).toContainText('Senza i ritagli e le scelte del post')
+  await tabs.getByRole('button', { name: 'Facebook' }).click()
+  await expect(shown.locator('[data-preview-frame]')).toHaveAttribute(
+    'data-preview-app',
+    'facebook',
+  )
+  expect(checksAsked).toBe(0)
+  expect((await axe(elia)).violations).toEqual([])
+  await other.close()
+})
+
 test('two tabs on the same draft: the second save is a conflict, and the text is not lost', async ({
   page,
 }) => {
