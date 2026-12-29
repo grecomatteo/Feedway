@@ -30,8 +30,8 @@ interface Container {
   collaborators: string[]
   pendingReads: number
   failed: boolean
-  /** why it failed, as Meta writes it in `status`: the download (2207052) or the file (2207026) */
-  failedWith?: '2207052' | '2207026'
+  /** why it failed, as Meta writes it in `status`: the download (2207052), the file (2207026)… */
+  failedWith?: '2207052' | '2207026' | '2207077'
   expired: boolean
   published: boolean
 }
@@ -234,9 +234,12 @@ export function createPublishing(deps: Deps): Publishing {
       failed = !ok
       if (failed) failedWith = '2207052'
     }
-    if (kind === 'video' && take(deps.scenarios('container_error'))) {
+    const broken =
+      kind === 'video' ? deps.scenarios('container_error').find((s) => s.remaining > 0) : undefined
+    if (broken !== undefined) {
+      broken.remaining -= 1
       failed = true
-      failedWith = '2207026'
+      failedWith = broken.opts.code ?? '2207026'
     }
     const slow = deps
       .scenarios('container_in_progress')

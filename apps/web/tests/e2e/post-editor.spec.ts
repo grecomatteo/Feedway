@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { devices, expect, test, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
-import { assignAccount, connectedAgency, newWorkspace } from './support/meta.ts'
+import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import {
   addPerson,
   adminQuery,
@@ -416,6 +416,59 @@ test('a file still being prepared: «In attesa del file 2», no false blocks (D-
   await expect(summary.locator('[data-missing]')).toHaveCount(0)
   await expect(summary).toContainText('In attesa di 1 file')
   await expect(scheduleButton(page)).toBeDisabled()
+})
+
+test('a reel with a cover still being prepared: the checks follow it without a reload (0.21.3, 4)', async ({
+  page,
+}) => {
+  const { org, client, owner, ig } = await clientWithFiles(page)
+  const clip = await libraryFile(org, client.id, owner.userId, { kind: 'video', name: 'clip.mov' })
+  const processed = () =>
+    adminQuery(
+      `update media set status = 'ready', progress = null, width = 1080, height = 1920,
+              checks = '{"fixes":[],"warnings":[]}'::jsonb
+        where organization_id = $1 and status = 'processing'`,
+      [org],
+    )
+  const summary = page.locator('[data-checks]').locator('visible=true')
+  const waits = summary.locator('[data-outcome="media_processing"]')
+  const tomorrow = new Date(Date.now() + 36 * 3_600_000).toISOString().slice(0, 10)
+
+  await test.step('uploaded from the computer', async () => {
+    await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+    await pickFromLibrary(page, ['clip.mov'])
+    await expect(page.locator('[data-type="reel"]')).toHaveAttribute('aria-pressed', 'true')
+    await page
+      .locator('[data-cover-file]')
+      .setInputFiles(new URL('./fixtures/frame.jpg', import.meta.url).pathname)
+    await expect(waits).toBeVisible({ timeout: 20_000 })
+    await processed()
+    await expect(waits).toHaveCount(0, { timeout: 20_000 })
+  })
+
+  await test.step('in a saved draft opened again', async () => {
+    const cover = await libraryFile(org, client.id, owner.userId, {
+      kind: 'image',
+      name: 'copertina.jpg',
+      status: 'processing',
+    })
+    const { id } = (await send(
+      page.request,
+      'POST',
+      `/api/v1/orgs/${org}/workspaces/${client.id}/posts`,
+      {
+        type: 'reel',
+        mediaIds: [clip],
+        cover: { source: 'image', mediaId: cover },
+        destinations: [{ accountId: ig }],
+        when: { localDate: tomorrow, localTime: '18:00' },
+      },
+    )) as { id: string }
+    await page.goto(`/${org}/spazi/${client.slug}/post/${id}`)
+    await expect(waits).toBeVisible({ timeout: 20_000 })
+    await processed()
+    await expect(waits).toHaveCount(0, { timeout: 20_000 })
+  })
 })
 
 test('a file sent from the chat or a link: the editor sees it ready without a reload (0.20.0, 4)', async ({
