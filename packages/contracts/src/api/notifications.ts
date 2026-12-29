@@ -31,6 +31,8 @@ export const NotificationKindName = z.enum([
   'system.backup_failed',
   'system.disk_low',
   'system.disk_ok',
+  'system.media_host_down',
+  'system.media_host_up',
   'plan.due_soon',
   'bulk.completed',
   'agent.posts_scheduled',

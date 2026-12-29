@@ -9,6 +9,7 @@ import {
   roundIds,
   verifyAt,
   withRoundIds,
+  type ImageHost,
 } from '@app/domain'
 import { PublishError } from '../../ports/platform-publisher.js'
 import type {
@@ -23,10 +24,12 @@ import type { Tx } from '../../ports/tx.js'
 import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
+  afterUnreachable,
   assertTargetJob,
   cancelArchived,
   clientArchived,
   failTarget,
+  heldByFiles,
   lateCodeOf,
   lateLimitOf,
   moveTarget,
@@ -48,7 +51,7 @@ import {
 } from './context.js'
 import { filePostFilesAfterPublish } from '../../media/index.js'
 import { destinationCopies } from './files.js'
-import { processingOf, retriedAtOf, withProcessing } from './retry-mark.js'
+import { onOtherHost, processingOf, retriedAtOf, withProcessing } from './retry-mark.js'
 import { uncertainSearch } from './search.js'
 
 // `target.publish` (plan 07 Task 7): the call that publishes, at the post's time. `publishing`
@@ -59,6 +62,8 @@ import { uncertainSearch } from './search.js'
 interface Call {
   target: PublishTarget
   files: PublishFiles
+  imageHost: ImageHost | null
+  otherHost: boolean
   publisher: PlatformPublisher
   connectionId: string
   record: PublishingTargetRecord
@@ -110,7 +115,7 @@ async function decide(
   // from its end: `next_attempt_at` of `ready`
   const readyAt = target.nextAttemptAt ?? post.scheduledAt
   const dueAt = target.status === 'ready' && isTooLate(startAt, readyAt) ? readyAt : startAt
-  if (!processingOf(target) && isTooLate(dueAt, now))
+  if (!processingOf(target) && isTooLate(dueAt, now) && !heldByFiles(target, dueAt, now))
     return done(await failTarget(tx, target, lateCodeOf(target)))
   // only above 95% of Meta's usage (§8.6): at 85% the post still goes out at its time. At most
   // 5 minutes after the post's time, whatever the waits: a wait moves `next_attempt_at`, so
@@ -122,7 +127,14 @@ async function decide(
     return done(wait.log, [wait.job])
   }
   const report = await checkPostInTx(tx, deps, actor, toCheckInput(post, 'publish'))
-  const copies = await destinationCopies(tx, deps, post, report, target.accountId)
+  const copies = await destinationCopies(
+    tx,
+    deps,
+    post,
+    report,
+    target.accountId,
+    onOtherHost(target),
+  )
   if (copies.status === 'no_public_host')
     return done(await failTarget(tx, target, 'public_host_off'))
   if (copies.status !== 'ready') return done(await failTarget(tx, target, 'file_wont_publish'))
@@ -144,6 +156,8 @@ async function decide(
       connectionId: opened.connectionId,
       publisher: opened.publisher,
       files: copies.files,
+      imageHost: copies.imageHost,
+      otherHost: copies.otherHost,
       target: {
         targetId: target.id,
         account: opened.account,
@@ -278,6 +292,35 @@ async function settle(
   }
   if (result.kind === 'permanent')
     return { log: await failTarget(tx, target, result.code), jobs: [] }
+  // Meta could not reach the files, and made nothing: the other address, then further rounds
+  if (result.code === 'media_unreachable') {
+    const slow = await slowDownOf(tx, target, 'publish', now)
+    const again = afterUnreachable(
+      target,
+      call,
+      call.scheduledAt,
+      now,
+      latestOf(now, result.retryAt, slow),
+    )
+    if (again === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
+    const generation = await moveTarget(tx, target, 'retrying', {
+      step: 'publish',
+      ...again,
+      lastErrorCode: result.code,
+    })
+    return {
+      log: { outcome: 'moved', to: 'retrying', code: result.code },
+      jobs: [
+        {
+          name: 'target.publish',
+          organizationId,
+          targetId: target.id,
+          generation,
+          startAfter: again.nextAttemptAt,
+        },
+      ],
+    }
+  }
   const attempt = target.attempts + 1
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
@@ -337,6 +380,7 @@ export async function publishTarget(deps: PublishingWorkerDeps, job: TargetJob):
       errorCode: result instanceof PublishError ? result.code : null,
       metaErrorCode: result instanceof PublishError ? result.platformCode : null,
       durationMs,
+      imageHost: call.imageHost,
     })
     return settle(tx, call, target, result, deps.clock.now())
   })

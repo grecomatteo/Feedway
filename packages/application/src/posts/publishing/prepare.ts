@@ -11,6 +11,7 @@ import {
   nextAttemptAt,
   roundIds,
   withRoundIds,
+  type ImageHost,
   type PublishErrorCode,
 } from '@app/domain'
 import { PublishError } from '../../ports/platform-publisher.js'
@@ -26,11 +27,13 @@ import type { Tx } from '../../ports/tx.js'
 import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
+  afterUnreachable,
   assertTargetJob,
   blocksOf,
   cancelArchived,
   clientArchived,
   failTarget,
+  heldByFiles,
   lateCodeOf,
   lateLimitOf,
   moveTarget,
@@ -51,7 +54,13 @@ import {
   collaboratorsOf,
 } from './context.js'
 import { destinationCopies } from './files.js'
-import { processingOf, retriedAfterNotFound, retriedAtOf, withProcessing } from './retry-mark.js'
+import {
+  onOtherHost,
+  processingOf,
+  retriedAfterNotFound,
+  retriedAtOf,
+  withProcessing,
+} from './retry-mark.js'
 
 // `target.prepare` (plan 07 Task 7): everything before the post goes out, from 15 minutes
 // before its time: the checks again, the person who scheduled, the copies, a place among the
@@ -71,6 +80,8 @@ function failureOf(blocks: readonly string[]): PublishErrorCode {
 interface Call {
   target: PublishTarget
   files: PublishFiles
+  imageHost: ImageHost | null
+  otherHost: boolean
   publisher: PlatformPublisher
   connectionId: string
   record: PublishingTargetRecord
@@ -120,8 +131,9 @@ async function decide(
   if (isPastLatestStart(startAt, now)) return done(await failTarget(tx, target, lateCodeOf(target)))
   // D-77 (b) and D-118: past the 15 minutes nothing starts or goes on, whatever held it (an
   // error, a worker stopped, its turn, Meta's load); only a file still being processed since a
-  // preparation that started in time (`processing`), up to the 60 minutes above
-  if (isTooLate(startAt, now) && !processingOf(target))
+  // preparation that started in time (`processing`), up to the 60 minutes above, or files Meta
+  // could not reach (`heldByFiles`)
+  if (isTooLate(startAt, now) && !processingOf(target) && !heldByFiles(target, startAt, now))
     return done(await failTarget(tx, target, lateCodeOf(target)))
   /** A wait for a file being processed: it goes on past the 15 minutes (D-118). */
   const processing = { verification: withProcessing(target, true) }
@@ -146,7 +158,14 @@ async function decide(
   }
   if (blocks.length > 0) return done(await failTarget(tx, target, failureOf(blocks)))
 
-  const copies = await destinationCopies(tx, deps, post, report, target.accountId)
+  const copies = await destinationCopies(
+    tx,
+    deps,
+    post,
+    report,
+    target.accountId,
+    onOtherHost(target),
+  )
   if (copies.status === 'failed') return done(await failTarget(tx, target, 'file_wont_publish'))
   if (copies.status === 'no_public_host')
     return done(await failTarget(tx, target, 'public_host_off'))
@@ -218,6 +237,8 @@ async function decide(
       publisher: opened.publisher,
       discard: idsToDiscard(target.metaIds),
       files: copies.files,
+      imageHost: copies.imageHost,
+      otherHost: copies.otherHost,
       target: {
         targetId: target.id,
         account: opened.account,
@@ -356,6 +377,36 @@ async function settle(
   // an uncertain answer to a preparation published nothing: it counts as a failed attempt
   if (result.kind === 'permanent')
     return { log: await failTarget(tx, target, result.code), jobs: [] }
+  // Meta could not reach the files, and made nothing: the other address, then further rounds
+  if (result.code === 'media_unreachable') {
+    const slow = await slowDownOf(tx, target, 'prepare', now)
+    const again = afterUnreachable(
+      target,
+      call,
+      call.scheduledAt,
+      now,
+      latestOf(now, result.retryAt, slow),
+    )
+    if (again === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
+    const generation = await moveTarget(tx, target, 'retrying', {
+      step: 'prepare',
+      ...again,
+      claimedUntil: null,
+      lastErrorCode: result.code,
+    })
+    return {
+      log: { outcome: 'moved', to: 'retrying', code: result.code },
+      jobs: [
+        {
+          name: 'target.prepare',
+          organizationId,
+          targetId: target.id,
+          generation,
+          startAfter: again.nextAttemptAt,
+        },
+      ],
+    }
+  }
   const attempt = target.attempts + 1
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
@@ -433,6 +484,7 @@ export async function prepareTarget(deps: PublishingWorkerDeps, job: TargetJob):
       errorCode: result instanceof PublishError ? result.code : null,
       metaErrorCode: result instanceof PublishError ? result.platformCode : null,
       durationMs,
+      imageHost: call.imageHost,
     })
     return settle(tx, deps, call, target, result, deps.clock.now())
   })

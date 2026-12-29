@@ -82,8 +82,10 @@ export interface JobHandlerDeps {
     publishers: PlatformPublishers
     platformRules: ReadonlyMap<Platform, PlatformRules>
     publishingHistory: PublishingHistory
-    /** PUBLIC_URL: where Meta downloads the copies; null: the public host is off. */
+    /** Where Meta downloads the copies; null: the public host is off. */
     publicUrl: URL | null
+    /** The pictures' first address with a domain, `publicUrl` behind it (ADR 029). */
+    imagesUrl: URL | null
     /** MEDIA_RETENTION_DAYS: the copies of an ended post stay this long (Scelta 5). */
     copiesKeptDays: number
   }

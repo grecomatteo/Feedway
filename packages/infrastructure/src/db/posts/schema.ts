@@ -7,6 +7,7 @@ import {
   TARGET_STATUSES,
   TARGET_STEPS,
   ATTEMPT_OUTCOMES,
+  IMAGE_HOSTS,
   BULK_SOURCES,
   BULK_STATUSES,
 } from '@app/domain'
@@ -254,6 +255,8 @@ export const targetAttempts = pgTable(
     // Feedway's code (`PUBLISH_ERROR_CODES`) and Meta's `code/subcode`, never Meta's message
     errorCode: text('error_code'),
     metaErrorCode: text('meta_error_code'),
+    // the address given for the pictures: PUBLIC_URL's tunnel or MEDIA_URL's Funnel (ADR 029)
+    imageHost: text('image_host'),
     durationMs: integer('duration_ms').notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -267,6 +270,10 @@ export const targetAttempts = pgTable(
     }).onDelete('cascade'),
     check('target_attempts_step', inList('step', TARGET_STEPS)),
     check('target_attempts_outcome', inList('outcome', ATTEMPT_OUTCOMES)),
+    check(
+      'target_attempts_image_host',
+      sql`${t.imageHost} is null or ${inList('image_host', IMAGE_HOSTS)}`,
+    ),
     check('target_attempts_duration', sql`${t.durationMs} >= 0`),
     check(
       'target_attempts_error_code',

@@ -337,6 +337,13 @@
       "when": 1798510066493,
       "tag": "0047_media_client_link",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798557011223,
+      "tag": "0048_media_hosts",
+      "breakpoints": true
     }
   ]
 }

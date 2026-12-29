@@ -244,7 +244,7 @@ const appSchema = z
     PUBLIC_PORT: port(3001),
     // the MCP server's own port (plan 10 Task M3), reached only by the public node
     MCP_PORT: port(3100),
-    // the domain (ADR 029): the files for Meta stay on Funnel, the pages come through the tunnel
+    // the domain (ADR 029): the videos for Meta stay on Funnel, the pages and its pictures come through the tunnel
     MEDIA_URL: optional(url),
     // the panel's service door on the tailnet, beside PANEL_URL on the domain
     PANEL_SERVICE_URL: optional(url),
@@ -449,7 +449,8 @@ export interface AppConfig {
   mcpPort: number
   /**
    * Where Meta downloads the files (`/m/*`): MEDIA_URL, else PUBLIC_URL; null without either.
-   * With a domain it is the Funnel name, while the pages are on PUBLIC_URL (ADR 029).
+   * With a domain it is the Funnel name, while the pages are on PUBLIC_URL, which is also the
+   * first address of the pictures (ADR 029).
    */
   mediaUrl: URL | null
   /**

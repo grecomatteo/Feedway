@@ -10,6 +10,8 @@ import type { PublishingTargetRecord } from '../../ports/publishing.js'
 // - Past the 15 minutes nothing goes on (D-118, Matteo after the 0.13.0 test): only a file still
 //   being processed, by Feedway or by Meta, since a preparation started in time (`processing`);
 //   then only the 60 minutes of `isPastLatestStart` still hold.
+// - `otherHost`: Meta could not reach the pictures at their first address, so this step gives the
+//   other one (Cloudflare and Funnel, ADR 029).
 
 type Verification = Pick<PublishingTargetRecord, 'verification'>
 
@@ -52,4 +54,14 @@ export const withProcessing = (
   const fields = { ...fieldsOf(target) }
   delete fields['processing']
   return processing ? { ...fields, processing: true } : fields
+}
+
+/** The step gives Meta the second address of the pictures. */
+export const onOtherHost = (target: Verification): boolean => fieldsOf(target)['otherHost'] === true
+
+/** The notes with (or without) the second address of the pictures; the others stay. */
+export const withOtherHost = (target: Verification, other: boolean): Record<string, unknown> => {
+  const fields = { ...fieldsOf(target) }
+  delete fields['otherHost']
+  return other ? { ...fields, otherHost: true } : fields
 }

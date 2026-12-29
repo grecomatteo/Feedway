@@ -42,5 +42,18 @@ export const platformModule: ModuleDefinition = {
       recipients: ['platform_admins'],
       defaultChannels: ['panel', 'telegram', 'email'],
     }),
+    // the addresses Meta downloads the files from (Tailscale Funnel, ADR 029)
+    platformKind({
+      type: 'system.media_host_down',
+      level: 'critical',
+      recipients: ['platform_admins'],
+      defaultChannels: ['panel', 'telegram', 'email'],
+    }),
+    platformKind({
+      type: 'system.media_host_up',
+      level: 'success',
+      recipients: ['platform_admins'],
+      defaultChannels: ['panel', 'telegram', 'email'],
+    }),
   ],
 }

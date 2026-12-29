@@ -3031,7 +3031,7 @@
         "permission_missing": "Mancano i permessi per pubblicare su questo account: ricollega il profilo con il controllo completo, poi riprova.",
         "media_processing": "{platform} non ha finito di preparare il file in tempo. Riprova tra qualche minuto.",
         "media_rejected": "{platform} ha rifiutato un file: formato, misure o durata non vanno bene. Cambialo nel post, poi riprova.",
-        "media_unreachable": "Meta non è riuscita a scaricare il file da Feedway, anche riprovando. Il file va bene: controlla che il server raggiunga Internet, poi riprova.",
+        "media_unreachable": "Meta non è riuscita a scaricare il file da Feedway, anche riprovando. Il file va bene: di solito è un guasto momentaneo della rete tra Meta e Feedway. Riprova tra qualche minuto.",
         "duplicate": "{platform} l'ha rifiutato perché uguale a un post appena uscito.",
         "rate_limited": "{platform} ci ha chiesto di rallentare. Riprova tra qualche minuto.",
         "quota_exhausted": "Il profilo ha finito i post che Instagram permette in 24 ore. Riprova più tardi.",
@@ -3331,6 +3331,18 @@
         "many": "Il disco è tornato sotto l'85%",
         "line": "Restano {free} liberi su {total}."
       },
+      "system_media_host_down": {
+        "one": "Meta fatica a scaricare i file da Feedway",
+        "many": "Meta fatica a scaricare i file da Feedway",
+        "line": "{reason} I post con video possono uscire in ritardo: Feedway riprova da solo.",
+        "some": "Tailscale Funnel non risponde su una parte dei suoi indirizzi ({failing} su {total}): è un guasto di Tailscale, il server va bene.",
+        "all": "Tailscale Funnel non risponde su nessun indirizzo: guarda status.tailscale.com e, sulla VPS, se tailscale-public è acceso."
+      },
+      "system_media_host_up": {
+        "one": "Meta scarica di nuovo i file da Feedway",
+        "many": "Meta scarica di nuovo i file da Feedway",
+        "line": "Tutti gli indirizzi di Tailscale Funnel rispondono."
+      },
       "plan_due_soon": {
         "one": "Da preparare, mancano meno di 36 ore: «{title}»",
         "many": "{n} contenuti del piano da preparare: mancano meno di 36 ore",
@@ -3523,6 +3535,8 @@
       "system_backup_failed": "Backup non riuscito",
       "system_disk_low": "Disco quasi pieno",
       "system_disk_ok": "Disco di nuovo libero",
+      "system_media_host_down": "File per Meta non raggiungibili",
+      "system_media_host_up": "File per Meta di nuovo raggiungibili",
       "plan_due_soon": "Contenuto del piano da preparare, a meno di 36 ore",
       "bulk_completed": "Programmazione in blocco completata",
       "agent_posts_scheduled": "Post programmati da un agente o da un token"

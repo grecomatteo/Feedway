@@ -166,6 +166,7 @@ export function drizzlePublishing(db: DbExecutor, ids: IdGenerator): PublishingR
         outcome: attempt.outcome,
         errorCode: attempt.errorCode ?? null,
         metaErrorCode: attempt.metaErrorCode ?? null,
+        imageHost: attempt.imageHost ?? null,
         durationMs: Math.max(0, Math.round(attempt.durationMs)),
       })
     },

@@ -71,15 +71,27 @@ test('every page Funnel served is on the domain, on the same entry through its t
   for (const [path, { Proxy }] of Object.entries(handlers)) {
     const target = new URL(Proxy).host
     const probe = path.endsWith('/') ? `${path}prova` : path
-    // the files for Meta stay on Funnel (P4)
-    if (path === '/m/') {
-      expect(route(PUB, probe)).toBe('http_status:404')
-      continue
-    }
+    // of the files for Meta only the pictures, below
+    if (path === '/m/') continue
     expect(route(PUB, probe), path).toBe(`http://${TUNNEL_OF[target] ?? 'nessuno'}`)
   }
   expect(compose).toMatch(/PUBLIC_TUNNEL_PORT: 3003/)
   expect(compose).toMatch(/MCP_TUNNEL_PORT: 3101/)
+})
+
+test('of the files for Meta only the pictures are on the domain; the videos stay on Funnel', () => {
+  const token = 'aB3_-'.repeat(6) + 'xy'
+  expect(route(PUB, `/m/${token}.jpg`)).toBe('http://web:3003')
+  for (const path of [
+    `/m/${token}.mp4`,
+    `/m/${token}.jpg/x`,
+    `/m/${token}.jpg.mp4`,
+    `/m/a/${token}.jpg`,
+    `/x/m/${token}.jpg`,
+    '/m/',
+    '/m/.jpg',
+  ])
+    expect(route(PUB, path), path).toBe('http_status:404')
 })
 
 test('on the domain nothing of the panel opens without Access', () => {
@@ -91,7 +103,7 @@ test('on the domain nothing of the panel opens without Access', () => {
     '/api/auth/get-session',
     '/_nuxt/app.js',
     '/manifest.webmanifest',
-    '/m/abc.jpg',
+    '/m/abc.mp4',
     '/mcp/altro',
     '/sharex',
   ])

@@ -23,6 +23,11 @@ import type { Deps } from '../utils/deps.js'
 
 const MEDIA_PATH = /^\/m\/([^/]+)$/
 /**
+ * On the tunnel only the pictures (ADR 029): Cloudflare's terms keep the videos off its free CDN,
+ * and a request there stops at 100 MB. The same rule is in docker/cloudflared/config.json.
+ */
+const TUNNEL_MEDIA_PATH = /^\/m\/([\w-]+\.jpg)$/
+/**
  * Lookups at once: each is a transaction on the pool the panel uses, so a burst of addresses
  * (the host is public and its name is in the certificate logs) cannot take it (P3, D-08). Meta
  * retries a 503. One address (an IPv6 one by its /64) has one lookup at a time and the others
@@ -68,7 +73,7 @@ const BROWSER_OWN_PATH = /^\/(?:robots\.txt|favicon\.ico|apple-touch-icon[\w-]*\
 /**
  * Which entry a listener is (ADR 029). Without a domain, Funnel serves everything (`all`); with
  * one, Funnel serves only the files Meta downloads (`media`) and the tunnel everything else
- * (`pages`), so a path answers on one name only.
+ * (`pages`), plus the pictures for Meta, which has Funnel behind when one of the two is down.
  */
 export interface PublicEntry {
   serves: 'all' | 'media' | 'pages'
@@ -138,8 +143,11 @@ export function publicHostListener(
     const method = req.method ?? 'GET'
     const head = method === 'HEAD'
     const path = (req.url ?? '/').split('?')[0] ?? '/'
-    // the files for Meta answer only on the Funnel entry (ADR 029)
-    const media = entry.serves === 'pages' ? null : MEDIA_PATH.exec(path)
+    const tunnel = entry.serves === 'pages'
+    const media = (tunnel ? TUNNEL_MEDIA_PATH : MEDIA_PATH).exec(path)
+    // Cloudflare keeps a .jpg by its extension, a 404 too: none of them may stay there, so a
+    // deleted file is gone at once
+    if (tunnel && media) res.setHeader('cache-control', 'no-store')
     // never the token in the log: whoever reads the log could fetch the file
     const logged = pathForLog(req.url ?? '/')
     res.once('close', () => {
@@ -150,7 +158,7 @@ export function publicHostListener(
           path: logged,
           status: res.statusCode,
           durationMs: Date.now() - started,
-          entry: entry.serves === 'pages' ? 'public-tunnel' : 'public',
+          entry: tunnel ? 'public-tunnel' : 'public',
         },
         'request',
       )
@@ -206,7 +214,9 @@ export function publicHostListener(
           text(res, 404, 'Not Found', head)
           return
         }
-        await sendMedia(req, res, file, head)
+        await (tunnel
+          ? sendMedia(req, res, file, head, 'no-store')
+          : sendMedia(req, res, file, head))
         return
       }
       // with a domain the pages are on the tunnel's name only (ADR 029)

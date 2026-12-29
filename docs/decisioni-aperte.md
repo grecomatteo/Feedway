@@ -365,3 +365,14 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   1. **«Nuovo post» per chi non può scrivere** (Viewer, o cliente archiviato): l'indirizzo apriva un editor in sola lettura che diceva «La bozza si salva da sola». Ora una pagina dice «Qui non puoi scrivere post», come «In blocco». Alternativa: «Pagina non trovata».
   2. **«Oggi» con bozze e clienti recenti che non si caricano:** una riga sola per le due letture, così l'errore non si ripete quattro volte. Alternativa: una riga per ognuna.
 - **Stato:** scelta provvisoria.
+
+### Meta che non scarica i file: due indirizzi e tentativi più lunghi
+
+- **Origine:** due post veri in «Non uscito» il 29/12/2026 (`PROBLEMA-instagram-funnel.md` di Matteo): 2 dei 3 indirizzi pubblici di Funnel fermi dalle 15:21 alle 15:49.
+- **Aspetta Matteo:** quanto a lungo riprovare quando il solo problema è che Meta non raggiunge i file. (a) **60 minuti** dall'ora del post (consigliata, scritta nel codice); (b) 15 minuti, come ogni altro errore (regola D-77 b e D-118). Il 29/12 il guasto è durato 28 minuti: con (b) i video non sarebbero usciti lo stesso. Per tornare a (b): `UNREACHABLE_LATENESS_MINUTES = MAX_LATENESS_MINUTES` in `packages/domain/src/publishing/schedule.ts`, con i suoi test, e la §9.5.
+- **Scelte provvisorie** (tecniche):
+  1. Foto e copertine prima da `pub.dominio`, poi da Funnel (ADR 029, «Aggiornamento del 29/12»). Alternativa: Funnel prima.
+  2. L'avviso sugli indirizzi parte dopo 3 giri di un minuto e guarda solo IPv4: la VPS può non avere IPv6, e un indirizzo che lei non raggiunge non è un guasto.
+  3. Nessuna ricerca su Meta prima di riprovare: questi errori arrivano prima che il post esista, e la foto singola di Facebook (324/2069019) è stata riprovata a mano nella prova della 0.20.0 senza doppioni.
+- **Non verificato** su Meta vera: le foto scaricate da `pub.dominio`; `page/videos` di Facebook che risponde 389 senza aver creato nulla; il comportamento con `tailscale-public` fermo. Sono i passi della prossima guida (`handoff/tappa-12/`).
+- **Stato:** aperta per i 60 minuti, il resto scelta provvisoria.

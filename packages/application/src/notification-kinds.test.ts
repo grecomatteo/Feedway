@@ -89,6 +89,11 @@ test('a disk nearly full, and back to normal, goes to the platform administrator
   expect(deliveries('system.disk_ok')).toEqual({ eva: ['panel', 'telegram', 'email'] })
 })
 
+test('files Meta cannot reach, and back, go to the platform administrators, everywhere', () => {
+  expect(deliveries('system.media_host_down')).toEqual({ eva: ['panel', 'telegram', 'email'] })
+  expect(deliveries('system.media_host_up')).toEqual({ eva: ['panel', 'telegram', 'email'] })
+})
+
 test('a content of the plan to prepare by tomorrow goes to who prepares it, in the panel and on Telegram', () => {
   expect(deliveries('plan.due_soon')).toEqual({ fede: ['panel', 'telegram'] })
 })

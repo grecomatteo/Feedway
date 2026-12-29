@@ -9,9 +9,9 @@ I passi segnati **(non verificato)** vengono dalla documentazione di Cloudflare 
 | Nome | Da dove | Verso | Cosa serve | Chi lo usa |
 |---|---|---|---|---|
 | `dominio`, `www` (rimanda) | Cloudflare Pages | nessuna VPS | il sito | chiunque |
-| `pub.dominio` | tunnel `cloudflared` | `web:3003`, `mcp:3101` | `/share/`, `/carica/`, `/robots.txt`, `/mcp` e l'accesso degli agenti | clienti, chat |
+| `pub.dominio` | tunnel `cloudflared` | `web:3003`, `mcp:3101` | `/share/`, `/carica/`, `/robots.txt`, `/mcp`, l'accesso degli agenti e le foto per Meta (`/m/*.jpg`) | clienti, chat, Meta |
 | `app.dominio` | tunnel `cloudflared` + Cloudflare Access | `web:3002` | il pannello | Matteo e i soci |
-| `*.ts.net` di Funnel | Tailscale Funnel | `web:3001` | solo `/m/*` e `/robots.txt` | Meta |
+| `*.ts.net` di Funnel | Tailscale Funnel | `web:3001` | solo `/m/*` e `/robots.txt`: i video, e le foto di riserva | Meta |
 | `*.ts.net` del pannello | tailnet | `web:3000` | il pannello senza Access (**porta di servizio**), `/api/v1` con i token `fwp_` | Matteo se Cloudflare è giù, script |
 
 - Le regole del tunnel sono in `docker/cloudflared/config.json`. `install.sh` e `update.sh` scrivono da lì `.state/cloudflared/config.yml` con l'id del tunnel e i nomi presi da `PANEL_URL` e `PUBLIC_URL`, e lo fanno controllare a `cloudflared tunnel ingress validate`. Tutto ciò che non è in elenco risponde 404.
@@ -37,7 +37,8 @@ Cloudflare → il dominio → DNS → Record. Devono esserci solo questi (più q
 
 - SSL/TLS: **Completo (rigoroso)**, «Usa sempre HTTPS», TLS minimo **1.2**, TLS 1.3 acceso.
 - **HSTS dalla zona:** SSL/TLS → Certificati edge → HTTP Strict Transport Security (HSTS): acceso, 12 mesi, `includeSubDomains` sì, **preload no**, «No-Sniff» com'è. Con `includeSubDomains` vale per il dominio e per tutti i sottodomini: va bene, perché la zona ha solo i record della tabella qui sopra. Il web lo manda già sulle sue risposte, ma i percorsi di `pub.dominio` che il tunnel non porta alla VPS (per esempio `/`) hanno il 404 di `cloudflared`, senza intestazioni: senza HSTS della zona SSL Labs dà A invece di A+ (prova della 0.19.0, 7/12).
-- **Bot Fight Mode spento** per tutta la zona: sul piano gratuito non si esclude per percorso e sfiderebbe le chat collegate e l'anteprima dei link di Meta.
+- **Bot Fight Mode spento** per tutta la zona: sul piano gratuito non si esclude per percorso e sfiderebbe le chat collegate, l'anteprima dei link di Meta e le foto che Meta scarica per pubblicarle.
+- **Niente blocchi per Meta su `pub.dominio`:** spenti «Blocca i bot AI» (Sicurezza → Bot), le regole di AI Crawl Control per `meta-externalagent` e `facebookexternalhit`, e «Protezione hotlink» (Scrape Shield). Fermerebbero Meta mentre scarica una foto: il post uscirebbe comunque, da Funnel, ma la riserva resterebbe sola. **(non verificato: i nomi dei menu)**
 - **Cache spenta sul tunnel:** Regole → Regole di cache → Crea: se il nome host è `app.dominio` o `pub.dominio`, «Ignora la cache». **(non verificato: i nomi dei menu)**
 - **Limite per indirizzo** su `pub.dominio`: Sicurezza → WAF → Regole di limitazione della frequenza → Crea: se il nome host è `pub.dominio`, al massimo 100 richieste ogni 10 secondi per IP, azione «Blocca» per 10 secondi (il piano gratuito ha una regola sola e periodi fissi; il modulo del sito ha già la sua, se le regole gratuite non bastano per tutte e due tieni quella di `pub.dominio`, il web ha comunque i suoi limiti per indirizzo). **(non verificato: quante regole dà il piano gratuito)**
 
@@ -67,6 +68,7 @@ Se `docker run` non scrive nella cartella, creala prima con `mkdir -p .state/clo
 ./scripts/compose.sh logs --since 10m web | grep -E "panel tunnel listening|public host listening"
 curl -s -o /dev/null -w '%{http_code}\n' https://pub.dominio/accedi       # 404
 curl -s -o /dev/null -w '%{http_code}\n' https://pub.dominio/robots.txt   # 200
+curl -s -o /dev/null -w '%{http_code}\n' https://pub.dominio/m/$(printf 'a%.0s' $(seq 32)).mp4   # 404: i video mai da qui
 curl -s -o /dev/null -w '%{http_code}\n' -I https://app.dominio/           # 302 verso Access
 ```
 
@@ -92,7 +94,7 @@ Se il file delle credenziali è uscito dalla VPS, o per una rotazione:
 ## Cloudflare giù
 
 - Fermi: il sito, `pub.dominio` (link dei clienti, link di caricamento, chat) e `app.dominio`.
-- Funzionano: la pubblicazione dei post (Meta scarica da Funnel), il worker, i backup.
+- Funzionano: la pubblicazione dei post (Meta scarica i video da Funnel; le foto non trovate su `pub.dominio` le riprova subito da Funnel), il worker, i backup.
 - Si entra dalla **porta di servizio**: con Tailscale acceso, `https://<nome-del-pannello>.<tailnet>.ts.net`, con password e secondo fattore (le passkey valgono solo su `app.dominio`).
 - Quando Cloudflare torna, `cloudflared` si ricollega da solo; controlla con i comandi di «Controlli».
 

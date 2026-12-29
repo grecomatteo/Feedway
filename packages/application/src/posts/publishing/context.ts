@@ -2,8 +2,11 @@ import {
   LATEST_START_MINUTES,
   MAX_LATENESS_MINUTES,
   PUBLISH_ERROR_CODES,
+  UNREACHABLE_LATENESS_MINUTES,
   can,
   canMoveTarget,
+  isTooLateUnreachable,
+  nextUnreachableAt,
   publishedCaption,
   roundIds,
   slowDownUntil,
@@ -34,7 +37,7 @@ import type { PublishingTargetRecord, TargetStepPatch } from '../../ports/publis
 import type { PublishingHistory } from '../../ports/publishing-history.js'
 import type { Tx } from '../../ports/tx.js'
 import type { UnitOfWork } from '../../ports/unit-of-work.js'
-import { retriedAtOf } from './retry-mark.js'
+import { onOtherHost, retriedAtOf, withOtherHost } from './retry-mark.js'
 
 // What the jobs of the publishing share (plan 07 Task 7): who published, the way to the
 // platform, the moves of a destination with their events. Every step reads its destination
@@ -50,8 +53,16 @@ export interface PublishingWorkerDeps {
   connectionTokens: ConnectionTokens
   platformRules: ReadonlyMap<Platform, PlatformRules>
   publishingHistory: PublishingHistory
-  /** PUBLIC_URL: where Meta downloads the copies (`/m/*`); null: the public host is off. */
+  /**
+   * Where Meta downloads the copies (`/m/*`): MEDIA_URL, or PUBLIC_URL without a domain; null: the
+   * public host is off.
+   */
   publicUrl: URL | null
+  /**
+   * With a domain (ADR 029): the address of the pictures, PUBLIC_URL through the tunnel, with
+   * `publicUrl` behind it when Meta cannot reach them. null: the pictures are on `publicUrl` only.
+   */
+  imagesUrl: URL | null
   ids: IdGenerator
   newPublicToken: () => string
   /** Where the copies are: a cover is read from here when the platform takes its bytes. */
@@ -331,6 +342,42 @@ export const latestStartOf = (
   scheduledAt: Date,
   target: Pick<PublishingTargetRecord, 'verification'>,
 ): Date => plusMinutes(latestOf(scheduledAt, retriedAtOf(target)), LATEST_START_MINUTES)
+
+/**
+ * The destination is late only because Meta could not reach its files, and still within what
+ * that error is given (`UNREACHABLE_LATENESS_MINUTES`): it goes on.
+ */
+export const heldByFiles = (
+  target: Pick<PublishingTargetRecord, 'lastErrorCode'>,
+  startAt: Date,
+  now: Date,
+): boolean => target.lastErrorCode === 'media_unreachable' && !isTooLateUnreachable(startAt, now)
+
+/**
+ * After a call Meta refused because it could not reach a file: at once on the other address of
+ * the pictures when there is one, then rounds of both, further and further apart. Nothing of the
+ * post exists on the platform after such an answer, so trying again never doubles it. null: too
+ * late for another round.
+ */
+export function afterUnreachable(
+  target: Pick<PublishingTargetRecord, 'attempts' | 'verification'>,
+  files: { otherHost: boolean },
+  scheduledAt: Date,
+  now: Date,
+  /** not before the platform serves the account again (§8.6) */
+  notBefore: Date,
+): (Pick<TargetStepPatch, 'attempts' | 'verification'> & { nextAttemptAt: Date }) | null {
+  if (files.otherHost && !onOtherHost(target))
+    return { nextAttemptAt: notBefore, verification: withOtherHost(target, true) }
+  const attempts = target.attempts + 1
+  const at = latestOf(nextUnreachableAt(now, attempts), notBefore)
+  const limit = plusMinutes(
+    latestOf(scheduledAt, retriedAtOf(target)),
+    UNREACHABLE_LATENESS_MINUTES,
+  )
+  if (at.getTime() > limit.getTime()) return null
+  return { attempts, nextAttemptAt: at, verification: withOtherHost(target, false) }
+}
 
 const KNOWN_CODES = new Set<string>(PUBLISH_ERROR_CODES)
 
