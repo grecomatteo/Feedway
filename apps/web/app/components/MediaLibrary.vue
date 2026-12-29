@@ -406,6 +406,12 @@ const deleteManyOpen = computed({
 })
 const deletable = computed(() => (deletingMany.value ?? []).filter((f) => !f.deleteBlockedBy))
 const deleteKept = computed(() => (deletingMany.value?.length ?? 0) - deletable.value.length)
+/** What the window «Eliminare N file?» says: nothing can go, or what deleting does. */
+const deleteManyText = computed(() =>
+  deletable.value.length === 0
+    ? t('library.selection.deleteNone')
+    : t('library.selection.deleteText'),
+)
 function startDeleteMany() {
   if (picked.value.length > 0) deletingMany.value = picked.value
 }
@@ -1141,9 +1147,12 @@ defineExpose({
       @retry="retry"
     />
 
+    <!-- the windows of the redesign (DIALOG_UI): «Annulla» first, the main action at the end,
+         a sheet from the bottom on a phone (DESIGN.md, windows; control 29/12) -->
     <UModal
       v-model:open="moveOpen"
       :title="$t('library.moveTitle', { name: moving?.originalName ?? '' })"
+      :ui="DIALOG_UI"
     >
       <template #body>
         <form id="move-file" novalidate @submit.prevent="confirmMove">
@@ -1153,14 +1162,17 @@ defineExpose({
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="move-file" class="min-h-control">
-            {{ $t('library.move') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="moving = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="moving = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="move-file" class="max-md:flex-1 max-md:justify-center">
+          {{ $t('library.move') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1169,6 +1181,7 @@ defineExpose({
       :title="
         $t('library.selection.moveTitle', { n: movingMany?.length ?? 0 }, movingMany?.length ?? 0)
       "
+      :ui="DIALOG_UI"
     >
       <template #body>
         <form id="move-files" novalidate @submit.prevent="confirmMoveMany">
@@ -1178,14 +1191,17 @@ defineExpose({
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="move-files" class="min-h-control">
-            {{ $t('library.move') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="movingMany = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="movingMany = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="move-files" class="max-md:flex-1 max-md:justify-center">
+          {{ $t('library.move') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1198,37 +1214,37 @@ defineExpose({
           deletable.length || (deletingMany?.length ?? 0),
         )
       "
-      :description="
-        deletable.length === 0
-          ? $t('library.selection.deleteNone')
-          : $t('library.selection.deleteText')
-      "
+      :description="deleteManyText"
+      :ui="DIALOG_UI"
     >
-      <template v-if="deletable.length > 0 && deleteKept > 0" #body>
-        <p class="text-sm text-(--app-text-muted)" data-delete-kept>
+      <template #body>
+        <p class="text-(--app-text-muted)">{{ deleteManyText }}</p>
+        <p
+          v-if="deletable.length > 0 && deleteKept > 0"
+          class="mt-3 text-sm text-(--app-text-muted)"
+          data-delete-kept
+        >
           {{ $t('library.selection.deleteKept', { n: deleteKept }, deleteKept) }}
         </p>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            v-if="deletable.length > 0"
-            class="min-h-control"
-            color="error"
-            data-confirm-delete-many
-            @click="confirmDeleteMany"
-          >
-            {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
-          </UButton>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="ghost"
-            @click="deletingMany = null"
-          >
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="deletingMany = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          v-if="deletable.length > 0"
+          class="max-md:flex-1 max-md:justify-center"
+          color="error"
+          data-confirm-delete-many
+          @click="confirmDeleteMany"
+        >
+          {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1236,20 +1252,27 @@ defineExpose({
       v-model:open="deleteOpen"
       :title="$t('library.deleteTitle', { name: deleting?.originalName ?? '' })"
       :description="$t('library.deleteText')"
+      :ui="DIALOG_UI"
     >
+      <template #body>
+        <p class="text-(--app-text-muted)">{{ $t('library.deleteText') }}</p>
+      </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton class="min-h-control" color="error" @click="confirmDelete">
-            {{ $t('library.delete') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="deleting = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="deleting = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton class="max-md:flex-1 max-md:justify-center" color="error" @click="confirmDelete">
+          {{ $t('library.delete') }}
+        </UButton>
       </template>
     </UModal>
 
-    <UModal v-model:open="nameOpen" :title="nameTitle">
+    <UModal v-model:open="nameOpen" :title="nameTitle" :ui="DIALOG_UI">
       <template #body>
         <form id="folder-name" novalidate @submit.prevent="saveName">
           <UFormField
@@ -1262,20 +1285,24 @@ defineExpose({
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="folder-name" class="min-h-control">
-            {{ naming?.mode === 'rename' ? $t('account.save') : $t('library.folders.create') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="naming = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="naming = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="folder-name" class="max-md:flex-1 max-md:justify-center">
+          {{ naming?.mode === 'rename' ? $t('account.save') : $t('library.folders.create') }}
+        </UButton>
       </template>
     </UModal>
 
     <UModal
       v-model:open="moveFolderOpen"
       :title="$t('library.folders.moveTitle', { name: movingFolder?.name ?? '' })"
+      :ui="DIALOG_UI"
     >
       <template #body>
         <p v-if="folderTargets.length === 0" class="text-sm text-(--app-text-muted)">
@@ -1288,24 +1315,22 @@ defineExpose({
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            v-if="folderTargets.length > 0"
-            type="submit"
-            form="move-folder"
-            class="min-h-control"
-          >
-            {{ $t('library.move') }}
-          </UButton>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="ghost"
-            @click="movingFolder = null"
-          >
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="movingFolder = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          v-if="folderTargets.length > 0"
+          type="submit"
+          form="move-folder"
+          class="max-md:flex-1 max-md:justify-center"
+        >
+          {{ $t('library.move') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1313,21 +1338,27 @@ defineExpose({
       v-model:open="removeFolderOpen"
       :title="$t('library.folders.deleteTitle', { name: removingFolder?.name ?? '' })"
       :description="removingDescription"
+      :ui="DIALOG_UI"
     >
+      <template #body>
+        <p class="text-(--app-text-muted)">{{ removingDescription }}</p>
+      </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton class="min-h-control" color="error" @click="confirmRemoveFolder">
-            {{ removingFull ? $t('library.folders.deleteAll') : $t('library.folders.delete') }}
-          </UButton>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="ghost"
-            @click="removingFolder = null"
-          >
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="removingFolder = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="error"
+          @click="confirmRemoveFolder"
+        >
+          {{ removingFull ? $t('library.folders.deleteAll') : $t('library.folders.delete') }}
+        </UButton>
       </template>
     </UModal>
   </div>

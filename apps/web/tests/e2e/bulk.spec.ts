@@ -222,3 +222,36 @@ test('a sheet from the template: its rows in the table with their files, account
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'foglio-righe-nella-tabella')
 })
+
+test('the tools stay on one line, the time keeps out of «⋯» and the day reads whole (control 29/12)', async ({
+  page,
+}) => {
+  const { org, client } = await bakery(page)
+  const phone = (page.viewportSize()?.width ?? 1280) < 1024
+  // a computer as Matteo's: the content stops at 1200, however wide the screen
+  if (!phone) await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/${org}/spazi/${client.slug}/post/in-blocco`)
+  await page.locator('[data-bulk-input]').setInputFiles(photos.slice(0, 2))
+  const row = page.locator('[data-bulk-row]').first()
+  await expect(row).toBeVisible()
+  const box = async (selector: string) => {
+    const b = await page.locator(selector).first().boundingBox()
+    if (!b) throw new Error(`${selector} not on the page`)
+    return b
+  }
+  if (!phone) {
+    // «Aggiungi file» on the line of «Unisci in un carosello», not alone below it
+    expect((await box('[data-bulk-more]')).y).toBe((await box('[data-bulk-merge]')).y)
+  }
+  // the time field ends before the row's «⋯» begins
+  const time = await box('[data-bulk-row] [data-time-field]')
+  const menu = await box('[data-bulk-row] [data-bulk-menu]')
+  if (!phone) expect(time.x + time.width).toBeLessThanOrEqual(menu.x)
+  // «Scegli il giorno» whole, not «Sceg…»
+  const cut = await row
+    .locator('[data-day-field]')
+    .evaluate((b) =>
+      Array.from(b.querySelectorAll('span')).some((s) => s.scrollWidth > s.clientWidth + 1),
+    )
+  expect(cut).toBe(false)
+})

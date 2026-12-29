@@ -950,3 +950,34 @@ test('in «Libreria» of the agency more files chosen are deleted at once', asyn
   await expect(page.getByText('2 file eliminati.')).toBeVisible()
   await expect(today.getByRole('listitem')).toHaveCount(1)
 })
+
+test('the windows of the library are those of the redesign: «Annulla» first, a sheet on a phone (control 29/12)', async ({
+  page,
+}) => {
+  const { org, client } = await editorWithLibrary(page)
+  await page.goto(`/${org}/spazi/${client}/libreria`)
+  await page.locator('[data-new-folder]:visible').first().click()
+  const dialog = page.getByRole('dialog', { name: 'Nuova cartella' })
+  await expect(dialog).toBeVisible()
+  const buttons = dialog.locator('button').filter({ hasText: /^(Annulla|Crea)$/ })
+  await expect(buttons).toHaveText(['Annulla', 'Crea'])
+  if (isPhone(page)) {
+    // from the bottom, as every window of the panel on a phone
+    const box = await dialog.boundingBox()
+    const bottom = (box?.y ?? 0) + (box?.height ?? 0)
+    expect(Math.abs(bottom - (page.viewportSize()?.height ?? 0))).toBeLessThanOrEqual(2)
+  }
+  await page.keyboard.type('Natale')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Cartella «Natale» creata.')).toBeVisible()
+  // the window to delete it says what it does in its body, and «Elimina» is the last (the «⋯»
+  // of the folders' column, on a computer)
+  if (isPhone(page)) return
+  await page.getByRole('button', { name: 'Azioni per la cartella Natale' }).first().click()
+  await page.getByRole('menuitem', { name: 'Elimina' }).click()
+  const remove = page.getByRole('dialog', { name: 'Eliminare «Natale»?' })
+  await expect(remove.locator('p:not(.sr-only)', { hasText: 'La cartella è vuota.' })).toBeVisible()
+  await expect(
+    remove.locator('button').filter({ hasText: /^(Annulla|Elimina cartella)$/ }),
+  ).toHaveText(['Annulla', 'Elimina cartella'])
+})

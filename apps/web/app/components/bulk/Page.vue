@@ -344,8 +344,9 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
               </UButton>
             </UDropdownMenu>
             <span class="flex-1" />
-            <!-- one line on a computer up to 1440 px: the sheet is a picture there, its name for screen
-                 readers; on a phone the buttons wrap anyway, so it keeps its name -->
+            <!-- one line on a computer, however wide (the content stops at 1200): the sheet is a
+                 picture there, its name for screen readers and the tooltip; on a phone the buttons
+                 wrap anyway, so it keeps its name -->
             <UTooltip :text="$t('bulk.drop.sheet')" :content="{ side: 'bottom' }">
               <UButton
                 color="neutral"
@@ -355,7 +356,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
                 data-bulk-sheet
                 @click="sheetOpen = true"
               >
-                <span class="md:max-[90rem]:sr-only">{{ $t('bulk.drop.sheet') }}</span>
+                <span class="md:sr-only">{{ $t('bulk.drop.sheet') }}</span>
               </UButton>
             </UTooltip>
             <UButton
@@ -383,7 +384,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
               <NuxtLink
                 v-if="['owner', 'admin', 'manager'].includes(client.myRole)"
                 :to="contentSettingsTo"
-                class="underline"
+                class="whitespace-nowrap underline"
                 >{{ $t('bulk.tools.contentSettings') }}</NuxtLink
               >
             </p>

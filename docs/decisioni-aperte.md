@@ -336,3 +336,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   2. **Clienti con due problemi insieme:** la colonna «Collegamento» mostra il più grave («1 post non uscito») e tace il profilo da ricollegare. Opzioni: (a) i due stati su due righe; (b) lasciare il più grave, il resto è nella pagina del cliente. **Proposta: (b)**, se si fa la 1.
 - **«Oggi» che non risponde dopo la pubblicazione:** ancora **non riprodotto** (sei percorsi al computer e al telefono, con file dalla libreria e caricati). Se ricapita: dove era il dito, se c'era il riquadro «Un file caricato» in basso, e se l'app era quella della Home.
 - **Stato:** fatte le correzioni; le due aperte aspettano Matteo.
+
+### Area A: libreria, file e «In blocco»
+
+- **Origine:** controllo generale chiesto da Matteo il 28/12/2026, area A (caricamento, cartelle, spostare, zip, «Chiedi file», doppioni, video, «In blocco»), al computer e al telefono. Report: `handoff/tappa-12/controllo-generale/REPORT-A.md`, nella cartella condivisa.
+- **Fatto:** finestre della libreria (nuova cartella, rinomina, sposta, elimina) e «Da un foglio» nello stile del ridisegno, con «Annulla» prima e un foglio dal basso sul telefono; in «In blocco» l'ora non finisce più sotto il «⋯» della riga, sul telefono «Scegli il giorno» si legge intero e al computer «Aggiungi file» resta sulla riga degli strumenti; in «Libreria» dell'agenzia «Carica» non va più a capo a 1440 px; sulla pagina del link per il cliente «oppure trascinali qui» solo dove c'è un mouse.
+- **Aperte** (scelte di prodotto, con la proposta):
+  1. **«Programma N post» con nessuna riga datata:** il pulsante dice «Programma 4 post», ma senza giorno le righe diventano bozze e il riepilogo dice «0 programmati, 4 da sistemare». La riga grigia «4 righe senza data resteranno bozze» c'è già. Opzioni: (a) quando nessuna riga ha la data il pulsante dice «Salva 4 bozze» e il riepilogo «4 bozze salvate»; (b) lasciare così. **Proposta: (a).**
+  2. **File arrivati da «Chiedi file»:** nel dettaglio il file dice «Caricato oggi alle 02:18, da Giulia», cioè da chi ha creato il link, anche se l'ha caricato il cliente. Opzioni: (a) «dal cliente, con il link di Giulia»; (b) lasciare così. **Proposta: (a)** (serve sapere sul file che è arrivato dal link: forse una migrazione).
+  3. **Doppione caricato:** la riga dice «Uguale a «foto.jpg», già nella libreria. Se non ti serve, eliminalo.» ma per eliminarlo bisogna cercarlo nella griglia. Opzioni: (a) un pulsante «Elimina» sulla riga del caricamento; (b) lasciare così. **Proposta: (a).**
+- **Stato:** fatte le correzioni; le tre aperte aspettano Matteo.
