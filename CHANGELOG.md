@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.4](https://github.com/grecomatteo/Feedway/compare/v0.21.3...v0.21.4) (2026-12-29)
+
+
+### Correzioni
+
+* **posts:** reel riprovati con Funnel fermo, «Riprova» e copertina ([#512](https://github.com/grecomatteo/Feedway/issues/512)) ([ec6a1d1](https://github.com/grecomatteo/Feedway/commit/ec6a1d102c47a47bfb3d73217503cd6a8679105c))
+* **web:** niente indirizzo di casa sulla tastiera dell'iPhone, col campo «search» ([#511](https://github.com/grecomatteo/Feedway/issues/511)) ([3dfea45](https://github.com/grecomatteo/Feedway/commit/3dfea45f02dde468e49d09646501034b2838374d))
+
 ## [0.21.3](https://github.com/grecomatteo/Feedway/compare/v0.21.2...v0.21.3) (2026-12-29)
 
 
