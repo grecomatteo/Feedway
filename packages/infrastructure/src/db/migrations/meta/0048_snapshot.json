@@ -1,5 +1,5 @@
 {
-  "id": "6d906bf8-40be-4f05-b70e-11c062c396bc",
+  "id": "f4207939-bdc1-4fb5-9e2d-d62632d888e3",
   "prevId": "86c28867-eb4b-45ef-b961-395966b4fb8c",
   "version": "7",
   "dialect": "postgresql",
@@ -7631,7 +7631,7 @@
       "checkConstraints": {
         "outbox_events_type": {
           "name": "outbox_events_type",
-          "value": "type in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
+          "value": "type in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.target_delayed', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
         }
       },
       "isRLSEnabled": false
@@ -7880,7 +7880,7 @@
       "checkConstraints": {
         "notification_deliveries_kind": {
           "name": "notification_deliveries_kind",
-          "value": "kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
+          "value": "kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.target_delayed', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
         },
         "notification_deliveries_channel": {
           "name": "notification_deliveries_channel",
@@ -7968,7 +7968,7 @@
       "checkConstraints": {
         "notification_prefs_kind": {
           "name": "notification_prefs_kind",
-          "value": "kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
+          "value": "kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.target_delayed', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
         },
         "notification_prefs_channels": {
           "name": "notification_prefs_channels",
@@ -8288,7 +8288,7 @@
       "checkConstraints": {
         "notifications_kind": {
           "name": "notifications_kind",
-          "value": "kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
+          "value": "kind in ('post.target_confirmed', 'post.confirmed', 'post.target_failed', 'post.target_problem', 'post.target_delayed', 'post.paused', 'post.file_wont_publish', 'account.quota_low', 'account.token_invalid', 'account.unhealthy', 'meta.reminder', 'system.worker_down', 'system.worker_up', 'system.backup_failed', 'system.disk_low', 'system.disk_ok', 'system.media_host_down', 'system.media_host_up', 'plan.due_soon', 'bulk.completed', 'agent.posts_scheduled')"
         },
         "notifications_level": {
           "name": "notifications_level",

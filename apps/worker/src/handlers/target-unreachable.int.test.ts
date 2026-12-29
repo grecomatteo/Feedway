@@ -1,11 +1,12 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
-import { prepareTarget, publishTarget } from '@app/application'
+import { cancelPost, prepareTarget, publishTarget } from '@app/application'
 import type { Runtime } from '@app/infrastructure'
 import { startTestDatabase, type TestDatabase } from '@app/infrastructure/testing'
 import { startMetaMock, type MetaMock } from '@app/meta-mock'
 import { accountsRuntime, recordingQueue } from '../../tests/accounts-jobs.js'
 import {
+  postsDeps,
   publicHost,
   publishingWorld,
   readyPhoto,
@@ -75,7 +76,7 @@ async function setUp(platform: 'instagram' | 'facebook') {
     accounts: [world.accounts[platform]],
   })
   const target = async () => (await targetsOf(admin, post.postId))[0] as TargetRow
-  return { world, at, target }
+  return { world, at, target, postId: post.postId }
 }
 
 async function run(
@@ -154,40 +155,134 @@ test('Facebook: the photo refused on the call that publishes goes from the other
   expect(funnel.paths).toHaveLength(1)
 })
 
-test('both addresses down: rounds of the two up to 15 minutes after the time, then it fails with its reason', async () => {
-  const { world, at, target } = await setUp('instagram')
-  const hosts = { images: down, files: down }
-  let now = new Date(at.getTime() - 15 * MINUTE)
+const delaysTold = async (target: TargetRow) =>
+  (
+    await admin.query<{ n: number }>(
+      `select count(*)::int as n from outbox_events
+        where type = 'post.target_delayed' and payload->>'targetId' = $1`,
+      [target.id],
+    )
+  ).rows[0]?.n
+
+/** The steps of the destination one after the other, each at its time, up to that minute. */
+async function runUntil(
+  { world, at, target }: Awaited<ReturnType<typeof setUp>>,
+  hosts: { images: URL | null; files: URL },
+  until: number,
+) {
   const rounds: number[] = []
-  for (let step = 0; step < 40; step += 1) {
+  let now = new Date(at.getTime() - 15 * MINUTE)
+  for (;;) {
     const before = await target()
-    if (before.status === 'failed') break
     now = new Date(Math.max(now.getTime(), before.next_attempt_at?.getTime() ?? 0))
-    rounds.push((now.getTime() - at.getTime()) / MINUTE)
+    const minute = (now.getTime() - at.getTime()) / MINUTE
+    if (before.status === 'failed' || minute > until) return rounds
+    rounds.push(minute)
     await run(world, before, now, hosts)
   }
-  expect(await target()).toMatchObject({
+}
+
+const everyTen = (from: number, to: number) =>
+  Array.from({ length: Math.floor((to - from) / 10) + 1 }, (_, i) => from + i * 10)
+
+test('both addresses down: rounds of the two for a day, then it fails with its reason', async () => {
+  const set = await setUp('instagram')
+  const rounds = await runUntil(set, { images: down, files: down }, 25 * 60)
+  const failed = await set.target()
+  expect(failed).toMatchObject({
     status: 'failed',
     last_error_code: 'media_unreachable',
     next_attempt_at: null,
   })
   // two calls each time, one per address
-  expect(rounds).toEqual([-15, -14, -9, 1, 11].flatMap((m) => [m, m]))
-  const tried = (await hostsTried(await target())).map(([, host]) => host)
+  expect(rounds).toEqual([-15, -14, -9, ...everyTen(1, 1431)].flatMap((m) => [m, m]))
+  const tried = (await hostsTried(failed)).map(([, host]) => host)
   expect(tried).toEqual(rounds.map((_, i) => (i % 2 === 0 ? 'pages' : 'media')))
+  // told once that it was late
+  expect(await delaysTold(failed)).toBe(1)
+}, 180_000)
+
+test.each(['instagram', 'facebook'] as const)(
+  '%s: the addresses back after three hours, the post goes out by itself, once',
+  async (platform) => {
+    const set = await setUp(platform)
+    const { world, at, target } = set
+    const calls = platform === 'instagram' ? '/media_publish' : '/photos'
+    await runUntil(set, { images: down, files: down }, 180)
+    const waiting = await target()
+    expect(waiting).toMatchObject({ status: 'retrying' })
+    expect(await delaysTold(waiting)).toBe(1)
+    const working = { images: pages.url, files: funnel.url }
+    const before = callsTo(calls)
+    const late = waiting.next_attempt_at as Date
+    expect(late.getTime()).toBeGreaterThan(at.getTime() + 180 * MINUTE)
+    for (let i = 0; i < 2 && (await target()).status !== 'published'; i += 1)
+      await run(world, await target(), late, working)
+    expect(await target()).toMatchObject({ status: 'published' })
+    expect(callsTo(calls)).toBe(before + 1)
+    // the job of an old round does nothing
+    await run(world, waiting, late, working)
+    expect(callsTo(calls)).toBe(before + 1)
+  },
+  60_000,
+)
+
+test('a post cancelled while it is late is not tried any more', async () => {
+  const set = await setUp('instagram')
+  const { world, target, postId } = set
+  await runUntil(set, { images: down, files: down }, 30)
+  const waiting = await target()
+  const { rows } = await admin.query<{ version: number }>(
+    'select version from posts where id = $1',
+    [postId],
+  )
+  await cancelPost(
+    postsDeps(runtime),
+    world.actor,
+    { workspaceId: world.workspaceId, postId, version: rows[0]?.version as number },
+    { ip: null },
+  )
+  const before = mock.calls().length
+  await run(world, waiting, waiting.next_attempt_at as Date, {
+    images: pages.url,
+    files: funnel.url,
+  })
+  expect(await target()).toMatchObject({ status: 'cancelled' })
+  expect(mock.calls().length).toBe(before)
 })
 
-test('the addresses back 11 minutes after the time: the post goes out by itself', async () => {
-  const { world, at, target } = await setUp('instagram')
-  const broken = { images: down, files: down }
-  for (const minutes of [-15, -15, -14, -14, -9, -9, 1, 1])
-    await run(world, await target(), new Date(at.getTime() + minutes * MINUTE), broken)
-  const late = new Date(at.getTime() + 11 * MINUTE)
+test('a worker stopped for longer than 15 minutes meanwhile: the post is not sent late', async () => {
+  const set = await setUp('instagram')
+  const { world, target } = set
+  await runUntil(set, { images: down, files: down }, 30)
+  const waiting = await target()
+  const due = waiting.next_attempt_at as Date
+  await run(world, waiting, new Date(due.getTime() + 16 * MINUTE), {
+    images: pages.url,
+    files: funnel.url,
+  })
+  expect(await target()).toMatchObject({ status: 'failed' })
+})
+
+test('the files reached in time: the usual limits count again for another delay', async () => {
+  const set = await setUp('instagram')
+  const { world, at, target } = set
+  await runUntil(set, { images: down, files: down }, -15)
+  const verification = async () =>
+    (
+      await admin.query<{ verification: unknown }>(
+        'select verification from post_targets where id = $1',
+        [(await target()).id],
+      )
+    ).rows[0]?.verification
+  expect(await verification()).toMatchObject({ filesHeld: true })
+  const early = new Date(at.getTime() - 14 * MINUTE)
   const working = { images: pages.url, files: funnel.url }
-  await run(world, await target(), late, working)
+  await run(world, await target(), early, working)
   expect(await target()).toMatchObject({ status: 'ready' })
-  await run(world, await target(), late, working)
-  expect(await target()).toMatchObject({ status: 'published' })
+  expect(await verification()).not.toHaveProperty('filesHeld')
+  await run(world, await target(), new Date(at.getTime() + 16 * MINUTE), working)
+  expect(await target()).toMatchObject({ status: 'failed' })
 })
 
 test('without a domain there is one address: the next attempt waits its minute', async () => {

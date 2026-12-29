@@ -24,7 +24,6 @@ import type { Tx } from '../../ports/tx.js'
 import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
-  afterUnreachable,
   attemptNumberOf,
   assertTargetJob,
   cancelArchived,
@@ -40,6 +39,7 @@ import {
   latestOf,
   publisherOf,
   recordReadings,
+  retryUnreachable,
   sendSteps,
   skipped,
   slowDownOf,
@@ -109,14 +109,15 @@ async function decide(
   if (await clientArchived(tx, target)) return done(await cancelArchived(tx, target))
   const startAt = latestOf(post.scheduledAt, retriedAtOf(target))
   // R4: never more than 60 minutes after the time (or the «Riprova»), whatever held it
-  if (isPastLatestStart(startAt, now)) return done(await failTarget(tx, target, lateCodeOf(target)))
+  if (isPastLatestStart(startAt, now) && !heldByFiles(target, startAt, now))
+    return done(await failTarget(tx, target, lateCodeOf(target)))
   // D-77 (b) and D-118: past the 15 minutes nothing goes out, a worker stopped or an attempt
   // after an error; a file being processed waits up to the 60 minutes above. A preparation
   // that ended late (a file being processed, or a call that ran over the 15 minutes) counts
   // from its end: `next_attempt_at` of `ready`
   const readyAt = target.nextAttemptAt ?? post.scheduledAt
   const dueAt = target.status === 'ready' && isTooLate(startAt, readyAt) ? readyAt : startAt
-  if (!processingOf(target) && isTooLate(dueAt, now) && !heldByFiles(target, dueAt, now))
+  if (!processingOf(target) && isTooLate(dueAt, now) && !heldByFiles(target, startAt, now))
     return done(await failTarget(tx, target, lateCodeOf(target)))
   // only above 95% of Meta's usage (§8.6): at 85% the post still goes out at its time. At most
   // 5 minutes after the post's time, whatever the waits: a wait moves `next_attempt_at`, so
@@ -296,36 +297,9 @@ async function settle(
   // Meta could not reach the files, and made nothing: the other address, then further rounds. A
   // Page's video on the call that publishes keeps the attempts of any other error: that its 389
   // always comes before the post exists is not verified on Meta
-  if (result.code === 'media_unreachable' && result.unreachable !== 'video') {
-    const slow = await slowDownOf(tx, target, 'publish', now)
-    const again = afterUnreachable(
-      target,
-      call,
-      result.unreachable,
-      call.scheduledAt,
-      now,
-      latestOf(now, result.retryAt, slow),
-    )
-    if (again === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
-    const generation = await moveTarget(tx, target, 'retrying', {
-      step: 'publish',
-      ...again,
-      lastErrorCode: result.code,
-    })
-    return {
-      log: { outcome: 'moved', to: 'retrying', code: result.code },
-      jobs: [
-        {
-          name: 'target.publish',
-          organizationId,
-          targetId: target.id,
-          generation,
-          startAfter: again.nextAttemptAt,
-        },
-      ],
-    }
-  }
-  const attempt = attemptNumberOf(call.record)
+  if (result.code === 'media_unreachable' && result.unreachable !== 'video')
+    return retryUnreachable(tx, target, call, result, 'publish', now)
+  const attempt = attemptNumberOf(call.record, result.code)
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
   // not before Meta serves the account again (§8.6): the answer said how busy it is

@@ -12,6 +12,9 @@ import type { PublishingTargetRecord } from '../../ports/publishing.js'
 //   then only the 60 minutes of `isPastLatestStart` still hold.
 // - `otherHost`: Meta could not reach the pictures at their first address, so this step gives the
 //   other one (Cloudflare and Funnel, ADR 029).
+// - `filesHeld`: Meta could not reach the files, so the destination goes on past the 15 and the
+//   60 minutes, until it is out or the day of `UNREACHABLE_LATENESS_MINUTES` ends; `delayTold`:
+//   the people know.
 
 type Verification = Pick<PublishingTargetRecord, 'verification'>
 
@@ -64,4 +67,29 @@ export const withOtherHost = (target: Verification, other: boolean): Record<stri
   const fields = { ...fieldsOf(target) }
   delete fields['otherHost']
   return other ? { ...fields, otherHost: true } : fields
+}
+
+/** The destination is waiting because Meta could not reach its files. */
+export const filesHeldOf = (target: Verification): boolean => fieldsOf(target)['filesHeld'] === true
+
+export const delayToldOf = (target: Verification): boolean => fieldsOf(target)['delayTold'] === true
+
+/** The notes of a destination held by its files, on this address of the pictures. */
+export const withFilesHeld = (
+  target: Verification,
+  o: { otherHost: boolean; told: boolean },
+): Record<string, unknown> => ({
+  ...withOtherHost(target, o.otherHost),
+  filesHeld: true,
+  ...(o.told ? { delayTold: true } : {}),
+})
+
+/**
+ * The notes once the files were reached in time: the usual limits count again. `delayTold` stays:
+ * nobody is told twice.
+ */
+export const withoutFilesHeld = (target: Verification): Record<string, unknown> => {
+  const fields = { ...fieldsOf(target) }
+  delete fields['filesHeld']
+  return fields
 }

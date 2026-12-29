@@ -27,7 +27,6 @@ import type { Tx } from '../../ports/tx.js'
 import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
-  afterUnreachable,
   attemptNumberOf,
   assertTargetJob,
   blocksOf,
@@ -44,6 +43,7 @@ import {
   latestOf,
   publisherOf,
   recordReadings,
+  retryUnreachable,
   sendSteps,
   skipped,
   slowDownOf,
@@ -56,10 +56,12 @@ import {
 } from './context.js'
 import { destinationCopies } from './files.js'
 import {
+  filesHeldOf,
   onOtherHost,
   processingOf,
   retriedAfterNotFound,
   retriedAtOf,
+  withoutFilesHeld,
   withProcessing,
 } from './retry-mark.js'
 
@@ -129,11 +131,12 @@ async function decide(
   const startAt = latestOf(post.scheduledAt, retriedAtOf(target))
   // R4: never more than 60 minutes late, whatever held the preparation (a worker stopped, the
   // attempts, the quota)
-  if (isPastLatestStart(startAt, now)) return done(await failTarget(tx, target, lateCodeOf(target)))
+  if (isPastLatestStart(startAt, now) && !heldByFiles(target, startAt, now))
+    return done(await failTarget(tx, target, lateCodeOf(target)))
   // D-77 (b) and D-118: past the 15 minutes nothing starts or goes on, whatever held it (an
   // error, a worker stopped, its turn, Meta's load); only a file still being processed since a
-  // preparation that started in time (`processing`), up to the 60 minutes above, or files Meta
-  // could not reach (`heldByFiles`)
+  // preparation that started in time (`processing`), up to the 60 minutes above, or a post its
+  // files held (`heldByFiles`)
   if (isTooLate(startAt, now) && !processingOf(target) && !heldByFiles(target, startAt, now))
     return done(await failTarget(tx, target, lateCodeOf(target)))
   /** A wait for a file being processed: it goes on past the 15 minutes (D-118). */
@@ -314,6 +317,9 @@ async function settle(
   const { organizationId } = target
   await recordReadings(tx, target, result, now)
   if (!(result instanceof PublishError)) {
+    // the files reached in time: a later delay of another kind follows its own limits
+    const reached =
+      filesHeldOf(target) && !isTooLate(latestOf(call.scheduledAt, retriedAtOf(target)), now)
     await tx.connections.recordUsage(organizationId, call.connectionId, result.usage)
     const metaIds = withRoundIds(target.metaIds, result.metaIds)
     if (result.outcome === 'done') {
@@ -326,6 +332,7 @@ async function settle(
         nextAttemptAt: at,
         claimedUntil: null,
         lastErrorCode: null,
+        ...(reached ? { verification: withoutFilesHeld(target) } : {}),
       })
       return {
         log: { outcome: 'moved', to: 'ready' },
@@ -371,7 +378,10 @@ async function settle(
     const wait = await waitTarget(tx, target, 'target.prepare', at, result.outcome, {
       metaIds: result.outcome === 'expired' ? { [DISCARD_KEY]: roundIds(metaIds) ?? {} } : metaIds,
       // a container Meta is still processing goes on past the 15 minutes (D-118)
-      verification: withProcessing(target, result.outcome === 'wait'),
+      verification: withProcessing(
+        reached ? { verification: withoutFilesHeld(target) } : target,
+        result.outcome === 'wait',
+      ),
     })
     return { log: wait.log, jobs: [wait.job] }
   }
@@ -379,37 +389,9 @@ async function settle(
   if (result.kind === 'permanent')
     return { log: await failTarget(tx, target, result.code), jobs: [] }
   // Meta could not reach the files, and made nothing: the other address, then further rounds
-  if (result.code === 'media_unreachable') {
-    const slow = await slowDownOf(tx, target, 'prepare', now)
-    const again = afterUnreachable(
-      target,
-      call,
-      result.unreachable,
-      call.scheduledAt,
-      now,
-      latestOf(now, result.retryAt, slow),
-    )
-    if (again === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
-    const generation = await moveTarget(tx, target, 'retrying', {
-      step: 'prepare',
-      ...again,
-      claimedUntil: null,
-      lastErrorCode: result.code,
-    })
-    return {
-      log: { outcome: 'moved', to: 'retrying', code: result.code },
-      jobs: [
-        {
-          name: 'target.prepare',
-          organizationId,
-          targetId: target.id,
-          generation,
-          startAfter: again.nextAttemptAt,
-        },
-      ],
-    }
-  }
-  const attempt = attemptNumberOf(call.record)
+  if (result.code === 'media_unreachable')
+    return retryUnreachable(tx, target, call, result, 'prepare', now)
+  const attempt = attemptNumberOf(call.record, result.code)
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
   // not before Meta serves the account again (§8.6): the answer said how busy it is

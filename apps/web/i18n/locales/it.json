@@ -737,6 +737,7 @@
           "account_restricted": "{platform} ha limitato l’account",
           "meta_error": "un errore di {platform}",
           "too_late": "l’ora era passata da troppo tempo",
+          "files_delayed": "Meta non riesce a scaricare i file: Feedway riprova da solo ogni 10 minuti finché il post esce, al massimo per 24 ore",
           "uncertain_not_found": "da controllare sul profilo prima di riprovare",
           "file_wont_publish": "un file non si può preparare per {platform}",
           "author_lost_permission": "chi l’ha programmato non può più pubblicare",
@@ -2999,6 +3000,7 @@
       "cancelOneTitle": "Annullare il post su {account}?",
       "cancelOneText": "Su questo account non esce. Gli altri account restano come sono.",
       "retryAt": "Nuovo tentativo alle {time}.",
+      "retryFilesAt": "Meta non riesce a scaricare il file: Feedway riprova da solo alle {time}.",
       "searching": "{platform} non ha risposto in tempo: controlliamo sul profilo se il post è uscito.",
       "checkFirstTitle": "Controlla il profilo prima",
       "checkFirstText": "Meta potrebbe averlo pubblicato lo stesso. Se il post è già sul profilo, riprovare lo pubblica due volte.",
@@ -3267,6 +3269,10 @@
         "one": "Un post uscito su {account} ha un problema",
         "many": "{n} post usciti hanno un problema"
       },
+      "post_target_delayed": {
+        "one": "Un post è in ritardo su {account}",
+        "many": "{n} pubblicazioni sono in ritardo"
+      },
       "post_file_wont_publish": {
         "one": "Un file del post non si può pubblicare su {account}",
         "many": "{n} post hanno un file che non si può pubblicare",
@@ -3524,6 +3530,7 @@
       "post_confirmed": "Post uscito su tutti gli account",
       "post_target_failed": "Post non uscito",
       "post_target_problem": "Post uscito con un problema",
+      "post_target_delayed": "Post in ritardo",
       "post_paused": "Pubblicazione in pausa",
       "post_file_wont_publish": "File che non si può pubblicare",
       "account_quota_low": "Post di Instagram quasi finiti",

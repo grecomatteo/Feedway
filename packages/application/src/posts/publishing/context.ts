@@ -1,4 +1,5 @@
 import {
+  DELAY_TOLD_MINUTES,
   LATEST_START_MINUTES,
   MAX_LATENESS_MINUTES,
   PUBLISH_ERROR_CODES,
@@ -39,7 +40,7 @@ import type { PublishingTargetRecord, TargetStepPatch } from '../../ports/publis
 import type { PublishingHistory } from '../../ports/publishing-history.js'
 import type { Tx } from '../../ports/tx.js'
 import type { UnitOfWork } from '../../ports/unit-of-work.js'
-import { onOtherHost, retriedAtOf, withOtherHost } from './retry-mark.js'
+import { delayToldOf, filesHeldOf, onOtherHost, retriedAtOf, withFilesHeld } from './retry-mark.js'
 
 // What the jobs of the publishing share (plan 07 Task 7): who published, the way to the
 // platform, the moves of a destination with their events. Every step reads its destination
@@ -332,12 +333,17 @@ export async function cancelArchived(tx: Tx, target: PublishingTargetRecord): Pr
 
 /**
  * D-118: the moment past which nothing of a publication goes on, but a file being processed;
- * a wait or a new attempt set after it fails at once instead of waiting for nothing.
+ * a wait or a new attempt set after it fails at once instead of waiting for nothing. A
+ * destination its files held (`filesHeld`) has the whole day of `UNREACHABLE_LATENESS_MINUTES`.
  */
 export const lateLimitOf = (
   scheduledAt: Date,
   target: Pick<PublishingTargetRecord, 'verification'>,
-): Date => plusMinutes(latestOf(scheduledAt, retriedAtOf(target)), MAX_LATENESS_MINUTES)
+): Date =>
+  plusMinutes(
+    latestOf(scheduledAt, retriedAtOf(target)),
+    filesHeldOf(target) ? UNREACHABLE_LATENESS_MINUTES : MAX_LATENESS_MINUTES,
+  )
 
 /** R4: the moment past which nothing of the first publication starts any more. */
 export const latestStartOf = (
@@ -346,19 +352,20 @@ export const latestStartOf = (
 ): Date => plusMinutes(latestOf(scheduledAt, retriedAtOf(target)), LATEST_START_MINUTES)
 
 /**
- * The destination is late only because Meta could not reach its files, and still within what
- * that error is given (`UNREACHABLE_LATENESS_MINUTES`): it goes on. Not when its next step has
- * been due for more than the 15 minutes of D-77 (b): that is a worker that was stopped.
+ * The destination is late because Meta could not reach its files: it goes on past the other
+ * limits, until it is out or the day is over (Matteo, 29/12/2026: the post goes out as soon as
+ * it can). A step its worker missed by more than 15 minutes is another delay (D-77 b): after a
+ * restored backup the post may be out already, and going on would publish it twice.
  */
 export const heldByFiles = (
-  target: Pick<PublishingTargetRecord, 'lastErrorCode' | 'nextAttemptAt'>,
+  target: Pick<PublishingTargetRecord, 'verification' | 'nextAttemptAt'>,
   startAt: Date,
   now: Date,
 ): boolean =>
-  target.lastErrorCode === 'media_unreachable' &&
+  filesHeldOf(target) &&
+  !isTooLateUnreachable(startAt, now) &&
   target.nextAttemptAt !== null &&
-  !isTooLate(target.nextAttemptAt, now) &&
-  !isTooLateUnreachable(startAt, now)
+  !isTooLate(target.nextAttemptAt, now)
 
 /**
  * The number of the attempt that just failed for another reason. The rounds on files Meta could
@@ -366,14 +373,19 @@ export const heldByFiles = (
  */
 export const attemptNumberOf = (
   before: Pick<PublishingTargetRecord, 'attempts' | 'lastErrorCode'>,
-): number => (before.lastErrorCode === 'media_unreachable' ? 1 : before.attempts + 1)
+  /** the error of now: a Page's video has only the usual attempts for its files too */
+  code: string,
+): number =>
+  before.lastErrorCode === 'media_unreachable' && code !== 'media_unreachable'
+    ? 1
+    : before.attempts + 1
 
 /**
  * After a call Meta refused because it could not reach a file: at once on the other address of
  * the pictures when there is one (never for a video, which has only one: the pictures of its
- * carousel stay where they work), then rounds of both, further and further apart. Nothing of the
- * post exists on the platform after such an answer, so trying again never doubles it. null: too
- * late for another round.
+ * carousel stay where they work), then rounds of both. Nothing of the post exists on the
+ * platform after such an answer, so trying again never doubles it. `tell`: the post is getting
+ * late, and nobody was told. null: the day is over.
  */
 export function afterUnreachable(
   target: Pick<PublishingTargetRecord, 'attempts' | 'verification'>,
@@ -384,20 +396,70 @@ export function afterUnreachable(
   now: Date,
   /** not before the platform serves the account again (§8.6) */
   notBefore: Date,
-): (Pick<TargetStepPatch, 'attempts' | 'verification'> & { nextAttemptAt: Date }) | null {
-  const limit = plusMinutes(
-    latestOf(scheduledAt, retriedAtOf(target)),
-    UNREACHABLE_LATENESS_MINUTES,
-  )
-  const inTime = (at: Date) => at.getTime() <= limit.getTime()
-  if (files.otherHost && unreachable !== 'video' && !onOtherHost(target))
-    return inTime(notBefore)
-      ? { nextAttemptAt: notBefore, verification: withOtherHost(target, true) }
-      : null
+): {
+  patch: Pick<TargetStepPatch, 'attempts' | 'verification'> & { nextAttemptAt: Date }
+  tell: boolean
+} | null {
+  const startAt = latestOf(scheduledAt, retriedAtOf(target))
+  const other = files.otherHost && unreachable !== 'video' && !onOtherHost(target)
   const attempts = target.attempts + 1
-  const at = latestOf(nextUnreachableAt(now, attempts), notBefore)
-  if (!inTime(at)) return null
-  return { attempts, nextAttemptAt: at, verification: withOtherHost(target, false) }
+  const at = other ? notBefore : latestOf(nextUnreachableAt(now, attempts), notBefore)
+  if (isTooLateUnreachable(startAt, at)) return null
+  const tell =
+    !delayToldOf(target) && at.getTime() > plusMinutes(startAt, DELAY_TOLD_MINUTES).getTime()
+  return {
+    patch: {
+      ...(other ? {} : { attempts }),
+      nextAttemptAt: at,
+      verification: withFilesHeld(target, { otherHost: other, told: tell }),
+    },
+    tell,
+  }
+}
+
+/** The step tried again after `afterUnreachable`, with the word to the people when it is late. */
+export async function retryUnreachable(
+  tx: Tx,
+  target: PublishingTargetRecord,
+  call: { otherHost: boolean; scheduledAt: Date },
+  result: PublishError,
+  step: 'prepare' | 'publish',
+  now: Date,
+): Promise<{ log: StepLog; jobs: StepJob[] }> {
+  const slow = await slowDownOf(tx, target, step, now)
+  const again = afterUnreachable(
+    target,
+    call,
+    result.unreachable,
+    call.scheduledAt,
+    now,
+    latestOf(now, result.retryAt, slow),
+  )
+  if (again === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
+  const generation = await moveTarget(tx, target, 'retrying', {
+    step,
+    ...again.patch,
+    claimedUntil: null,
+    lastErrorCode: result.code,
+  })
+  if (again.tell)
+    await tx.outbox.record({
+      organizationId: target.organizationId,
+      type: 'post.target_delayed',
+      payload: { ...eventOf(target, null), reason: 'files_delayed' },
+    })
+  return {
+    log: { outcome: 'moved', to: 'retrying', code: result.code },
+    jobs: [
+      {
+        name: `target.${step}`,
+        organizationId: target.organizationId,
+        targetId: target.id,
+        generation,
+        startAfter: again.patch.nextAttemptAt,
+      },
+    ],
+  }
 }
 
 const KNOWN_CODES = new Set<string>(PUBLISH_ERROR_CODES)

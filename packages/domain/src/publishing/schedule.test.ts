@@ -50,9 +50,11 @@ describe('files Meta cannot reach (29/12/2026: Funnel down for half an hour)', (
     )
     expect(() => nextUnreachableAt(failedAt, 0)).toThrow()
   })
-  it('in time up to the 15th minute', () => {
-    expect(isTooLateUnreachable(failedAt, plus(failedAt, 15))).toBe(false)
-    expect(isTooLateUnreachable(failedAt, new Date(failedAt.getTime() + 15 * MIN + 1))).toBe(true)
+  it('in time for a day', () => {
+    expect(isTooLateUnreachable(failedAt, plus(failedAt, 24 * 60))).toBe(false)
+    expect(isTooLateUnreachable(failedAt, new Date(failedAt.getTime() + 24 * 60 * MIN + 1))).toBe(
+      true,
+    )
   })
 })
 

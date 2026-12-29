@@ -54,6 +54,12 @@ export const postsModule: ModuleDefinition = {
       defaultChannels: ['panel', 'telegram', 'email'],
     }),
     postKind({
+      type: 'post.target_delayed',
+      level: 'warning',
+      recipients: ['scheduler', 'workspace_managers'],
+      defaultChannels: ['panel', 'telegram', 'email'],
+    }),
+    postKind({
       type: 'post.file_wont_publish',
       level: 'error',
       recipients: ['scheduler', 'workspace_managers'],

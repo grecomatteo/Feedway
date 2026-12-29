@@ -339,6 +339,31 @@ describe('containers', () => {
     expect(posts(`/${ig}/media`)).toHaveLength(2)
   })
 
+  test('in a carousel only the files Meta could not download are made again, in their place', async () => {
+    const t = target('carousel')
+    const post = files([image(), video(), image(), video()])
+    mock.scenario('media_download_failed', { times: 1 })
+    // the first file is refused by the call that creates it: nothing to keep yet
+    await failure(publisher.prepare(t, post, ctx()))
+    mock.scenario('default')
+    const gone = { ...video(), url: 'http://127.0.0.1:1/m/v.mp4' }
+    const noVideo = files([image(), gone, image(), gone])
+    await failure(publisher.prepare(t, noVideo, ctx()))
+    const ids = saved.at(-1) as { children: { id: string; failed?: boolean }[] }
+    expect(ids.children.map((c) => c.failed ?? false)).toEqual([false, true, false, true])
+    const before = posts(`/${ig}/media`).length
+    const done = await publisher.prepare({ ...t, metaIds: ids }, post, ctx())
+    expect(done.outcome).toBe('done')
+    // the two videos at once and the carousel: the pictures are the ones of before
+    expect(posts(`/${ig}/media`)).toHaveLength(before + 3)
+    const kept = done.metaIds as unknown as typeof ids
+    expect([kept.children[0]?.id, kept.children[2]?.id]).toEqual([
+      ids.children[0]?.id,
+      ids.children[2]?.id,
+    ])
+    expect(kept.children[1]?.id).not.toBe(ids.children[1]?.id)
+  })
+
   test('after 24 hours the containers are made again; publish says to prepare again', async () => {
     const t = target('photo')
     const prepared = await publisher.prepare(t, files([image()]), ctx())

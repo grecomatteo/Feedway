@@ -45,7 +45,12 @@ const QUOTA_FALLBACK_MS = 3_600_000
 
 /** Meta's ids are digits; `dry-run-…` in `META_MODE=dry-run`. Never a dot, a slash or a comma. */
 const metaId = z.string().regex(/^[0-9A-Za-z_-]{1,64}$/)
-const containerSchema = z.object({ id: metaId, finished: z.boolean() })
+const containerSchema = z.object({
+  id: metaId,
+  finished: z.boolean(),
+  /** Meta could not fetch its file: made again in its place, the others are kept */
+  failed: z.boolean().optional(),
+})
 
 /** What `post_targets.meta_ids` holds for an Instagram destination. */
 const idsSchema = z.object({
@@ -270,15 +275,21 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       ...stepUsage(usage),
     })
     /** true: finished; false: still working, wait for the next read. */
-    const finish = async (container: { id: string; finished: boolean }) => {
+    const finish = async (container: z.infer<typeof containerSchema>) => {
       if (container.finished) return true
       let read: Awaited<ReturnType<typeof readStatus>>
       try {
         read = await readStatus(credentials, ids, container.id, ctx.signal)
       } catch (err) {
         if (!(err instanceof ContainerUnreachable)) throw err
-        // the failed containers are dropped (they expire by themselves, no post comes out)
-        await ctx.saveIds(freshIds(clock.now()))
+        // the failed container expires by itself, no post comes out. A carousel's file is made
+        // again alone: tried for hours, the good ones would use up Meta's 400 containers a day.
+        // When the main one failed any file may be the cause: all of them are made again
+        if (container === ids.container) await ctx.saveIds(freshIds(clock.now()))
+        else {
+          container.failed = true
+          await ctx.saveIds(ids)
+        }
         throw new PublishError({
           kind: 'transient',
           code: 'media_unreachable',
@@ -294,7 +305,8 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
 
     if (target.type === 'carousel') {
       for (const [i, file] of files.items.entries()) {
-        if (ids.children[i] !== undefined) continue
+        const made = ids.children[i]
+        if (made !== undefined && made.failed !== true) continue
         const id = await fetching(file.kind, () =>
           create({
             is_carousel_item: 'true',
@@ -304,12 +316,21 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
           }),
         )
         // an image is ready at once; a video is read before the carousel is made
-        ids.children.push({ id, finished: file.kind === 'image' })
+        ids.children[i] = { id, finished: file.kind === 'image' }
         await ctx.saveIds(ids)
       }
-      for (const [i, child] of ids.children.entries())
-        if (!(await fetching(files.items[i]?.kind ?? null, () => finish(child))))
-          return wait(child.id)
+      let unreachable: PublishError | null = null
+      for (const [i, child] of ids.children.entries()) {
+        try {
+          const finished = await fetching(files.items[i]?.kind ?? null, () => finish(child))
+          if (!finished && unreachable === null) return wait(child.id)
+        } catch (err) {
+          if (!(err instanceof PublishError && err.code === 'media_unreachable')) throw err
+          // the others are read too: all the failed ones are made again together, next round
+          unreachable ??= err
+        }
+      }
+      if (unreachable !== null) throw unreachable
       if (ids.container === null) {
         const id = await createMain({
           media_type: 'CAROUSEL',

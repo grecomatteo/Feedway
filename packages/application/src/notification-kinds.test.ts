@@ -51,6 +51,11 @@ test('a failed destination or one with a problem goes to who scheduled and the M
   expect(deliveries('post.target_problem')).toEqual({ ada: everywhere, bea: everywhere })
 })
 
+test('a late post still being tried goes to who scheduled and the Managers', () => {
+  const everywhere = ['panel', 'telegram', 'email']
+  expect(deliveries('post.target_delayed')).toEqual({ ada: everywhere, bea: everywhere })
+})
+
 test('a file that will not publish goes to who scheduled and the Managers, like an error', () => {
   const everywhere = ['panel', 'telegram', 'email']
   expect(deliveries('post.file_wont_publish')).toEqual({ ada: everywhere, bea: everywhere })
