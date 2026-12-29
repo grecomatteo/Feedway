@@ -239,9 +239,17 @@ test('the tools stay on one line, the time keeps out of «⋯» and the day read
     if (!b) throw new Error(`${selector} not on the page`)
     return b
   }
+  // a wide system font, as on many Linux machines: the tools must not count on a narrow one
+  await page.addStyleTag({ content: "[data-bulk-tools] { font-family: 'DejaVu Sans' }" })
   if (!phone) {
     // «Aggiungi file» on the line of «Unisci in un carosello», not alone below it
     expect((await box('[data-bulk-more]')).y).toBe((await box('[data-bulk-merge]')).y)
+    // also with the longer labels for chosen rows, whatever the machine's font: the row tools
+    // wrap among themselves, «Aggiungi file» stays up
+    await page.locator('[data-bulk-choose-all]').click()
+    await expect(page.locator('[data-bulk-distribute]')).toContainText('le scelte')
+    expect((await box('[data-bulk-more]')).y).toBe((await box('[data-bulk-merge]')).y)
+    await page.locator('[data-bulk-choose-all]').click()
   }
   // the time field ends before the row's «⋯» begins
   const time = await box('[data-bulk-row] [data-time-field]')

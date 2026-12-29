@@ -300,79 +300,93 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
 
         <template v-else>
           <!-- the tools, for the rows chosen (or all) -->
-          <div class="flex flex-wrap items-center gap-2" data-bulk-tools>
-            <UCheckbox
-              :model-value="
-                tb.allChosen.value ? true : tb.chosen.value.length > 0 ? 'indeterminate' : false
-              "
-              :aria-label="$t('bulk.head.choose')"
-              class="ms-4 me-1"
-              data-bulk-choose-all
-              @update:model-value="tb.chooseAll($event === true)"
-            />
-            <span class="text-detail text-(--app-text-muted) tabular-nums me-2" aria-live="polite">
-              {{ $t('bulk.tools.chosen', tb.chosen.value.length) }}
-            </span>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-gallery-horizontal"
-              data-bulk-merge
-              @click="tb.merge"
-            >
-              {{ $t('bulk.tools.merge') }}
-            </UButton>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-calendar-clock"
-              :loading="tb.slotState.value === 'asking'"
-              data-bulk-distribute
-              @click="tb.distribute"
-            >
-              {{
-                tb.chosen.value.length > 0
-                  ? $t('bulk.tools.distributeChosen')
-                  : $t('bulk.tools.distribute')
-              }}
-            </UButton>
-            <UDropdownMenu :items="allTargetItems" :content="{ align: 'start' }">
+          <!-- on a computer two groups: the row tools wrap inside theirs, so «Da un foglio» and
+               «Aggiungi file» keep the first line whatever the font (system-ui differs by machine);
+               on a phone both groups melt into one line that wraps -->
+          <div
+            class="flex flex-wrap items-center gap-2 md:flex-nowrap md:items-start"
+            data-bulk-tools
+          >
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-md:contents">
+              <UCheckbox
+                :model-value="
+                  tb.allChosen.value ? true : tb.chosen.value.length > 0 ? 'indeterminate' : false
+                "
+                :aria-label="$t('bulk.head.choose')"
+                class="ms-4 me-1"
+                data-bulk-choose-all
+                @update:model-value="tb.chooseAll($event === true)"
+              />
+              <span
+                class="text-detail text-(--app-text-muted) tabular-nums me-2"
+                aria-live="polite"
+              >
+                {{ $t('bulk.tools.chosen', tb.chosen.value.length) }}
+              </span>
               <UButton
                 color="neutral"
                 variant="outline"
-                icon="i-lucide-at-sign"
-                trailing-icon="i-lucide-chevron-down"
-                data-bulk-account-all
+                icon="i-lucide-gallery-horizontal"
+                data-bulk-merge
+                @click="tb.merge"
               >
-                {{ tb.chosen.value.length > 0 ? $t('bulk.target.chosen') : $t('bulk.target.all') }}
+                {{ $t('bulk.tools.merge') }}
               </UButton>
-            </UDropdownMenu>
-            <span class="flex-1" />
-            <!-- one line on a computer, however wide (the content stops at 1200): the sheet is a
-                 picture there, its name for screen readers and the tooltip; on a phone the buttons
-                 wrap anyway, so it keeps its name -->
-            <UTooltip :text="$t('bulk.drop.sheet')" :content="{ side: 'bottom' }">
               <UButton
                 color="neutral"
-                variant="ghost"
-                icon="i-lucide-file-spreadsheet"
-                :disabled="tb.room.value === 0"
-                data-bulk-sheet
-                @click="sheetOpen = true"
+                variant="outline"
+                icon="i-lucide-calendar-clock"
+                :loading="tb.slotState.value === 'asking'"
+                data-bulk-distribute
+                @click="tb.distribute"
               >
-                <span class="md:sr-only">{{ $t('bulk.drop.sheet') }}</span>
+                {{
+                  tb.chosen.value.length > 0
+                    ? $t('bulk.tools.distributeChosen')
+                    : $t('bulk.tools.distribute')
+                }}
               </UButton>
-            </UTooltip>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-plus"
-              :disabled="tb.room.value === 0"
-              data-bulk-more
-              @click="picker?.click()"
-            >
-              {{ $t('bulk.drop.more') }}
-            </UButton>
+              <UDropdownMenu :items="allTargetItems" :content="{ align: 'start' }">
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  icon="i-lucide-at-sign"
+                  trailing-icon="i-lucide-chevron-down"
+                  data-bulk-account-all
+                >
+                  {{
+                    tb.chosen.value.length > 0 ? $t('bulk.target.chosen') : $t('bulk.target.all')
+                  }}
+                </UButton>
+              </UDropdownMenu>
+            </div>
+            <div class="flex shrink-0 items-center gap-2 max-md:contents">
+              <span class="flex-1 md:hidden" />
+              <!-- on a computer the sheet is a picture, its name for screen readers and the tooltip;
+                 on a phone the buttons wrap anyway, so it keeps its name -->
+              <UTooltip :text="$t('bulk.drop.sheet')" :content="{ side: 'bottom' }">
+                <UButton
+                  color="neutral"
+                  variant="ghost"
+                  icon="i-lucide-file-spreadsheet"
+                  :disabled="tb.room.value === 0"
+                  data-bulk-sheet
+                  @click="sheetOpen = true"
+                >
+                  <span class="md:sr-only">{{ $t('bulk.drop.sheet') }}</span>
+                </UButton>
+              </UTooltip>
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-plus"
+                :disabled="tb.room.value === 0"
+                data-bulk-more
+                @click="picker?.click()"
+              >
+                {{ $t('bulk.drop.more') }}
+              </UButton>
+            </div>
           </div>
 
           <div class="space-y-1 text-detail" aria-live="polite">
