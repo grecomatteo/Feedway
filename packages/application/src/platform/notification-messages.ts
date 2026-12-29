@@ -19,7 +19,8 @@ const BACKUP_REASONS = new Set([
 
 /**
  * The values of a line, so the alarm says the same sentence as the row of Piattaforma → Stato:
- * the disk's share and free space (plan 11 P8), and why the backup failed (prova della 0.17.0).
+ * the disk's share and free space (plan 11 P8), and why the backup failed (prova della 0.17.0);
+ * and how many addresses of Funnel are silent.
  */
 function lineValues(event: NotifiedEvent, t: Translate): Record<string, string> {
   const p = event.payload
@@ -29,6 +30,14 @@ function lineValues(event: NotifiedEvent, t: Translate): Record<string, string> 
     return {
       reason: t(`platformStatus.backup.reason.${BACKUP_REASONS.has(code) ? code : 'unexpected'}`),
     }
+  }
+  if (event.type === 'system.media_host_down') {
+    const failing = num(p['failing'])
+    const total = num(p['total'])
+    // every address silent may also be our own node: another first check
+    const reason = failing < total ? 'some' : 'all'
+    const values = { failing: String(failing), total: String(total) }
+    return { reason: t(kindKey(event.type, reason), values) }
   }
   if (event.type !== 'system.disk_low' && event.type !== 'system.disk_ok') return {}
   return {

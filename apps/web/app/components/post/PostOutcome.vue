@@ -145,7 +145,12 @@ const rows = computed(() =>
               { platform: platformName(d.accountId) },
             )
           : d.status === 'retrying' && d.nextAttemptAt
-            ? t('posts.outcome.retryAt', { time: formatTime(d.nextAttemptAt) })
+            ? t(
+                d.errorCode === 'media_unreachable'
+                  ? 'posts.outcome.retryFilesAt'
+                  : 'posts.outcome.retryAt',
+                { time: formatTime(d.nextAttemptAt) },
+              )
             : d.status === 'unknown'
               ? t('posts.outcome.searching', { platform: platformName(d.accountId) })
               : null

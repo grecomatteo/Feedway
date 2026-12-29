@@ -8,6 +8,8 @@ export const PUBLISHING_EVENT_TYPES = [
   'post.confirmed',
   'post.target_failed',
   'post.target_problem',
+  /** Meta cannot reach the files: late, still being tried, told once */
+  'post.target_delayed',
   'post.paused',
   /** a file of a scheduled post cannot be published (D-74) */
   'post.file_wont_publish',

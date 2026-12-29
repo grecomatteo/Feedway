@@ -2,6 +2,7 @@ import {
   agencyEmailOf,
   callExternalWatch,
   createEmailChannel,
+  createMediaHostWatch,
   createTelegramChannel,
   createTelegramTargets,
   notificationKinds,
@@ -11,7 +12,7 @@ import {
   type WorkerWatchDeps,
 } from '@app/application'
 import { PRODUCT_NAME } from '@app/config'
-import { createAdvisoryLock } from '@app/infrastructure'
+import { createAdvisoryLock, createMediaHostProbe } from '@app/infrastructure'
 import type { Deps } from './deps.js'
 import { everyMinute } from './every-minute.js'
 import { monitoringDeps } from './monitoring.js'
@@ -61,7 +62,8 @@ export function workerWatchDeps(deps: Deps): WorkerWatchDeps {
 
 /**
  * The web's rounds over the platform (§16.7): the watch over the worker, over the nightly
- * backup (plan 11 P2) and over the disk (P8; one web at a time, the locks) and the call to healthchecks.io (R4 of the tappa 8 review). The call comes from the web
+ * backup (plan 11 P2), over the disk (P8) and over Funnel's addresses (one web at a time, the
+ * locks) and the call to healthchecks.io (R4 of the tappa 8 review). The call comes from the web
  * because the web serves the panel and `/m/*` to Meta: when it stops, or the database or the
  * VPS does, nobody calls and the external watch raises its alarm; a worker that stops is told
  * by the watch above. No lock for the call: each web calls, and a second call in the same
@@ -88,11 +90,24 @@ export function startPlatformWatch(deps: Deps, everyMs = 60_000): () => void {
     logger: deps.logger.child({ component: 'disk-watch' }),
     disk: mediaDisk(deps),
   }
+  // Funnel's public addresses, one by one; only Funnel has several, and a name of its own
+  const { mediaUrl } = deps.config
+  const funnel =
+    mediaUrl?.protocol === 'https:' && mediaUrl.hostname.endsWith('.ts.net')
+      ? createMediaHostWatch({
+          uow: deps.uow,
+          clock: deps.clock,
+          lock: createAdvisoryLock(deps.pool),
+          logger: deps.logger.child({ component: 'media-host-watch' }),
+          probe: createMediaHostProbe(mediaUrl),
+        })
+      : null
   return everyMinute(
     [
       { name: 'worker-watch', run: () => watchWorker(watchDeps) },
       { name: 'backup-watch', run: () => watchBackup(backup) },
       { name: 'disk-watch', run: () => watchDisk(disk) },
+      ...(funnel ? [{ name: 'media-host-watch', run: funnel }] : []),
       { name: 'external-watch', run: () => callExternalWatch(external) },
     ],
     deps.logger.child({ component: 'platform-watch' }),

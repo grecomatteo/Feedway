@@ -45,6 +45,7 @@ const BY_META_CODE: ReadonlyMap<number, PublishErrorCode> = new Map([
   // Instagram Error Codes: codes and subcodes of the content publishing API (not verified)
   [2207027, 'media_processing'],
   [2207052, 'media_unreachable'],
+  [2207003, 'media_unreachable'],
   [352, 'media_rejected'],
   [36000, 'media_rejected'],
   [36001, 'media_rejected'],

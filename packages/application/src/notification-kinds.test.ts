@@ -51,6 +51,11 @@ test('a failed destination or one with a problem goes to who scheduled and the M
   expect(deliveries('post.target_problem')).toEqual({ ada: everywhere, bea: everywhere })
 })
 
+test('a late post still being tried goes to who scheduled and the Managers', () => {
+  const everywhere = ['panel', 'telegram', 'email']
+  expect(deliveries('post.target_delayed')).toEqual({ ada: everywhere, bea: everywhere })
+})
+
 test('a file that will not publish goes to who scheduled and the Managers, like an error', () => {
   const everywhere = ['panel', 'telegram', 'email']
   expect(deliveries('post.file_wont_publish')).toEqual({ ada: everywhere, bea: everywhere })
@@ -87,6 +92,11 @@ test('a failed backup goes to the platform administrators, everywhere', () => {
 test('a disk nearly full, and back to normal, goes to the platform administrators, everywhere', () => {
   expect(deliveries('system.disk_low')).toEqual({ eva: ['panel', 'telegram', 'email'] })
   expect(deliveries('system.disk_ok')).toEqual({ eva: ['panel', 'telegram', 'email'] })
+})
+
+test('files Meta cannot reach, and back, go to the platform administrators, everywhere', () => {
+  expect(deliveries('system.media_host_down')).toEqual({ eva: ['panel', 'telegram', 'email'] })
+  expect(deliveries('system.media_host_up')).toEqual({ eva: ['panel', 'telegram', 'email'] })
 })
 
 test('a content of the plan to prepare by tomorrow goes to who prepares it, in the panel and on Telegram', () => {

@@ -176,6 +176,8 @@ export function workerDeps(
   clock: { now(): Date },
   publicUrl: URL,
   queue = recordingQueue(),
+  /** the pictures' first address with a domain (ADR 029) */
+  imagesUrl: URL | null = null,
 ): PublishingWorkerDeps & { queue: ReturnType<typeof recordingQueue> } {
   const connector = runtime.connectors.meta_system_user
   if (!connector) throw new Error('the runtime has no Meta connector')
@@ -192,6 +194,7 @@ export function workerDeps(
     platformRules: runtime.platformRules,
     publishingHistory: runtime.publishingHistory,
     publicUrl,
+    imagesUrl,
     storage: runtime.storage,
   }
 }

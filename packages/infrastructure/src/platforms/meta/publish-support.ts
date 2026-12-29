@@ -1,6 +1,7 @@
 import {
   PublishError,
   type Clock,
+  type PublishFile,
   type ConnectionCredentials,
   type StepUsage,
 } from '@app/application'
@@ -111,10 +112,20 @@ export const REFUSED_BEFORE_ACTING: ReadonlySet<MetaErrorReason> = new Set([
   'quota_exhausted',
 ])
 
+/**
+ * A download that timed out (Instagram's -2/2207003): Meta may still have acted, and the table
+ * does not tell it from a call it answered late. On a call that publishes it stays uncertain.
+ */
+const DOWNLOAD_TIMED_OUT = 2207003
+
 /** A Meta error of a call that publishes, with the rule above. */
 export function publishCallError(err: MetaError, now: Date): PublishError {
   const e = publishErrorOf(err, now)
-  if (err.kind !== 'transient' || REFUSED_BEFORE_ACTING.has(err.reason)) return e
+  if (
+    err.kind !== 'transient' ||
+    (REFUSED_BEFORE_ACTING.has(err.reason) && err.subcode !== DOWNLOAD_TIMED_OUT)
+  )
+    return e
   return new PublishError({
     kind: 'uncertain',
     code: e.code,
@@ -122,6 +133,36 @@ export function publishCallError(err: MetaError, now: Date): PublishError {
     retryAt: e.retryAt,
     load: e.load,
   })
+}
+
+/** An error for a file Meta could not fetch, with the kind of file unless it already says one. */
+export function withUnreachable(err: unknown, kind: PublishFile['kind'] | null): unknown {
+  if (
+    !(err instanceof PublishError) ||
+    err.code !== 'media_unreachable' ||
+    err.unreachable !== null
+  )
+    return err
+  return new PublishError({
+    kind: err.kind,
+    code: err.code,
+    platformCode: err.platformCode,
+    retryAt: err.retryAt,
+    load: err.load,
+    unreachable: kind,
+  })
+}
+
+/** Runs a step whose files are of one kind (null: of two). */
+export async function fetching<T>(
+  kind: PublishFile['kind'] | null,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run()
+  } catch (err) {
+    throw withUnreachable(err, kind)
+  }
 }
 
 /** Spaces and line breaks do not count: Meta may change them (plan 07, Scelta 7). */

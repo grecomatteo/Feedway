@@ -1,5 +1,6 @@
 import type {
   AttemptOutcome,
+  ImageHost,
   OutboxEventType,
   OutboxPayload,
   PostType,
@@ -80,6 +81,11 @@ export interface NewTargetAttempt {
   errorCode?: string | null
   /** Meta's `code` or `code/subcode` */
   metaErrorCode?: string | null
+  /**
+   * Which address the step had for the pictures, asked by the platform or not (a step may give
+   * none, or send a cover as bytes); null: the destination has no picture.
+   */
+  imageHost?: ImageHost | null
   durationMs: number
 }
 

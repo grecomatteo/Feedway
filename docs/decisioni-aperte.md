@@ -365,3 +365,17 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   1. **«Nuovo post» per chi non può scrivere** (Viewer, o cliente archiviato): l'indirizzo apriva un editor in sola lettura che diceva «La bozza si salva da sola». Ora una pagina dice «Qui non puoi scrivere post», come «In blocco». Alternativa: «Pagina non trovata».
   2. **«Oggi» con bozze e clienti recenti che non si caricano:** una riga sola per le due letture, così l'errore non si ripete quattro volte. Alternativa: una riga per ognuna.
 - **Stato:** scelta provvisoria.
+
+### Meta che non scarica i file: due indirizzi e tentativi finché il post esce
+
+- **Origine:** due post veri in «Non uscito» il 29/12/2026 (`PROBLEMA-instagram-funnel.md` di Matteo): 2 dei 3 indirizzi pubblici di Funnel fermi dalle 15:21 alle 15:49.
+- **Deciso da Matteo** (29/12): «vorrei che riprovi ogni tot, il post deve sempre uscire quanto prima». Se il solo problema è che Meta non raggiunge i file, il post si riprova dopo 1, 5 e poi ogni 10 minuti finché esce, senza i 15 minuti di D-77 b e i 60 di D-115; chi ha programmato e i Manager sanno una volta che è in ritardo.
+- **Scelte provvisorie** (tecniche):
+  1. Foto e copertine prima da `pub.dominio`, poi da Funnel (ADR 029, «Aggiornamento del 29/12»). Alternativa: Funnel prima.
+  2. L'avviso sugli indirizzi parte dopo 3 giri di un minuto e guarda solo IPv4: la VPS può non avere IPv6, e un indirizzo che lei non raggiunge non è un guasto.
+  3. Nessuna ricerca su Meta prima di riprovare: questi errori arrivano prima che il post esista, e la foto singola di Facebook (324/2069019) è stata riprovata a mano nella prova della 0.20.0 senza doppioni.
+  4. Limite tecnico di **24 ore** dall'ora del post (o dal «Riprova»): i contenitori di Instagram scadono dopo un giorno e Meta ne lascia creare 400 al giorno per account. Dopo, il post va in «Non uscito» con il suo motivo. Alternativa: più giorni, rifacendo tutto ogni giorno.
+  5. Se il worker salta un tentativo per più di 15 minuti (spento, o copia ripristinata) quel post non esce in ritardo: dopo un ripristino potrebbe essere già uscito, e nascerebbe un doppione. Va in «Non uscito» e si decide a mano.
+  6. Il video di una Pagina non da reel (`page/videos`) resta alle attese e ai 15 minuti di prima: Meta lo scarica nella chiamata che pubblica, e che il 389 arrivi sempre prima che il post esista non è provato.
+- **Non verificato** su Meta vera: le foto scaricate da `pub.dominio`; `page/videos` di Facebook che risponde 389 senza aver creato nulla; il comportamento con `tailscale-public` fermo. Sono i passi della prossima guida (`handoff/tappa-12/`).
+- **Stato:** decisa la durata; il resto scelta provvisoria.

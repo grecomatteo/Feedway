@@ -254,12 +254,13 @@ Dalla pagina [Instagram Error Codes](https://developers.facebook.com/docs/instag
 | Codice / sottocodice | Significato | Classe | Codice di Feedway |
 |---|---|---|---|
 | 9007 / 2207027 | Il media non è pronto: pubblicare quando lo stato è `FINISHED` | `transient` | `media_processing` |
-| 9004 / 2207052 | Il file non si scarica dall'indirizzo (anche nello `status` di un contenitore in `ERROR`) | `transient` | `media_unreachable`: il file può andare bene e l'host pubblico essere giù per un momento, si riprova con un giro nuovo (D-131.2; visto nella prova della 0.14.0 con l'host pubblico spento) |
+| 9004 / 2207052 | Il file non si scarica dall'indirizzo (anche nello `status` di un contenitore in `ERROR`) | `transient` | `media_unreachable`: il file può andare bene e l'host pubblico essere giù per un momento, si riprova dall'altro indirizzo e poi con un giro nuovo, ogni 10 minuti finché esce, al massimo per 24 ore dall'ora del post (specifica §9.5; D-131.2; visto nella prova della 0.14.0 con l'host pubblico spento e il 29/12/2026 con 2 dei 3 indirizzi di Funnel fermi). Arriva creando o preparando il contenitore, mai da `media_publish`: riprovare non fa doppioni |
 | 352 / 2207026 | Formato video non supportato (MOV o MP4) | `permanent` | `media_rejected` |
 | 36000 / 2207004, 36001 / 2207005, 36003 / 2207009 | Foto oltre 8 MiB, formato o rapporto non ammessi | `permanent` | `media_rejected` |
 | -2 / 2207020 | Contenitore scaduto: crearne uno nuovo | `permanent` (`container_expired`) | si prepara di nuovo, se il contenitore non risulta pubblicato (D-105.12) |
 | 24 / 2207008 | Il contenitore non esiste o è scaduto | `permanent` (`container_expired`) | si prepara di nuovo |
-| -1 / 2207001, -1 / 2207032, -1 / 2207053, -2 / 2207003 | Errore del server, creazione del contenitore fallita o scaricamento scaduto: riprovare | `transient` | `meta_error`; su `media_publish` vale incerto (D-105.11) |
+| -2 / 2207003 | Scaricamento scaduto: Meta non ha avuto il file in tempo (**non verificato**: mai visto) | `transient` | `media_unreachable`, come 2207052; su `media_publish` vale incerto (D-105.11) |
+| -1 / 2207001, -1 / 2207032, -1 / 2207053 | Errore del server o creazione del contenitore fallita: riprovare | `transient` | `meta_error`; su `media_publish` vale incerto (D-105.11) |
 | 9 / 2207042 | Raggiunto il massimo di post del giorno | `transient` | `quota_exhausted`, si aspetta la finestra |
 | 25 / 2207050 | Account professionale inattivo, bloccato o limitato | `permanent` | `account_restricted` |
 | 24 / 2207006 | Media non trovato (permesso mancante o token scaduto) | `permanent` | `meta_error` |

@@ -109,8 +109,10 @@ async function main(): Promise<void> {
         publishers: runtime.publishers,
         platformRules: runtime.platformRules,
         publishingHistory: runtime.publishingHistory,
-        // Meta downloads the files from Funnel, also with a domain (MEDIA_URL, ADR 029)
+        // Meta downloads the files from Funnel, also with a domain (MEDIA_URL); there the
+        // pictures go through the tunnel first, with Funnel behind (ADR 029)
         publicUrl: config.mediaUrl,
+        imagesUrl: config.tunnel ? config.publicUrl : null,
         copiesKeptDays: config.mediaRetentionDays,
       },
       media: {

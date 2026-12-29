@@ -36,6 +36,13 @@ export const ATTEMPT_OUTCOMES = ['done', 'wait', 'transient', 'permanent', 'unce
 export type AttemptOutcome = (typeof ATTEMPT_OUTCOMES)[number]
 
 /**
+ * Which of Feedway's addresses a step gave Meta for the pictures (`target_attempts.image_host`):
+ * `pages`, PUBLIC_URL through the Cloudflare tunnel, or `media`, MEDIA_URL on Funnel (ADR 029).
+ */
+export const IMAGE_HOSTS = ['pages', 'media'] as const
+export type ImageHost = (typeof IMAGE_HOSTS)[number]
+
+/**
  * The key a person's «Annulla» leaves in `post_targets.verification` (review M1 of R13): a save
  * of the post on its way leaves that account out, while one a choice cancelled (another platform
  * skipped) is checked again. A new round clears it with the rest of the notes.

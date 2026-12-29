@@ -49,11 +49,11 @@ Meta scarica foto e video da un indirizzo pubblico, senza accesso. Per questo Fe
 - su `PUBLIC_URL` rispondono solo: `/m/<token>.jpg` e `/m/<token>.mp4` (le copie da pubblicare), `/robots.txt`, le pagine del cliente `/share/*` (tappa 10), le pagine di caricamento `/carica/*`, il server MCP `/mcp` con i suoi metadati `/.well-known/oauth-protected-resource[/mcp]`, e il server di autorizzazione degli agenti (`/api/auth/oauth2/{authorize,token,register,revoke}` e `/.well-known/oauth-authorization-server[/api/auth]`). Il servizio `mcp` è descritto in [agenti e MCP](agenti-mcp.md);
 - il pannello resta raggiungibile solo dalla rete Tailscale e non risponde a `/m/`;
 - i token sono di 32 caratteri casuali: non si indovinano e non si ricavano dal file;
-- un file cancellato sparisce subito da `/m/`. Una CDN davanti può tenerlo al più un'ora.
+- un file cancellato sparisce subito da `/m/`. Una CDN davanti può tenerlo al più un'ora (Cloudflare no: dal tunnel le foto escono con `no-store`).
 
 Nella fase iniziale l'host pubblico è un **secondo nodo Tailscale** (`tailscale-public`, di solito `feedway-media`), aperto a internet con **Tailscale Funnel**. Il nodo inoltra alla porta 3001 del web, che serve solo l'host pubblico, i percorsi `/m/`, `/share/`, `/carica/`, `/robots.txt`, `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server`; manda `/mcp` e `/.well-known/oauth-protected-resource` al servizio `mcp` (porta 3100). L'elenco è in `docker/tailscale-public/serve.json`.
 
-**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) Funnel serve solo `/m/` e `/robots.txt` (`serve-media.json`, il suo indirizzo è `MEDIA_URL`): le pagine dei clienti, i link di caricamento e le chat passano da `pub.dominio` con il tunnel di Cloudflare. I link di caricamento mandano i file oltre 16 MiB a pezzi, perché Cloudflare rifiuta le richieste sopra 100 MB.
+**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) Funnel serve solo `/m/` e `/robots.txt` (`serve-media.json`, il suo indirizzo è `MEDIA_URL`). Meta scarica da lì i video; foto e copertine (`/m/*.jpg`) le scarica da `pub.dominio`, e da Funnel quando `pub.dominio` non risponde. Le pagine dei clienti, i link di caricamento e le chat passano da `pub.dominio` con il tunnel di Cloudflare. I link di caricamento mandano i file oltre 16 MiB a pezzi, perché Cloudflare rifiuta le richieste sopra 100 MB.
 
 ## Accenderlo
 
@@ -115,6 +115,19 @@ Stampa gli ultimi 10 file pronti, di tutte le agenzie, con data, nome e indirizz
 - `./scripts/compose.sh exec tailscale-public tailscale funnel status` mostra cosa è aperto a internet: devono comparire solo `/m/`, `/share/` e `/robots.txt`.
 - Nel log del web le richieste dell'host pubblico hanno `"entry":"public"` e il percorso `/m/…`, senza token.
 - **503 con `Retry-After: 5`** su un indirizzo `/m/` ben formato: l'host pubblico ha già 3 letture in corso (una raffica di richieste, o un database lento che le tiene occupate) e chiede di riprovare; Meta riprova da sola. Un errore del database o del file dà invece **500**, con una riga `public request failed` nel log del web: in quel caso guarda `./scripts/compose.sh ps` e il log di `postgres`. Un indirizzo malformato o un file cancellato danno 404, subito.
+
+### Gli indirizzi di Funnel
+
+Il nome `*.ts.net` di Funnel porta a più indirizzi, che sono server di Tailscale: se uno è fermo, a Meta va male una volta sì e una no. Il web li prova tutti ogni minuto e avvisa dopo 3 minuti. A mano, dal PC o dalla VPS:
+
+```bash
+H=feedway-media.<rete>.ts.net
+for ip in $(dig +short A "$H" @1.1.1.1); do
+  printf '%s ' "$ip"; curl -s -o /dev/null -m 8 -w '%{http_code}\n' --resolve "$H:443:$ip" "https://$H/robots.txt"
+done
+```
+
+Ogni riga deve finire con `200`; `000` vuol dire che quell'indirizzo non risponde. **Non fissare un indirizzo in `/etc/hosts`:** Meta usa il DNS pubblico, non quello della VPS. Da dove Meta doveva prendere le foto di un tentativo lo dice `target_attempts.image_host` (`pages`: `pub.dominio`; `media`: Funnel): conta sulle righe con `error_code = 'media_unreachable'`, le altre possono non aver chiesto nessuna foto.
 
 ## Un file fermo in «In preparazione»
 

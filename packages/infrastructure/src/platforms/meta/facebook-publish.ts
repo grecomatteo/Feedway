@@ -16,12 +16,14 @@ import { MetaError } from './errors.js'
 import type { MetaFacebookPost, MetaResult, MetaTokenCredentials } from './graph-client.js'
 import {
   classified,
+  fetching,
   FIND_WINDOW_MS,
   normalizeCaption,
   publishCallError,
   publishErrorOf,
   stepUsage,
   tokenCredentials,
+  withUnreachable,
   type MetaPublisherDeps,
 } from './publish-support.js'
 
@@ -118,6 +120,9 @@ function shapeOf(
     }
   }
 }
+
+/** A Page destination fetches files of one kind; a reel's cover is sent as bytes. */
+const fetchedKind = (files: PublishFiles) => files.items[0]?.kind ?? null
 
 /** Only Facebook's own https links are kept; a path (`/reel/…`) is completed. */
 function safePermalink(value: string | null): string | null {
@@ -308,7 +313,7 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
         throw lostAnswer()
       const ids = known === null || expired(known) ? freshIds(clock.now()) : known
       if (ids !== known) await ctx.saveIds(ids)
-      return prepareRound(target, files, ctx, ids)
+      return fetching(fetchedKind(files), () => prepareRound(target, files, ctx, ids))
     },
 
     async publish(target, files, ctx) {
@@ -362,7 +367,7 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
         } catch {
           throw lostAnswer()
         }
-        throw e
+        throw withUnreachable(e, fetchedKind(files))
       }
       // Meta said yes without the id: the post is out, only the search can name it
       if (out.id === null) throw lostAnswer()

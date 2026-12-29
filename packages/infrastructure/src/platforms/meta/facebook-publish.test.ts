@@ -339,7 +339,11 @@ describe('publish', () => {
     const err = await failure(
       publisher.publish({ ...t, metaIds: prepared.metaIds }, files([video()]), ctx()),
     )
-    expect([err.kind, err.code]).toEqual(['transient', 'media_unreachable'])
+    expect([err.kind, err.code, err.unreachable]).toEqual([
+      'transient',
+      'media_unreachable',
+      'video',
+    ])
     expect(calls('POST', `/${page}/videos`)).toHaveLength(1)
     expect(saved.at(-1)).toMatchObject({ publishingAt: null })
   })
@@ -349,10 +353,11 @@ describe('publish', () => {
     const t = target('photo')
     mock.scenario('media_download_failed', { times: 1 })
     const err = await failure(publisher.publish(t, files([image()]), ctx()))
-    expect([err.kind, err.code, err.platformCode]).toEqual([
+    expect([err.kind, err.code, err.platformCode, err.unreachable]).toEqual([
       'transient',
       'media_unreachable',
       '324/2069019',
+      'image',
     ])
     const after = saved.at(-1) ?? null
     expect(after).toMatchObject({ publishingAt: null })

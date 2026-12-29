@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import type { StoredObject } from '../../ports/storage.js'
 import { coverOutcomeOf } from '../../ports/platform-publisher.js'
-import { readCover } from './files.js'
+import { hostFor, readCover } from './files.js'
 
 // The bytes of a reel's cover for Facebook's `thumbnails` (plan 08 Task 11, D-120.9).
 
@@ -53,6 +53,18 @@ describe('readCover', () => {
     ).toBeNull()
     expect(closed).toBe(true)
   })
+})
+
+test('a picture is on the tunnel first and on Funnel after; a video never leaves Funnel (ADR 029)', () => {
+  const publicUrl = new URL('https://media.example.ts.net')
+  const imagesUrl = new URL('https://pub.esempio.it')
+  const hosts = { publicUrl, imagesUrl }
+  expect(hostFor(hosts, 'image/jpeg', false)).toBe(imagesUrl)
+  expect(hostFor(hosts, 'image/jpeg', true)).toBe(publicUrl)
+  expect(hostFor(hosts, 'video/mp4', false)).toBe(publicUrl)
+  expect(hostFor(hosts, 'video/mp4', true)).toBe(publicUrl)
+  // without a domain everything is on the one address
+  expect(hostFor({ publicUrl, imagesUrl: null }, 'image/jpeg', false)).toBe(publicUrl)
 })
 
 test('coverOutcomeOf reads only the values the publishers write', () => {

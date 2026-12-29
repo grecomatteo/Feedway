@@ -19,6 +19,16 @@ export const MAX_LATENESS_MINUTES = 15
  * attempts after an error, an Instagram quota. The attempts of §9.5 (1, 5, 15 minutes) fit in.
  */
 export const LATEST_START_MINUTES = 60
+/**
+ * Meta that cannot reach Feedway's files (`media_unreachable`) refused before anything existed,
+ * and nobody has to fix the post, so it goes on until it is out (Matteo, 29/12/2026). A day is the
+ * end: what was prepared on Meta expires then, and Meta's 400 containers a day would run out.
+ */
+export const UNREACHABLE_LATENESS_MINUTES = 24 * 60
+/** A post held this long by files Meta cannot reach is told to the people, once. */
+export const DELAY_TOLD_MINUTES = 5
+/** While Meta cannot reach the files: the waits between two rounds; the last one repeats. */
+export const UNREACHABLE_DELAYS_MINUTES = [1, 5, 10] as const
 /** Scelta 4: the post is checked again 3 hours before it goes out. */
 export const RECHECK_LEAD_MINUTES = 180
 
@@ -38,6 +48,15 @@ function delayOf(delays: readonly number[], n: number, name: string): number | n
 export function nextAttemptAt(failedAt: Date, attempt: number): Date | null {
   const delay = delayOf(RETRY_DELAYS_MINUTES, attempt, 'attempt')
   return delay === null ? null : plusMinutes(failedAt, delay)
+}
+
+/**
+ * When to try again after round `round` (1 = the first) of a file Meta could not reach: never
+ * over by itself, the destination ends with its lateness (`UNREACHABLE_LATENESS_MINUTES`).
+ */
+export function nextUnreachableAt(failedAt: Date, round: number): Date {
+  const last = UNREACHABLE_DELAYS_MINUTES[UNREACHABLE_DELAYS_MINUTES.length - 1] ?? 10
+  return plusMinutes(failedAt, delayOf(UNREACHABLE_DELAYS_MINUTES, round, 'round') ?? last)
 }
 
 /** When to run the verification number `round` (1 = the first); `null` after the last. */
@@ -69,6 +88,11 @@ export function prepareAt(scheduledAt: Date, now: Date): Date {
  */
 export function isTooLate(startAt: Date, now: Date): boolean {
   return now.getTime() - startAt.getTime() > MAX_LATENESS_MINUTES * MINUTE_MS
+}
+
+/** `isTooLate` for a destination held by files Meta cannot reach. */
+export function isTooLateUnreachable(startAt: Date, now: Date): boolean {
+  return now.getTime() - startAt.getTime() > UNREACHABLE_LATENESS_MINUTES * MINUTE_MS
 }
 
 /** R4: past this, nothing of a first publication starts any more; `startAt` as `isTooLate`. */

@@ -9,6 +9,7 @@ import {
   roundIds,
   verifyAt,
   withRoundIds,
+  type ImageHost,
 } from '@app/domain'
 import { PublishError } from '../../ports/platform-publisher.js'
 import type {
@@ -23,10 +24,12 @@ import type { Tx } from '../../ports/tx.js'
 import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
+  attemptNumberOf,
   assertTargetJob,
   cancelArchived,
   clientArchived,
   failTarget,
+  heldByFiles,
   lateCodeOf,
   lateLimitOf,
   moveTarget,
@@ -36,6 +39,7 @@ import {
   latestOf,
   publisherOf,
   recordReadings,
+  retryUnreachable,
   sendSteps,
   skipped,
   slowDownOf,
@@ -48,7 +52,7 @@ import {
 } from './context.js'
 import { filePostFilesAfterPublish } from '../../media/index.js'
 import { destinationCopies } from './files.js'
-import { processingOf, retriedAtOf, withProcessing } from './retry-mark.js'
+import { onOtherHost, processingOf, retriedAtOf, withProcessing } from './retry-mark.js'
 import { uncertainSearch } from './search.js'
 
 // `target.publish` (plan 07 Task 7): the call that publishes, at the post's time. `publishing`
@@ -59,6 +63,8 @@ import { uncertainSearch } from './search.js'
 interface Call {
   target: PublishTarget
   files: PublishFiles
+  imageHost: ImageHost | null
+  otherHost: boolean
   publisher: PlatformPublisher
   connectionId: string
   record: PublishingTargetRecord
@@ -103,14 +109,15 @@ async function decide(
   if (await clientArchived(tx, target)) return done(await cancelArchived(tx, target))
   const startAt = latestOf(post.scheduledAt, retriedAtOf(target))
   // R4: never more than 60 minutes after the time (or the «Riprova»), whatever held it
-  if (isPastLatestStart(startAt, now)) return done(await failTarget(tx, target, lateCodeOf(target)))
+  if (isPastLatestStart(startAt, now) && !heldByFiles(target, startAt, now))
+    return done(await failTarget(tx, target, lateCodeOf(target)))
   // D-77 (b) and D-118: past the 15 minutes nothing goes out, a worker stopped or an attempt
   // after an error; a file being processed waits up to the 60 minutes above. A preparation
   // that ended late (a file being processed, or a call that ran over the 15 minutes) counts
   // from its end: `next_attempt_at` of `ready`
   const readyAt = target.nextAttemptAt ?? post.scheduledAt
   const dueAt = target.status === 'ready' && isTooLate(startAt, readyAt) ? readyAt : startAt
-  if (!processingOf(target) && isTooLate(dueAt, now))
+  if (!processingOf(target) && isTooLate(dueAt, now) && !heldByFiles(target, startAt, now))
     return done(await failTarget(tx, target, lateCodeOf(target)))
   // only above 95% of Meta's usage (§8.6): at 85% the post still goes out at its time. At most
   // 5 minutes after the post's time, whatever the waits: a wait moves `next_attempt_at`, so
@@ -122,7 +129,14 @@ async function decide(
     return done(wait.log, [wait.job])
   }
   const report = await checkPostInTx(tx, deps, actor, toCheckInput(post, 'publish'))
-  const copies = await destinationCopies(tx, deps, post, report, target.accountId)
+  const copies = await destinationCopies(
+    tx,
+    deps,
+    post,
+    report,
+    target.accountId,
+    onOtherHost(target),
+  )
   if (copies.status === 'no_public_host')
     return done(await failTarget(tx, target, 'public_host_off'))
   if (copies.status !== 'ready') return done(await failTarget(tx, target, 'file_wont_publish'))
@@ -144,6 +158,8 @@ async function decide(
       connectionId: opened.connectionId,
       publisher: opened.publisher,
       files: copies.files,
+      imageHost: copies.imageHost,
+      otherHost: copies.otherHost,
       target: {
         targetId: target.id,
         account: opened.account,
@@ -278,7 +294,12 @@ async function settle(
   }
   if (result.kind === 'permanent')
     return { log: await failTarget(tx, target, result.code), jobs: [] }
-  const attempt = target.attempts + 1
+  // Meta could not reach the files, and made nothing: the other address, then further rounds. A
+  // Page's video on the call that publishes keeps the attempts of any other error: that its 389
+  // always comes before the post exists is not verified on Meta
+  if (result.code === 'media_unreachable' && result.unreachable !== 'video')
+    return retryUnreachable(tx, target, call, result, 'publish', now)
+  const attempt = attemptNumberOf(call.record, result.code)
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
   // not before Meta serves the account again (§8.6): the answer said how busy it is
@@ -337,6 +358,7 @@ export async function publishTarget(deps: PublishingWorkerDeps, job: TargetJob):
       errorCode: result instanceof PublishError ? result.code : null,
       metaErrorCode: result instanceof PublishError ? result.platformCode : null,
       durationMs,
+      imageHost: call.imageHost,
     })
     return settle(tx, call, target, result, deps.clock.now())
   })

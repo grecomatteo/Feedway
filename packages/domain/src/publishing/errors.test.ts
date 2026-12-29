@@ -38,6 +38,7 @@ describe('publishErrorCodeOfMeta (the table of §9.5)', () => {
   it.each([
     [9007, 2207027, 'media_processing'],
     [9004, 2207052, 'media_unreachable'],
+    [-2, 2207003, 'media_unreachable'],
     [352, 2207026, 'media_rejected'],
     [36000, 2207004, 'media_rejected'],
     [36001, 2207005, 'media_rejected'],

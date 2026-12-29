@@ -84,9 +84,10 @@ export class MetaError extends Error {
 // Facebook's 324 (image missing or invalid), 382 (video too small)
 const MEDIA_REJECTED_CODES = new Set([9004, 352, 36000, 36001, 36003, 324, 382])
 // Meta could not fetch the file (Instagram's 2207052, Facebook's 389, and 324/2069019 for a Page
-// photo, seen while Feedway's web restarted in the test of 0.19.0): the file may be right and
+// photo, seen while Feedway's web restarted in the test of 0.19.0; 2207003, a download that timed
+// out, from Instagram's table, never seen): the file may be right and
 // Feedway's public host down for a moment, so it is tried again (D-131.2)
-const MEDIA_UNREACHABLE = { subcodes: new Set([2207052, 2069019]), codes: new Set([389]) }
+const MEDIA_UNREACHABLE = { subcodes: new Set([2207052, 2207003, 2069019]), codes: new Set([389]) }
 // 2207032 and 2207053 (creation failed: make it again) are server errors, transient below
 const CONTAINER_GONE_SUBCODES = new Set([2207020, 2207008])
 
@@ -117,7 +118,7 @@ export function classifyMetaError(
   if (MEDIA_REJECTED_CODES.has(code)) return { kind: 'permanent', reason: 'media_rejected' }
   if (code === 9 && subcode === 2207042) return { kind: 'transient', reason: 'quota_exhausted' }
   if (code === 25) return { kind: 'permanent', reason: 'account_restricted' }
-  // -1 and -2: Instagram's server error and download timeout, "try again"
+  // -1 and -2: Instagram's server errors, "try again"
   if (code === -1 || code === -2) return { kind: 'transient', reason: 'meta_unavailable' }
   if (code === 3 || code === 10 || (code >= 200 && code <= 299))
     return { kind: 'permanent', reason: 'permission_missing' }

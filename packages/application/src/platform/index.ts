@@ -105,6 +105,12 @@ export type {
 export { DISK_WATCH_LOCK, watchDisk } from './watch-disk.js'
 export type { DiskWatchDeps, DiskWatchReport } from './watch-disk.js'
 export {
+  createMediaHostWatch,
+  MEDIA_HOST_ROUNDS,
+  MEDIA_HOST_WATCH_LOCK,
+} from './watch-media-host.js'
+export type { MediaHostWatchDeps, MediaHostWatchReport } from './watch-media-host.js'
+export {
   checkEncryptionKeys,
   rotateEncryptionKey,
   type EncryptionKeyCheck,

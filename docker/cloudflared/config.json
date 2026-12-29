@@ -7,6 +7,11 @@
     { "hostname": "@PANEL_HOST@", "service": "http://web:3002" },
     { "hostname": "@PUBLIC_HOST@", "path": "^/share/", "service": "http://web:3003" },
     { "hostname": "@PUBLIC_HOST@", "path": "^/carica/", "service": "http://web:3003" },
+    {
+      "hostname": "@PUBLIC_HOST@",
+      "path": "^/m/[A-Za-z0-9_-]+\\.jpg$",
+      "service": "http://web:3003"
+    },
     { "hostname": "@PUBLIC_HOST@", "path": "^/robots\\.txt$", "service": "http://web:3003" },
     { "hostname": "@PUBLIC_HOST@", "path": "^/api/auth/oauth2/", "service": "http://web:3003" },
     {

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Stato** | Accettata (Matteo, 2026-12-04) |
+| **Stato** | Accettata (Matteo, 2026-12-04); **aggiornata il 2026-12-29**: foto e copertine per Meta anche da `pub.dominio` («Aggiornamento del 29/12») |
 | **Data** | 2026-12-04 |
 | **Specifica** | §16.1 (fase «Con dominio»), §16.2, §21; piano 12 P4 e Task 8; D-149 punti 1, 6 e 13 |
 
@@ -17,19 +17,21 @@ Ogni ingresso ha la **sua porta**: il web e `mcp` distinguono da dove arriva una
 | Nome | Da dove | Verso (porta) | Cosa serve | Chi lo usa |
 |---|---|---|---|---|
 | `dominio`, `www` (rimanda) | Cloudflare Pages | nessuna VPS | il sito | chiunque |
-| `pub.dominio` | tunnel `cloudflared` | `web:3003` | `/share/`, `/carica/`, `/robots.txt`, percorsi OAuth degli agenti (`/api/auth/oauth2/…`, `/.well-known/oauth-authorization-server…`) | clienti, chat |
+| `pub.dominio` | tunnel `cloudflared` | `web:3003` | `/share/`, `/carica/`, `/robots.txt`, percorsi OAuth degli agenti (`/api/auth/oauth2/…`, `/.well-known/oauth-authorization-server…`), dal 29/12 `/m/*.jpg` | clienti, chat, Meta |
 | `pub.dominio` | tunnel `cloudflared` | `mcp:3101` | `/mcp`, `/.well-known/oauth-protected-resource…` | chat |
 | `app.dominio` | tunnel `cloudflared` + Access | `web:3002` | il pannello, con il gettone di Access controllato su ogni richiesta | Matteo e i soci |
 | `*.ts.net` di Funnel | Tailscale Funnel (`serve-media.json`) | `web:3001` | **solo** `/m/*` e `/robots.txt` | Meta |
 | `*.ts.net` del pannello | tailnet | `web:3000` | il pannello senza Access (**porta di servizio**) e `/api/v1` con i token `fwp_` | Matteo se Cloudflare è giù, script |
 
-Ogni altro nome o percorso del tunnel risponde `404` da `cloudflared` (`http_status:404`). La porta 3003 non serve mai `/m/`, la 3001 con il dominio serve solo `/m/` e `robots.txt`.
+Ogni altro nome o percorso del tunnel risponde `404` da `cloudflared` (`http_status:404`). La porta 3003 di `/m/` serve solo i `.jpg` (dal 29/12), mai i video; la 3001 con il dominio serve solo `/m/` e `robots.txt`.
 
 ### Chi termina TLS
 - **Cloudflare** per `dominio`, `pub.dominio` e `app.dominio`: il traffico del pannello (compreso un token Meta incollato e i dati delle agenzie) e quello delle pagine pubbliche è **in chiaro dentro Cloudflare**. È il prezzo di Access e del nome proprio; Cloudflare è responsabile del trattamento (informativa del sito aggiornata).
-- **Tailscale** per `/m/*` e la porta di servizio: cifrati fino alla VPS.
+- **Tailscale** per i video di `/m/*` (e le foto di riserva) e la porta di servizio: cifrati fino alla VPS.
 
 ### Perché `/m/*` resta su Funnel
+*Dal 29/12 vale per i video; per foto e copertine vedi «Aggiornamento del 29/12».*
+
 Meta scarica i file da pubblicare da `/m/*` (P4). Su Funnel è già provato con Meta, è cifrato fino alla VPS, non ha il limite di 100 MB per richiesta e non ricade nei termini del CDN di Cloudflare sui video. La variabile nuova `MEDIA_URL` dà l'indirizzo di quei file (predefinita uguale a `PUBLIC_URL`: senza dominio non cambia nulla); il worker la usa per gli URL che manda a Meta.
 
 ### Il tunnel è nel repository
@@ -63,10 +65,23 @@ Il mittente degli inviti è «<Agenzia> tramite Feedway» e l'oggetto «<Agenzia
 ### Niente passaggio dal vecchio indirizzo
 Scelta di Matteo (4/12): i link già mandati e le passkey di prima non si portano; Funnel smette di servire `/share/` e `/carica/`; gli agenti collegati si ricollegano (l'emittente OAuth diventa `https://pub.dominio/api/auth`).
 
+### Aggiornamento del 29/12: foto e copertine da `pub.dominio`, Funnel di riserva
+Il 29/12/2026, tra le 15:21 e le 15:49, 2 dei 3 indirizzi pubblici di Funnel non rispondevano: Meta ne sceglie uno a caso e due post veri sono finiti in «Non uscito». Tailscale dichiara Funnel in beta e quegli indirizzi sono suoi: da qui non si riparano.
+
+- **Foto e copertine** (`/m/<token>.jpg`): il primo indirizzo è `PUBLIC_URL`, il secondo `MEDIA_URL`. Se Meta non scarica, il worker cambia subito indirizzo, senza contare un tentativo; poi aspetta e ricomincia dal primo.
+- **Video** (`/m/<token>.mp4`): solo Funnel. I termini del CDN di Cloudflare escludono i video dai piani non Enterprise (riletti il 29/12), e il tunnel li rifiuta due volte: nella regola di `docker/cloudflared/config.json` e sulla porta 3003 del web.
+- **Niente cache:** ogni risposta della porta 3003 sotto `/m/` ha `Cache-Control: no-store`, 404 compreso. Un file cancellato non resta su Cloudflare.
+- **Il prezzo:** le foto da pubblicare passano **in chiaro dentro Cloudflare**, come già le pagine dei clienti che le mostrano. Sono foto che stanno per diventare pubbliche; il token resta di 192 bit e l'indirizzo non è elencato da nessuna parte.
+- **Letture contemporanee:** le 3 ricerche di `/m/` alla volta (D-148 F) valgono per porta, quindi 6 in tutto su 10 connessioni del web: una raffica su un nome non toglie il posto a Meta sull'altro.
+- **Controllo:** il web prova ogni minuto tutti gli indirizzi di Funnel e avvisa l'amministratore della piattaforma (specifica §16.7).
+- **Senza dominio** non cambia nulla: un solo indirizzo, `PUBLIC_URL`.
+
+Scartate: scambiare gli indirizzi (Funnel prima, Cloudflare di riserva), perché ogni guasto di Funnel costerebbe un errore di Meta su ogni foto; un indirizzo di Funnel fissato in `/etc/hosts`, perché Meta usa il DNS pubblico; i video su uno storage a oggetti pubblico, che è un servizio e un costo in più. I video mandati direttamente a Meta, senza indirizzo pubblico, si valutano a parte.
+
 ## Alternative scartate
 - **Distinguere gli ingressi per `Host`:** l'intestazione la scrive chi chiama; un errore di regola nel tunnel o su Funnel esporrebbe il pannello. La porta la decide il compose.
 - **Tunnel con il solo token (regole nella dashboard):** le regole uscirebbero dal repository e dalla CI.
-- **Tutto su Cloudflare, anche `/m/*`:** limite di 100 MB, termini del CDN sui video, Meta da riprovare, e i file da pubblicare in chiaro dentro Cloudflare senza bisogno.
+- **Tutto su Cloudflare, anche i video:** limite di 100 MB, termini del CDN sui video, Meta da riprovare, e i file da pubblicare in chiaro dentro Cloudflare senza bisogno.
 - **Pannello solo sulla tailnet:** i soci dovrebbero installare Tailscale; Matteo vuole `app.dominio` da internet con due accessi.
 - **Fidarsi di `CF-Connecting-IP` ovunque:** su Funnel chiunque lo scriverebbe e sceglierebbe l'indirizzo contato dai limiti.
 - **Bot Fight Mode:** sul piano gratuito non si esclude per percorso e sfiderebbe le chat e l'anteprima dei link di Meta; al suo posto una regola di limite per indirizzo su `pub.dominio` (runbook `dominio.md`).
