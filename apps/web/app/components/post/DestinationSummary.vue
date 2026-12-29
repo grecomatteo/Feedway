@@ -381,6 +381,9 @@ const crop = computed(() => {
       <p v-if="e.archived.value" data-archived class="text-(--app-text-muted)">
         {{ $t('posts.summary.archived') }}
       </p>
+      <p v-else-if="!e.mayCheck.value" data-checks-off class="text-(--app-text-muted)">
+        {{ $t('posts.summary.readOnly') }}
+      </p>
       <template v-else-if="uploading.length > 0" />
       <ListSkeleton v-else-if="!report && e.checking.value" />
       <p v-else-if="!report" class="text-(--app-text-muted)">{{ $t('posts.summary.empty') }}</p>

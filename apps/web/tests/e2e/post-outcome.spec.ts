@@ -420,6 +420,18 @@ test('where people already look: «Oggi», the selector, «Clienti» and the lib
     await page.screenshot({ path: `${shots}/04-selettore${isMobile ? '-telefono' : ''}.png` })
   await page.keyboard.press('Escape')
 
+  // the client's overview says it too, without its own name (controllo generale, 29/12)
+  await page.goto(`/${org}/spazi/${client.slug}`)
+  const own = page.locator('[data-client-issues]')
+  await expect(own.locator('[data-issue="post"]')).toHaveCount(1)
+  await expect(own).toContainText(/Foto (delle |dell’|del ).+ non uscita su Facebook/)
+  await expect(own.locator('[data-issue="post"]')).toContainText(
+    /^[^·]*un file non va bene per Facebook/,
+  )
+  expect((await axe(page)).violations).toEqual([])
+  await page.goto(`/${org}/spazi/${bruna.slug}`)
+  await expect(page.locator('[data-client-issues]')).toContainText('in pausa')
+
   // «Clienti»: the column «Collegamento» (screen 14)
   await page.goto(`/${org}/spazi`)
   const fornoRow = page.getByRole('row', { name: /Forno Luce/ })

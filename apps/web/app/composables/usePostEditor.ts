@@ -381,9 +381,19 @@ export function usePostEditor(opts: {
   })
   /** nothing is scheduled in an archived client (D-70): no checks to run, the summary says so */
   const archived = computed(() => opts.client.value.archivedAt !== null)
+  /**
+   * The checks answer who may change the post (a Viewer gets 404, an Editor on another person's
+   * post 403): the others read it and its preview is drawn as it is saved, with no red failure.
+   */
+  const mayCheck = computed(
+    () =>
+      may.value.draft &&
+      !archived.value &&
+      (mine.value || may.value.manageOthers || may.value.publish),
+  )
   function askChecks() {
     const b = body()
-    if (archived.value) return
+    if (!mayCheck.value) return
     if (mode.value === 'at' && !when.value) return
     checks.request({
       type: b.type,
@@ -1201,6 +1211,7 @@ export function usePostEditor(opts: {
     reportMedia,
     checking,
     checkProblem,
+    mayCheck,
     checksOffline,
     actionProblem,
     acting,
