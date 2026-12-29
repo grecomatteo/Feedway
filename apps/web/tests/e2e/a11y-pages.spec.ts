@@ -84,6 +84,7 @@ export const PAGES: Record<string, Entry> = {
   'account/notifiche.vue': { who: 'owner', path: () => '/account/notifiche' },
   'account/agenti.vue': { who: 'owner', path: () => '/account/agenti' },
   'account/privacy.vue': { who: 'owner', path: () => '/account/privacy' },
+  'account/prova-tastiera.vue': { who: 'owner', path: () => '/account/prova-tastiera' },
   'agenzie.vue': { who: 'owner', path: () => '/agenzie' },
   'condividi.vue': { who: 'owner', path: () => '/condividi' },
 

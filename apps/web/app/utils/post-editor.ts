@@ -2,7 +2,7 @@
 // when a draft is born and how it saves by itself, and when the checks are asked again. The
 // composables wrap these with the page's state; here they are plain, so the tests drive them.
 
-import { normalizeCollaborator } from '@app/domain'
+import { isTooLate, normalizeCollaborator } from '@app/domain'
 
 export type PostType = 'photo' | 'carousel' | 'reel' | 'story'
 export const POST_TYPES: readonly PostType[] = ['photo', 'carousel', 'reel', 'story']
@@ -517,6 +517,29 @@ export function wallNow(timeZone: string, now: Date): { date: string; time: stri
     date: `${part('year')}-${part('month')}-${part('day')}`,
     time: `${part('hour')}:${part('minute')}`,
   }
+}
+
+type WallWhen = { localDate: string; localTime: string }
+
+/**
+ * The time the checks are asked for. A scheduled post at its own time, which came while it was
+ * prepared («Pubblica subito», a slow video), goes at once when saved, as long as it is not late
+ * for Meta: the server checks it as going now (`saveScheduled`), and so does the panel. Before,
+ * the panel said «Data già passata» and «Risolvi un blocco», and the save went anyway (prova
+ * 0.21.0, 1). `saved`: the day, time and instant of the post as scheduled; null for a draft.
+ */
+export function whenToCheck(o: {
+  mode: 'at' | 'now'
+  when: WallWhen | null
+  saved: { when: WallWhen | null; scheduledAt: string | null } | null
+  now: Date
+}): { mode: 'now' } | ({ mode: 'at' } & WallWhen) {
+  if (o.mode === 'now' || !o.when) return { mode: 'now' }
+  const at = o.saved?.scheduledAt ? new Date(o.saved.scheduledAt) : null
+  const own =
+    o.saved?.when?.localDate === o.when.localDate && o.saved.when.localTime === o.when.localTime
+  if (own && at && at.getTime() <= o.now.getTime() && !isTooLate(at, o.now)) return { mode: 'now' }
+  return { mode: 'at', ...o.when }
 }
 
 /**

@@ -134,6 +134,22 @@ function insert(x: CaptionTemplateDto) {
     el?.setSelectionRange(at, at)
   })
 }
+/**
+ * «Inserisci» pressed while writing on a touch screen: the menu opens without taking the focus,
+ * and gives none back to its button, so the iPhone's keyboard stays open (prova 0.21.0, D.2.3).
+ * From the keyboard or a mouse the menu takes the focus as usual, for its arrows.
+ */
+let keepWriting = false
+function pressInsert(event: PointerEvent) {
+  keepWriting = event.pointerType === 'touch' && document.activeElement === box.value
+}
+function holdFocus(event: Event) {
+  if (keepWriting) event.preventDefault()
+}
+function closeInsert(event: Event) {
+  holdFocus(event)
+  keepWriting = false
+}
 const preview = (body: string) => {
   const line = body.replace(/\s+/g, ' ').trim()
   return line.length > 48 ? `${line.slice(0, 47)}…` : line
@@ -216,7 +232,11 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
           <UDropdownMenu
             v-if="e.editable.value"
             :items="insertItems"
-            :content="{ align: 'start' }"
+            :content="{
+              align: 'start',
+              onOpenAutoFocus: holdFocus,
+              onCloseAutoFocus: closeInsert,
+            }"
             :ui="{ content: 'w-80 max-w-[calc(100vw-2rem)]', itemDescription: 'truncate' }"
           >
             <UButton
@@ -225,6 +245,8 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
               size="sm"
               icon="i-lucide-text-cursor-input"
               :loading="templates === null"
+              data-keeps-keyboard
+              @pointerdown="pressInsert"
             >
               {{ $t('posts.caption.insert') }}
             </UButton>

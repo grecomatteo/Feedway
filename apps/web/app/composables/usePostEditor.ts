@@ -19,6 +19,7 @@ import {
   type DraftBody,
   type PostType,
   type SaveState,
+  whenToCheck,
 } from '../utils/post-editor'
 
 /**
@@ -389,7 +390,12 @@ export function usePostEditor(opts: {
       mediaIds: b.mediaIds,
       caption: b.caption,
       destinations: b.destinations,
-      when: mode.value === 'now' || !when.value ? { mode: 'now' } : { mode: 'at', ...when.value },
+      when: whenToCheck({
+        mode: mode.value,
+        when: when.value,
+        saved: status.value === 'scheduled' ? (post.value ?? null) : null,
+        now: new Date(),
+      }),
       shareToFeed: b.shareToFeed,
       choices: b.choices,
       instagramCollaborators: b.instagramCollaborators,

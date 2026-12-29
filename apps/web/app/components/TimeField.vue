@@ -147,7 +147,7 @@ const segment =
   <div
     role="group"
     :aria-label="label"
-    class="flex h-control items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 transition-colors focus-within:border-(--app-text)"
+    class="flex h-control items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 transition-colors focus-within:border-(--app-focus)"
     :class="[
       emptyLabel ? 'min-w-40' : 'w-[6.5rem]',
       disabled ? 'cursor-not-allowed opacity-60' : 'hover:border-(--app-border-strong)',

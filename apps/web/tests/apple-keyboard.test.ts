@@ -1,9 +1,8 @@
 import { expect, test } from 'vitest'
-import { isAppleTouch, liftAboveKeyboard } from '../app/utils/apple-keyboard.js'
+import { barStepsAside, isAppleTouch, liftAboveKeyboard } from '../app/utils/apple-keyboard.js'
 
-// The keyboard of an iPhone (prova 0.20.0, punto 17): Safari proposes the home address on a
-// field with its spellchecker on, and its bar covered «Inserisci» and the counter at the foot of
-// the post's text.
+// The keyboard of an iPhone (prova 0.20.0, punto 17): its bar covered «Inserisci» and the
+// counter at the foot of the post's text.
 
 test('an iPhone, and an iPad that says it is a Mac, are Apple touch screens; a Mac is not', () => {
   const iphone =
@@ -35,4 +34,33 @@ test('a box taller than the visible area is left to Safari, which follows the cu
 
 test('never more than brings the top of the box to the top of the visible area', () => {
   expect(liftAboveKeyboard({ top: 20, bottom: 405 }, { offsetTop: 0, height: 400 })).toBe(17)
+})
+
+// The bar with «Programma» at the foot of the editor on a phone (prova 0.21.0, D.2.2): the focus
+// leaves the field before the keyboard has gone, and the bar came back for a frame in the middle
+// of the page, at the keyboard's height.
+test('writing with the keyboard open, the bar steps aside', () => {
+  expect(barStepsAside({ writing: true, wasAside: false, tallest: 800, height: 460 })).toBe(true)
+})
+
+test('writing with no keyboard on screen (a computer, a phone emulated) keeps the bar', () => {
+  expect(barStepsAside({ writing: true, wasAside: false, tallest: 800, height: 800 })).toBe(false)
+})
+
+test('the focus gone and the keyboard still closing: the bar stays aside', () => {
+  expect(barStepsAside({ writing: false, wasAside: true, tallest: 800, height: 460 })).toBe(true)
+})
+
+test('the keyboard gone: the bar is back', () => {
+  expect(barStepsAside({ writing: false, wasAside: true, tallest: 800, height: 800 })).toBe(false)
+})
+
+test('a low visible area with no field written never hides a bar that was there', () => {
+  expect(barStepsAside({ writing: false, wasAside: false, tallest: 800, height: 460 })).toBe(false)
+})
+
+test('past the time for the keyboard to go, the focus alone counts again', () => {
+  expect(
+    barStepsAside({ writing: false, wasAside: true, tallest: 800, height: 460, settled: true }),
+  ).toBe(false)
 })
