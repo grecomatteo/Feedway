@@ -92,7 +92,7 @@ main.wrap{padding-top:32px;padding-bottom:48px}
 .grid td.out{background:var(--surface-sunken)}
 .num{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;font-size:13px;font-weight:600;color:var(--text-muted)}
 .today .num{background:var(--agency);color:var(--on-agency);border-radius:12px;padding:0 6px}
-.cards{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
+.cards{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 .card{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);text-decoration:none;font-size:12px;min-width:0}
 .card:hover{background:var(--nav-hover)}
 .card .t{font-variant-numeric:tabular-nums;font-weight:600}
@@ -100,7 +100,9 @@ main.wrap{padding-top:32px;padding-bottom:48px}
 .card img{width:24px;height:30px;border-radius:4px;object-fit:cover;flex:none;outline:1px solid var(--img-outline);outline-offset:-1px}
 .card.published{color:var(--text-muted)}
 .card.going_out .w{color:var(--warning)}
-.card.plan{border-style:dashed;color:var(--text-muted)}
+.card.plan{border-style:dashed;color:var(--text-muted);align-items:flex-start}
+.card.plan .w{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .t{flex:none}
 .ic{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .days{list-style:none;margin:0;padding:0;display:grid;gap:24px}
 .day h3{font-size:14px;font-weight:600;margin:0 0 8px}
@@ -122,14 +124,14 @@ a.row:hover{background:var(--nav-hover)}
 .state.plan{color:var(--text-muted)}
 .item.plan .thumb{border:1px dashed var(--border-strong);outline:0;background:transparent}
 .empty{padding:24px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-muted)}
-@media (min-width:768px){.grid{display:block}.days{display:none}}
+@media (min-width:1024px){.grid{display:block}.days{display:none}}
 .mark{height:22px;width:auto;flex:none}
 @media (prefers-color-scheme:dark){.mark{filter:invert(1)}}
 .end{display:flex;align-items:center;gap:16px;min-width:0}
 .who .logo{width:32px;height:32px}
 @media (max-width:639px){.who .small{display:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (min-width:768px){.days-empty{display:none}}
+@media (min-width:1024px){.days-empty{display:none}}
 .center{min-height:70vh;display:grid;place-items:center;padding:48px 16px}
 .panel{width:100%;max-width:400px;display:grid;gap:16px;text-align:left}
 .panel h1{font-size:22px}
@@ -358,6 +360,30 @@ function card(post: ClientViewPost, paths: SharePaths): string {
   )}">${thumb}<span class="t">${post.localTime}</span><span class="w">${word}</span></a></li>`
 }
 
+/**
+ * A day's posts and contents of the plan in the order of their hours, as the panel's calendar
+ * shows them; a content without an hour goes last, and the same hour keeps the posts first.
+ */
+function dayOf<P, I>(
+  month: ClientViewMonth,
+  date: string,
+  ofPost: (post: ClientViewPost) => P,
+  ofPlan: (item: ClientViewPlanItem) => I,
+): (P | I)[] {
+  const rows: { time: string; plan: number; html: P | I }[] = [
+    ...month.posts
+      .filter((p) => p.localDate === date)
+      .map((p) => ({ time: p.localTime, plan: 0, html: ofPost(p) })),
+    ...month.plan
+      .filter((p) => p.localDate === date)
+      .map((p) => ({ time: p.localTime ?? '99:99', plan: 1, html: ofPlan(p) })),
+  ]
+  // a stable sort: the server's order stays within the same hour
+  return rows
+    .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.plan - b.plan))
+    .map((r) => r.html)
+}
+
 const planCard = (item: ClientViewPlanItem) =>
   `<li><span class="card plan" title="${esc(item.title)}">${icon(item.type)}${
     item.localTime ? `<span class="t">${item.localTime}</span>` : ''
@@ -376,9 +402,7 @@ function grid(month: ClientViewMonth, view: ClientView, paths: SharePaths): stri
       const cells = week.map((date) => {
         const inside = date.startsWith(month.month) && date >= month.from && date <= month.to
         if (!inside) return '<td class="out"></td>'
-        const posts = month.posts.filter((p) => p.localDate === date)
-        const plan = month.plan.filter((p) => p.localDate === date)
-        const items = [...posts.map((p) => card(p, paths)), ...plan.map(planCard)].join('')
+        const items = dayOf(month, date, (p) => card(p, paths), planCard).join('')
         const day = Number(date.slice(8))
         return `<td class="${date === view.today ? 'today' : ''}"><span class="num">${String(day)}</span>${
           items ? `<ul class="cards">${items}</ul>` : ''
@@ -426,9 +450,7 @@ function list(month: ClientViewMonth, view: ClientView, paths: SharePaths): stri
   ].sort()
   if (dates.length === 0) return ''
   const days = dates.map((date) => {
-    const posts = month.posts.filter((p) => p.localDate === date)
-    const plan = month.plan.filter((p) => p.localDate === date)
-    const items = [...posts.map((p) => listItem(p, paths)), ...plan.map(planListItem)].join('')
+    const items = dayOf(month, date, (p) => listItem(p, paths), planListItem).join('')
     const label = date === view.today ? `Oggi, ${dayName(date)}` : capital(dayName(date))
     return `<li class="day${date < view.today ? ' past' : ''}"><h3>${esc(label)}</h3><ul class="items">${items}</ul></li>`
   })
@@ -490,13 +512,16 @@ const linkSources = (view: ClientView, paths: SharePaths): PrintSources => ({
 
 /**
  * How many cards a day holds on paper, by the weeks of the month (the rows share the page's
- * height); past it, one card less and «e altri N». Measured in Chromium on the sizes of the
- * sheet's CSS (a card about 9 mm, two lines of a plan's title too); the cell is cut at its
+ * height): all of them up to `cards`; past it, `withMore` cards and «e altri N». Measured in
+ * Chromium on the sizes of the sheet's CSS (a card about 9.2 mm, two lines of a plan's title
+ * too, «e altri» 4 mm with its gap): a day of five weeks has 25.5 mm, two cards and the line;
+ * one of six 20 mm, two cards or one and the line (controllo B, 29/12). The cell is cut at its
  * height besides, so a row never pushes the last week off the page.
  */
-const FIT = {
-  calendar: { 4: 3, 5: 2, 6: 2 },
-  plan: { 4: 3, 5: 2, 6: 2 },
+const FIT_BY_WEEKS = {
+  4: { cards: 3, withMore: 2 },
+  5: { cards: 2, withMore: 2 },
+  6: { cards: 2, withMore: 1 },
 } as const
 
 function printCard(post: ClientViewPost, sources: PrintSources): string {
@@ -525,7 +550,7 @@ function printSheet(
     const week = days.slice(i, i + 7)
     if (week.some((d) => d.startsWith(month.month))) weeks.push(week)
   }
-  const fit = FIT[kind][weeks.length as 4 | 5 | 6]
+  const fit = FIT_BY_WEEKS[weeks.length as 4 | 5 | 6]
   const rows = weeks
     .map((week) => {
       const cells = week.map((date) => {
@@ -533,13 +558,15 @@ function printSheet(
         const day = ofMonth ? `<span class="num">${String(Number(date.slice(8)))}</span>` : ''
         if (!ofMonth || date < from || date > month.to)
           return `<td class="out"><div class="cell">${day}</div></td>`
-        const items = [
-          ...month.posts.filter((p) => p.localDate === date).map((p) => printCard(p, sources)),
-          ...month.plan.filter((p) => p.localDate === date).map((p) => printPlanCard(p, kind)),
-        ]
-        const shown = items.length > fit ? items.slice(0, fit - 1) : items
+        const items = dayOf(
+          month,
+          date,
+          (p) => printCard(p, sources),
+          (p) => printPlanCard(p, kind),
+        )
+        const shown = items.length > fit.cards ? items.slice(0, fit.withMore) : items
         const more =
-          items.length > fit
+          items.length > fit.cards
             ? `<li class="more">e altri ${String(items.length - shown.length)}</li>`
             : ''
         const today = kind === 'calendar' && date === view.today ? ' class="today"' : ''

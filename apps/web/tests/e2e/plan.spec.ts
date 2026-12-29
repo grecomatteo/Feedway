@@ -251,6 +251,16 @@ test('«Prepara» ticks the accounts of a client with one profile, as «Nuovo po
   await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/post/[0-9a-f-]{36}$`))
   const second = postIdOf()
   await expect.poll(() => destinationsOf(second), { timeout: 10_000 }).toBe(accounts.length)
+
+  // from the calendar, the «⋯» of its card: the calendar does not plan, it prepares (§11.12,
+  // controllo B 29/12); «Apri nel piano» beside it
+  await plan('Grissini')
+  await page.goto(`/${org}/spazi/${client.slug}/calendario?vista=elenco&da=${next.day(1)}`)
+  await page.getByRole('button', { name: 'Azioni per Grissini' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Apri nel piano' })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Prepara questo contenuto' }).click()
+  await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/post/[0-9a-f-]{36}$`))
+  await expect(page.getByText('Grissini').first()).toBeVisible()
 })
 
 test('a prepared draft: named after the plan, deleted from the plan, or removed with its content', async ({
