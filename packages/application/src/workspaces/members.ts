@@ -50,11 +50,11 @@ export interface WorkspaceMemberInput {
 const memberNotFound = () => new DomainError('NOT_FOUND', 'Utente non trovato')
 const notInWorkspace = memberNotFound
 const cannotManageMembers = () =>
-  new DomainError('FORBIDDEN', 'Non hai i permessi per gestire i membri di questo spazio')
+  new DomainError('FORBIDDEN', 'Non hai i permessi per gestire le persone di questo cliente')
 const cannotTouch = () =>
   new DomainError('FORBIDDEN', 'Non puoi assegnare questo ruolo o modificare questo membro')
 const archivedConflict = () =>
-  new DomainError('CONFLICT', 'Lo spazio è archiviato: non si può modificare')
+  new DomainError('CONFLICT', 'Il cliente è archiviato: non si può modificare')
 
 /**
  * Everyone in the workspace sees who works in it (decision of Matteo, 2026-10-25): Owner and
@@ -207,7 +207,7 @@ export async function addWorkspaceMember(
     assertRecentReauth(session, deps.clock.now())
     if (target.role === role) return []
     if (target.role !== null)
-      throw new DomainError('CONFLICT', 'Ha già un ruolo in questo spazio: cambialo da lì')
+      throw new DomainError('CONFLICT', 'Ha già un ruolo su questo cliente: cambialo da lì')
     if (target.member.status !== 'active')
       throw new DomainError('CONFLICT', 'È nell’agenzia ma disattivato: riattivalo prima')
     const [person] = await tx.users.summaries([target.member.userId])
@@ -286,7 +286,7 @@ export async function removeWorkspaceMember(
     )
       throw new DomainError(
         'CONFLICT',
-        'Resterebbe senza spazi: solo Owner e Admin possono toglierle l’ultimo spazio',
+        'Resterebbe senza clienti: solo Owner e Admin possono togliere a qualcuno il suo ultimo cliente',
       )
     if (
       !(await tx.workspaceMembers.remove(

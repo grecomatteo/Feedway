@@ -427,7 +427,7 @@ describe('invites', () => {
       ),
     ).rejects.toMatchObject({
       code: 'CONFLICT',
-      message: 'È già nell’agenzia: aggiungilo allo spazio',
+      message: 'Questa persona è già nell’agenzia: aggiungila dalla scheda Persone del cliente',
     })
   })
 

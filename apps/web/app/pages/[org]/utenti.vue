@@ -234,7 +234,7 @@ const inviteActions = (i: Invite) =>
 
 // under 1280 px the fourth column (last sign-in, expiry) goes, as the author's column of the posts:
 // beside the sidebar the page is too narrow for six (D-102). The narrow grid is in the template.
-const COLUMNS = 'minmax(180px,1.6fr) 112px minmax(96px,1fr) 140px 170px 30px'
+const COLUMNS = 'minmax(180px,1.6fr) 112px minmax(96px,1fr) 140px 230px 30px'
 const memberHead = computed(() => [
   t('users.col.person'),
   t('users.col.role'),
@@ -358,7 +358,7 @@ async function transferred() {
             }}</span>
             <span role="cell" class="truncate max-md:hidden">{{ inviteClients(i) }}</span>
             <span role="cell" class="truncate text-(--app-text-muted) max-xl:hidden">{{
-              formatRelative(i.expiresAt)
+              formatRelative(i.expiresAt, { time: false })
             }}</span>
             <span role="cell" class="max-md:hidden" />
             <span role="cell" class="flex justify-end md:-me-2">

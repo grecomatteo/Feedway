@@ -191,7 +191,7 @@ export async function updateOrganizationSettings(
     if (deps.config.require2fa === 'all' && require2fa !== 'all')
       throw new DomainError(
         'VALIDATION',
-        'La piattaforma chiede il secondo fattore a tutti: l’agenzia non può chiedere meno',
+        'La piattaforma chiede la verifica in due passaggi a tutti: l’agenzia non può chiedere meno',
         { field: 'require2fa' },
       )
   }
