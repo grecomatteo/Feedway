@@ -143,7 +143,7 @@ const footerLines = computed(() => form.footer.trim())
       :label="$t('account.loading')"
       :rows="2"
       :action="false"
-      class="[&>div]:rounded-none [&>div]:border-0 [&>div]:border-t"
+      class="[&>ul]:rounded-none [&>ul]:border-0 [&>ul]:border-t"
     />
     <LoadFailed
       v-else-if="error"
