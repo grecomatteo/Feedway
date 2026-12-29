@@ -35,6 +35,12 @@ const inactiveAccounts = computed(() =>
     i.kind === 'profile' && i.link === 'inactive' && i.workspaceId === client.value?.id ? [i] : [],
   ),
 )
+/** «Da sistemare» of this client, as in «Oggi»: posts and files; the profiles say theirs below. */
+const fixes = computed(() =>
+  (issuesRead.data.value?.items ?? []).filter(
+    (i) => i.workspaceId === client.value?.id && i.kind !== 'profile',
+  ),
+)
 const archived = computed(() => (client.value?.archivedAt ?? null) !== null)
 /** The actions on the profiles: Owner and Admin, on a client that is not archived (§10.2). */
 const canChange = computed(() => org.may.value.assignAccounts && !archived.value)
@@ -343,6 +349,10 @@ watch(
       data-overview
     >
       <div class="flex min-w-0 flex-col gap-8 max-md:gap-7">
+        <section v-if="fixes.length > 0" :aria-label="$t('today.issues.title')" data-client-issues>
+          <SectionHead :title="$t('today.issues.title')" :count="fixes.length" />
+          <IssueRows :issues="fixes" without-client @changed="issuesRead.refresh()" />
+        </section>
         <!-- Prossimi post -->
         <section :aria-label="$t('client.nextPosts')" data-next-posts>
           <SectionHead :title="$t('client.nextPosts')">

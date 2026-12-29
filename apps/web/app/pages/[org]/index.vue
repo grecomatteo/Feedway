@@ -6,7 +6,7 @@
  * strip), what was left half done («Bozze da finire») and the clients worked on last. With a
  * client in the selector the page is about that client only.
  */
-import type { AgendaIssue, AgendaPost, DraftToFinish } from '@app/contracts'
+import type { AgendaPost, DraftToFinish } from '@app/contracts'
 import { localDateOf } from '@app/domain'
 import type { StatusTone } from '~/components/StatusDot.vue'
 
@@ -16,9 +16,7 @@ definePageMeta({ layout: 'agency' })
 if (import.meta.server) await useWorkspaces()
 
 const org = useOrganization()
-const { t, te } = useI18n()
-const { call, failure } = useApi()
-const toast = useToast()
+const { t } = useI18n()
 const { workspace, visible } = useActiveContext()
 const newPost = useNewPost()
 // the Owner sees where the first setup stopped (spec §8.1), until an account is imported
@@ -61,53 +59,6 @@ const textOf = (p: Parameters<typeof postTitle>[0]) => postTitle(p, t)
 
 // ---- Da sistemare
 const issues = computed(() => issuesOf(issuesRead.data.value?.items ?? [], workspaceId.value))
-const issueKey = (i: AgendaIssue) =>
-  i.kind === 'profile'
-    ? `${i.workspaceId}-${i.profileKey}`
-    : i.kind === 'post'
-      ? i.postId
-      : i.mediaId
-const issueTitle = (i: AgendaIssue) =>
-  i.kind === 'post'
-    ? postIssueTitle(i, t, now.value)
-    : i.kind === 'profile'
-      ? t(`today.issues.profile.${i.link}`, { name: i.name })
-      : t('today.issues.media', { name: i.name })
-/** The icon of a row: a post not out red, the rest amber (screen 02). */
-const issueIcon = (i: AgendaIssue) => {
-  if (i.kind === 'profile') return { name: 'i-lucide-unplug', tone: 'warning' }
-  if (i.kind === 'media') return { name: 'i-lucide-triangle-alert', tone: 'warning' }
-  const tone = postIssueTone(i.status)
-  if (tone === 'danger') return { name: 'i-lucide-circle-x', tone }
-  return { name: i.status === 'paused' ? 'i-lucide-circle-pause' : 'i-lucide-triangle-alert', tone }
-}
-const issueDetail = (i: AgendaIssue) => {
-  const client = clientName(i.workspaceId)
-  if (i.kind === 'post') return `${client} · ${postIssueReason(i, t, te)}`
-  if (i.kind === 'media')
-    return `${client} · ${formatRelative(i.failedAt, { sentence: true, now: now.value, timeZone: zone.value })}`
-  const where = t(`today.issues.where.${i.platform}`)
-  return `${client} · ${t('today.issues.scheduled', { n: i.scheduled, where }, i.scheduled)}`
-}
-const retrying = ref<string | null>(null)
-async function retry(i: AgendaIssue & { kind: 'media' }) {
-  retrying.value = i.mediaId
-  try {
-    await call(
-      'POST',
-      org.api(
-        `/workspaces/${encodeURIComponent(i.workspaceId)}/media/${encodeURIComponent(i.mediaId)}/retry`,
-      ),
-    )
-    toast.add({ title: t('today.issues.retried', { name: i.name }), color: 'success' })
-    await issuesRead.refresh()
-  } catch (error) {
-    toast.add({ title: failure(error).message, color: 'error' })
-  } finally {
-    retrying.value = null
-  }
-}
-
 // ---- In uscita: the seven days from today in a strip, then today and tomorrow or the day picked
 const weekday = (day: Date) => formatWeekday(day, zone.value) // «lun»
 const posts = computed(() => agenda.data.value?.items ?? [])
@@ -257,84 +208,7 @@ const ready = computed(
       <!-- Da sistemare: a row for each problem; nothing to fix is one calm line (screen 03) -->
       <section v-if="issues.length > 0" :aria-label="$t('today.issues.title')" data-today-issues>
         <SectionHead :title="$t('today.issues.title')" :count="issues.length" />
-        <ListSurface columns="20px minmax(0, 1fr) auto" :label="$t('today.issues.title')">
-          <ListRow
-            v-for="i in issues"
-            :key="issueKey(i)"
-            class="max-md:py-2.5"
-            :style="{ columnGap: '12px' }"
-            :data-issue="i.kind"
-          >
-            <UIcon
-              :name="issueIcon(i).name"
-              class="size-[18px]"
-              :class="
-                issueIcon(i).tone === 'danger' ? 'text-(--app-danger)' : 'text-(--app-warning-dot)'
-              "
-              :data-tone="issueIcon(i).tone"
-              aria-hidden="true"
-            />
-            <span class="min-w-0">
-              <span class="block font-medium">{{ issueTitle(i) }}</span>
-              <span
-                class="block truncate text-detail text-(--app-text-muted) max-md:whitespace-normal"
-                >{{ issueDetail(i) }}</span
-              >
-            </span>
-            <UButton
-              v-if="i.kind === 'post'"
-              :to="postPage(i.workspaceId, i.postId)"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :aria-label="$t('today.issues.post.openOf', { title: issueTitle(i) })"
-              >{{ $t('today.issues.post.open') }}</UButton
-            >
-            <template v-else-if="i.kind === 'profile'">
-              <UButton
-                v-if="org.may.value.manageAccounts"
-                :to="org.to('/impostazioni/integrazioni/meta')"
-                color="neutral"
-                variant="outline"
-                size="sm"
-                :aria-label="
-                  i.link === 'inactive'
-                    ? $t('today.issues.reactivateOf', { name: i.name })
-                    : $t('today.issues.reconnectOf', { name: i.name })
-                "
-                >{{
-                  i.link === 'inactive' ? $t('today.issues.reactivate') : $t('workspaces.reconnect')
-                }}</UButton
-              >
-              <UButton
-                v-else
-                :to="clientPage(i.workspaceId)"
-                color="neutral"
-                variant="outline"
-                size="sm"
-                >{{ $t('today.issues.openClient') }}</UButton
-              >
-            </template>
-            <UButton
-              v-else-if="i.retryable"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :loading="retrying === i.mediaId"
-              :aria-label="$t('today.issues.retryOf', { name: i.name })"
-              @click="retry(i)"
-              >{{ $t('today.issues.retry') }}</UButton
-            >
-            <UButton
-              v-else
-              :to="clientPage(i.workspaceId, '/libreria')"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              >{{ $t('today.issues.openLibrary') }}</UButton
-            >
-          </ListRow>
-        </ListSurface>
+        <IssueRows :issues="issues" @changed="issuesRead.refresh()" />
       </section>
       <LoadFailed
         v-else-if="issuesRead.error.value"
