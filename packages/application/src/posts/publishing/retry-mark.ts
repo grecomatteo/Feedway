@@ -16,7 +16,8 @@ import type { PublishingTargetRecord } from '../../ports/publishing.js'
 //   60 minutes, until it is out or the day of `UNREACHABLE_LATENESS_MINUTES` ends; `delayTold`:
 //   the people know.
 // - `maybeFile`: how many times in a row the platform gave an error that is either the files' host
-//   down or the file itself, while the host answered (0.21.3, observation 1).
+//   down or the file itself, while the host answered (0.21.3, observation 1); it stays while the
+//   next container is being processed, which says nothing of the file.
 
 type Verification = Pick<PublishingTargetRecord, 'verification'>
 
@@ -93,7 +94,6 @@ export const withFilesHeld = (
 export const withoutFilesHeld = (target: Verification): Record<string, unknown> => {
   const fields = { ...fieldsOf(target) }
   delete fields['filesHeld']
-  delete fields['maybeFile']
   return fields
 }
 

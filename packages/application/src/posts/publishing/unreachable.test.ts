@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import { afterUnreachable, attemptNumberOf, heldByFiles, lateLimitOf } from './context.js'
+import {
+  afterUnreachable,
+  attemptNumberOf,
+  countMaybeFile,
+  heldByFiles,
+  lateLimitOf,
+} from './context.js'
 
 // What a destination does after Meta could not reach its files (§9.5).
 
@@ -96,4 +102,24 @@ test('the rounds on the files leave another error its own attempts', () => {
   expect(attemptNumberOf({ attempts: 0, lastErrorCode: null }, 'meta_error')).toBe(1)
   // a Page's video, whose files have no rounds of their own: three attempts, not one a minute
   expect(attemptNumberOf({ ...held, attempts: 1 }, 'media_unreachable')).toBe(2)
+})
+
+describe('countMaybeFile', () => {
+  const twice = { verification: { filesHeld: true, maybeFile: 2 } }
+
+  test('the third in a row with the host answering refuses the file', () => {
+    expect(countMaybeFile(first, two, 'video', 'answers')).toEqual({ count: 1, refused: false })
+    expect(countMaybeFile(twice, two, 'video', 'answers')).toEqual({ count: 3, refused: true })
+  })
+
+  test('a host down starts again, one not measured leaves the count', () => {
+    expect(countMaybeFile(twice, two, 'video', 'down')).toEqual({ count: 0, refused: false })
+    expect(countMaybeFile(twice, two, 'video', 'unknown')).toEqual({ count: 2, refused: false })
+  })
+
+  test('a reel with a cover: the round counts once, not at the change of address', () => {
+    expect(countMaybeFile(twice, two, null, 'answers')).toEqual({ count: 2, refused: false })
+    const other = { verification: { ...twice.verification, otherHost: true } }
+    expect(countMaybeFile(other, two, null, 'answers')).toEqual({ count: 3, refused: true })
+  })
 })

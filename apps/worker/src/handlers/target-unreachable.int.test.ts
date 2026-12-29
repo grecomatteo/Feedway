@@ -312,7 +312,10 @@ const ambiguous = () =>
     maybeFile: true,
   })
 
-/** Rounds one after the other, each at its time, with a platform that always answers 2207077. */
+/**
+ * Rounds one after the other, each at its time: as with a real video, Meta is still processing
+ * the container at the first read, and answers 2207077 a minute later. The minutes of the errors.
+ */
 async function ambiguousRounds(
   { world, at, target }: Awaited<ReturnType<typeof setUp>>,
   probe: MediaHostProbe | null,
@@ -320,19 +323,33 @@ async function ambiguousRounds(
 ) {
   const rounds: number[] = []
   let now = new Date(at.getTime() - 15 * MINUTE)
+  let processing = false
   for (;;) {
     const before = await target()
     now = new Date(Math.max(now.getTime(), before.next_attempt_at?.getTime() ?? 0))
     const minute = (now.getTime() - at.getTime()) / MINUTE
     if (before.status === 'failed' || minute > until) return rounds
-    rounds.push(minute)
+    processing = !processing
+    if (!processing) rounds.push(minute)
+    const retryAt = new Date(now.getTime() + MINUTE)
+    const prepare = processing
+      ? () =>
+          Promise.resolve({
+            outcome: 'wait' as const,
+            reason: 'processing' as const,
+            metaIds: {},
+            retryAt,
+            usage: { app: null, business: [] },
+            load: { accountPercent: null, appPercent: null, regainMinutes: 0 },
+          })
+      : () => Promise.reject(ambiguous())
     const base = workerDeps(runtime, testClock(now), funnel.url)
     const instagram = base.publishers.instagram
     if (!instagram) throw new Error('no Instagram publisher')
     const deps: PublishingWorkerDeps = {
       ...base,
       mediaHostProbe: probe,
-      publishers: { instagram: { ...instagram, prepare: () => Promise.reject(ambiguous()) } },
+      publishers: { instagram: { ...instagram, prepare } },
     }
     await prepareTarget(deps, {
       organizationId: world.organizationId,
@@ -360,7 +377,7 @@ test.each([
   ['the host not measured', answering(null)],
 ])('2207077 with %s: the rounds go on (0.21.3, 1)', async (_name, probe) => {
   const set = await setUp('instagram')
-  expect(await ambiguousRounds(set, probe, 31)).toEqual([-15, -14, -9, 1, 11, 21, 31])
+  expect(await ambiguousRounds(set, probe, 31)).toEqual([-14, -12, -6, 5, 16, 27])
   expect(await set.target()).toMatchObject({
     status: 'retrying',
     last_error_code: 'media_unreachable',
@@ -372,19 +389,21 @@ test.each([
   ['no probe', null],
 ])('2207077 three times with %s: the file is refused', async (_name, probe) => {
   const set = await setUp('instagram')
-  expect(await ambiguousRounds(set, probe, 60)).toEqual([-15, -14, -9])
+  expect(await ambiguousRounds(set, probe, 60)).toEqual([-14, -12, -6])
   const failed = await set.target()
   expect(failed).toMatchObject({ status: 'failed', last_error_code: 'media_rejected' })
-  expect((await hostsTried(failed)).map(([, , code]) => code)).toEqual([
+  expect((await hostsTried(failed)).flatMap(([, , code]) => code ?? [])).toEqual([
     'media_unreachable',
     'media_unreachable',
     'media_rejected',
   ])
+  // nobody was told of a delay for a file that never goes out
+  expect(await delaysTold(failed)).toBe(0)
 })
 
 test('2207077: an address down in between starts the count again', async () => {
   const set = await setUp('instagram')
   const probe = answering([true], [true], [false], [true], [true], [true])
-  expect(await ambiguousRounds(set, probe, 60)).toEqual([-15, -14, -9, 1, 11, 21])
+  expect(await ambiguousRounds(set, probe, 60)).toEqual([-14, -12, -6, 5, 16, 27])
   expect(await set.target()).toMatchObject({ status: 'failed', last_error_code: 'media_rejected' })
 })

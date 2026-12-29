@@ -411,7 +411,7 @@ export function afterUnreachable(
   tell: boolean
 } | null {
   const startAt = latestOf(scheduledAt, retriedAtOf(target))
-  const other = files.otherHost && unreachable !== 'video' && !onOtherHost(target)
+  const other = changesAddress(target, files, unreachable)
   const attempts = target.attempts + 1
   const at = other ? notBefore : latestOf(nextUnreachableAt(now, attempts), notBefore)
   if (isTooLateUnreachable(startAt, at)) return null
@@ -426,6 +426,13 @@ export function afterUnreachable(
     tell,
   }
 }
+
+/** The next step gives Meta the other address of the pictures, at once and without counting. */
+const changesAddress = (
+  target: Pick<PublishingTargetRecord, 'verification'>,
+  files: { otherHost: boolean },
+  unreachable: PublishError['unreachable'],
+): boolean => files.otherHost && unreachable !== 'video' && !onOtherHost(target)
 
 /** So many errors that may be the file's, with the host answering, and the file is the cause. */
 const MAYBE_FILE_LIMIT = 3
@@ -451,10 +458,14 @@ export async function mediaHostNow(
 /** The count of those errors after this one; the file is refused at `MAYBE_FILE_LIMIT`. */
 export function countMaybeFile(
   target: Pick<PublishingTargetRecord, 'verification'>,
+  files: { otherHost: boolean },
+  unreachable: PublishError['unreachable'],
   host: 'answers' | 'down' | 'unknown',
 ): { count: number; refused: boolean } {
-  const count =
-    host === 'down' ? 0 : host === 'unknown' ? maybeFileOf(target) : maybeFileOf(target) + 1
+  const before = maybeFileOf(target)
+  // a round on two addresses counts once
+  const same = host === 'unknown' || changesAddress(target, files, unreachable)
+  const count = host === 'down' ? 0 : same ? before : before + 1
   return { count, refused: count >= MAYBE_FILE_LIMIT }
 }
 

@@ -59,6 +59,7 @@ import {
 import { destinationCopies } from './files.js'
 import {
   filesHeldOf,
+  maybeFileOf,
   onOtherHost,
   processingOf,
   retriedAfterNotFound,
@@ -335,7 +336,15 @@ async function settle(
         nextAttemptAt: at,
         claimedUntil: null,
         lastErrorCode: null,
-        ...(reached ? { verification: withoutFilesHeld(target) } : {}),
+        // Meta took the file: the errors that could be its fault were not
+        ...(reached || maybeFileOf(target) > 0
+          ? {
+              verification: withMaybeFile(
+                reached ? { verification: withoutFilesHeld(target) } : target,
+                0,
+              ),
+            }
+          : {}),
       })
       return {
         log: { outcome: 'moved', to: 'ready' },
@@ -463,7 +472,7 @@ export async function prepareTarget(deps: PublishingWorkerDeps, job: TargetJob):
     let target = await lockSame(tx, call)
     if (!target) return { log: skipped('changed during the preparation'), jobs: [] }
     if (host !== null && result instanceof PublishError) {
-      const { count, refused } = countMaybeFile(target, host)
+      const { count, refused } = countMaybeFile(target, call, result.unreachable, host)
       target = { ...target, verification: withMaybeFile(target, count) }
       if (refused)
         result = new PublishError({

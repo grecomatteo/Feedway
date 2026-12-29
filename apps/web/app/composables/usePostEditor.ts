@@ -945,6 +945,7 @@ export function usePostEditor(opts: {
     if (!id) return
     const p = await call<PostResponse>('GET', `${base}/posts/${encodeURIComponent(id)}`)
     fill(p)
+    await readCover()
     askChecks()
   }
 
@@ -1044,6 +1045,7 @@ export function usePostEditor(opts: {
       trashedMeanwhile.value = false
       const p = await call<PostResponse>('GET', `${base}/posts/${encodeURIComponent(id)}`)
       fill(p)
+      await readCover()
       askChecks()
     } catch (e) {
       failed(e)
