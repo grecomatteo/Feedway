@@ -64,7 +64,8 @@ const META: Record<PlanState, string> = {
         aria-hidden="true"
       />
       <span class="grid min-w-0">
-        <span class="truncate font-medium"
+        <!-- two lines: the title is all a plan's card says, «Carosello del men…» says nothing -->
+        <span class="line-clamp-2 font-medium break-words"
           ><span v-if="state !== 'to_prepare'" class="sr-only">{{ typeName }}: </span
           >{{ item.title }}</span
         >
