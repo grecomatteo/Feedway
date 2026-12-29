@@ -34,7 +34,8 @@ const lifted = computed(() => moving?.lifted.value === props.card.id)
 const actions = computed(() => moving?.actionsOf(props.card) ?? [])
 /** a draft this person may send to «Eliminati»: the bin beside the «⋯» (prova 0.19.0, 2.2.2) */
 const trash = computed(() => (props.card.trashable && moving?.trash ? moving.trash : null))
-/** a content of the plan has no picture to sit on: its «⋯» goes at the end of the title */
+/** a content of the plan has no picture to sit on: its «⋯» sits at the card's bottom end,
+ *  beside the title and the client, which leave it the room */
 const planWithActions = computed(() => props.card.kind === 'plan' && actions.value.length > 0)
 /** a chip of the month has no room for a bin: «Elimina» stays in its menu */
 const chipActions = computed(() => {
@@ -232,12 +233,12 @@ const stateClass = computed(() =>
         />
         <PostTypeIcon v-else :type="card.type" class="text-[20px]" />
       </span>
-      <span class="flex min-w-0 flex-col gap-0.5" aria-hidden="true">
-        <span
-          class="line-clamp-2 text-detail leading-[18px] font-medium"
-          :class="planWithActions ? 'pe-8 pointer-coarse:pe-11' : ''"
-          >{{ card.title }}</span
-        >
+      <span
+        class="flex min-w-0 flex-col gap-0.5"
+        :class="planWithActions ? 'pe-8 pointer-coarse:pe-11' : ''"
+        aria-hidden="true"
+      >
+        <span class="line-clamp-2 text-detail leading-[18px] font-medium">{{ card.title }}</span>
         <span
           v-if="showClient"
           class="truncate text-caption text-(--app-text-muted)"

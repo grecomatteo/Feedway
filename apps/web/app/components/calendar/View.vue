@@ -385,11 +385,12 @@ function planActions(card: CalendarCardInfo): DropdownMenuItem[][] {
   const entry = cal.entries.value.find((e) => e.source === 'plan' && e.id === card.id)
   const client = entry ? clientOfPost(entry.workspaceId) : undefined
   if (!client) return []
+  // who does not prepare there has the card's own click, to the plan: no «⋯» for that alone
+  if (client.archivedAt !== null || !canPreparePlan(client.myRole)) return []
   const open = { label: t('calendar.plan.open'), icon: 'i-lucide-notebook-pen', to: card.to }
-  if (client.archivedAt !== null || !canPreparePlan(client.myRole)) return [[open]]
   const prepare = {
     label: t('plan.actions.prepare'),
-    icon: 'i-lucide-file-plus',
+    icon: 'i-lucide-file-plus-2',
     to: {
       path: org.to(`/spazi/${encodeURIComponent(client.slug)}/post/nuovo`),
       query: { piano: card.id },
