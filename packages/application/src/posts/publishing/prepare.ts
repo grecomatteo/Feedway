@@ -32,10 +32,12 @@ import {
   blocksOf,
   cancelArchived,
   clientArchived,
+  countMaybeFile,
   failTarget,
   heldByFiles,
   lateCodeOf,
   lateLimitOf,
+  mediaHostNow,
   moveTarget,
   openAccount,
   pauseTarget,
@@ -57,10 +59,12 @@ import {
 import { destinationCopies } from './files.js'
 import {
   filesHeldOf,
+  maybeFileOf,
   onOtherHost,
   processingOf,
   retriedAfterNotFound,
   retriedAtOf,
+  withMaybeFile,
   withoutFilesHeld,
   withProcessing,
 } from './retry-mark.js'
@@ -332,7 +336,15 @@ async function settle(
         nextAttemptAt: at,
         claimedUntil: null,
         lastErrorCode: null,
-        ...(reached ? { verification: withoutFilesHeld(target) } : {}),
+        // Meta took the file: the errors that could be its fault were not
+        ...(reached || maybeFileOf(target) > 0
+          ? {
+              verification: withMaybeFile(
+                reached ? { verification: withoutFilesHeld(target) } : target,
+                0,
+              ),
+            }
+          : {}),
       })
       return {
         log: { outcome: 'moved', to: 'ready' },
@@ -455,9 +467,21 @@ export async function prepareTarget(deps: PublishingWorkerDeps, job: TargetJob):
         : new PublishError({ kind: 'transient', code: 'meta_error' })
   }
   const durationMs = deps.clock.now().getTime() - started
+  const host = await mediaHostNow(deps, result)
   const settled = await deps.uow.run(scope, async (tx) => {
-    const target = await lockSame(tx, call)
+    let target = await lockSame(tx, call)
     if (!target) return { log: skipped('changed during the preparation'), jobs: [] }
+    if (host !== null && result instanceof PublishError) {
+      const { count, refused } = countMaybeFile(target, call, result.unreachable, host)
+      target = { ...target, verification: withMaybeFile(target, count) }
+      if (refused)
+        result = new PublishError({
+          kind: 'permanent',
+          code: 'media_rejected',
+          platformCode: result.platformCode,
+          load: result.load,
+        })
+    }
     await tx.publishing.recordAttempt({
       organizationId: target.organizationId,
       workspaceId: target.workspaceId,

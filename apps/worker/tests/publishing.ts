@@ -195,6 +195,7 @@ export function workerDeps(
     publishingHistory: runtime.publishingHistory,
     publicUrl,
     imagesUrl,
+    mediaHostProbe: null,
     storage: runtime.storage,
   }
 }

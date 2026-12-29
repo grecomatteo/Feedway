@@ -48,7 +48,7 @@ const metaId = z.string().regex(/^[0-9A-Za-z_-]{1,64}$/)
 const containerSchema = z.object({
   id: metaId,
   finished: z.boolean(),
-  /** Meta could not fetch its file: made again in its place, the others are kept */
+  /** it ended in `ERROR`: made again in its place, the others are kept */
   failed: z.boolean().optional(),
 })
 
@@ -89,12 +89,26 @@ class ContainersGone extends Error {}
 
 /** Instagram's subcodes for a file it could not fetch from its URL, or not in time (D-131.2). */
 const MEDIA_UNREACHABLE_SUBCODES = new Set(['2207052', '2207003'])
+/**
+ * What a video's container ended with while the files' host was down (reel of 29/12/2026, taken
+ * once the host was back). Meta does not document it: it may also be the file.
+ */
+const MAYBE_UNREACHABLE_SUBCODE = '2207077'
 
-/** A container that failed because Meta could not fetch its file: it is made again. */
-class ContainerUnreachable extends Error {
-  constructor(readonly platformCode: string) {
-    super('Meta could not download the media of the container')
+/** A container in `ERROR` never leaves it and was never published: another is made. */
+class ContainerFailed extends Error {
+  constructor(readonly platformCode: string | null) {
+    super('the container failed')
   }
+}
+
+function containerError(platformCode: string | null): PublishError {
+  const maybeFile = platformCode === MAYBE_UNREACHABLE_SUBCODE
+  // Meta could not download the video (Feedway's public host down for a moment): the file may
+  // be right, the round starts again at the next attempt (D-131.2)
+  return maybeFile || (platformCode !== null && MEDIA_UNREACHABLE_SUBCODES.has(platformCode))
+    ? new PublishError({ kind: 'transient', code: 'media_unreachable', platformCode, maybeFile })
+    : new PublishError({ kind: 'permanent', code: 'media_rejected', platformCode })
 }
 
 const productOf = (target: PublishTarget) =>
@@ -193,7 +207,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
 
   /**
    * Reads a container's state once if a minute passed since the last read. `null`: too early.
-   * `ContainersGone` when it expired; a `PublishError` when Meta could not process it.
+   * `ContainersGone` when it expired; `ContainerFailed` when Meta could not process it.
    */
   async function readStatus(
     credentials: MetaTokenCredentials,
@@ -213,14 +227,8 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
     if (status === 'EXPIRED') throw new ContainersGone()
     // the post is out already (a publish whose answer was lost): never make another one
     if (status === 'PUBLISHED') throw new PublishError({ kind: 'uncertain', code: 'meta_error' })
-    if (status === 'ERROR') {
-      const platformCode = read.data.status?.match(/\b2207\d{3}\b/)?.[0] ?? null
-      // Meta could not download the video (Feedway's public host down for a moment): the file
-      // may be right, the round starts again at the next attempt (D-131.2)
-      if (platformCode !== null && MEDIA_UNREACHABLE_SUBCODES.has(platformCode))
-        throw new ContainerUnreachable(platformCode)
-      throw new PublishError({ kind: 'permanent', code: 'media_rejected', platformCode })
-    }
+    if (status === 'ERROR')
+      throw new ContainerFailed(read.data.status?.match(/\b2207\d{3}\b/)?.[0] ?? null)
     return { status, usage: read.usage }
   }
 
@@ -281,8 +289,9 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       try {
         read = await readStatus(credentials, ids, container.id, ctx.signal)
       } catch (err) {
-        if (!(err instanceof ContainerUnreachable)) throw err
-        // the failed container expires by itself, no post comes out. A carousel's file is made
+        if (!(err instanceof ContainerFailed)) throw err
+        // the failed container expires by itself, no post comes out: read again (a «Riprova»), it
+        // would only fail again. A carousel's file is made
         // again alone: tried for hours, the good ones would use up Meta's 400 containers a day.
         // When the main one failed any file may be the cause: all of them are made again
         if (container === ids.container) await ctx.saveIds(freshIds(clock.now()))
@@ -290,11 +299,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
           container.failed = true
           await ctx.saveIds(ids)
         }
-        throw new PublishError({
-          kind: 'transient',
-          code: 'media_unreachable',
-          platformCode: err.platformCode,
-        })
+        throw containerError(err.platformCode)
       }
       if (read === null) return false
       usage = read.usage

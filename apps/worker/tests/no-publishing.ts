@@ -9,5 +9,6 @@ export const NO_PUBLISHING: JobHandlerDeps['publishing'] = {
   },
   publicUrl: null,
   imagesUrl: null,
+  mediaHostProbe: null,
   copiesKeptDays: 7,
 }

@@ -150,6 +150,7 @@ export function withUnreachable(err: unknown, kind: PublishFile['kind'] | null):
     retryAt: err.retryAt,
     load: err.load,
     unreachable: kind,
+    maybeFile: err.maybeFile,
   })
 }
 

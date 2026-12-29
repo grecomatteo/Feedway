@@ -12,7 +12,7 @@ import {
   type WorkerWatchDeps,
 } from '@app/application'
 import { PRODUCT_NAME } from '@app/config'
-import { createAdvisoryLock, createMediaHostProbe } from '@app/infrastructure'
+import { createAdvisoryLock, createFunnelProbe } from '@app/infrastructure'
 import type { Deps } from './deps.js'
 import { everyMinute } from './every-minute.js'
 import { monitoringDeps } from './monitoring.js'
@@ -90,16 +90,16 @@ export function startPlatformWatch(deps: Deps, everyMs = 60_000): () => void {
     logger: deps.logger.child({ component: 'disk-watch' }),
     disk: mediaDisk(deps),
   }
-  // Funnel's public addresses, one by one; only Funnel has several, and a name of its own
-  const { mediaUrl } = deps.config
+  // Funnel's public addresses, one by one
+  const probe = createFunnelProbe(deps.config.mediaUrl)
   const funnel =
-    mediaUrl?.protocol === 'https:' && mediaUrl.hostname.endsWith('.ts.net')
+    probe !== null
       ? createMediaHostWatch({
           uow: deps.uow,
           clock: deps.clock,
           lock: createAdvisoryLock(deps.pool),
           logger: deps.logger.child({ component: 'media-host-watch' }),
-          probe: createMediaHostProbe(mediaUrl),
+          probe,
         })
       : null
   return everyMinute(

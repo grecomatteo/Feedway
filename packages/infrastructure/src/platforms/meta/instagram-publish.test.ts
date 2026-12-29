@@ -291,6 +291,55 @@ describe('containers', () => {
     expect([err.kind, err.code]).toEqual(['permanent', 'media_rejected'])
   })
 
+  test('«Riprova» after a refused file makes a new container, never reads the dead one (0.21.3, 2)', async () => {
+    const t = target('reel')
+    mock.scenario('container_error', { times: 1 })
+    await failure(publisher.prepare(t, files([video()]), ctx()))
+    const ids = saved.at(-1) as PublishTarget['metaIds']
+    expect(ids).toMatchObject({ container: null })
+    const again = await publisher.prepare({ ...t, metaIds: ids }, files([video()]), ctx())
+    expect(again.outcome).toBe('done')
+    expect(posts(`/${ig}/media`)).toHaveLength(2)
+  })
+
+  test('in a carousel only the refused video is made again after «Riprova»', async () => {
+    const t = target('carousel')
+    const post = files([image(), video()])
+    mock.scenario('container_error', { times: 1 })
+    const err = await failure(publisher.prepare(t, post, ctx()))
+    expect([err.kind, err.code]).toEqual(['permanent', 'media_rejected'])
+    const ids = saved.at(-1) as { children: { id: string; failed?: boolean }[] }
+    expect(ids.children.map((c) => c.failed ?? false)).toEqual([false, true])
+    const done = await publisher.prepare({ ...t, metaIds: ids }, post, ctx())
+    expect(done.outcome).toBe('done')
+    const kept = done.metaIds as unknown as typeof ids
+    expect(kept.children[0]?.id).toBe(ids.children[0]?.id)
+    expect(kept.children[1]?.id).not.toBe(ids.children[1]?.id)
+  })
+
+  test.each(['reel', 'story', 'carousel'] as const)(
+    '%s, 2207077: tried again, and the error says the file may be the cause (0.21.3, 1)',
+    async (type) => {
+      const t = target(type)
+      const post = files(type === 'carousel' ? [image(), video()] : [video()])
+      mock.scenario('container_error', { code: '2207077', times: 1 })
+      const err = await failure(publisher.prepare(t, post, ctx()))
+      expect(err).toMatchObject({
+        kind: 'transient',
+        code: 'media_unreachable',
+        platformCode: '2207077',
+        unreachable: 'video',
+        maybeFile: true,
+      })
+      const again = await publisher.prepare(
+        { ...t, metaIds: saved.at(-1) as PublishTarget['metaIds'] },
+        post,
+        ctx(),
+      )
+      expect(again.outcome).toBe('done')
+    },
+  )
+
   test('a file Meta cannot download is tried again, never «a wrong file» (D-131.2)', async () => {
     mock.scenario('media_download_failed', { times: 1 })
     const err = await failure(publisher.prepare(target('photo'), files([image()]), ctx()))
@@ -331,6 +380,7 @@ describe('containers', () => {
       'media_unreachable',
       '2207052',
     ])
+    expect(err.maybeFile).toBe(false)
     // the next attempt starts a new round: a new container, and Meta reaches the file now
     const ids = saved.at(-1) as PublishTarget['metaIds']
     expect(ids).toMatchObject({ container: null, children: [] })

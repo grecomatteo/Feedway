@@ -4,6 +4,7 @@ import type {
   Clock,
   ConnectionTokens,
   ExclusiveLock,
+  MediaHostProbe,
   MediaProcessDeps,
   NewSha256,
   IdGenerator,
@@ -86,6 +87,8 @@ export interface JobHandlerDeps {
     publicUrl: URL | null
     /** The pictures' first address with a domain, `publicUrl` behind it (ADR 029). */
     imagesUrl: URL | null
+    /** The addresses of `publicUrl` (Funnel), asked when an error of Meta may be the host's. */
+    mediaHostProbe: MediaHostProbe | null
     /** MEDIA_RETENTION_DAYS: the copies of an ended post stay this long (Scelta 5). */
     copiesKeptDays: number
   }
