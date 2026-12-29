@@ -331,11 +331,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 
 - **Origine:** richiesta di Matteo del 28/12/2026 (controllo generale di tutte le schermate e i percorsi, al computer e al telefono). Report: `handoff/tappa-12/controllo-generale/REPORT-1.md`, nella cartella condivisa.
 - **Fatto:** «Prossimo post» in Clienti non più tagliato al computer; date con l'anno su una riga nella panoramica del cliente; sul telefono l'esito di «Pubblica subito» si apre dall'alto; link d'invito scaduto con «Vai all'accesso»; campo «Persona» del cliente con il testo d'esempio.
-- **Aperte** (scelte di prodotto, con la proposta):
-  1. **Panoramica del cliente senza «Da sistemare»:** Oggi e Clienti dicono «1 post non uscito», la pagina del cliente no (mostra solo i prossimi post e i profili). Opzioni: (a) una riga «Da sistemare» in cima alla panoramica, come in Oggi ma solo per quel cliente; (b) lasciare così. **Proposta: (a).**
-  2. **Clienti con due problemi insieme:** la colonna «Collegamento» mostra il più grave («1 post non uscito») e tace il profilo da ricollegare. Opzioni: (a) i due stati su due righe; (b) lasciare il più grave, il resto è nella pagina del cliente. **Proposta: (b)**, se si fa la 1.
+- **Scelte provvisorie** (fatte dalla coordinazione con la proposta del report, non da Matteo; si cambiano facilmente):
+  1. **«Da sistemare» nella panoramica del cliente:** in cima, come in «Oggi», con i post e i file di quel cliente e senza ripetere il suo nome; i profili da ricollegare restano nella sezione «Profili». Alternativa: niente riga, come prima.
+  2. **Clienti con due problemi insieme:** la colonna «Collegamento» resta com'è, con il più grave («1 post non uscito»); il resto si vede nella pagina del cliente. Alternativa: i due stati su due righe.
+- **Barra in basso del telefono e iPhone:** il riquadro dei caricamenti, gli avvisi e le barre di selezione stavano a una distanza fissa dal fondo, la barra cresce del margine dell'iPhone (`env(safe-area-inset-bottom)`): con un margine di 34 px il riquadro copriva la parte alta di «Oggi» e di «Nuovo post». Ora salgono insieme alla barra (provato in Chromium con il margine simulato). La pagina non ha `viewport-fit=cover`, quindi sull'iPhone vero il margine può valere 0 e questa non essere la causa del clic che non risponde: resta un'ipotesi.
+- **Post di un'altra persona, in sola lettura:** un Editor sul post di un altro (e un Viewer su qualsiasi post) vedeva in rosso «Controlli non riusciti» e l'anteprima vuota, perché i controlli si chiedevano anche a chi il server non li dà. Ora non si chiedono: «Controlli» dice «I controlli li vede chi può cambiare questo post.» e l'anteprima mostra il post come è salvato, con il tipo, i file e il testo di ogni piattaforma, senza ritagli e scelte (la nota dell'anteprima sul telefono lo dice). Scelta tecnica, nessuna decisione aperta.
 - **«Oggi» che non risponde dopo la pubblicazione:** ancora **non riprodotto** (sei percorsi al computer e al telefono, con file dalla libreria e caricati). Se ricapita: dove era il dito, se c'era il riquadro «Un file caricato» in basso, e se l'app era quella della Home.
-- **Stato:** fatte le correzioni; le due aperte aspettano Matteo.
+- **Stato:** provvisorie 1 e 2, Matteo può cambiarle.
 
 ### Seconda tornata, area B: piano editoriale, calendario e link del cliente (29/12/2026)
 
@@ -344,3 +346,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   1. **Link del cliente sul tablet:** la griglia del mese dai 1024 px, come il calendario del pannello; sotto, l'elenco dei giorni. La §11.10 parla solo del telefono: a 820 px sette colonne da 108 px tagliavano «Pubblicato». Opzioni: (a) 1024 px; (b) 768 px come prima, con le scritte tagliate. **Scelta: (a).**
   2. **«Prepara» dal calendario:** la scheda di un contenuto del piano ha un «⋯» con «Prepara questo contenuto» e «Apri nel piano», solo per chi può preparare in quel cliente (Editor e sopra, cliente non archiviato); per gli altri il clic sulla scheda porta al piano, come prima.
 - **Stato:** scelta provvisoria.
+
+### Area A: libreria, file e «In blocco»
+
+- **Origine:** controllo generale chiesto da Matteo il 28/12/2026, area A (caricamento, cartelle, spostare, zip, «Chiedi file», doppioni, video, «In blocco»), al computer e al telefono. Report: `handoff/tappa-12/controllo-generale/REPORT-A.md`, nella cartella condivisa.
+- **Fatto:** finestre della libreria (nuova cartella, rinomina, sposta, elimina) e «Da un foglio» nello stile del ridisegno, con «Annulla» prima e un foglio dal basso sul telefono; in «In blocco» l'ora non finisce più sotto il «⋯» della riga, sul telefono «Scegli il giorno» si legge intero e al computer «Aggiungi file» resta sulla riga degli strumenti; in «Libreria» dell'agenzia «Carica» non va più a capo a 1440 px; sulla pagina del link per il cliente «oppure trascinali qui» solo dove c'è un mouse.
+- **Scelte provvisorie della coordinazione** (non di Matteo: gliele riporta la coordinazione; si cambiano facilmente):
+  1. **«In blocco» senza nessuna riga datata:** il pulsante diceva «Programma 4 post» ma faceva 4 bozze, e il riepilogo diceva «0 programmati, 4 da sistemare». Ora dice «Salva 4 bozze» e il riepilogo «4 bozze salvate», con «Bozza, senza data» in grigio su ogni riga. Con almeno una riga datata resta tutto come prima (le righe senza data sono da sistemare). Alternativa: tornare a «Programma».
+  2. **File arrivati da «Chiedi file al cliente»:** il dettaglio diceva «da Giulia» (chi ha creato il link). Ora dice «dal cliente, con il link di Giulia». Migrazione **0047**, solo additiva: colonna `media.from_client_link` che può restare vuota; i file caricati prima restano con la scritta di prima. Solo i link creati dal pannello, non quelli della chat. Alternativa: lasciare «da Giulia».
+  3. **Doppione caricato:** sotto «Uguale a «…», già nella libreria» c'è «Elimina questa copia», con la stessa finestra e lo stesso comportamento di «Elimina» nella libreria; c'è solo quando il file è pronto. Alternativa: toglierlo.
+- **Stato:** fatte le correzioni e le tre scelte provvisorie; la prossima guida della prova deve dire che c'è la migrazione 0047.

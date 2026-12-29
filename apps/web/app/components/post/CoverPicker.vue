@@ -182,6 +182,24 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => clearTimeout(frameWait))
+/**
+ * What stands instead of the frames while there is nothing to cut them from: no video yet (it goes
+ * in «File», a video dropped here is refused), or one still uploading or being prepared.
+ */
+const waiting = computed(() => {
+  if (image.value) return null
+  if (e.kinds.value[0]?.kind !== 'video') return 'noVideo'
+  const f = video.value
+  // the Viewer sees no file (D-72): for them the box stays as it is, with no promise
+  if (showFiles.value && (!f || f.status === 'uploading' || f.status === 'processing'))
+    return 'preparing'
+  return null
+})
+const waitingText = computed(() =>
+  waiting.value === 'noVideo'
+    ? t(e.editable.value ? 'posts.cover.noVideo' : 'posts.cover.noVideoRead')
+    : t('posts.cover.preparing'),
+)
 /** Where the cursor stands on the strip, from 0 to 1. */
 const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
 </script>
@@ -190,9 +208,21 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
   <PostEditorRow heading="post-cover" :label="t('posts.cover.title')" data-cover>
     <div class="flex items-start gap-4">
       <div
-        class="aspect-[9/16] w-[90px] shrink-0 overflow-hidden rounded-lg bg-black outline-1 -outline-offset-1 outline-(--app-img-outline) max-md:w-[72px]"
+        class="flex aspect-[9/16] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-lg max-md:w-[72px]"
+        :class="
+          waiting
+            ? 'bg-(--app-surface-sunken) text-(--app-text-muted) outline-1 -outline-offset-1 outline-(--app-border)'
+            : 'bg-black outline-1 -outline-offset-1 outline-(--app-img-outline)'
+        "
+        data-cover-box
       >
-        <img v-if="imageSrc" :src="imageSrc" alt="" class="size-full object-cover" />
+        <UIcon
+          v-if="waiting"
+          :name="waiting === 'noVideo' ? 'i-lucide-film' : 'i-lucide-loader'"
+          class="size-5"
+          aria-hidden="true"
+        />
+        <img v-else-if="imageSrc" :src="imageSrc" alt="" class="size-full object-cover" />
         <video
           v-else-if="videoSrc"
           ref="big"
@@ -213,7 +243,16 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
         @dragleave="dragging = false"
         @drop.prevent="onDrop"
       >
+        <p
+          v-if="waiting"
+          role="status"
+          class="flex min-h-14 items-center rounded-md bg-(--app-surface-sunken) px-3 py-2 text-detail text-(--app-text-muted)"
+          :data-cover-empty="waiting"
+        >
+          {{ waitingText }}
+        </p>
         <div
+          v-else
           class="relative rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
         >
           <div
@@ -261,7 +300,12 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
           <span id="post-cover-keys" class="sr-only">{{ t('posts.cover.keys') }}</span>
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <span class="text-detail text-(--app-text-muted)" aria-live="polite" data-cover-state>
+          <span
+            v-if="!waiting"
+            class="text-detail text-(--app-text-muted)"
+            aria-live="polite"
+            data-cover-state
+          >
             {{
               image
                 ? t('posts.cover.imageChosen')
@@ -271,6 +315,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
           <span class="flex-1" />
           <template v-if="e.editable.value">
             <UButton
+              v-if="!waiting"
               color="neutral"
               variant="ghost"
               size="sm"

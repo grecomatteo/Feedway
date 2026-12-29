@@ -145,6 +145,7 @@ async function confirmDelete() {
   try {
     await lib.remove(file)
     if (selected.value?.id === file.id) selected.value = null
+    uploader.value?.forgetMedia(file.id)
     say(t('library.deleted', { name: file.originalName }))
   } catch (e) {
     const f = failure(e)
@@ -178,6 +179,12 @@ const deleteManyOpen = computed({
 })
 const deletable = computed(() => (deletingMany.value ?? []).filter((f) => !f.deleteBlockedBy))
 const deleteKept = computed(() => (deletingMany.value?.length ?? 0) - deletable.value.length)
+/** What the window «Eliminare N file?» says: nothing can go, or what deleting does. */
+const deleteManyText = computed(() =>
+  deletable.value.length === 0
+    ? t('library.selection.deleteNone')
+    : t('library.selection.deleteText'),
+)
 function startDeleteMany() {
   if (picked.value.length > 0) deletingMany.value = picked.value
 }
@@ -227,7 +234,7 @@ function fileActions(file: LibraryFile): DropdownMenuItem[][] {
 
 // ---- «Carica»: into the client of the filter, else the person chooses one
 const uploadClient = ref<WorkspaceView | null>(null)
-const uploader = ref<{ choose: () => void } | null>(null)
+const uploader = ref<{ choose: () => void; forgetMedia: (id: string) => void } | null>(null)
 async function uploadInto(client: WorkspaceView) {
   uploadClient.value = client
   await nextTick()
@@ -280,7 +287,7 @@ function clearFilters() {
           data-client-filter
         />
         <div class="flex min-w-0 items-center gap-2 max-md:w-full md:contents">
-          <SearchField v-model="filter.q" :label="$t('library.searchAll')" />
+          <SearchField v-model="filter.q" :label="$t('library.searchAll')" class="md:max-w-52!" />
           <LibraryFilters
             :groups="filterGroups"
             :count="filter.use === 'all' ? 0 : 1"
@@ -332,6 +339,7 @@ function clearFilters() {
         :workspace="uploadClient"
         :folder-id="null"
         @changed="lib.load()"
+        @remove="startDelete"
       />
 
       <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
@@ -445,6 +453,7 @@ function clearFilters() {
       @retry="retry"
     />
 
+    <!-- the windows of the redesign, as in the client's library (control 29/12) -->
     <UModal
       v-model:open="deleteManyOpen"
       :title="
@@ -454,32 +463,37 @@ function clearFilters() {
           deletable.length || (deletingMany?.length ?? 0),
         )
       "
-      :description="
-        deletable.length === 0
-          ? $t('library.selection.deleteNone')
-          : $t('library.selection.deleteText')
-      "
+      :description="deleteManyText"
+      :ui="DIALOG_UI"
     >
-      <template v-if="deletable.length > 0 && deleteKept > 0" #body>
-        <p class="text-sm text-(--app-text-muted)" data-delete-kept>
+      <template #body>
+        <p class="text-(--app-text-muted)">{{ deleteManyText }}</p>
+        <p
+          v-if="deletable.length > 0 && deleteKept > 0"
+          class="mt-3 text-sm text-(--app-text-muted)"
+          data-delete-kept
+        >
           {{ $t('library.selection.deleteKept', { n: deleteKept }, deleteKept) }}
         </p>
       </template>
       <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton color="neutral" variant="ghost" @click="deletingMany = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-          <UButton
-            v-if="deletable.length > 0"
-            class="min-h-control"
-            color="error"
-            data-confirm-delete-many
-            @click="confirmDeleteMany"
-          >
-            {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="deletingMany = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          v-if="deletable.length > 0"
+          class="max-md:flex-1 max-md:justify-center"
+          color="error"
+          data-confirm-delete-many
+          @click="confirmDeleteMany"
+        >
+          {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
+        </UButton>
       </template>
     </UModal>
 
@@ -487,16 +501,23 @@ function clearFilters() {
       v-model:open="deleteOpen"
       :title="$t('library.deleteTitle', { name: deleting?.originalName ?? '' })"
       :description="$t('library.deleteText')"
+      :ui="DIALOG_UI"
     >
+      <template #body>
+        <p class="text-(--app-text-muted)">{{ $t('library.deleteText') }}</p>
+      </template>
       <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton color="neutral" variant="ghost" @click="deleting = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-          <UButton class="min-h-control" color="error" @click="confirmDelete">
-            {{ $t('library.delete') }}
-          </UButton>
-        </div>
+        <UButton
+          class="max-md:flex-1 max-md:justify-center"
+          color="neutral"
+          variant="outline"
+          @click="deleting = null"
+        >
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton class="max-md:flex-1 max-md:justify-center" color="error" @click="confirmDelete">
+          {{ $t('library.delete') }}
+        </UButton>
       </template>
     </UModal>
   </div>

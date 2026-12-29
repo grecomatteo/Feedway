@@ -28,6 +28,8 @@ const UPLOAD_CSS = `
 .drop .ic{width:28px;height:28px;color:var(--text-muted)}
 .drop input{position:absolute;width:1px;height:1px;opacity:0}
 .drop:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.drop .drag{display:none}
+@media (hover:hover) and (pointer:fine){.drop .drag{display:block}}
 .hint{font-size:13px;color:var(--text-muted)}
 .queue{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden}
 .queue:empty{display:none}
@@ -168,7 +170,7 @@ const limitsLine = (view: UploadPageView, until: string) =>
   `<p class="hint">Fino a ${String(view.maxFiles)} file. Foto fino a ${mb(view.limits.maxImageBytes)}, video fino a ${mb(view.limits.maxVideoBytes)}. Il link scade ${until}.</p>`
 
 const picker = `<div data-js hidden>
-<label class="drop">${UPLOAD_ICON}<span class="btn btn-main">Scegli foto e video</span><span class="hint">oppure trascinali qui</span><input type="file" multiple accept="image/*,video/*"></label>
+<label class="drop">${UPLOAD_ICON}<span class="btn btn-main">Scegli foto e video</span><span class="hint drag">oppure trascinali qui</span><input type="file" multiple accept="image/*,video/*"></label>
 </div>
 <p class="error" data-nojs>Per caricare i file serve JavaScript attivo nel browser.</p>
 <ul class="queue" aria-live="polite"></ul>`

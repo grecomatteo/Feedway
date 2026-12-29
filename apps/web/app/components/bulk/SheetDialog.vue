@@ -102,6 +102,8 @@ function add() {
   emit('add', ready.value, files.value)
   open.value = false
 }
+/** The window of the redesign, wider: the list of the files the sheet names (control 29/12). */
+const ui = { ...DIALOG_UI, content: `${DIALOG_UI.content} md:w-[40rem]` }
 </script>
 
 <template>
@@ -109,10 +111,11 @@ function add() {
     v-model:open="open"
     :title="$t('bulk.sheet.title')"
     :description="$t('bulk.sheet.text')"
-    :ui="{ content: 'max-w-[40rem]' }"
+    :ui="ui"
   >
     <template #body>
       <div class="space-y-5" data-sheet-dialog>
+        <p class="text-(--app-text-muted)">{{ $t('bulk.sheet.text') }}</p>
         <input
           ref="sheetInput"
           type="file"
@@ -245,19 +248,23 @@ function add() {
       </div>
     </template>
     <template #footer>
-      <div class="flex w-full flex-wrap justify-end gap-2">
-        <UButton color="neutral" variant="outline" @click="open = false">
-          {{ $t('bulk.sheet.cancel') }}
-        </UButton>
-        <UButton
-          :aria-disabled="ready.length === 0 ? 'true' : undefined"
-          :class="ready.length === 0 ? 'opacity-50' : ''"
-          data-sheet-add
-          @click="add"
-        >
-          {{ $t('bulk.sheet.add', ready.length) }}
-        </UButton>
-      </div>
+      <UButton
+        class="max-md:flex-1 max-md:justify-center"
+        color="neutral"
+        variant="outline"
+        @click="open = false"
+      >
+        {{ $t('bulk.sheet.cancel') }}
+      </UButton>
+      <UButton
+        :aria-disabled="ready.length === 0 ? 'true' : undefined"
+        class="max-md:flex-1 max-md:justify-center"
+        :class="ready.length === 0 ? 'opacity-50' : ''"
+        data-sheet-add
+        @click="add"
+      >
+        {{ $t('bulk.sheet.add', ready.length) }}
+      </UButton>
     </template>
   </UModal>
 </template>

@@ -6,6 +6,7 @@ import {
   frameAnswers,
   framing,
   previewTabs,
+  savedDestinations,
   shortCaption,
   viewOf,
 } from '../app/utils/post-preview.ts'
@@ -161,4 +162,51 @@ test('the text closed: two lines or so many characters, then «altro»', () => {
   expect(shortCaption('🍞'.repeat(25), limits).text).toBe('🍞'.repeat(20))
   // only spaces after: nothing more to open
   expect(shortCaption('Pane  \n', limits)).toEqual({ text: 'Pane', cut: false })
+})
+
+test('a post no one checks for this person is drawn as it is saved: its type, every file', () => {
+  const platformOf = (id: string) => (id === FB ? 'facebook' : id === 'gone' ? null : 'instagram')
+  const text = { common: 'Il pane' }
+  expect(
+    savedDestinations('carousel', [IG, FB], platformOf, ['image', 'video'], {
+      common: 'Il pane',
+      facebook: 'Il pane, sulla Pagina',
+    }),
+  ).toEqual([
+    { accountId: IG, platform: 'instagram', format: 'carousel', caption: 'Il pane', media: [0, 1] },
+    {
+      accountId: FB,
+      platform: 'facebook',
+      format: 'multi_photo',
+      caption: 'Il pane, sulla Pagina',
+      media: [0, 1],
+    },
+  ])
+  expect(
+    previewTabs(savedDestinations('photo', [IG, FB], platformOf, ['image'], text)).map(
+      (x) => x.view,
+    ),
+  ).toEqual(['instagram_feed', 'facebook_post'])
+  expect(
+    previewTabs(savedDestinations('reel', [IG, FB], platformOf, ['video'], text)).map(
+      (x) => x.view,
+    ),
+  ).toEqual(['instagram_reel', 'facebook_reel'])
+  expect(savedDestinations('story', [IG], platformOf, ['video'], text)[0]?.format).toBe(
+    'story_video',
+  )
+  expect(savedDestinations('story', [FB], platformOf, ['image'], text)[0]?.format).toBe(
+    'story_photo',
+  )
+  // a platform's text left blank goes out as the common one (D-53); a story publishes none
+  expect(
+    savedDestinations('photo', [IG], platformOf, ['image'], {
+      common: 'Il pane',
+      instagram: '  ',
+    })[0]?.caption,
+  ).toBe('Il pane')
+  expect(savedDestinations('story', [IG], platformOf, ['image'], text)[0]?.caption).toBe('')
+  // an account no longer in the client, or a post with no type yet: nothing to draw there
+  expect(previewTabs(savedDestinations('photo', ['gone'], platformOf, ['image'], text))).toEqual([])
+  expect(previewTabs(savedDestinations(null, [IG], platformOf, [], text))).toEqual([])
 })

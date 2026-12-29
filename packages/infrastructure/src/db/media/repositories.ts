@@ -31,6 +31,7 @@ const mediaColumns = {
   organizationId: media.organizationId,
   workspaceId: media.workspaceId,
   uploadedBy: media.uploadedBy,
+  fromClientLink: media.fromClientLink,
   kind: media.kind,
   status: media.status,
   originalName: media.originalName,

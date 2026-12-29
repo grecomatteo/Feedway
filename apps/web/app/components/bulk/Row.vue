@@ -155,7 +155,7 @@ const menu = computed(() => [
     <!-- narrow: picture, name and menu on the first line, then each field on its own; wide: one
          line of eight columns, as the head says -->
     <div
-      class="grid grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3 @min-[60rem]:grid-cols-[1.5rem_3.5rem_7.5rem_minmax(0,1fr)_12rem_12.5rem_6.5rem_2.25rem] @min-[60rem]:items-center"
+      class="grid grid-cols-[1.5rem_3.5rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-4 py-3 @min-[60rem]:grid-cols-[1.5rem_3.5rem_7.5rem_minmax(0,1fr)_10.5rem_11.5rem_10rem_2.25rem] @min-[60rem]:items-center"
       :class="row.selected ? 'bg-(--app-nav-hover)' : ''"
     >
       <UCheckbox
@@ -261,21 +261,23 @@ const menu = computed(() => [
         data-bulk-account
       />
 
+      <!-- narrow, the day goes on a line of its own when it and the time («--:-- Ora», 10 rem)
+           do not fit side by side: «Scegli il giorno» is read whole, never «Sceg…» -->
       <div
-        class="col-[2/-1] row-5 flex gap-2 @min-[60rem]:col-auto @min-[60rem]:row-auto @min-[60rem]:contents"
+        class="col-[2/-1] row-5 flex flex-wrap gap-2 @min-[60rem]:col-auto @min-[60rem]:row-auto @min-[60rem]:contents"
       >
         <DayField
           v-model="day"
           :label="$t('bulk.row.day', { n })"
           :today="today"
-          class="min-w-0 flex-1"
+          class="min-w-[11.5rem] flex-1 @min-[60rem]:min-w-0"
           data-bulk-day
         />
         <TimeField
           v-model="time"
           :label="$t('bulk.row.time', { n })"
           :empty-label="$t('bulk.row.noTime')"
-          class="shrink-0"
+          class="flex-1"
           data-bulk-time
         />
       </div>

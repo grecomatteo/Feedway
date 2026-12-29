@@ -76,7 +76,7 @@ function leaveFocus(e: FocusEvent) {
     :class="
       inline
         ? 'w-fit max-w-full'
-        : 'fixed bottom-7 left-1/2 z-50 -translate-x-1/2 max-md:right-3 max-md:bottom-[72px] max-md:left-3 max-md:translate-x-0'
+        : 'fixed bottom-7 left-1/2 z-50 -translate-x-1/2 max-md:right-3 max-md:bottom-[calc(72px+var(--safe-bottom))] max-md:left-3 max-md:translate-x-0'
     "
     @pointerenter="hold(true)"
     @pointerleave="hold(false)"
