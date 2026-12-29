@@ -867,7 +867,11 @@ defineExpose({
         </li>
       </ul>
       <!-- the client's space, quiet under its folders (on a phone the page says it) -->
-      <p class="mt-4 px-2.5 text-caption text-(--app-text-muted)" data-library-usage>
+      <p
+        v-if="lib.read.value"
+        class="mt-4 px-2.5 text-caption text-(--app-text-muted)"
+        data-library-usage
+      >
         {{ $t('library.usageOf', { used: formatBytes(lib.usedBytes.value) }) }}
       </p>
     </nav>
@@ -1027,22 +1031,10 @@ defineExpose({
       <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
       <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
-      <ul
+      <TileSkeleton
         v-if="status === 'pending' && files.length === 0"
-        :aria-label="$t('library.loading')"
-        aria-busy="true"
-        class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
-      >
-        <li
-          v-for="n in 8"
-          :key="n"
-          class="rounded-card border border-(--app-border) bg-(--app-surface) p-2"
-        >
-          <div class="skeleton aspect-square rounded-thumb" />
-          <div class="skeleton mt-2 h-4 w-3/4 rounded" />
-          <div class="skeleton mt-1.5 h-3 w-1/3 rounded" />
-        </li>
-      </ul>
+        :label="$t('library.loading')"
+      />
       <LoadFailed
         v-else-if="status === 'error'"
         :text="$t('library.loadError')"
@@ -1063,7 +1055,7 @@ defineExpose({
         <EmptyState
           v-else
           :title="$t('library.empty')"
-          :text="$t('library.emptyText')"
+          :text="readOnly ? undefined : $t('library.emptyText')"
           icon="i-lucide-images"
         />
       </template>

@@ -128,6 +128,11 @@ const back = computed(() => {
     : calendar
 })
 const profileList = computed(() => profiles.data.value?.items ?? [])
+// a new post where the person writes none: the page says so, never an editor that saves nothing
+const mayWrite = computed(
+  () =>
+    client.value !== null && client.value.archivedAt === null && client.value.myRole !== 'viewer',
+)
 </script>
 
 <template>
@@ -155,6 +160,18 @@ const profileList = computed(() => profiles.data.value?.items ?? [])
         <NuxtLink :to="planPage" class="underline">{{ $t('posts.plan.backToPlan') }}</NuxtLink>
       </p>
     </div>
+    <div
+      v-else-if="client && firstId === null && !mayWrite"
+      class="mx-auto max-w-[42.5rem] px-gutter pt-page-top"
+    >
+      <PageMissing
+        :title="$t('posts.editor.newTitle')"
+        :text="$t('posts.editor.notAllowed')"
+        :detail="$t('posts.editor.notAllowedText')"
+        :to="back"
+        :action="$t('bulk.toCalendar')"
+      />
+    </div>
     <PostOutcome
       v-else-if="client && outcome"
       :key="`outcome-${outcome.id}`"
@@ -175,6 +192,8 @@ const profileList = computed(() => profiles.data.value?.items ?? [])
       :profiles-loading="profiles.status.value === 'pending' || profiles.status.value === 'idle'"
       :back="back"
       :editing="editingId !== null"
+      :profiles-failed="profiles.status.value === 'error'"
+      @retry-profiles="profiles.refresh()"
       @outcome="outcomeAgain"
     />
     <div v-else class="px-gutter pt-page-top"><ListSkeleton /></div>

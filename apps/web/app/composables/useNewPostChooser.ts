@@ -11,7 +11,7 @@ import { newPostQuery, parseNewPostQuery } from '~/utils/new-post-address'
  */
 export function useNewPostChooser() {
   const org = useOrganization()
-  const { data, status } = useWorkspaces()
+  const { data, status, refresh } = useWorkspaces()
   const open = useState('new-post-chooser-open', () => false)
   const start = useState<LocationQuery>('new-post-chooser-start', () => ({}))
 
@@ -42,5 +42,5 @@ export function useNewPostChooser() {
     const onChooser = route.path.replace(/\/$/, '') === org.to('/post/nuovo')
     await navigateTo(editorOf(slug), { replace: onChooser })
   }
-  return { open, usable, clients, status, ask, choose, editorOf }
+  return { open, usable, clients, status, refresh, ask, choose, editorOf }
 }

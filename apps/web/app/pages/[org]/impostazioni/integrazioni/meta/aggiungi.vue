@@ -160,7 +160,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       />
       <LoadFailed
         v-else-if="appError"
-        :text="$t('account.loadError')"
+        :text="$t('metaIntegration.loadError')"
         @retry="() => refreshApp()"
       />
 

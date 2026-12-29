@@ -181,17 +181,12 @@ const initials = (name: string) =>
   </PostEditorRow>
   <PostEditorRow heading="post-notes" :label="$t('posts.notes.title')">
     <div class="flex flex-col gap-2.5">
+      <LoadFailed v-if="notesFailed" :text="$t('posts.notes.loadError')" @retry="loadNotes()" />
       <div
-        v-if="notesFailed || (notes && notes.length > 0)"
+        v-else-if="notes && notes.length > 0"
         class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"
       >
-        <p v-if="notesFailed" role="alert" class="px-4 py-3 text-detail text-(--app-danger)">
-          {{ $t('posts.notes.loadError') }}
-          <UButton color="neutral" variant="outline" size="sm" @click="loadNotes">
-            {{ $t('account.retry') }}
-          </UButton>
-        </p>
-        <ul v-else-if="notes && notes.length > 0" class="divide-y divide-(--app-border)">
+        <ul class="divide-y divide-(--app-border)">
           <li v-for="n in notes" :key="n.id" class="flex gap-3 px-4 py-3">
             <span
               class="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--app-surface-sunken) text-caption font-semibold"

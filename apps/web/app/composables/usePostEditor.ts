@@ -1171,6 +1171,7 @@ export function usePostEditor(opts: {
     post,
     tried,
     loadState,
+    load,
     status,
     editable,
     mine,

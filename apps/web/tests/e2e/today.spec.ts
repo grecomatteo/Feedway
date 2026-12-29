@@ -260,7 +260,7 @@ test('a read that fails says so, and «Riprova» reads again', async ({ page }) 
   })
   await page.goto(`/${owner.organizationSlug}`)
   const out = section(page, 'In uscita')
-  await expect(out.getByRole('alert')).toHaveText(/Non siamo riusciti a leggere i post in uscita/)
+  await expect(out.getByRole('alert')).toHaveText(/Non siamo riusciti a caricare i post in uscita/)
   // the same row as every other failed read: the red sign and «Riprova» (D, state 1)
   await expect(out.locator('[data-load-failed]')).toBeVisible()
   // the strip does not claim the days are free when it could not read them
@@ -310,7 +310,7 @@ test('a failed read of what to fix says so, and «Riprova» reads again', async 
   const failed = page.locator('[data-today-issues-failed]')
   await expect(failed).toHaveRole('alert')
   await expect(failed).toHaveAttribute('data-load-failed')
-  await expect(failed).toContainText('Non siamo riusciti a leggere cosa c’è da sistemare.')
+  await expect(failed).toContainText('Non siamo riusciti a caricare cosa c’è da sistemare.')
   await expect(page.locator('[data-today-calm]')).toHaveCount(0)
   failing = false
   await failed.getByRole('button', { name: 'Riprova' }).click()

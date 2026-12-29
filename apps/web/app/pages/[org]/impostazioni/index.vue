@@ -194,7 +194,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       {{ $t('orgSettings.ownerOnly') }}
     </p>
     <ListSkeleton v-if="status === 'pending' || status === 'idle'" :label="$t('account.loading')" />
-    <LoadFailed v-else-if="error" :text="$t('account.loadError')" @retry="() => refresh()" />
+    <LoadFailed v-else-if="error" :text="$t('orgSettings.loadError')" @retry="() => refresh()" />
     <template v-else-if="data">
       <form
         class="grid gap-3"

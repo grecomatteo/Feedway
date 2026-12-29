@@ -182,7 +182,7 @@ test('a status that cannot be read says so and offers to try again', async ({ pa
     route.fulfill({ status: 500, body: '{"error":{"code":"INTERNAL","message":"x"}}' }),
   )
   await page.goto('/piattaforma/stato')
-  await expect(page.getByText('Non riesco a leggere lo stato del server.')).toBeVisible()
+  await expect(page.getByText('Non siamo riusciti a caricare lo stato del server.')).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
 })
 
@@ -199,7 +199,7 @@ test('a refresh that fails keeps the status it read, with a note', async ({ page
   await page.clock.runFor(31_000)
   await expect(page.getByTestId('status-stale')).toContainText('Non riesco ad aggiornare lo stato')
   await expect(page.getByTestId('status-worker')).toBeVisible()
-  await expect(page.getByText('Non riesco a leggere lo stato del server.')).toBeHidden()
+  await expect(page.getByText('Non siamo riusciti a caricare lo stato del server.')).toBeHidden()
 })
 
 test('an agency’s Owner does not see the page', async ({ page }) => {

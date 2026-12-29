@@ -222,7 +222,13 @@ const description = computed(() =>
 
 <template>
   <LoadFailed v-if="loadFailed" :text="$t('notifications.prefs.loadError')" @retry="load()" />
-  <template v-else-if="prefs">
+  <ListSkeleton
+    v-else-if="!prefs"
+    :label="$t('notifications.prefs.loading')"
+    :rows="5"
+    :action="false"
+  />
+  <template v-else>
     <SettingsGroup
       :title="$t('notifications.prefs.title')"
       :description="description"

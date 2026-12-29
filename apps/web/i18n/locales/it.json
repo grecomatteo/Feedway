@@ -22,7 +22,7 @@
     "text": "Feedway ha bisogno della rete per mostrare i dati aggiornati: quando torna, riprova."
   },
   "account": {
-    "loading": "Carico il tuo account…",
+    "loading": "Carico i dati…",
     "loadError": "Non siamo riusciti a caricare il tuo account.",
     "signedOut": "Accedi per vedere il tuo account.",
     "retry": "Riprova",
@@ -68,7 +68,7 @@
     "telegram": {
       "title": "Telegram",
       "none": "Nessun bot di Telegram",
-      "loadError": "Non riesco a leggere i collegamenti con Telegram.",
+      "loadError": "Non siamo riusciti a caricare i collegamenti con Telegram.",
       "linked": "Collegato",
       "pending": "In attesa di «Avvia»",
       "notLinked": "Non collegato",
@@ -168,7 +168,8 @@
       "access": "Accesso",
       "secondFactor": "Verifica in due passaggi",
       "account": "Account"
-    }
+    },
+    "loadError": "Non siamo riusciti a caricare le impostazioni di sicurezza."
   },
   "devices": {
     "title": "Dispositivi",
@@ -187,7 +188,8 @@
     "confirmTitle": "Uscire da tutti i dispositivi?",
     "confirmText": "Esci anche da questo: dovrai accedere di nuovo ovunque.",
     "confirm": "Esci da tutti",
-    "allSignedOut": "Sei uscito da tutti i dispositivi."
+    "allSignedOut": "Sei uscito da tutti i dispositivi.",
+    "loadError": "Non siamo riusciti a caricare i tuoi dispositivi."
   },
   "dataExport": {
     "title": "Privacy",
@@ -692,7 +694,7 @@
     "issues": {
       "title": "Da sistemare",
       "none": "Niente da sistemare.",
-      "failed": "Non siamo riusciti a leggere cosa c’è da sistemare.",
+      "failed": "Non siamo riusciti a caricare cosa c’è da sistemare.",
       "count": ", 1 cosa da sistemare | , {n} cose da sistemare",
       "profile": {
         "reconnect": "{name} da ricollegare",
@@ -764,7 +766,7 @@
       "empty": "Niente in programma oggi e domani.",
       "emptyDay": "Niente in programma questo giorno.",
       "none": "Niente in programma.",
-      "failed": "Non siamo riusciti a leggere i post in uscita.",
+      "failed": "Non siamo riusciti a caricare i post in uscita.",
       "calendar": "Tutti i post"
     },
     "drafts": {
@@ -782,6 +784,11 @@
       "all": "Tutti i clienti",
       "none": "niente in programma",
       "scheduled": "{n} in programma | {n} in programma"
+    },
+    "side": {
+      "both": "Non siamo riusciti a caricare le bozze e i clienti recenti.",
+      "drafts": "Non siamo riusciti a caricare le bozze da finire.",
+      "clients": "Non siamo riusciti a caricare i clienti recenti."
     }
   },
   "agencyHome": {
@@ -828,7 +835,8 @@
       "auth": "Utente o password SMTP non corretti.",
       "connection": "Connessione al server non riuscita.",
       "rejected": "Il server ha rifiutato il messaggio."
-    }
+    },
+    "loadError": "Non siamo riusciti a caricare le impostazioni delle email."
   },
   "roleExplain": {
     "member": "Lavora solo sui clienti che gli assegni, con il ruolo scelto per ciascuno.",
@@ -944,7 +952,8 @@
       "notOut": "Nessun post non uscito | 1 post non uscito | {n} post non usciti",
       "paused": "Nessun post in pausa | 1 post in pausa | {n} post in pausa",
       "problem": "Nessun post con un problema | 1 post con un problema | {n} post con un problema"
-    }
+    },
+    "activityError": "Non siamo riusciti a caricare i prossimi post dei clienti."
   },
   "workspaceAccounts": {
     "title": "Account del cliente",
@@ -1058,7 +1067,8 @@
     "you": "Sei tu",
     "noSecondFactor": "Senza verifica in due passaggi",
     "makeAdmin": "Rendi Admin",
-    "makeMember": "Rendi Membro"
+    "makeMember": "Rendi Membro",
+    "invitesLoadError": "Non siamo riusciti a caricare gli inviti."
   },
   "transfer": {
     "button": "Cedi l'agenzia",
@@ -1228,7 +1238,8 @@
       "title": "Libreria dei clienti",
       "postFolders": "Una cartella per ogni post",
       "postFoldersHint": "Quando un post esce, i suoi file ancora fuori dalle cartelle vanno in una cartella nuova della libreria, per esempio «2026-12-07 Carosello – Calendario dell'Avvento». I post già usciti restano come sono."
-    }
+    },
+    "loadError": "Non siamo riusciti a caricare le impostazioni dell’agenzia."
   },
   "integrations": {
     "back": "Integrazioni",
@@ -1241,7 +1252,8 @@
       "explain": "Notifiche e comandi /oggi e /problemi",
       "own": "Bot dell'agenzia: {'@'}{name}",
       "platform": "Bot della piattaforma"
-    }
+    },
+    "loadError": "Non siamo riusciti a caricare lo stato delle integrazioni."
   },
   "metaIntegration": {
     "title": "Meta",
@@ -1347,7 +1359,7 @@
     "emptyText": "Collega l'utente di sistema Meta e importa le Pagine e i profili Instagram dei clienti.",
     "more": "Mostra altri account",
     "loading": "Carico gli account social…",
-    "loadError": "Non siamo riusciti a caricare gli account social.",
+    "loadError": "Non siamo riusciti a caricare i profili.",
     "workspaceCount": "Assegnato a {n} cliente | Assegnato a {n} clienti",
     "add": "Aggiungi account",
     "connectionsError": "Non siamo riusciti a caricare i collegamenti.",
@@ -1471,7 +1483,8 @@
       "review": "Rivedi la prima configurazione",
       "reviewShort": "Rivedi"
     },
-    "group": "Configurazione"
+    "group": "Configurazione",
+    "loadError": "Non siamo riusciti a caricare la configurazione."
   },
   "metaToken": {
     "explain": "Incolla il token generato per l'utente di sistema nel Business Manager. Lo verifichiamo con Meta prima di salvarlo: fino ad allora resta valido quello di prima.",
@@ -1591,7 +1604,8 @@
       "lime": "Lime",
       "yellow": "Giallo",
       "brown": "Marrone"
-    }
+    },
+    "loadError": "Non siamo riusciti a caricare il colore dell’agenzia."
   },
   "logo": {
     "title": "Logo dell'agenzia",
@@ -1654,7 +1668,7 @@
     "ofAgency": "Informativa di {agency}",
     "group": "Informativa",
     "read": "Leggi",
-    "loadError": "Non siamo riusciti a caricare l'informativa dell'agenzia."
+    "loadError": "Non siamo riusciti a caricare l’informativa sulla privacy."
   },
   "userMenu": {
     "label": "Il tuo account",
@@ -1891,7 +1905,7 @@
       "back": "Tutti i clienti"
     },
     "empty": "Ancora nessun file",
-    "emptyText": "Le foto e i video di questo cliente compaiono qui. Usa «Carica file», trascinali qui o incolla un'immagine.",
+    "emptyText": "Le foto e i video di questo cliente compaiono qui. Usa «Carica», trascinali qui o incolla un'immagine.",
     "emptyFolder": "Questa cartella è vuota",
     "emptyFolderText": "Carica qui dei file, oppure sposta un file con «Sposta in…».",
     "noMatch": "Nessun file corrisponde ai filtri",
@@ -2068,7 +2082,8 @@
     },
     "searchAll": "Cerca per nome o tag",
     "upload": "Carica",
-    "uploadTo": "Carica in…"
+    "uploadTo": "Carica in…",
+    "filesLoadError": "Non siamo riusciti a caricare gli ultimi file."
   },
   "upload": {
     "choose": "Carica file",
@@ -2521,7 +2536,7 @@
     }
   },
   "posts": {
-    "contentSettingsFailed": "Non siamo riusciti a leggere etichette, modelli e gruppi del cliente.",
+    "contentSettingsFailed": "Non siamo riusciti a caricare etichette, modelli e gruppi del cliente.",
     "type": {
       "title": "Tipo",
       "photo": "Foto",
@@ -2573,7 +2588,7 @@
       "all": "Tutti",
       "photos": "Foto",
       "videos": "Video",
-      "error": "Non riesco a leggere la libreria. Riprova tra poco.",
+      "error": "Non siamo riusciti a caricare la libreria.",
       "empty": "Nessun file da aggiungere",
       "more": "Mostra altri",
       "room": "Hai scelto tutti i file che il post può avere: al massimo {max}. | Puoi sceglierne ancora uno: un post ha al massimo {max} file. | Puoi sceglierne ancora {n}: un post ha al massimo {max} file.",
@@ -2758,7 +2773,7 @@
       "missingTitle": "Post non trovato",
       "postTitle": "Post",
       "backToPosts": "Torna ai post",
-      "loadFailed": "Non riesco ad aprire il post. Ricarica la pagina tra poco.",
+      "loadFailed": "Non siamo riusciti a caricare il post.",
       "archived": "Il cliente è archiviato: i suoi post si leggono e non si modificano.",
       "viewer": "Puoi vedere il post, non modificarlo.",
       "cancelled": "Il post è annullato: si legge soltanto.",
@@ -2769,7 +2784,9 @@
       "trashed": "Questa bozza è negli Eliminati: ripristinala per modificarla.",
       "trashedCancelled": "Questo post è negli Eliminati: ripristinalo per rivederlo tra i post.",
       "trashedNow": "Questa bozza è stata eliminata. Se la ripristini, le modifiche non salvate si perdono.",
-      "restore": "Ripristina"
+      "restore": "Ripristina",
+      "notAllowed": "Qui non puoi scrivere post",
+      "notAllowedText": "Serve un ruolo che scrive i post di questo cliente, e il cliente non deve essere archiviato."
     },
     "preview": {
       "title": "Anteprima",
@@ -2829,7 +2846,7 @@
       "title": "Post",
       "titleOf": "Post di {name}",
       "loading": "Carico i post…",
-      "failed": "Non siamo riusciti a leggere i post.",
+      "failed": "Non siamo riusciti a caricare i post.",
       "retry": "Riprova",
       "empty": "Ancora nessun post per questo cliente.",
       "search": "Cerca nel testo o in un profilo",
@@ -2944,7 +2961,7 @@
       "keep": "Annulla",
       "empty": "Nessuna nota.",
       "you": "Tu",
-      "loadError": "Le note non si sono caricate.",
+      "loadError": "Non siamo riusciti a caricare le note.",
       "title": "Note interne"
     },
     "state": {
@@ -2970,7 +2987,7 @@
       },
       "originals": "Le copie pubblicate sono state tolte: questa è l'anteprima dei file originali.",
       "by": "di {name}",
-      "loadFailed": "Non riesco a leggere l'esito. Riprova tra poco.",
+      "loadFailed": "Non siamo riusciti a caricare l’esito del post.",
       "unknownAccount": "Account non più collegato",
       "open": "Apri su {platform}",
       "retry": "Riprova",
@@ -3086,7 +3103,7 @@
     "titleOf": "Impostazioni dei contenuti · {name}",
     "readOnly": "Le cambia chi gestisce questo cliente: tu puoi leggerle.",
     "archived": "Il cliente è archiviato: le sue impostazioni non si cambiano.",
-    "loadError": "Etichette, modelli e gruppi non si sono caricati.",
+    "loadError": "Non siamo riusciti a caricare etichette, modelli e gruppi.",
     "save": "Salva",
     "savedShort": "Salvato",
     "savedOne": "«{name}» salvato.",
@@ -3113,7 +3130,7 @@
       "text": "Gli orari in cui di solito esce un post.",
       "none": "Nessuna fascia",
       "addFirst": "Aggiungi una fascia",
-      "loadError": "Le fasce orarie non si sono caricate.",
+      "loadError": "Non siamo riusciti a caricare le fasce orarie.",
       "copyMonday": "Copia il lunedì su mar–ven",
       "add": "Aggiungi",
       "addTo": "Aggiungi una fascia di {day}",
@@ -3443,7 +3460,7 @@
     "emptyHelp": "Qui arrivano gli esiti dei post e gli avvisi sugli account.",
     "emptyUnread": "Nessuna notifica da leggere",
     "noMatch": "Nessuna notifica con questi filtri",
-    "loadError": "Le notifiche non si sono caricate.",
+    "loadError": "Non siamo riusciti a caricare le notifiche.",
     "actionError": "Non è stato possibile segnarla come letta. Riprova.",
     "show": "Mostra",
     "filters": {
@@ -3563,7 +3580,7 @@
       "everythingHelp": "Per le prove: ogni notifica su ogni canale, anche sotto il livello scelto.",
       "emailPostFails": "Email quando un post non esce",
       "emailPostFailsHelp": "Arriva sempre a chi ha programmato il post.",
-      "loadError": "Le preferenze delle notifiche non si sono caricate.",
+      "loadError": "Non siamo riusciti a caricare le preferenze delle notifiche.",
       "telegramLater": "Telegram compare qui quando lo colleghi in «Profilo e preferenze».",
       "customize": "Personalizza",
       "channelFor": "{channel}: {what}",
@@ -3588,8 +3605,10 @@
           "title": "Piattaforma",
           "text": "Worker fermo e ripartito, backup non riuscito"
         }
-      }
-    }
+      },
+      "loading": "Carico le preferenze…"
+    },
+    "loading": "Carico le notifiche…"
   },
   "platformIntegrations": {
     "title": "Integrazioni della piattaforma",
@@ -3599,7 +3618,7 @@
   "platformStatus": {
     "title": "Stato del server",
     "explain": "Lo stato del server. Si guarda quando arriva un avviso o qualcosa non va.",
-    "loadError": "Non riesco a leggere lo stato del server.",
+    "loadError": "Non siamo riusciti a caricare lo stato del server.",
     "stale": "Non riesco ad aggiornare lo stato: quello che vedi è delle {time}. Riprovo da solo.",
     "ago": {
       "second": "1 secondo fa",
@@ -3708,7 +3727,7 @@
     "noneTitle": "Nessun battito ricevuto",
     "noneExplain": "Il worker batte ogni 30 secondi da quando parte. Se non compare niente, non è mai partito: controlla con docker compose ps sul server.",
     "silentExplain": "Il worker non batte da più di 2 minuti: pubblicazioni e notifiche sono ferme. Ti abbiamo mandato un avviso per email; quando riparte ne arriva un altro.",
-    "loadError": "Non riesco a leggere lo stato del worker."
+    "loadError": "Non siamo riusciti a caricare lo stato del worker."
   },
   "externalWatch": {
     "title": "Sorveglianza esterna",
@@ -3736,7 +3755,7 @@
     "remove": "Togli la sorveglianza",
     "removeShort": "Togli",
     "removeExplain": "Feedway smette di chiamare il servizio, che dopo qualche minuto ti segnalerà il silenzio: mettilo in pausa anche lì.",
-    "loadError": "Non riesco a leggere la sorveglianza esterna.",
+    "loadError": "Non siamo riusciti a caricare la sorveglianza esterna.",
     "guide": {
       "title": "Come impostarla",
       "account": "Crea un account gratuito su healthchecks.io.",
@@ -3774,7 +3793,7 @@
       "agency": "Il bot dell'agenzia smette di mandare notifiche. Ognuno di voi dovrà collegare Telegram al bot della piattaforma in «Profilo e preferenze»."
     },
     "rejectedAt": "Telegram ha rifiutato il token il {when}: forse è stato revocato con {'@'}BotFather. Incollane uno nuovo.",
-    "loadError": "Non riesco a leggere il bot Telegram.",
+    "loadError": "Non siamo riusciti a caricare il bot Telegram.",
     "guide": {
       "title": "Come creare il bot",
       "open": "Su Telegram apri {'@'}BotFather e scrivi /newbot.",
@@ -3838,7 +3857,7 @@
     },
     "add": "Nuovo post per {day}",
     "addHere": "Nuovo post in questo giorno",
-    "failed": "Il calendario non si è caricato.",
+    "failed": "Non siamo riusciti a caricare il calendario.",
     "truncated": "Ci sono più di 2.000 post in questo periodo: ne vedi una parte. Restringi con i filtri.",
     "noMatch": "Nessun post con questi filtri in questo periodo",
     "noPlanMatch": "Nessun contenuto del piano da preparare in questo periodo.",
@@ -3919,7 +3938,7 @@
       "drafts": "Bozze senza data",
       "noDrafts": "Nessuna bozza senza data",
       "noDraftsMatch": "Nessuna bozza senza data con questi filtri",
-      "draftsFailed": "Le bozze senza data non si sono caricate.",
+      "draftsFailed": "Non siamo riusciti a caricare le bozze senza data.",
       "draftsTruncated": "Vedi le 200 bozze cambiate per ultime.",
       "removeEmpty": "Elimina le bozze vuote | Elimina la bozza vuota | Elimina le {n} bozze vuote",
       "removeTitle": "Eliminare le bozze vuote?",
@@ -3967,8 +3986,8 @@
       "drag": "Trascina su un giorno",
       "useInPost": "Usa in un post",
       "useFor": "Usa «{name}» in un post",
-      "empty": "Nessun file qui.",
-      "failed": "La libreria non si è caricata.",
+      "empty": "Nessun file qui",
+      "failed": "Non siamo riusciti a caricare la libreria.",
       "more": "Mostra altri"
     },
     "grid": {
@@ -3977,9 +3996,9 @@
       "hint": "I programmati dei prossimi 30 giorni, sopra gli ultimi 30 pubblicati.",
       "hintMoveTouch": "I programmati dei prossimi 30 giorni, sopra gli ultimi 30 pubblicati. Per scambiare gli orari di due programmati, usa «Scambia con…» dal menu «⋯» di uno dei due.",
       "hintMove": "I programmati dei prossimi 30 giorni, sopra gli ultimi 30 pubblicati. Per scambiare gli orari di due programmati, trascinane uno sull’altro o usa «Scambia con…» dal suo menu.",
-      "noAccount": "Questo cliente non ha un account Instagram: la griglia è solo di Instagram.",
+      "noAccount": "Nessun profilo Instagram",
       "noScheduled": "Nessun post programmato su questo account nei prossimi 30 giorni.",
-      "failedRead": "La griglia non si è caricata.",
+      "failedRead": "Non siamo riusciti a caricare la griglia.",
       "retry": "Riprova",
       "unread": {
         "unreachable": "Il collegamento di questo account non funziona",
@@ -4000,13 +4019,14 @@
       "undone": "Scambio annullato.",
       "failed": "Gli orari non si sono scambiati. {reason}",
       "changed": "Un’altra persona ha cambiato uno dei due nel frattempo: la griglia ora è aggiornata.",
-      "gone": "Uno dei due non è più tra i programmati di questo account: la griglia ora è aggiornata."
+      "gone": "Uno dei due non è più tra i programmati di questo account: la griglia ora è aggiornata.",
+      "noAccountText": "La griglia mostra il profilo Instagram del cliente, e questo cliente non ne ha."
     }
   },
   "plan": {
     "title": "Piano editoriale",
     "off": "Il piano editoriale non è attivo per questa agenzia",
-    "loadError": "Non riesco a leggere il piano. Riprova tra poco.",
+    "loadError": "Non siamo riusciti a caricare il piano.",
     "prevMonth": "Mese precedente",
     "nextMonth": "Mese successivo",
     "today": "Oggi",
@@ -4019,7 +4039,6 @@
     "choose": {
       "title": "Scegli un cliente per vedere il piano",
       "readOnly": "Solo lettura",
-      "none": "Non vedi nessun cliente in cui fare il piano.",
       "again": "Scegli il cliente"
     },
     "state": {
@@ -4307,7 +4326,7 @@
     "keepNote": "Si cancellano da soli dopo 30 giorni.",
     "none": "Niente negli Eliminati",
     "noneMatch": "Niente negli Eliminati con questi filtri",
-    "loadFailed": "Gli Eliminati non si sono caricati.",
+    "loadFailed": "Non siamo riusciti a caricare gli elementi eliminati.",
     "truncated": "Vedi i 200 post eliminati per ultimi.",
     "purgeIn": "Si cancella stanotte | Si cancella domani | Si cancella tra {n} giorni",
     "autoTrashIn": "Va negli Eliminati stanotte | Va negli Eliminati domani | Va negli Eliminati tra {n} giorni",
@@ -4371,7 +4390,7 @@
       "title": "Manca l'indirizzo pubblico",
       "text": "Feedway non ha un indirizzo pubblico (PUBLIC_URL), quindi un link non si aprirebbe. Va acceso sul server: guida «Host pubblico dei media», sezione «Accenderlo» (docs/runbooks/media.md)."
     },
-    "failed": "Non riesco a leggere i link.",
+    "failed": "Non siamo riusciti a caricare i link.",
     "empty": "Ancora nessun link",
     "active": "Attivi · {n}",
     "stopped": "Non più attivi",
@@ -4513,7 +4532,7 @@
         "title": "Gli agenti sono spenti",
         "text": "L’Owner li ha spenti in tutte le tue agenzie. Può riaccenderli da Impostazioni → Agenti dell'agenzia."
       },
-      "loadError": "Non siamo riusciti a leggere la richiesta.",
+      "loadError": "Non siamo riusciti a caricare la richiesta.",
       "home": "Vai al pannello"
     },
     "guide": {
@@ -4747,7 +4766,7 @@
     "waiting": "Meta era occupato all’ultima lettura: i numeri si aggiornano al prossimo giro.",
     "unavailable": "L’ultima lettura da Meta non è riuscita: si riprova al prossimo giro.",
     "reconnect": "Vai a Meta",
-    "loadFailed": "Le statistiche non si sono caricate.",
+    "loadFailed": "Non siamo riusciti a caricare le statistiche.",
     "rangeTitle": "Scegli il periodo",
     "from": "Dal",
     "to": "Al",

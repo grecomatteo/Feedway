@@ -107,9 +107,11 @@ const moving = inject(CALENDAR_MOVING, null)
         :text="$t('calendar.library.failed')"
         @retry="lib.load()"
       />
-      <p v-else-if="shown.length === 0" class="text-detail text-(--app-text-muted)">
-        {{ $t('calendar.library.empty') }}
-      </p>
+      <EmptyState
+        v-else-if="shown.length === 0"
+        icon="i-lucide-images"
+        :title="$t('calendar.library.empty')"
+      />
       <ul
         v-else
         class="grid grid-cols-2 gap-x-2 gap-y-3"

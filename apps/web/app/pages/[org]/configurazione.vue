@@ -107,7 +107,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
   <PageShell :title="$t('firstSetup.title')" :summary="$t('firstSetup.explain')">
     <LoadFailed
       v-if="setup.error.value"
-      :text="$t('account.loadError')"
+      :text="$t('firstSetup.loadError')"
       @retry="() => setup.refresh()"
     />
     <ListSkeleton v-else-if="reached === null" :label="$t('account.loading')" />

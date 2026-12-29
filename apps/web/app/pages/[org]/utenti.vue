@@ -38,10 +38,15 @@ const { data, status, error, refresh } = useFetch<{ items: Member[] }>(() => org
   server: false,
   lazy: true,
 })
-const { data: invites, refresh: refreshInvites } = useFetch<{ items: Invite[] }>(
-  () => org.api('/invites'),
-  { key: () => `invites-${org.slug.value}`, server: false, lazy: true },
-)
+const {
+  data: invites,
+  error: invitesError,
+  refresh: refreshInvites,
+} = useFetch<{ items: Invite[] }>(() => org.api('/invites'), {
+  key: () => `invites-${org.slug.value}`,
+  server: false,
+  lazy: true,
+})
 const myId = computed(() => org.me.value?.id ?? '')
 const isOwner = computed(() => org.role.value === 'owner')
 const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
@@ -146,10 +151,23 @@ const members = computed(() => data.value?.items ?? [])
 const active = computed(() => members.value.filter((m) => m.status === 'active'))
 const suspended = computed(() => members.value.filter((m) => m.status !== 'active'))
 const openInvites = computed(() => invites.value?.items ?? [])
+// no count before the people are read: «0» would be false
 const tabs = computed(() => [
-  { value: 'active' as const, label: t('users.tabs.active'), count: active.value.length },
-  { value: 'invites' as const, label: t('users.tabs.invites'), count: openInvites.value.length },
-  { value: 'disabled' as const, label: t('users.tabs.disabled'), count: suspended.value.length },
+  {
+    value: 'active' as const,
+    label: t('users.tabs.active'),
+    ...(data.value ? { count: active.value.length } : {}),
+  },
+  {
+    value: 'invites' as const,
+    label: t('users.tabs.invites'),
+    ...(invites.value ? { count: openInvites.value.length } : {}),
+  },
+  {
+    value: 'disabled' as const,
+    label: t('users.tabs.disabled'),
+    ...(data.value ? { count: suspended.value.length } : {}),
+  },
 ])
 const shownMembers = computed(() =>
   (tab.value === 'disabled' ? suspended.value : active.value).filter((m) =>
@@ -334,8 +352,19 @@ async function transferred() {
       <LoadFailed v-else-if="error" :text="$t('users.loadError')" @retry="refresh()" />
 
       <template v-else-if="tab === 'invites'">
+        <LoadFailed
+          v-if="invitesError"
+          :text="$t('users.invitesLoadError')"
+          @retry="refreshInvites()"
+        />
+        <TableSkeleton
+          v-else-if="!invites"
+          :label="$t('account.loading')"
+          :columns="[$t('users.col.person'), $t('users.col.role'), $t('users.col.clients')]"
+          :rows="2"
+        />
         <EmptyState
-          v-if="shownInvites.length === 0"
+          v-else-if="shownInvites.length === 0"
           :title="query.trim() ? $t('users.noMatch', { q: query.trim() }) : $t('users.noInvites')"
         />
         <ListSurface

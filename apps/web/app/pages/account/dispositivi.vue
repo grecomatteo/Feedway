@@ -37,7 +37,7 @@ const allSignedOut = ref(false)
     <ListSkeleton v-else-if="!data && !error" :label="$t('account.loading')" />
     <LoadFailed
       v-else-if="error"
-      :text="signedOut ? $t('account.signedOut') : $t('account.loadError')"
+      :text="signedOut ? $t('account.signedOut') : $t('devices.loadError')"
       :retry="!signedOut"
       @retry="() => refresh()"
     />

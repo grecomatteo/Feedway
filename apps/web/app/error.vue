@@ -78,7 +78,7 @@ const signIn = () => clearError({ redirect: '/accedi' })
         <p class="mb-2 text-detail font-medium text-(--app-text-muted)">
           {{ t('errorPage.statusLabel', { status }) }}
         </p>
-        <h1 id="error-title" ref="heading" tabindex="-1" class="mb-2 outline-none">
+        <h1 id="error-title" ref="heading" tabindex="-1" class="mb-2 outline-none!">
           {{ t(`errorPage.${kind}.title`) }}
         </h1>
         <p class="mb-6 text-detail text-(--app-text-muted)">

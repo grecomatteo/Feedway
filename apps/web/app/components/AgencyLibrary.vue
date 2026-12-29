@@ -19,7 +19,7 @@ const { t } = useI18n()
 const { failure } = useApi()
 const org = useOrganization()
 const lib = useAgencyLibrary({ workspaceId: null })
-const { filter, files, counts, status } = lib
+const { filter, files, counts, read, status } = lib
 const { view, columns } = useLibraryView()
 // the medium size keeps the agency's own grid of screen 19 (four columns at 1440): the menu of
 // the view makes it smaller or larger (revisione 1.0, 14: «le miniature restano come oggi»)
@@ -35,10 +35,18 @@ const kindOptions = computed(() => [
   {
     value: 'all' as const,
     label: t('library.all'),
-    count: counts.value.image + counts.value.video,
+    ...(read.value ? { count: counts.value.image + counts.value.video } : {}),
   },
-  { value: 'image' as const, label: t('library.photos'), count: counts.value.image },
-  { value: 'video' as const, label: t('library.videos'), count: counts.value.video },
+  {
+    value: 'image' as const,
+    label: t('library.photos'),
+    ...(read.value ? { count: counts.value.image } : {}),
+  },
+  {
+    value: 'video' as const,
+    label: t('library.videos'),
+    ...(read.value ? { count: counts.value.video } : {}),
+  },
 ])
 const clientItems = computed(() => [
   { value: 'all', label: t('library.allClients') },
@@ -345,10 +353,9 @@ function clearFilters() {
       <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
       <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
-      <ListSkeleton
+      <TileSkeleton
         v-if="status === 'pending' && files.length === 0"
         :label="$t('library.loading')"
-        :rows="3"
       />
       <LoadFailed
         v-else-if="status === 'error'"

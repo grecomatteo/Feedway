@@ -16,19 +16,25 @@ const { t } = useI18n()
 useHead({ title: () => t('orgSettings.tabs.integrations') })
 if (!org.may.value.viewSettings) throw createError({ statusCode: 404, statusMessage: 'Not Found' })
 
-const { data: app, error: appError } = useFetch<{ integration: MetaIntegration | null }>(
-  () => org.api('/integrations/meta'),
-  { key: () => `meta-integration-${org.slug.value}`, server: false, lazy: true },
-)
-const { data: connections } = useFetch<{ items: { id: string; status: ConnectionStatus }[] }>(
-  () => org.api('/connections'),
-  {
-    key: () => `connections-${org.slug.value}`,
-    server: false,
-    lazy: true,
-    immediate: org.may.value.manageAccounts,
-  },
-)
+const {
+  data: app,
+  error: appError,
+  refresh: refreshApp,
+} = useFetch<{ integration: MetaIntegration | null }>(() => org.api('/integrations/meta'), {
+  key: () => `meta-integration-${org.slug.value}`,
+  server: false,
+  lazy: true,
+})
+const {
+  data: connections,
+  error: connectionsError,
+  refresh: refreshConnections,
+} = useFetch<{ items: { id: string; status: ConnectionStatus }[] }>(() => org.api('/connections'), {
+  key: () => `connections-${org.slug.value}`,
+  server: false,
+  lazy: true,
+  immediate: org.may.value.manageAccounts,
+})
 
 /**
  * The state of Meta: the app first, then the connections that need a hand; nothing when it works
@@ -50,10 +56,15 @@ const meta = computed<{ tone: 'success' | 'warning' | 'error' | 'neutral'; label
     return null
   },
 )
-const { data: telegram, error: telegramError } = useFetch<{ bot: TelegramBot | null }>(
-  () => org.api('/integrations/telegram'),
-  { key: () => `telegram-bot-${org.slug.value}`, server: false, lazy: true },
-)
+const {
+  data: telegram,
+  error: telegramError,
+  refresh: refreshTelegram,
+} = useFetch<{ bot: TelegramBot | null }>(() => org.api('/integrations/telegram'), {
+  key: () => `telegram-bot-${org.slug.value}`,
+  server: false,
+  lazy: true,
+})
 const telegramRefused = computed(() => !telegramError.value && !!telegram.value?.bot?.rejectedAt)
 /** The agency's own bot, or the platform's: either way Telegram works (Scelta 8). */
 const telegramDetail = computed(() => {
@@ -63,6 +74,15 @@ const telegramDetail = computed(() => {
     ? t('integrations.telegram.own', { name: bot.botUsername })
     : t('integrations.telegram.platform')
 })
+// the rows still lead to their pages: what is missing is the state, and it is said once
+const failed = computed(() => !!appError.value || !!connectionsError.value || !!telegramError.value)
+async function retry() {
+  await Promise.all([
+    ...(appError.value ? [refreshApp()] : []),
+    ...(connectionsError.value ? [refreshConnections()] : []),
+    ...(telegramError.value ? [refreshTelegram()] : []),
+  ])
+}
 const metaDetail = computed(() => {
   const n = connections.value?.items.length
   return n === undefined ? null : t('integrations.connections', { n }, n)
@@ -128,6 +148,12 @@ const metaDetail = computed(() => {
           </NuxtLink>
         </li>
       </ul>
+      <LoadFailed
+        v-if="failed"
+        :text="$t('integrations.loadError')"
+        class="rounded-none border-0 border-t bg-transparent!"
+        @retry="retry()"
+      />
     </SettingsGroup>
   </SettingsShell>
 </template>

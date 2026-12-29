@@ -242,14 +242,14 @@ const name = computed(() => {
     data-calendar-grid
     :data-ready="data !== null || failed || undefined"
   >
-    <p
+    <EmptyState
       v-if="accounts.length === 0"
-      class="text-detail text-(--app-text-muted)"
+      icon="i-lucide-instagram"
+      :title="$t('calendar.grid.noAccount')"
+      :text="$t('calendar.grid.noAccountText')"
       role="status"
       data-grid-none
-    >
-      {{ $t('calendar.grid.noAccount') }}
-    </p>
+    />
     <template v-else>
       <div class="flex flex-col items-start gap-1.5">
         <USelect

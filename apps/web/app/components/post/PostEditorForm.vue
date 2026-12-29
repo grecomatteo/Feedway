@@ -21,6 +21,7 @@ const props = defineProps<{
   start?: NewPostStart | null
   profiles: WorkspaceProfile[]
   profilesLoading: boolean
+  profilesFailed: boolean
   back: string
   /** opened with «Modifica» from the page of the outcome (R13): a post in preparation stays */
   editing?: boolean
@@ -28,6 +29,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** a post that is out or on its way: the page of the outcome takes over (Scelta 6) */
   outcome: [post: PostResponse]
+  /** «Riprova» under «Dove», when the accounts were not read */
+  retryProfiles: []
 }>()
 const { t } = useI18n()
 const flash = useFlash()
@@ -435,12 +438,8 @@ const confirmText = computed(() => {
           }}</UButton>
         </EmptyState>
       </div>
-      <div
-        v-else-if="e.loadState.value === 'error'"
-        role="alert"
-        class="mx-auto flex max-w-[42.5rem] flex-col gap-3 pt-5"
-      >
-        <p>{{ $t('posts.editor.loadFailed') }}</p>
+      <div v-else-if="e.loadState.value === 'error'" class="mx-auto max-w-[42.5rem] pt-5">
+        <LoadFailed :text="$t('posts.editor.loadFailed')" @retry="e.load()" />
       </div>
       <div
         v-else
@@ -522,7 +521,9 @@ const confirmText = computed(() => {
               :client="client"
               :profiles="profiles"
               :loading="profilesLoading"
+              :failed="profilesFailed"
               :groups="settings.groups.value"
+              @retry="emit('retryProfiles')"
             />
             <PostWhenPicker :editor="editor" :client="client" />
             <PostCollaboratorsField

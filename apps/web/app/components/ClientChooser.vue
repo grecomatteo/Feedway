@@ -12,11 +12,7 @@ export interface ClientChoice {
   note?: string | null
 }
 const open = defineModel<boolean>('open', { required: true })
-const props = defineProps<{
-  clients: ClientChoice[]
-  /** what the window says when there is no client to choose */
-  none?: string
-}>()
+const props = defineProps<{ clients: ClientChoice[] }>()
 const emit = defineEmits<{ choose: [slug: string] }>()
 
 const id = useId()
@@ -42,6 +38,11 @@ watch(open, (now) => {
   active.value = 0
   keyboarding.value = false
 })
+// the clients were read again and are gone (no network): the page under the window says why
+watch(
+  () => props.clients.length,
+  (n) => n === 0 && (open.value = false),
+)
 const optionId = (i: number) => `${id}-option-${String(i)}`
 
 function pick(slug: string) {
@@ -86,7 +87,7 @@ function focusSearch(event: Event) {
   >
     <template #body>
       <p v-if="clients.length === 0" class="px-1.5 pb-1.5 text-detail text-(--app-text-muted)">
-        {{ none ?? $t('context.none') }}
+        {{ $t('context.none') }}
       </p>
       <template v-else>
         <label

@@ -78,6 +78,9 @@ Cose simili hanno un solo aspetto in ogni pagina, anche futura. Dove un'altra se
 - La colonna dello stato si chiama «Stato» ed è vuota quando tutto è come deve essere. Se nessuna riga ha uno stato, la colonna non c'è.
 - Le azioni sono sempre l'ultima colonna: al massimo un pulsante visibile, solo se risolve un problema («Ricollega», «Riprova»), poi «⋯». «Elimina» sta nel «⋯».
 - Caricamento: `ListSkeleton`. Vuoto: `EmptyState` (titolo senza punto, una riga sotto se serve, l'azione che lo riempie). Il vuoto non ripete il pulsante principale della pagina. Errore: `LoadFailed`.
+- **Finché una lettura non è arrivata, o se è fallita, non si dice niente di falso**: niente «0», niente «Nessun post in programma», niente pagina vuota o in caricamento per sempre. Prima della risposta c'è la forma dell'elenco (`ListSkeleton`, `TableSkeleton`, `TileSkeleton` per i file); dopo un errore c'è `LoadFailed` con «Riprova».
+- La frase di `LoadFailed` è una sola: «Non siamo riusciti a caricare …» con ciò che manca, senza «Riprova tra poco» (c'è il pulsante). Se manca la rete il componente lo dice da solo.
+- Chi non può fare una cosa trova una pagina che lo dice (`PageMissing`), mai un modulo che non salva.
 
 ### Pulsanti: quattro gradini
 
