@@ -296,4 +296,8 @@ test('no row with a day: «Salva 2 bozze», and the summary says the drafts were
   })
   await expect(page.locator('[data-bulk-line]')).toHaveText(/^2 bozze salvate/)
   await expect(page.locator('[data-bulk-line]')).not.toContainText('da sistemare')
+  // the drafts asked for open, nothing is to fix
+  await expect(
+    page.locator('[data-bulk-summary]').getByRole('link', { name: 'Sistema' }),
+  ).toHaveCount(0)
 })

@@ -237,7 +237,7 @@ const TONE = {
             :to="postLink(o.postId)"
           >
             {{
-              o.status === 'draft' && o.reason !== 'asked'
+              o.status === 'draft' && o.reason !== 'asked' && !savedDrafts
                 ? $t('bulk.summary.fix')
                 : $t('bulk.summary.open')
             }}
