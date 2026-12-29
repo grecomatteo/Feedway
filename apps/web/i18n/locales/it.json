@@ -2859,7 +2859,9 @@
     },
     "cover": {
       "title": "Copertina",
-      "noVideo": "Aggiungi il video: qui scegli il fotogramma della copertina.",
+      "noVideo": "Aggiungi il video in «File»: poi qui scegli il fotogramma della copertina.",
+      "noVideoRead": "Il reel non ha ancora il video.",
+      "preparing": "Preparo il video: poi qui scegli il fotogramma della copertina.",
       "frameShort": "Fotogramma a {time}",
       "imageChosen": "Immagine caricata",
       "frameAt": "{s} s · fotogramma {frame} di {total}",

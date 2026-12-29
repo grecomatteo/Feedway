@@ -361,13 +361,13 @@ test('two cropped photos swapped in a carousel: each keeps its own box', async (
 test('a reel with no video yet: «Copertina» says where the frames come from, no black box', async ({
   page,
 }) => {
-  const { org, client } = await clientWithFiles(page)
+  const { owner, org, client } = await clientWithFiles(page)
   await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
   await page.locator('[data-type="reel"]').click()
   const section = page.locator('[data-cover]')
   await expect(section.getByRole('heading', { name: 'Copertina' })).toBeVisible()
   await expect(section.locator('[data-cover-empty]')).toHaveText(
-    'Aggiungi il video: qui scegli il fotogramma della copertina.',
+    'Aggiungi il video in «File»: poi qui scegli il fotogramma della copertina.',
   )
   await expect(section.getByRole('slider', { name: 'Scegli un fotogramma' })).toHaveCount(0)
   await expect(section.locator('[data-cover-state]')).toHaveCount(0)
@@ -378,6 +378,24 @@ test('a reel with no video yet: «Copertina» says where the frames come from, n
   // an image as the cover stays possible before the video
   await expect(section.getByRole('button', { name: "Carica un'immagine" })).toBeVisible()
   expect((await axe(page)).violations).toEqual([])
+
+  // a video still being prepared: no frames to cut yet, and the row says so
+  const preparing = await libraryFile(org, client.id, owner.userId, {
+    kind: 'video',
+    name: 'lievito.mov',
+    status: 'processing',
+  })
+  const made = await page.request.post(`/api/v1/orgs/${org}/workspaces/${client.id}/posts`, {
+    headers: { origin: new URL(process.env.E2E_BASE_URL ?? '').origin, 'x-app-request': '1' },
+    data: { type: 'reel', caption: { common: 'Il lievito' }, mediaIds: [preparing] },
+  })
+  expect(made.ok()).toBe(true)
+  const { id } = (await made.json()) as { id: string }
+  await page.goto(`/${org}/spazi/${client.slug}/post/${id}`)
+  await expect(section.locator('[data-cover-empty]')).toHaveText(
+    'Preparo il video: poi qui scegli il fotogramma della copertina.',
+  )
+  await expect(section.getByRole('slider', { name: 'Scegli un fotogramma' })).toHaveCount(0)
 })
 
 test("a reel's cover: a frame with the keyboard, an image dropped, a video refused, back to the first frame", async ({

@@ -182,8 +182,24 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => clearTimeout(frameWait))
-/** a reel with no video yet: nothing to cut frames from, the row says where they come from */
-const empty = computed(() => !video.value && !image.value)
+/**
+ * What stands instead of the frames while there is nothing to cut them from: no video yet (it goes
+ * in «File», a video dropped here is refused), or one still uploading or being prepared.
+ */
+const waiting = computed(() => {
+  if (image.value) return null
+  if (e.kinds.value[0]?.kind !== 'video') return 'noVideo'
+  const f = video.value
+  // the Viewer sees no file (D-72): for them the box stays as it is, with no promise
+  if (showFiles.value && (!f || f.status === 'uploading' || f.status === 'processing'))
+    return 'preparing'
+  return null
+})
+const waitingText = computed(() =>
+  waiting.value === 'noVideo'
+    ? t(e.editable.value ? 'posts.cover.noVideo' : 'posts.cover.noVideoRead')
+    : t('posts.cover.preparing'),
+)
 /** Where the cursor stands on the strip, from 0 to 1. */
 const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
 </script>
@@ -194,13 +210,18 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
       <div
         class="flex aspect-[9/16] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-lg max-md:w-[72px]"
         :class="
-          empty
-            ? 'border border-dashed border-(--app-border) bg-(--app-surface-sunken) text-(--app-text-muted)'
+          waiting
+            ? 'bg-(--app-surface-sunken) text-(--app-text-muted) outline-1 -outline-offset-1 outline-(--app-border)'
             : 'bg-black outline-1 -outline-offset-1 outline-(--app-img-outline)'
         "
         data-cover-box
       >
-        <UIcon v-if="empty" name="i-lucide-film" class="size-5" aria-hidden="true" />
+        <UIcon
+          v-if="waiting"
+          :name="waiting === 'noVideo' ? 'i-lucide-film' : 'i-lucide-loader'"
+          class="size-5"
+          aria-hidden="true"
+        />
         <img v-else-if="imageSrc" :src="imageSrc" alt="" class="size-full object-cover" />
         <video
           v-else-if="videoSrc"
@@ -223,11 +244,12 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
         @drop.prevent="onDrop"
       >
         <p
-          v-if="empty"
-          class="flex min-h-14 items-center rounded-md border border-dashed border-(--app-border) bg-(--app-surface-sunken) px-3 py-2 text-detail text-(--app-text-muted)"
-          data-cover-empty
+          v-if="waiting"
+          role="status"
+          class="flex min-h-14 items-center rounded-md bg-(--app-surface-sunken) px-3 py-2 text-detail text-(--app-text-muted)"
+          :data-cover-empty="waiting"
         >
-          {{ t('posts.cover.noVideo') }}
+          {{ waitingText }}
         </p>
         <div
           v-else
@@ -279,7 +301,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <span
-            v-if="!empty"
+            v-if="!waiting"
             class="text-detail text-(--app-text-muted)"
             aria-live="polite"
             data-cover-state
@@ -293,7 +315,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
           <span class="flex-1" />
           <template v-if="e.editable.value">
             <UButton
-              v-if="!empty"
+              v-if="!waiting"
               color="neutral"
               variant="ghost"
               size="sm"
