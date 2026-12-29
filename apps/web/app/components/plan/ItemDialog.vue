@@ -174,6 +174,7 @@ async function submit() {
           <UInput
             ref="titleField"
             v-model="title"
+            name="search"
             class="w-full"
             maxlength="200"
             autocomplete="off"
@@ -199,6 +200,7 @@ async function submit() {
           <UTextarea
             autocomplete="off"
             v-model="note"
+            name="search"
             class="w-full"
             :rows="2"
             autoresize

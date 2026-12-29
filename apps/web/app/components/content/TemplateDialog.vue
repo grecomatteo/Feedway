@@ -69,7 +69,7 @@ const errorOf = (field: string) =>
           name="template-name"
           :error="errorOf('name')"
         >
-          <UInput v-model="form.name" class="w-full" maxlength="80" />
+          <UInput v-model="form.name" name="search" class="w-full" maxlength="80" />
         </UFormField>
         <UFormField
           :label="$t('contentSettings.templates.body')"
@@ -80,6 +80,7 @@ const errorOf = (field: string) =>
           <UTextarea
             autocomplete="off"
             v-model="form.body"
+            name="search"
             class="w-full"
             :rows="5"
             autoresize

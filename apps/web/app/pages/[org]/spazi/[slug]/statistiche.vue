@@ -1261,6 +1261,7 @@ const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
             <UTextarea
               autocomplete="off"
               v-model="note"
+              name="search"
               :rows="3"
               class="w-full"
               :maxlength="1000"
