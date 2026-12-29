@@ -8,6 +8,8 @@ export const PUBLISHING_EVENT_TYPES = [
   'post.confirmed',
   'post.target_failed',
   'post.target_problem',
+  /** it was out, and it is no longer on the platform */
+  'post.target_removed',
   /** Meta cannot reach the files: late, still being tried, told once */
   'post.target_delayed',
   'post.paused',

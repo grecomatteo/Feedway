@@ -33,6 +33,13 @@ export interface ScenarioOptions {
   permissions_added: { permissions?: string[]; token?: string }
   /** The node disappears from every list and its own id answers 100/33. */
   asset_removed: { id: string }
+  /**
+   * A published post taken off by a person (or by Meta): out of every list, and its own id
+   * answers `code`: 33 (100/33, the default), or 10 as a real Page's post did on 29/12/2026.
+   */
+  post_deleted: { id: string; code?: 10 | 33 }
+  /** The post of `post_deleted` is on the account again (an Instagram post archived, then back). */
+  post_restored: { id: string }
   /** `content_publishing_limit` reports the whole quota used, and `media_publish` answers 9/2207042. */
   quota_exhausted: { igUserId?: string }
   /**

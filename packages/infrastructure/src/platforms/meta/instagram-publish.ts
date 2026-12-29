@@ -22,12 +22,15 @@ import {
   classified,
   fetching,
   FIND_WINDOW_MS,
+  lookForPosts,
+  maybeGone,
   normalizeCaption,
   publishCallError,
   publishErrorOf,
   stepUsage,
   tokenCredentials,
   type MetaPublisherDeps,
+  type PostReads,
 } from './publish-support.js'
 
 // Instagram's content publishing (spec §8.5, plan 07 Task 4): containers, then `media_publish`.
@@ -412,6 +415,28 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
     }
   }
 
+  /** The account's posts (its stories, for a story), to tell one taken off (§9.6). */
+  const readsOf = (
+    target: Pick<PublishTarget, 'account' | 'credentials'>,
+    edge: 'media' | 'stories',
+    signal: AbortSignal,
+  ): PostReads => {
+    const credentials = tokenCredentials(target.credentials)
+    return {
+      async list(limit) {
+        const { externalId } = target.account
+        const read = await client.listInstagramMedia(
+          credentials,
+          externalId,
+          { edge, limit },
+          signal,
+        )
+        return { data: read.data.map((m) => m.id), usage: read.usage }
+      },
+      read: (id) => client.getInstagramMedia(credentials, id, signal),
+    }
+  }
+
   return {
     async prepare(target, files, ctx) {
       const known = parse(target)
@@ -599,6 +624,15 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       }
     },
 
+    async stillThere(account, posts, signal) {
+      const look = await classified(
+        clock,
+        () => lookForPosts(readsOf(account, 'media', signal), posts),
+        { uncertainAs: 'transient' },
+      )
+      return { there: look.there, gone: look.gone, ...stepUsage(look.usage) }
+    },
+
     async verify(target, signal): Promise<VerifyResult> {
       if (target.externalPostId === null)
         return {
@@ -611,12 +645,19 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       try {
         read = await client.getInstagramMedia(credentials, target.externalPostId, signal)
       } catch (err) {
-        if (err instanceof MetaError && err.reason === 'not_found_or_forbidden')
+        if (maybeGone(err)) {
+          const { externalPostId } = target
+          const edge = target.type === 'story' ? 'stories' : 'media'
+          const look = await classified(
+            clock,
+            () => lookForPosts(readsOf(target, edge, signal), [{ externalPostId }]),
+            { uncertainAs: 'transient' },
+          )
           return {
-            outcome: 'problem',
-            reason: 'not_found',
-            ...stepUsage(err.usage ?? { app: null, business: [] }),
+            outcome: look.gone.includes(externalPostId) ? 'gone' : 'pending',
+            ...stepUsage(look.usage),
           }
+        }
         if (err instanceof MetaError)
           throw publishErrorOf(err, clock.now(), {
             uncertainAs: 'transient',

@@ -27,6 +27,8 @@ const ALLOWED: Record<TargetMover, [TargetStatus, TargetStatus][]> = {
     // «Riprova» from «Con problema» asks Meta first; «Segna come verificato»
     ['problem', 'unknown'],
     ['problem', 'confirmed'],
+    // «Pubblica di nuovo»
+    ['removed', 'scheduled'],
   ],
   worker: [
     ['scheduled', 'preparing'],
@@ -58,9 +60,15 @@ const ALLOWED: Record<TargetMover, [TargetStatus, TargetStatus][]> = {
     ['unknown', 'confirmed'],
     ['unknown', 'retrying'],
     ['unknown', 'failed'],
+    ['unknown', 'removed'],
     ['published', 'verifying'],
     ['verifying', 'confirmed'],
     ['verifying', 'problem'],
+    ['verifying', 'removed'],
+    // the rounds after the verification
+    ['confirmed', 'removed'],
+    ['problem', 'removed'],
+    ['removed', 'confirmed'],
   ],
 }
 
@@ -74,8 +82,8 @@ describe('canMoveTarget', () => {
         })
       }
 
-  it('every state but the last ones has a way out', () => {
-    const terminal = new Set<TargetStatus>(['confirmed', 'cancelled'])
+  it('every state but «Annullato» has a way out', () => {
+    const terminal = new Set<TargetStatus>(['cancelled'])
     for (const from of TARGET_STATUSES) {
       const out = TARGET_STATUSES.some(
         (to) => canMoveTarget(from, to, 'panel') || canMoveTarget(from, to, 'worker'),

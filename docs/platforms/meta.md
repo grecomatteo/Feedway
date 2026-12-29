@@ -201,7 +201,7 @@ Formato di un errore ([Handling Errors](https://developers.facebook.com/docs/gra
 | 190/460 | Password cambiata o uscita dall'app. Per l'utente di sistema è anche il **token revocato** dal Business Manager (verificato il 2026-11-12) | `permanent` | collegamento `revoked` per l'utente di sistema (D-131.3), `expired` per il login di Facebook; ricollegare | stesse pagine |
 | 190/459, 190/464 | Account bloccato da un controllo o non confermato: "needs to log in at https://www.facebook.com" | `permanent` | collegamento `expired`; il messaggio dice di accedere a facebook.com e poi ricollegare | [Handling Errors](https://developers.facebook.com/docs/graph-api/guides/error-handling) |
 | 190/492 | "User associated with the Page access token does not have an appropriate role on the Page" | `permanent` | l'account diventa rosso: serve un ruolo sulla Pagina | stessa pagina |
-| 10, 200–299 | Permesso non concesso o tolto | `permanent` | account rosso, con il permesso da concedere | stessa pagina |
+| 10, 200–299 | Permesso non concesso o tolto. **Il codice 10 arriva anche per un post della Pagina tolto dopo l'uscita** (visto il 2026-12-29 nella prova della 0.21.3) | `permanent` | account rosso, con il permesso da concedere; sull'id di un post già uscito vuol dire «forse tolto»: vedi [Un post tolto dopo l'uscita](#un-post-tolto-dopo-luscita) | stessa pagina |
 | 3 | L'app non ha la capacità o il permesso per questa chiamata | `permanent` | account rosso | stessa pagina |
 | 100/33 | "Unsupported get request": oggetto inesistente, non accessibile per permessi o operazione non supportata. **Non è nella tabella di Meta**: classe dalla ricerca su Postiz e OpenPost | `uncertain` | da solo non rende inattivo un account: un account è inattivo solo se sparisce dall'elenco del collegamento proprietario | non verificato |
 | 4 | Limite di chiamate dell'app | `transient` | attesa con le intestazioni d'uso | [Handling Errors](https://developers.facebook.com/docs/graph-api/guides/error-handling), [Rate Limits](https://developers.facebook.com/docs/graph-api/overview/rate-limiting/) |
@@ -303,6 +303,15 @@ Ogni passo inizia con `GET /{page}?fields=access_token` fatto con il token del c
 | 200 | Serve il token della Pagina, o manca un permesso | `permanent` | `permission_missing` |
 | 368 | Bloccato per abuso | `transient` | `meta_error` (blocco) |
 | 6001 | Problema nel caricamento del video | dalla tabella generale (`rejected`) | `meta_error`, da rivedere con la prova |
+
+### Un post tolto dopo l'uscita
+
+Meta non ha una risposta apposta: l'id di un post tolto risponde 100/33 o codice 10 («requires the 'pages_read_engagement' permission…»), gli stessi errori di un permesso che manca. Feedway (`lookForPosts`, `publish-support.ts`) allora chiede all'account:
+
+1. l'elenco dei suoi ultimi 50 post: `/{ig}/media` o `/{ig}/stories`; `/{page}/published_posts`, `/video_reels`, `/videos` o `/stories`. Se l'elenco non risponde il problema è dell'account; se il post c'è, è ancora uscito;
+2. dopo un codice 10, un altro post dell'elenco letto da solo: se è rifiutato anche quello, manca il permesso.
+
+Solo dopo il post conta come tolto. Per i post più vecchi dell'elenco si legge il singolo id, al massimo 10 per account a ogni giro. **Verificato su Meta vera:** il codice 10 sul post tolto da una Pagina. **Non verificato:** la risposta per un post tolto o archiviato da Instagram, e per un reel tolto da Facebook.
 
 ## Statistiche (piano 12b, Task S1)
 

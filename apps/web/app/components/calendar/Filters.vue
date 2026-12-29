@@ -44,6 +44,7 @@ const STATUSES = [
   'partial',
   'failed',
   'problem',
+  'removed',
   'paused',
   'cancelled',
 ] as const

@@ -293,6 +293,42 @@ export async function failTarget(
 }
 
 /**
+ * `removed` (§9.6): it was out, and the account works without it. Nobody's error, and Meta does
+ * not say who took it off: a light notice, and the activity's line. It is never published again
+ * by itself.
+ */
+export async function removeTarget(
+  tx: Tx,
+  target: PublishingTargetRecord,
+  now: Date,
+): Promise<StepLog> {
+  await moveTarget(tx, target, 'removed', {
+    nextAttemptAt: null,
+    lastErrorCode: null,
+    verification: { outcome: 'removed' },
+    missingAt: null,
+    removedAt: now,
+  })
+  await tx.outbox.record({
+    organizationId: target.organizationId,
+    type: 'post.target_removed',
+    payload: eventOf(target, null),
+  })
+  await tx.audit.record({
+    organizationId: target.organizationId,
+    actorId: null,
+    source: 'system',
+    action: 'post.target_removed',
+    entity: 'post',
+    entityId: target.postId,
+    workspaceId: target.workspaceId,
+    ip: null,
+    data: { accountId: target.accountId },
+  })
+  return { outcome: 'moved', to: 'removed' }
+}
+
+/**
  * `paused` (plan 07 «Pausa»): the person who scheduled may no longer publish, or the agency is
  * suspended, which hears of nothing (no event).
  */
@@ -678,6 +714,8 @@ export async function confirmTarget(
     verification: fields.verification,
     nextAttemptAt: null,
     lastErrorCode: null,
+    missingAt: null,
+    removedAt: null,
   }
   if (fields.by === 'panel') {
     if (!canMoveTarget(target.status, 'confirmed', 'panel'))

@@ -233,6 +233,7 @@ const TAKES_ITS_DAY: readonly string[] = [
   'published',
   'partial',
   'problem',
+  'removed',
 ]
 
 /**
@@ -252,9 +253,10 @@ const IN_HISTORY: readonly string[] = [
   'verifying',
   'confirmed',
   'problem',
+  'removed',
 ]
 /** Of those, the ones out: what an archived client had out still counts on its accounts. */
-const OUT: readonly string[] = ['published', 'verifying', 'confirmed', 'problem']
+const OUT: readonly string[] = ['published', 'verifying', 'confirmed', 'problem', 'removed']
 
 /**
  * A new round of the worker on a destination the panel moves (plan 07 P2): the jobs of the old
@@ -1034,6 +1036,7 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
         .select({
           accountId: postTargets.accountId,
           fingerprint: postTargets.fingerprint,
+          status: postTargets.status,
           type: posts.type,
           scheduledAt: when.mapWith(posts.scheduledAt),
         })
@@ -1064,7 +1067,8 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
           ),
         )
       for (const r of rows) {
-        if (r.fingerprint !== null) {
+        // one taken off still used the platform's day, but it is no twin: it is not there
+        if (r.fingerprint !== null && r.status !== 'removed') {
           const set = facts.recentFingerprints.get(r.accountId) ?? new Set<string>()
           set.add(r.fingerprint)
           facts.recentFingerprints.set(r.accountId, set)
@@ -1110,17 +1114,17 @@ export function drizzlePosts(db: DbExecutor, ids: IdGenerator): PostRepository {
           sql`case when ${posts.trashedAt} is not null then 4
                    when ${posts.status} in ('scheduled', 'publishing', 'paused') then 0
                    when ${posts.status} = 'draft' then 1
-                   when ${posts.status} in ('published', 'partial', 'problem') then 2
+                   when ${posts.status} in ('published', 'partial', 'problem', 'removed') then 2
                    else 3 end`,
           sql`case when ${posts.trashedAt} is null
                     and ${posts.status} in ('scheduled', 'publishing', 'paused')
                    then ${posts.scheduledAt} end asc nulls last`,
           sql`case when ${posts.trashedAt} is null
-                    and ${posts.status} in ('published', 'partial', 'problem')
+                    and ${posts.status} in ('published', 'partial', 'problem', 'removed')
                    then ${posts.scheduledAt} end desc nulls last`,
           sql`case when ${posts.trashedAt} is not null or ${posts.status} = 'draft'
                      or ${posts.status} not in ('scheduled', 'publishing', 'paused', 'published',
-                                                'partial', 'problem')
+                                                'partial', 'problem', 'removed')
                    then ${posts.updatedAt} end desc nulls last`,
           asc(posts.id),
         )

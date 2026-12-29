@@ -195,6 +195,10 @@ export const postTargets = pgTable(
     publishedAt: tz('published_at'),
     verifiedAt: tz('verified_at'),
     verification: jsonb('verification'),
+    // the last look did not find the post on the platform; null: it did, or nobody looked
+    missingAt: tz('missing_at'),
+    // when Feedway saw that the post was taken off (`removed`)
+    removedAt: tz('removed_at'),
     // Instagram's collaborators as the worker last read them from Meta (D-125)
     collaborators: jsonb('collaborators'),
     createdAt: createdAt(),

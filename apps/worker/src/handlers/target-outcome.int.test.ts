@@ -1,7 +1,8 @@
 import pg from 'pg'
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest'
 import {
   PublishError,
+  checkPostsStillThere,
   prepareTarget,
   publishTarget,
   reconcilePublishing,
@@ -295,13 +296,59 @@ test('each round tells the publisher if it is the last, and the ids it changed a
   expect(confirmed.meta_ids).toMatchObject({ checked: 3 })
 })
 
-test('a post Meta no longer has: a problem at once', async () => {
-  const { world, clock, deps, out } = await publishedNow()
-  mock.scenario('asset_removed', { id: out.external_post_id ?? '' })
-  clock.set(plus(clock.now(), 3))
-  expect(await verifyTarget(deps, job(world, out))).toMatchObject({
-    to: 'problem',
-    code: 'not_found',
+test('taken off the account after it came out: noticed at the second look, a light notice and nothing to fix', async () => {
+  const { world, post, clock, deps, out } = await publishedNow()
+  const publishedAt = clock.now()
+  mock.scenario('post_deleted', { id: out.external_post_id ?? '', code: 10 })
+  clock.set(plus(publishedAt, 3))
+  // a post just out may take a moment to be readable: looked at again
+  expect(await verifyTarget(deps, job(world, out))).toMatchObject({ outcome: 'waiting' })
+  expect((await only(post.postId)).missing_at).toEqual(clock.now())
+  clock.set(plus(publishedAt, 10))
+  expect(await verifyTarget(deps, job(world, await only(post.postId)))).toMatchObject({
+    to: 'removed',
+  })
+  expect(await only(post.postId)).toMatchObject({
+    status: 'removed',
+    next_attempt_at: null,
+    missing_at: null,
+    removed_at: plus(publishedAt, 10),
+    // kept: the statistics and the history are of this post
+    external_post_id: out.external_post_id,
+  })
+  expect(await postStatusOf(admin, post.postId)).toBe('removed')
+  expect((await eventsOf(world)).map((e) => e.type)).toEqual(['post.target_removed'])
+  const audit = await admin.query<{ data: unknown }>(
+    "select data from audit_log where action = 'post.target_removed' and entity_id = $1",
+    [post.postId],
+  )
+  expect(audit.rows).toEqual([{ data: { accountId: world.accounts.instagram } }])
+})
+
+test('missing once, then there again: confirmed as any other', async () => {
+  const { world, post, clock, deps, out } = await publishedNow()
+  const publishedAt = clock.now()
+  mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
+  clock.set(plus(publishedAt, 3))
+  await verifyTarget(deps, job(world, out))
+  mock.scenario('post_restored', { id: out.external_post_id ?? '' })
+  clock.set(plus(publishedAt, 10))
+  await verifyTarget(deps, job(world, await only(post.postId)))
+  expect(await only(post.postId)).toMatchObject({ status: 'confirmed', missing_at: null })
+})
+
+test('the account does not answer until the last round: a problem of the access, never «tolto»', async () => {
+  const { world, post, clock, deps } = await publishedNow()
+  const publishedAt = clock.now()
+  mock.scenario('error', { code: 10, status: 403 })
+  for (const minutes of [3, 10, 30]) {
+    clock.set(plus(publishedAt, minutes))
+    await verifyTarget(deps, job(world, await only(post.postId)))
+  }
+  expect(await only(post.postId)).toMatchObject({ status: 'problem', missing_at: null })
+  expect((await eventsOf(world))[0]).toMatchObject({
+    type: 'post.target_problem',
+    payload: { reason: 'no_access' },
   })
 })
 
@@ -325,21 +372,94 @@ test('«Riprova» from problem with the post on Meta: confirmed, nothing publish
   expect(publishCalls()).toBe(before)
 })
 
-test('«Riprova» from problem the next day with the post gone from Meta: prepared and published again, once', async () => {
+test('«Riprova» from problem with the post taken off: never published again by itself', async () => {
   const { world, post, clock, deps, out } = await publishedNow()
   await admin.query(
     `update post_targets set status = 'unknown', step = 'recheck', attempts = 0,
             next_attempt_at = now(), generation = generation + 2 where id = $1`,
     [out.id],
   )
-  // gone: Meta does not have it, and it is not among the account's posts
+  mock.scenario('post_deleted', { id: out.external_post_id ?? '', code: 10 })
+  const before = publishCalls()
+  clock.set(plus(clock.now(), 40))
+  expect(await searchTarget(deps, job(world, await only(post.postId)))).toMatchObject({
+    to: 'removed',
+  })
+  expect(publishCalls()).toBe(before)
+  expect(sentOf(deps, 'target.prepare', out.id)).toHaveLength(0)
+})
+
+describe('the rounds after the verification', () => {
+  const HOUR = 60
+  /** Out and confirmed, then looked for by the account's round at each of these hours. */
+  async function confirmedNow() {
+    const set = await publishedNow()
+    const publishedAt = set.clock.now()
+    set.clock.set(plus(publishedAt, 3))
+    await verifyTarget(set.deps, job(set.world, set.out))
+    expect((await only(set.post.postId)).status).toBe('confirmed')
+    const look = (hours: number) => {
+      set.clock.set(plus(publishedAt, hours * HOUR))
+      return checkPostsStillThere(set.deps, {
+        organizationId: set.world.organizationId,
+        accountId: set.world.accounts.instagram,
+      })
+    }
+    const types = async () => (await eventsOf(set.world)).map((e) => e.type)
+    return { ...set, publishedAt, look, types }
+  }
+
+  test('missing in two rounds in a row: removed, once; back on the account: out as before', async () => {
+    const { post, out, publishedAt, look, types } = await confirmedNow()
+    const known = await types()
+    expect(await look(6)).toEqual({ outcome: 'read', removed: 0 })
+    expect((await only(post.postId)).missing_at).toBeNull()
+
+    mock.scenario('post_deleted', { id: out.external_post_id ?? '', code: 10 })
+    expect(await look(24)).toEqual({ outcome: 'read', removed: 0 })
+    // the same round run twice counts once
+    expect(await look(24.5)).toEqual({ outcome: 'read', removed: 0 })
+    expect((await only(post.postId)).status).toBe('confirmed')
+    expect(await look(30)).toEqual({ outcome: 'read', removed: 1 })
+    expect(await only(post.postId)).toMatchObject({
+      status: 'removed',
+      removed_at: plus(publishedAt, 30 * HOUR),
+    })
+    expect(await look(36)).toEqual({ outcome: 'read', removed: 0 })
+    expect(await types()).toEqual([...known, 'post.target_removed'])
+
+    // an Instagram post archived for a while
+    mock.scenario('post_restored', { id: out.external_post_id ?? '' })
+    await look(42)
+    expect(await only(post.postId)).toMatchObject({ status: 'confirmed', removed_at: null })
+    expect(await types()).toEqual([...known, 'post.target_removed'])
+  })
+
+  test('an account that does not answer says nothing of its posts', async () => {
+    const { post, out, look } = await confirmedNow()
+    mock.scenario('post_deleted', { id: out.external_post_id ?? '' })
+    await look(24)
+    mock.scenario('error', { code: 190, status: 401 })
+    expect(await look(30)).toEqual({ outcome: 'no_answer' })
+    expect((await only(post.postId)).status).toBe('confirmed')
+  })
+})
+
+test('«Riprova» from problem the next day with the post failed on Meta: prepared and published again, once', async () => {
+  const { world, post, clock, deps, out } = await publishedNow()
+  await admin.query(
+    `update post_targets set status = 'unknown', step = 'recheck', attempts = 0,
+            next_attempt_at = now(), generation = generation + 2 where id = $1`,
+    [out.id],
+  )
+  // it never became a post: Meta says so, and it is not among the account's posts
   const real = runtime.publishers.instagram as PlatformPublisher
   const gone: PlatformPublisher = {
     ...real,
     verify: () =>
       Promise.resolve({
         outcome: 'problem',
-        reason: 'not_found',
+        reason: 'failed',
         usage: null,
         load: { accountPercent: null, appPercent: null, regainMinutes: 0 },
       }),

@@ -24,6 +24,8 @@ const PANEL: Moves = new Map<TargetStatus, TargetStatus[]>([
   // the post may exist on Meta: «Riprova» asks Meta first (`unknown`, Task 8), and a person
   // who saw it on the profile marks it as verified
   ['problem', ['unknown', 'confirmed']],
+  // «Pubblica di nuovo»: a new post, never by itself (§9.6)
+  ['removed', ['scheduled']],
 ])
 
 const WORKER: Moves = new Map<TargetStatus, TargetStatus[]>([
@@ -38,10 +40,15 @@ const WORKER: Moves = new Map<TargetStatus, TargetStatus[]>([
   ['retrying', ['preparing', 'publishing', 'failed', 'paused', 'cancelled']],
   // found after an uncertain call (`published`, then verified) or after a «Riprova» from
   // `problem` (`confirmed`, it was already verified once); not found after the searches
-  // (`failed`), or not on Meta after a «Riprova» from `problem` (`retrying`, republish)
-  ['unknown', ['published', 'confirmed', 'retrying', 'failed']],
+  // (`failed`), failed on Meta after a «Riprova» from `problem` (`retrying`, republish), or taken
+  // off (`removed`, never republished)
+  ['unknown', ['published', 'confirmed', 'retrying', 'failed', 'removed']],
   ['published', ['verifying']],
-  ['verifying', ['confirmed', 'problem']],
+  ['verifying', ['confirmed', 'problem', 'removed']],
+  // the rounds after the verification: gone from the account, or back on it (an archived post)
+  ['confirmed', ['removed']],
+  ['problem', ['removed']],
+  ['removed', ['confirmed']],
 ])
 
 export function canMoveTarget(from: TargetStatus, to: TargetStatus, by: TargetMover): boolean {

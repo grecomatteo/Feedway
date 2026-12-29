@@ -5,7 +5,8 @@ import type { PostOutcomeResponse, PostResponse } from '@app/contracts'
  * The page of the outcome (plan 07 Scelta 6, screen 13): a post out or on its way, read only.
  * On the left its files, its text, its labels, its type and who wrote it; on the right «Esito»,
  * a row per destination with its state, «Apri su Instagram» or the reason in words, and what can
- * be done («Riprova», «Segna come verificato», «Annulla su questo account»); under it «Attività».
+ * be done («Riprova», «Segna come verificato», «Annulla su questo account», «Pubblica di nuovo» for
+ * a post taken off the platform); under it «Attività».
  * A post in pause says so at the top, with «Riprendi» and «Annulla» for whoever manages the
  * posts of others (P5). While a destination is on its way, the page reads itself every 10 seconds.
  * A post still in preparation (P2) has «Modifica», which opens the editor (R13). «Modifica per
@@ -128,7 +129,7 @@ const CANCELLABLE = new Set(['scheduled', 'preparing', 'ready', 'retrying', 'fai
 const rows = computed(() =>
   (outcome.value?.destinations ?? []).map((d) => {
     const a = accounts.value.get(d.accountId)
-    const state = targetStateOf(d.status, t)
+    const state = targetStateOf(d.status, t, platformName(d.accountId))
     const reason =
       d.status === 'failed' && d.errorCode
         ? t(
@@ -153,9 +154,19 @@ const rows = computed(() =>
               )
             : d.status === 'unknown'
               ? t('posts.outcome.searching', { platform: platformName(d.accountId) })
-              : null
+              : d.status === 'removed' && d.removedAt
+                ? t('posts.outcome.removedText', {
+                    platform: platformName(d.accountId),
+                    when: formatRelative(d.removedAt, {
+                      timeZone: current.value.timezone,
+                      sentence: true,
+                    }),
+                  })
+                : null
     return {
       ...d,
+      // the link of a post taken off opens nothing
+      permalink: d.status === 'removed' ? null : d.permalink,
       platform: a?.platform ?? (accountsRead.value ? ('instagram' as const) : null),
       name: accountName(d.accountId),
       state: state.label,
@@ -163,7 +174,9 @@ const rows = computed(() =>
       reason,
       // the reel is out: its cover on Facebook did not follow (D-120.9)
       coverNote:
-        d.status !== 'cancelled' && (d.cover === 'no_permission' || d.cover === 'failed')
+        d.status !== 'cancelled' &&
+        d.status !== 'removed' &&
+        (d.cover === 'no_permission' || d.cover === 'failed')
           ? t(`posts.outcome.cover.${d.cover}`)
           : null,
       // the invitations went out with a post Meta has: their answers can be read (D-125)
@@ -172,6 +185,7 @@ const rows = computed(() =>
         d.collaborators.notSentCode === null &&
         (d.status === 'published' || d.status === 'verifying' || d.status === 'confirmed'),
       canRetry: mayRetry.value && (d.status === 'failed' || d.status === 'problem'),
+      canRepublish: mayRetry.value && d.status === 'removed',
       canVerify: mayRetry.value && d.status === 'problem',
       canCancel: mayCancel.value && CANCELLABLE.has(d.status) && current.value.status !== 'paused',
       openLabel: t('posts.outcome.open', { platform: platformName(d.accountId) }),
@@ -329,6 +343,13 @@ async function retryAnyway() {
 }
 const verify = (accountId: string) =>
   act(`verified-${accountId}`, destination(accountId, 'verified'))
+/** «Pubblica di nuovo» asks first: it makes a new post, the one taken off does not come back. */
+const republish = ref<string | null>(null)
+async function republishConfirmed() {
+  const id = republish.value
+  republish.value = null
+  if (id) await act(`republish-${id}`, destination(id, 'republish'))
+}
 const cancelOne = ref<string | null>(null)
 async function cancelConfirmed() {
   const id = cancelOne.value
@@ -609,6 +630,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                     row.coverNote ||
                     row.collaborators ||
                     row.canRetry ||
+                    row.canRepublish ||
                     row.canVerify ||
                     row.canCancel
                   "
@@ -644,7 +666,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                     @refresh="refreshCollaborators"
                   />
                   <div
-                    v-if="row.canRetry || row.canVerify || row.canCancel"
+                    v-if="row.canRetry || row.canRepublish || row.canVerify || row.canCancel"
                     class="flex flex-wrap gap-2 pt-1"
                   >
                     <UButton
@@ -659,6 +681,19 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                       @click="retry(row)"
                     >
                       {{ $t('posts.outcome.retry') }}
+                    </UButton>
+                    <UButton
+                      v-if="row.canRepublish"
+                      color="neutral"
+                      variant="outline"
+                      size="sm"
+                      icon="i-lucide-send"
+                      :loading="busy === `republish-${row.accountId}`"
+                      :aria-label="$t('posts.outcome.republishOn', { account: row.name })"
+                      data-outcome-republish
+                      @click="republish = row.accountId"
+                    >
+                      {{ $t('posts.outcome.republish') }}
                     </UButton>
                     <UButton
                       v-if="row.canVerify"
@@ -698,10 +733,14 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
 
           <!-- the post's statistics (plan 12b, Task S3), when the agency uses them -->
           <InsightsPost
-            v-if="org.organization.value?.modules.insights && rows.some((r) => r.permalink)"
+            v-if="
+              org.organization.value?.modules.insights &&
+              rows.some((r) => r.permalink || r.status === 'removed')
+            "
             :workspace-id="client.id"
             :post-id="current.id"
             :account-name="accountName"
+            :platform-name="platformName"
           />
 
           <!-- «Attività», from the log and from the calls -->
@@ -743,6 +782,23 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
         </UButton>
         <UButton @click="retryAnyway">
           {{ $t('posts.outcome.retry') }}
+        </UButton>
+      </template>
+    </UModal>
+    <UModal
+      :open="republish !== null"
+      :title="
+        $t('posts.outcome.republishTitle', { account: republish ? accountName(republish) : '' })
+      "
+      :description="$t('posts.outcome.republishText')"
+      @update:open="(v: boolean) => !v && (republish = null)"
+    >
+      <template #footer>
+        <UButton color="neutral" variant="ghost" @click="republish = null">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton data-outcome-republish-confirm @click="republishConfirmed">
+          {{ $t('posts.outcome.republish') }}
         </UButton>
       </template>
     </UModal>

@@ -89,7 +89,11 @@ const use = computed(() => {
   const u = props.file?.usedIn
   if (!u) return null
   const going = u.status === 'scheduled' || u.status === 'publishing' || u.status === 'paused'
-  const out = u.status === 'published' || u.status === 'partial' || u.status === 'problem'
+  const out =
+    u.status === 'published' ||
+    u.status === 'partial' ||
+    u.status === 'problem' ||
+    u.status === 'removed'
   const label =
     going && u.scheduledAt
       ? t('library.detail.useScheduled', {

@@ -112,6 +112,7 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
   const codes = new Map<string, { redirectUri: string; token: string; used: boolean }>()
   const timers = new Set<NodeJS.Timeout>()
   const removed = new Set<string>()
+  const deletedPosts = new Map<string, 10 | 33>()
   /** The mock's own address as each request reached it, for the picture addresses. */
   const origins = new WeakMap<ServerResponse, string>()
 
@@ -556,6 +557,23 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       (token.visible.includes(nodeId) ||
         (ownerOf(nodeId) !== undefined && token.visible.includes(ownerOf(nodeId) ?? ''))) &&
       !removed.has(nodeId)
+    const deletedCode = deletedPosts.get(id)
+    if (deletedCode !== undefined) {
+      if (deletedCode === 33) sendError(res, unsupportedGet(id), 400, headers)
+      else
+        sendError(
+          res,
+          {
+            message:
+              "(#10) This endpoint requires the 'pages_read_engagement' permission or the 'Page Public Content Access' feature.",
+            type: 'OAuthException',
+            code: 10,
+          },
+          400,
+          headers,
+        )
+      return
+    }
     if (canSee(id) && rest.length === 0 && (owner === undefined || !removed.has(owner))) {
       const statistics = insights.handle({
         method,
@@ -578,7 +596,7 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
           tokenSubject: token.subject,
         })) ?? (await publishing.handle({ method, id, edge, params }))
       if (published !== null) {
-        answer(res, published, headers)
+        answer(res, withoutDeleted(published), headers)
         return
       }
     }
@@ -653,6 +671,18 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       return
     }
     sendEdge(res, headers, { id, edge, items, fields, lookup, params, self })
+  }
+
+  /** A list of the account's posts, without the ones taken off. */
+  function withoutDeleted(a: PublishingAnswer): PublishingAnswer {
+    if (deletedPosts.size === 0 || !('body' in a)) return a
+    const body = a.body as Record<string, unknown>
+    const rows = body.data
+    if (!Array.isArray(rows)) return a
+    const left = (rows as { id?: string; post_id?: string }[]).filter(
+      (r) => !deletedPosts.has(r.id ?? '') && !deletedPosts.has(r.post_id ?? ''),
+    )
+    return { ...a, body: { ...body, data: left } }
   }
 
   function sendEdge(
@@ -938,6 +968,7 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
         data = fresh()
         active = []
         removed.clear()
+        deletedPosts.clear()
         codes.clear()
         publishing.reset()
         facebook.reset()
@@ -945,6 +976,15 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       }
       const opts = (args[0] ?? {}) as ScenarioOptions[N]
       if (name === 'asset_removed') removed.add((opts as ScenarioOptions['asset_removed']).id)
+      if (name === 'post_deleted') {
+        const { id, code = 33 } = opts as ScenarioOptions['post_deleted']
+        deletedPosts.set(id, code)
+        return
+      }
+      if (name === 'post_restored') {
+        deletedPosts.delete((opts as ScenarioOptions['post_restored']).id)
+        return
+      }
       if (name === 'media_url_changed') {
         const { id, url } = opts as ScenarioOptions['media_url_changed']
         publishing.movePicture(id, url)

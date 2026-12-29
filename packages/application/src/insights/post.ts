@@ -90,7 +90,8 @@ export async function collectPostInsights(
   const reading = read.ok
     ? { metrics: read.value, at: now, nextFetchAt: byRule }
     : read.reason === 'gone'
-      ? { metrics: null, at: now, nextFetchAt: null }
+      ? // the last numbers stay, with the day they were read
+        { metrics: null, at: post.fetchedAt ?? now, nextFetchAt: null }
       : read.reason === 'not_enough_viewers'
         ? { metrics: null, at: now, nextFetchAt: byRule }
         : read.reason === 'rate_limited'

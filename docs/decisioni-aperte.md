@@ -385,3 +385,16 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   6. Il video di una Pagina non da reel (`page/videos`) resta alle attese e ai 15 minuti di prima: Meta lo scarica nella chiamata che pubblica, e che il 389 arrivi sempre prima che il post esista non è provato.
 - **Non verificato** su Meta vera: le foto scaricate da `pub.dominio`; `page/videos` di Facebook che risponde 389 senza aver creato nulla; il comportamento con `tailscale-public` fermo. Sono i passi della prossima guida (`handoff/tappa-12/`).
 - **Stato:** decisa la durata; il resto scelta provvisoria.
+
+### Post tolti da Instagram o Facebook dopo l'uscita
+
+- **Origine:** prova della 0.21.3, osservazione 3 di Matteo (29/12/2026): un post tolto a mano da una Pagina risultava «Con problema», in Attività «Facebook non ha pubblicato il post», e «Riprova» poteva ripubblicarlo.
+- **Deciso da Matteo** (29/12): esito «Tolto da Facebook / Instagram» in grigio, fuori da «Da sistemare»; due giri di fila prima di dirlo; avviso solo nel pannello; «Pubblica di nuovo» con conferma al posto di «Riprova»; statistiche tenute, ferme a quel giorno.
+- **Scelte provvisorie** (tecniche):
+  1. Dopo i 30 minuti si controllano i post degli ultimi **30 giorni**, con il giro delle statistiche ogni 6 ore: un post tolto più tardi resta «Pubblicato». Con il modulo Statistiche spento valgono solo i controlli dei primi 30 minuti. Alternativa: più giorni, con più chiamate a Meta.
+  2. Un post tolto da un account ma ancora fuori su un altro resta «Pubblicato» nel calendario; «Tolto» si legge sulla riga dell'account.
+  3. Un post che ricompare (archiviato su Instagram e poi rimesso) torna «Pubblicato» senza avvisi.
+  4. Le chat (Claude e altri) vedono «Tolto» ma non possono pubblicare di nuovo: solo una persona dal pannello.
+  5. Il link del cliente non mostra i post tolti da tutti gli account.
+- **Non verificato** su Meta vera: la risposta di Instagram per un post tolto o archiviato, e quella di Facebook per un reel tolto. Sono passi della prossima guida (`handoff/tappa-12/`).
+- **Stato:** scelta provvisoria.

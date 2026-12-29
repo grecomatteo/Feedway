@@ -13,6 +13,8 @@ const props = defineProps<{
   postId: string
   /** the account's name as the page writes it */
   accountName: (accountId: string) => string
+  /** «Instagram», «Facebook» */
+  platformName: (accountId: string) => string
 }>()
 const { t } = useI18n()
 const org = useOrganization()
@@ -146,6 +148,7 @@ async function refreshItem(item: PostInsightsTarget) {
             ></span
           >
           <UButton
+            v-if="!item.removed"
             color="neutral"
             variant="outline"
             size="sm"
@@ -158,10 +161,17 @@ async function refreshItem(item: PostInsightsTarget) {
           >
         </span>
       </div>
-      <p v-if="!item.readAt" class="text-detail text-(--app-text-muted)">
+      <p v-if="item.removed" class="mb-3 text-detail text-(--app-text-muted)" data-insights-stopped>
+        {{
+          item.readAt
+            ? t('insights.post.stopped', { platform: platformName(item.accountId) })
+            : t('insights.post.stoppedUnread', { platform: platformName(item.accountId) })
+        }}
+      </p>
+      <p v-if="!item.readAt && !item.removed" class="text-detail text-(--app-text-muted)">
         {{ t('insights.post.arriving') }}
       </p>
-      <dl v-else class="grid grid-cols-3 gap-x-4 gap-y-3">
+      <dl v-else-if="item.readAt" class="grid grid-cols-3 gap-x-4 gap-y-3">
         <div v-for="n in numbersOf(item)" :key="n.key" class="flex min-w-0 flex-col">
           <dt class="truncate text-detail text-(--app-text-muted)">{{ n.label }}</dt>
           <dd class="font-semibold tabular-nums">
@@ -171,6 +181,9 @@ async function refreshItem(item: PostInsightsTarget) {
       </dl>
     </div>
     <p v-if="note" class="text-detail text-(--app-text-muted)" role="status">{{ note }}</p>
-    <p class="text-detail text-(--app-text-muted)">{{ t('insights.post.note') }}</p>
+    <!-- nothing is read again once the post is off every account -->
+    <p v-if="items.some((i) => !i.removed)" class="text-detail text-(--app-text-muted)">
+      {{ t('insights.post.note') }}
+    </p>
   </section>
 </template>

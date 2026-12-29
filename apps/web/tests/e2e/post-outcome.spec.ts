@@ -476,3 +476,87 @@ test('where people already look: «Oggi», the selector, «Clienti» and the lib
   if (shots)
     await page.screenshot({ path: `${shots}/19-libreria${isMobile ? '-telefono' : ''}.png` })
 })
+
+test('taken off Facebook after it came out: grey, its numbers stay, and «Pubblica di nuovo» asks first', async ({
+  page,
+}, testInfo) => {
+  const { org, client, ig, fb, photo } = await clientWithPhoto(page)
+  const postId = await publishedNow(page, org, client.id, photo, [ig, fb])
+  await worker(postId, ig, 'confirmed', { permalink: 'https://www.instagram.com/p/AbC123/' })
+  await worker(postId, fb, 'problem', { permalink: 'https://www.facebook.com/42_1' })
+  await postIs(postId, 'problem')
+  await adminQuery(
+    `update post_targets set verification = '{"outcome":"problem","reason":"still_processing"}',
+       external_post_id = '42_1', published_at = now() - interval '26 hours'
+     where post_id = $1 and account_id = $2`,
+    [postId, fb],
+  )
+  await adminQuery(
+    `insert into post_stats (id, organization_id, social_account_id, external_media_id,
+                             post_target_id, media_type, published_at, metrics, fetched_at)
+     select gen_random_uuid(), organization_id, account_id, '42_1', id, 'image', published_at,
+            '{"post_media_view":320,"post_total_media_view_unique":240,"reactions":18,"comments":4,"shares":2,"post_clicks":11}', now() - interval '6 hours'
+     from post_targets where post_id = $1 and account_id = $2`,
+    [postId, fb],
+  )
+  const path = `/${org}/spazi/${client.slug}/post/${postId}`
+  const row = page.locator(`[data-outcome-row="${fb}"]`)
+  const shot = (name: string) => `${shots ?? ''}/${name}-${testInfo.project.name}.png`
+  if (shots) {
+    await page.goto(path)
+    await expect(row).toContainText('Con problema')
+    await page.screenshot({ path: shot('tolto-prima'), fullPage: true })
+  }
+
+  // what the worker writes once the post is missing twice
+  await worker(postId, fb, 'removed', { permalink: 'https://www.facebook.com/42_1' })
+  await postIs(postId, 'published')
+  await adminQuery(
+    `update post_targets set removed_at = now(), published_at = now() - interval '26 hours'
+     where post_id = $1 and account_id = $2`,
+    [postId, fb],
+  )
+  await adminQuery(
+    `insert into audit_log (id, organization_id, workspace_id, source, action, entity, entity_id, data)
+     select gen_random_uuid(), organization_id, workspace_id, 'system', 'post.target_removed',
+            'post', id, $2::jsonb from posts where id = $1`,
+    [postId, JSON.stringify({ accountId: fb })],
+  )
+  await page.goto(path)
+  await expect(page.locator('[data-outcome-state]')).toHaveText('Pubblicato')
+  await expect(row).toContainText('Tolto da Facebook')
+  await expect(row.locator('[data-outcome-reason]')).toContainText('non dice chi')
+  await expect(row.getByRole('link')).toHaveCount(0)
+  await expect(row.locator('[data-outcome-retry]')).toHaveCount(0)
+  await expect(page.locator('[data-outcome-activity]')).toContainText(
+    'Il post è stato tolto da Facebook',
+  )
+  await expect(page.locator('[data-insights-stopped]')).toContainText('Ferme a questa lettura')
+  expect((await axe(page)).violations).toEqual([])
+  if (shots) await page.screenshot({ path: shot('tolto-dopo'), fullPage: true })
+
+  await row.locator('[data-outcome-republish]').click()
+  const dialog = page.getByRole('dialog', { name: /^Pubblicare di nuovo su/ })
+  await expect(dialog).toContainText('un post nuovo')
+  // axe reads the colours once the window has faded in
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  )
+  expect((await axe(page)).violations).toEqual([])
+  if (shots) await page.screenshot({ path: shot('pubblica-di-nuovo') })
+  await dialog.locator('[data-outcome-republish-confirm]').click()
+  await expect(row).toContainText('In attesa')
+  await expect(page.locator('[data-outcome-activity]')).toContainText("l'ha pubblicato di nuovo")
+  // the numbers of the old one are still there
+  await expect(page.locator('[data-insights-stopped]')).toHaveCount(1)
+
+  // off every account: it stays in the calendar, in grey
+  await worker(postId, ig, 'removed')
+  await worker(postId, fb, 'removed')
+  await postIs(postId, 'removed')
+  await page.goto(`/${org}/calendario`)
+  await expect(
+    page.getByRole('link', { name: /Focaccia appena sfornata, Tolto/ }).first(),
+  ).toBeVisible()
+  if (shots) await page.screenshot({ path: shot('tolto-calendario') })
+})

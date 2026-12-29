@@ -18,6 +18,8 @@ import {
   classified,
   fetching,
   FIND_WINDOW_MS,
+  lookForPosts,
+  maybeGone,
   normalizeCaption,
   publishCallError,
   publishErrorOf,
@@ -25,6 +27,7 @@ import {
   tokenCredentials,
   withUnreachable,
   type MetaPublisherDeps,
+  type PostReads,
 } from './publish-support.js'
 
 // Publishing on a Facebook Page (spec §8.5, plan 07 Task 5), with the Page token read at every
@@ -121,6 +124,12 @@ function shapeOf(
   }
 }
 
+type PageEdge = 'published_posts' | 'videos' | 'video_reels'
+
+/** Where the Page lists its posts of this shape (stories apart). */
+const edgeOf = (shape: Shape): PageEdge =>
+  shape === 'reel' ? 'video_reels' : shape === 'video' ? 'videos' : 'published_posts'
+
 /** A Page destination fetches files of one kind; a reel's cover is sent as bytes. */
 const fetchedKind = (files: PublishFiles) => files.items[0]?.kind ?? null
 
@@ -172,7 +181,7 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
   const expired = (ids: FacebookIds) =>
     clock.now().getTime() - new Date(ids.createdAt).getTime() >= PREPARED_LIFETIME_MS
   /** A Page id is digits: anything else would change the address of the calls. */
-  const pageOf = (target: PublishTarget) => {
+  const pageOf = (target: Pick<PublishTarget, 'account'>) => {
     const page = target.account.pageId ?? target.account.externalId
     if (!/^[0-9]{1,32}$/.test(page))
       throw new PublishError({ kind: 'permanent', code: 'permission_missing' })
@@ -181,7 +190,7 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
 
   /** The Page token, read with the connection's token for this step only (§8.5). */
   async function pageCredentials(
-    target: PublishTarget,
+    target: Pick<PublishTarget, 'account' | 'credentials'>,
     signal: AbortSignal,
   ): Promise<MetaTokenCredentials> {
     const credentials = tokenCredentials(target.credentials)
@@ -267,6 +276,23 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
     return done()
   }
 
+  /** The Page's posts of one kind, to tell one taken off (§9.6). */
+  const readsOf = (
+    credentials: MetaTokenCredentials,
+    page: string,
+    edge: PageEdge,
+    signal: AbortSignal,
+  ): PostReads => ({
+    async list(limit) {
+      const read = await client.listPagePublished(credentials, page, { edge, limit }, signal)
+      return { data: read.data.map((p) => p.id), usage: read.usage }
+    },
+    read: (id) =>
+      edge === 'published_posts'
+        ? client.getFacebookPost(credentials, id, signal)
+        : client.getFacebookVideo(credentials, id, signal),
+  })
+
   /** The search's candidates: the Page's posts, videos, reels or stories. */
   async function candidates(
     credentials: MetaTokenCredentials,
@@ -290,7 +316,7 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
           permalink: s.permalink,
         }))
     }
-    const edge = shape === 'reel' ? 'video_reels' : shape === 'video' ? 'videos' : 'published_posts'
+    const edge = edgeOf(shape)
     const list = await before(() =>
       client.listPagePublished(credentials, page, { edge, limit: FIND_LIMIT }, signal),
     )
@@ -450,6 +476,31 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
       } satisfies FoundPost
     },
 
+    async stillThere(account, posts, signal) {
+      const page = pageOf(account)
+      const credentials = await pageCredentials(account, signal)
+      const there: string[] = []
+      const gone: string[] = []
+      let usage = NO_USAGE
+      for (const edge of ['published_posts', 'video_reels', 'videos'] as const) {
+        const ofEdge = posts.filter(
+          (p) => edgeOf(p.type !== 'reel' ? 'photo' : p.asVideo ? 'video' : 'reel') === edge,
+        )
+        if (ofEdge.length === 0) continue
+        const look = await before(async () => {
+          const { usage, ...data } = await lookForPosts(
+            readsOf(credentials, page, edge, signal),
+            ofEdge,
+          )
+          return { data, usage }
+        })
+        there.push(...look.data.there)
+        gone.push(...look.data.gone)
+        usage = look.usage
+      }
+      return { there, gone, ...stepUsage(usage) }
+    },
+
     async verify(target, signal, ctx): Promise<VerifyResult> {
       const ids = parse(target)
       const held = ctx?.lastRound === true && ids?.cover === 'pending' ? ids.coverHeld : null
@@ -490,7 +541,7 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
         const read = await client.listPageStories(credentials, pageOf(target), FIND_LIMIT, signal)
         const usage = stepUsage(read.usage)
         const story = read.data.find((s) => s.postId === postId)
-        if (story === undefined) return { outcome: 'problem', reason: 'not_found', ...usage }
+        if (story === undefined) return { outcome: 'gone', ...usage }
         return { outcome: 'confirmed', permalink: safePermalink(story.permalink), ...usage }
       }
       if (shape === 'reel' || shape === 'video') {
@@ -533,13 +584,17 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
         return { outcome: 'pending', ...usage }
       return { outcome: 'confirmed', permalink, ...usage }
     } catch (err) {
-      if (err instanceof MetaError && err.reason === 'not_found_or_forbidden')
-        return {
-          outcome: 'problem',
-          reason: 'not_found',
-          ...stepUsage(err.usage ?? NO_USAGE),
-          ...coverFailed,
-        }
+      if (maybeGone(err) && shape !== 'photo_story' && shape !== 'video_story') {
+        const reads = readsOf(credentials, pageOf(target), edgeOf(shape), signal)
+        const look = await before(async () => {
+          const { usage, ...data } = await lookForPosts(reads, [{ externalPostId: postId }])
+          return { data, usage }
+        })
+        const usage = stepUsage(look.usage)
+        return look.data.gone.includes(postId)
+          ? { outcome: 'gone', ...usage, ...coverFailed }
+          : { outcome: 'pending', ...usage }
+      }
       if (err instanceof MetaError)
         throw publishErrorOf(err, clock.now(), { uncertainAs: 'transient' })
       throw err

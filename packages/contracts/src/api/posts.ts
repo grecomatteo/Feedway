@@ -35,6 +35,7 @@ export const POST_STATUSES = [
   'failed',
   'problem',
   'published',
+  'removed',
   'paused',
   'cancelled',
 ] as const
@@ -52,6 +53,7 @@ export const TARGET_STATUSES = [
   'verifying',
   'confirmed',
   'problem',
+  'removed',
   'failed',
   'paused',
   'cancelled',
@@ -361,10 +363,12 @@ export const POST_ACTIVITY_KINDS = [
   'post.unscheduled',
   'post.cancelled',
   'post.retried',
+  'post.republished',
   'post.verified_manually',
   'post.target_cancelled',
   'post.resumed',
   'post.target_failed',
+  'post.target_removed',
   'target.published',
   'target.failed',
   'target.uncertain',
@@ -412,6 +416,8 @@ export const PostOutcomeResponse = z.object({
       permalink: z.string().nullable(),
       publishedAt: Timestamp.nullable(),
       verifiedAt: Timestamp.nullable(),
+      /** when Feedway noticed it was taken off the platform; null: it was not */
+      removedAt: Timestamp.nullable(),
       /** Feedway's code of the last error, never Meta's message */
       errorCode: z.string().nullable(),
       /** why Meta does not confirm a post it has: `not_found`, `failed`, `wrong_type`… */
@@ -500,6 +506,17 @@ export const retryTargetRoute = defineContract({
   token: 'publish',
 })
 
+// only a person, in the panel: an agent cannot tell why a post was taken off
+export const republishTargetRoute = defineContract({
+  method: 'POST',
+  path: '/api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/destinations/{accountId}/republish',
+  summary: 'Pubblica di nuovo, come post nuovo, una destinazione tolta dalla piattaforma',
+  request: { params: DestinationParams },
+  response: PostResponse,
+  auth: 'session',
+  scope: 'organization',
+})
+
 export const markVerifiedRoute = defineContract({
   method: 'POST',
   path: '/api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/destinations/{accountId}/verified',
@@ -564,6 +581,7 @@ export const postRoutes = [
   getPostOutcomeRoute,
   refreshCollaboratorsRoute,
   retryTargetRoute,
+  republishTargetRoute,
   markVerifiedRoute,
   cancelTargetRoute,
   resumePostRoute,

@@ -522,6 +522,47 @@ describe('the posts', () => {
     expect(await linked()).toEqual([{ post_target_id: null }])
   })
 
+  test('two rounds without a post of Feedway: it is «tolto», and its numbers stay', async () => {
+    const { of, accountId } = await caffe()
+    const workspaceId = await seed(tdb.runtimeUrl, (sd) => sd.workspace(of.organizationId))
+    const [postId, targetId] = [randomUUID(), randomUUID()]
+    const external = '1790000000000001'
+    await admin.query(
+      `insert into posts (id, organization_id, workspace_id, type, caption, status, options,
+                          created_by, updated_by)
+       values ($1, $2, $3, 'photo', 'Caffè', 'published', '{"shareToFeed":true,"choices":[]}', $4, $4)`,
+      [postId, of.organizationId, workspaceId, of.ownerId],
+    )
+    await admin.query(
+      `insert into post_targets (id, organization_id, workspace_id, post_id, account_id, status,
+                                 external_post_id, published_at)
+       values ($1, $2, $3, $4, $5, 'confirmed', $6, $7)`,
+      [targetId, of.organizationId, workspaceId, postId, accountId, external, NOW],
+    )
+    const later = (hours: number) => new Date(NOW.getTime() + hours * HOUR)
+    await round(of, accountId)
+    const [stats] = await rows<{ id: string }>(
+      'select id from post_stats where social_account_id = $1 and external_media_id = $2',
+      [accountId, external],
+    )
+    await readPost(of, stats?.id ?? '')
+    const numbers = () =>
+      rows('select metrics, fetched_at from post_stats where id = $1', [stats?.id])
+    const known = await numbers()
+    const statusOf = async () =>
+      (
+        await rows<{ status: string }>('select status from post_targets where id = $1', [targetId])
+      )[0]?.status
+
+    mock.scenario('post_deleted', { id: external })
+    await round(of, accountId, later(6))
+    await readPost(of, stats?.id ?? '', later(6), true)
+    expect(await statusOf()).toBe('confirmed')
+    await round(of, accountId, later(12))
+    expect(await statusOf()).toBe('removed')
+    expect(await numbers()).toEqual(known)
+  })
+
   test('a thumbnail without its row goes with the night’s clean-up', async () => {
     const { of, accountId } = await caffe()
     await round(of, accountId)

@@ -5,7 +5,7 @@ type PostStatus = PostResponse['status']
 /** Still going out without anyone's hand (`isGoingOut` of @app/domain). */
 const GOING_OUT = new Set<PostStatus>(['scheduled', 'publishing', 'paused'])
 /** Gone out, all or in part (plan 07 Scelta 5). */
-const GONE_OUT = new Set<PostStatus>(['published', 'partial', 'problem'])
+const GONE_OUT = new Set<PostStatus>(['published', 'partial', 'problem', 'removed'])
 
 /**
  * What the library says about a file's posts (D-18, D-80): the use and the reason come decided
