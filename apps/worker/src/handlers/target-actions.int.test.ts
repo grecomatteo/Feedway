@@ -9,6 +9,7 @@ import {
   markVerified,
   prepareTarget,
   publishTarget,
+  republishTarget,
   resumePaused,
   retryTarget,
   searchTarget,
@@ -214,6 +215,53 @@ test('«Riprova» from problem with the post on Meta: confirmed without publishi
     'post.target_confirmed',
     'post.confirmed',
   ])
+})
+
+test('«Pubblica di nuovo» on a post taken off: a new post, once; «Riprova» refuses it', async () => {
+  const { world, at, post, panel, input } = await setUp({ accounts: 'instagram' })
+  const ig = world.accounts.instagram
+  const clock = testClock(plus(at, -15))
+  const deps = workerDeps(runtime, clock, host.url)
+  await runAll(world, post.postId, deps, 'prepare')
+  clock.set(at)
+  await runAll(world, post.postId, deps, 'publish')
+  const old = await targetOn(post.postId, ig)
+  await expect(republishTarget(panel, world.actor, input(ig), { ip: null })).rejects.toMatchObject({
+    code: 'CONFLICT',
+  })
+  await admin.query(
+    `update post_targets set status = 'removed', removed_at = now(), generation = generation + 1
+      where id = $1`,
+    [old.id],
+  )
+  await expect(retryTarget(panel, world.actor, input(ig), { ip: null })).rejects.toMatchObject({
+    code: 'CONFLICT',
+  })
+  // the day after: the lateness counts from the person's choice
+  const later = plus(at, 24 * 60)
+  panel.clock.set(later)
+  clock.set(later)
+  const before = publishCalls()
+  await republishTarget(panel, world.actor, input(ig), { ip: null })
+  const again = await targetOn(post.postId, ig)
+  expect(again).toMatchObject({
+    status: 'scheduled',
+    external_post_id: null,
+    permalink: null,
+    meta_ids: null,
+    removed_at: null,
+  })
+  await prepareTarget(deps, job(world, again))
+  await publishTarget(deps, job(world, await targetOn(post.postId, ig)))
+  const out = await targetOn(post.postId, ig)
+  expect(out.status).toBe('published')
+  expect(out.external_post_id).not.toBe(old.external_post_id)
+  expect(publishCalls()).toBe(before + 1)
+  const audit = await admin.query<{ data: unknown }>(
+    "select data from audit_log where action = 'post.republished' and entity_id = $1",
+    [post.postId],
+  )
+  expect(audit.rows).toEqual([{ data: { accountId: ig } }])
 })
 
 test('«Riprova» refuses a destination that is not failed or a problem', async () => {

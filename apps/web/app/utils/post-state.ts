@@ -54,6 +54,7 @@ export const isOutcomeStatus = (status: PostStatus) =>
   status === 'failed' ||
   status === 'problem' ||
   status === 'published' ||
+  status === 'removed' ||
   status === 'paused'
 
 const POST_TONE: Record<PostStatus, StatusTone> = {
@@ -64,6 +65,8 @@ const POST_TONE: Record<PostStatus, StatusTone> = {
   failed: 'danger',
   problem: 'warning',
   published: 'success',
+  // out, then taken off: nobody's error
+  removed: 'neutral',
   paused: 'warning',
   cancelled: 'neutral',
 }
@@ -108,6 +111,7 @@ const TARGET_TONE: Record<TargetStatus, StatusTone> = {
   verifying: 'success',
   confirmed: 'success',
   problem: 'warning',
+  removed: 'neutral',
   failed: 'danger',
   paused: 'warning',
   cancelled: 'neutral',
@@ -117,8 +121,10 @@ const TARGET_TONE: Record<TargetStatus, StatusTone> = {
 export function targetStateOf(
   status: TargetStatus,
   t: Translate,
+  /** «Tolto da Facebook» names it */
+  platform: string,
 ): { label: string; tone: StatusTone } {
-  return { label: t(`posts.outcome.state.${status}`), tone: TARGET_TONE[status] }
+  return { label: t(`posts.outcome.state.${status}`, { platform }), tone: TARGET_TONE[status] }
 }
 
 /** A destination still on its way: the page reads itself again every 10 seconds (Scelta 6). */

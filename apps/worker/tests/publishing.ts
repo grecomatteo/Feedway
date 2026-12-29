@@ -240,13 +240,16 @@ export interface TargetRow {
   last_error_code: string | null
   meta_ids: Record<string, unknown> | null
   claimed_until: Date | null
+  missing_at: Date | null
+  removed_at: Date | null
 }
 
 export async function targetsOf(admin: pg.Client, postId: string): Promise<TargetRow[]> {
   return (
     await admin.query<TargetRow>(
       `select id, account_id, status, step, generation, attempts, next_attempt_at,
-              external_post_id, permalink, last_error_code, meta_ids, claimed_until
+              external_post_id, permalink, last_error_code, meta_ids, claimed_until,
+              missing_at, removed_at
          from post_targets where post_id = $1 order by created_at, id`,
       [postId],
     )

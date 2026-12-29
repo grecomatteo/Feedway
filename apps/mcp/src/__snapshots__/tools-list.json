@@ -2446,6 +2446,7 @@
                   "failed",
                   "problem",
                   "published",
+                  "removed",
                   "paused",
                   "cancelled"
                 ]
@@ -2767,6 +2768,7 @@
                   "failed",
                   "problem",
                   "published",
+                  "removed",
                   "paused",
                   "cancelled"
                 ]
@@ -2908,6 +2910,7 @@
             "failed",
             "problem",
             "published",
+            "removed",
             "paused",
             "cancelled"
           ]
@@ -3086,6 +3089,7 @@
                   "verifying",
                   "confirmed",
                   "problem",
+                  "removed",
                   "failed",
                   "paused",
                   "cancelled"
@@ -3158,7 +3162,7 @@
   {
     "name": "get_post_outcome",
     "title": "Esito di un post",
-    "description": "Com’è andata la pubblicazione di un post, account per account: uscito (con il link al post su Instagram o Facebook), non uscito con l’errore spiegato, in verifica o in attesa di un nuovo tentativo. Con la cronologia di chi ha fatto cosa. Usalo per «com’è andato il reel di ieri?» dopo averlo trovato con get_calendar o list_posts.",
+    "description": "Com’è andata la pubblicazione di un post, account per account: uscito (con il link al post su Instagram o Facebook), non uscito con l’errore spiegato, in verifica o in attesa di un nuovo tentativo, o tolto da Instagram o Facebook dopo l’uscita (removed: solo una persona lo pubblica di nuovo, dal pannello). Con la cronologia di chi ha fatto cosa. Usalo per «com’è andato il reel di ieri?» dopo averlo trovato con get_calendar o list_posts.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -3210,6 +3214,7 @@
                   "verifying",
                   "confirmed",
                   "problem",
+                  "removed",
                   "failed",
                   "paused",
                   "cancelled"
@@ -3358,10 +3363,12 @@
                   "post.unscheduled",
                   "post.cancelled",
                   "post.retried",
+                  "post.republished",
                   "post.verified_manually",
                   "post.target_cancelled",
                   "post.resumed",
                   "post.target_failed",
+                  "post.target_removed",
                   "target.published",
                   "target.failed",
                   "target.uncertain"
@@ -7837,6 +7844,7 @@
                   "failed",
                   "problem",
                   "published",
+                  "removed",
                   "paused",
                   "cancelled"
                 ]
@@ -7927,6 +7935,7 @@
                   "failed",
                   "problem",
                   "published",
+                  "removed",
                   "paused",
                   "cancelled"
                 ]
@@ -8214,6 +8223,7 @@
               "failed",
               "problem",
               "published",
+              "removed",
               "paused",
               "cancelled"
             ]
@@ -8297,6 +8307,7 @@
                   "failed",
                   "problem",
                   "published",
+                  "removed",
                   "paused",
                   "cancelled"
                 ]
@@ -11804,11 +11815,13 @@
             "post.trashed",
             "post.restored",
             "post.retried",
+            "post.republished",
             "post.verified_manually",
             "post.target_cancelled",
             "post.resumed",
             "post.published_now",
             "post.target_failed",
+            "post.target_removed",
             "share_link.created",
             "share_link.updated",
             "share_link.password_changed",

@@ -29,6 +29,7 @@ export const USE_RANK: Readonly<Record<PublishingPostStatus, number>> = {
   published: 2,
   partial: 2,
   problem: 2,
+  removed: 2,
   failed: 3,
   cancelled: 3,
 }

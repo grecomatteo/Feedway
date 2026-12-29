@@ -53,6 +53,13 @@ export const postsModule: ModuleDefinition = {
       recipients: ['scheduler', 'workspace_managers'],
       defaultChannels: ['panel', 'telegram', 'email'],
     }),
+    // nobody's error, and often the agency's own choice: only in the panel, unless asked
+    postKind({
+      type: 'post.target_removed',
+      level: 'info',
+      recipients: ['scheduler', 'workspace_managers'],
+      defaultChannels: ['panel'],
+    }),
     postKind({
       type: 'post.target_delayed',
       level: 'warning',

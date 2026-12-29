@@ -481,6 +481,8 @@ export type {
   PlatformLoad,
   PlatformQuota,
   PlatformPublisher,
+  PublishedRef,
+  StillThere,
   PlatformPublishers,
   CoverImage,
   PublishFile,

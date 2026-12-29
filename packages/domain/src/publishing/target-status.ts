@@ -13,6 +13,8 @@ export const TARGET_STATUSES = [
   'verifying',
   'confirmed',
   'problem',
+  /** it was out, and it is no longer on the platform: somebody, or Meta, took it off */
+  'removed',
   'failed',
   'paused',
   'cancelled',

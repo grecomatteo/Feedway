@@ -473,7 +473,7 @@ describe('stories', () => {
     const found = await publisher.findPublished({ ...ready, externalPostId: null }, since, signal())
     expect(found?.externalPostId).toBe(ready.externalPostId)
     const gone = await publisher.verify({ ...ready, externalPostId: '7300999' }, signal())
-    expect(gone).toMatchObject({ outcome: 'problem', reason: 'not_found' })
+    expect(gone.outcome).toBe('gone')
   })
 
   test('the search leaves out the stories of other destinations; two that fit are not sure', async () => {
@@ -518,12 +518,82 @@ describe('verify', () => {
     })
   })
 
-  test('a post that is not there is a problem', async () => {
-    const result = await publisher.verify(
-      target('photo', { externalPostId: `${page}_7100999` }),
-      signal(),
-    )
-    expect(result).toMatchObject({ outcome: 'problem', reason: 'not_found' })
+  test.each([10, 33] as const)(
+    'taken off after it came out (Meta answers %i): gone, whatever the shape',
+    async (code) => {
+      for (const [t, f] of [
+        [target('photo'), files([image()])],
+        [target('reel'), files([video()])],
+        [target('reel', { asVideo: true }), files([video()])],
+      ] as const) {
+        const { ready } = await goOut(t, f)
+        mock.scenario('post_deleted', { id: ready.externalPostId ?? '', code })
+        // another post of the account answers: the permission is there
+        await goOut({ ...t, targetId: 'other' }, f)
+        expect((await publisher.verify(ready, signal())).outcome).toBe('gone')
+      }
+    },
+  )
+
+  test('code 10 and no other post to read: it cannot be told, never gone', async () => {
+    const { ready } = await goOut(target('photo'), files([image()]))
+    const id = ready.externalPostId ?? ''
+    mock.scenario('post_deleted', { id, code: 10 })
+    expect((await failure(publisher.verify(ready, signal()))).code).toBe('permission_missing')
+    const ref = { externalPostId: id, type: 'photo' as const, asVideo: false }
+    expect(await publisher.stillThere(ready, [ref], signal())).toMatchObject({
+      there: [],
+      gone: [],
+    })
+  })
+
+  test('the only reel of a Page: its other posts prove the permission', async () => {
+    const { ready } = await goOut(target('reel'), files([video()]))
+    await goOut(target('photo', { targetId: 'other' }), files([image()]))
+    mock.scenario('post_deleted', { id: ready.externalPostId ?? '', code: 10 })
+    expect((await publisher.verify(ready, signal())).outcome).toBe('gone')
+  })
+
+  test('a video story not listed yet: gone only when its video is gone too', async () => {
+    const { ready } = await goOut(target('story'), files([video()]))
+    const unlisted = { ...ready, externalPostId: '7300999' }
+    expect((await publisher.verify(unlisted, signal())).outcome).toBe('pending')
+    const video_ = (ready.metaIds as { video: { id: string } }).video.id
+    mock.scenario('post_deleted', { id: video_ })
+    expect((await publisher.verify(unlisted, signal())).outcome).toBe('gone')
+  })
+
+  test('refused to be read, but in the list: still there', async () => {
+    const { ready } = await goOut(target('photo'), files([image()]))
+    mock.scenario('error', { path: `/${ready.externalPostId ?? ''}`, code: 10, status: 403 })
+    expect((await publisher.verify(ready, signal())).outcome).toBe('pending')
+  })
+
+  test('the account does not answer, or its other posts are refused too: an error, never gone', async () => {
+    const { ready } = await goOut(target('photo'), files([image()]))
+    const { ready: other } = await goOut(target('photo'), files([image()]))
+    mock.scenario('post_deleted', { id: ready.externalPostId ?? '', code: 10 })
+    mock.scenario('error', { path: `/${other.externalPostId ?? ''}`, code: 10, status: 403 })
+    expect((await failure(publisher.verify(ready, signal()))).code).toBe('permission_missing')
+    mock.scenario('error', { path: `/${page}/published_posts`, code: 190, status: 401 })
+    expect((await failure(publisher.verify(ready, signal()))).code).toBe('token_invalid')
+  })
+})
+
+describe('stillThere', () => {
+  test('tells the posts taken off from the ones still out, each kind in its own list', async () => {
+    const photo = (await goOut(target('photo'), files([image()]))).ready
+    const reel = (await goOut(target('reel'), files([video()]))).ready
+    const deleted = (await goOut(target('reel'), files([video()]))).ready
+    mock.scenario('post_deleted', { id: deleted.externalPostId ?? '', code: 10 })
+    const ref = (t: PublishTarget) => ({
+      externalPostId: t.externalPostId ?? '',
+      type: t.type,
+      asVideo: t.asVideo,
+    })
+    const look = await publisher.stillThere(photo, [photo, reel, deleted].map(ref), signal())
+    expect(look.there.sort()).toEqual([photo.externalPostId, reel.externalPostId].sort())
+    expect(look.gone).toEqual([deleted.externalPostId])
   })
 })
 
@@ -619,13 +689,21 @@ describe("the reel's cover (D-120.9), sent by the verification (review R5)", () 
     await expect(publisher.verify(held, signal(), round())).rejects.toBeInstanceOf(PublishError)
   })
 
-  test('a reel Meta no longer has: a problem, and the cover is not left waiting', async () => {
+  test('a reel missing once keeps its cover to send; taken off at the last round, none waits', async () => {
     const { ready } = await goOut(withScopes(scopes), withCover())
-    mock.scenario('asset_removed', { id: ready.externalPostId ?? '' })
-    expect(await publisher.verify(ready, signal(), round())).toMatchObject({
-      outcome: 'problem',
-      reason: 'not_found',
+    const id = ready.externalPostId ?? ''
+    mock.scenario('post_deleted', { id })
+    const missing = await publisher.verify(ready, signal(), round())
+    expect(missing.outcome).toBe('gone')
+    expect(missing.metaIds).toBeUndefined()
+    expect(await publisher.verify(ready, signal(), round({ lastRound: true }))).toMatchObject({
+      outcome: 'gone',
       metaIds: { cover: 'failed' },
+    })
+    mock.scenario('post_restored', { id })
+    expect(await publisher.verify(ready, signal(), round())).toMatchObject({
+      outcome: 'confirmed',
+      metaIds: { cover: 'done' },
     })
   })
 

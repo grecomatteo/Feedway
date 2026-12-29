@@ -12,6 +12,8 @@ export const PUBLISHING_POST_STATUSES = [
   'failed',
   'problem',
   'published',
+  /** out, then taken off every account it went to */
+  'removed',
   'paused',
   'cancelled',
 ] as const
@@ -38,10 +40,15 @@ export function postStatusFromTargets(targets: readonly TargetStatus[]): Publish
   if (live.length === 0) return targets.length > 0 ? 'cancelled' : 'draft'
   if (live.includes('paused')) return 'paused'
   if (live.some((s) => ON_ITS_WAY.has(s))) return 'publishing'
-  if (live.includes('scheduled') && live.some((s) => OUT.has(s) || s === 'problem'))
+  if (
+    live.includes('scheduled') &&
+    live.some((s) => OUT.has(s) || s === 'problem' || s === 'removed')
+  )
     return 'publishing'
   if (live.includes('failed')) return live.every((s) => s === 'failed') ? 'failed' : 'partial'
   if (live.includes('problem')) return 'problem'
-  if (live.every((s) => OUT.has(s))) return 'published'
+  // one taken off (`removed`) next to one still out: the post is out
+  if (live.every((s) => OUT.has(s) || s === 'removed'))
+    return live.some((s) => OUT.has(s)) ? 'published' : 'removed'
   return live.includes('scheduled') ? 'scheduled' : 'draft'
 }

@@ -119,6 +119,22 @@ Subito dopo una installazione nuova non c'è nessuna versione precedente: il com
 
 Attenzione: il ritorno indietro cambia il programma, non il database. Le migrazioni di una release sono scritte per restare compatibili con la versione precedente.
 
+**Solo dalla versione con la migrazione 0049 (post tolti da Instagram e Facebook) a quella prima:** la versione vecchia non conosce lo stato «Tolto» e le pagine con un post tolto danno errore. Prima di `--rollback`:
+
+```bash
+./scripts/compose.sh exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d app <<'SQL'
+begin;
+update post_targets set status = 'confirmed', removed_at = null, missing_at = null where status = 'removed';
+update posts set status = 'published' where status = 'removed';
+delete from notification_deliveries where kind = 'post.target_removed';
+delete from notifications where kind = 'post.target_removed';
+delete from notification_prefs where kind = 'post.target_removed';
+commit;
+SQL
+```
+
+I post tolti tornano «Pubblicato»; con la versione nuova Feedway li riconosce di nuovo dopo due giri.
+
 ## Se qualcosa non va
 
 - La foto profilo dà errore e nei log c'è `EACCES` su `/media`: succede alle installazioni fatte prima della v0.3.0, dove la cartella dei file è di root. Una volta sola:

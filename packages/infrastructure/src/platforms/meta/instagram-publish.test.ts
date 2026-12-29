@@ -663,12 +663,46 @@ describe('publish', () => {
 })
 
 describe('verify', () => {
-  test('a post that is no longer there is a problem', async () => {
-    const result = await publisher.verify(
-      target('photo', { externalPostId: '18009999999999999' }),
-      new AbortController().signal,
+  const signal = () => new AbortController().signal
+
+  test.each(['photo', 'story'] as const)('a %s taken off after it came out: gone', async (type) => {
+    const { published } = await goOut(target(type), files([image()]))
+    const externalPostId = published.externalPostId ?? ''
+    mock.scenario('post_deleted', { id: externalPostId })
+    const result = await publisher.verify(target(type, { externalPostId }), signal())
+    expect(result.outcome).toBe('gone')
+  })
+
+  test('a post never out has no id: a problem', async () => {
+    expect(await publisher.verify(target('photo'), signal())).toMatchObject({
+      outcome: 'problem',
+      reason: 'not_found',
+    })
+  })
+
+  test('refused to be read, but in the list: still there; the account refused: an error', async () => {
+    const { published } = await goOut(target('photo'), files([image()]))
+    const externalPostId = published.externalPostId ?? ''
+    const t = target('photo', { externalPostId })
+    mock.scenario('asset_removed', { id: externalPostId })
+    expect((await publisher.verify(t, signal())).outcome).toBe('pending')
+    mock.scenario('error', { path: `/${ig}/media`, code: 190, status: 401 })
+    expect((await failure(publisher.verify(t, signal()))).code).toBe('token_invalid')
+  })
+
+  test('stillThere: one already known as gone is only looked for in the list', async () => {
+    const { published } = await goOut(target('photo'), files([image()]))
+    const id = published.externalPostId ?? ''
+    mock.scenario('post_deleted', { id })
+    const ref = { externalPostId: id, type: 'photo' as const, asVideo: false }
+    const look = await publisher.stillThere(target('photo'), [ref], signal())
+    expect(look).toMatchObject({ there: [], gone: [id] })
+    const again = await publisher.stillThere(
+      target('photo'),
+      [{ ...ref, listedOnly: true }],
+      signal(),
     )
-    expect(result).toMatchObject({ outcome: 'problem', reason: 'not_found' })
+    expect(again).toMatchObject({ there: [], gone: [] })
   })
 
   test('a post of another type is a problem', async () => {

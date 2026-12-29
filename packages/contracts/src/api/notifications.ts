@@ -20,6 +20,7 @@ export const NotificationKindName = z.enum([
   'post.confirmed',
   'post.target_failed',
   'post.target_problem',
+  'post.target_removed',
   'post.target_delayed',
   'post.paused',
   'post.file_wont_publish',

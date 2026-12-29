@@ -80,12 +80,16 @@ export const AUDIT_ACTIONS = [
   'post.trashed',
   'post.restored',
   'post.retried',
+  // «Pubblica di nuovo» on a post taken off the platform
+  'post.republished',
   'post.verified_manually',
   'post.target_cancelled',
   'post.resumed',
   'post.published_now',
   // the worker: a destination ended not out, whatever the reason (D-120.8)
   'post.target_failed',
+  // the worker: it was out, and somebody (or Meta) took it off
+  'post.target_removed',
   // the client's links (plan 10 Task 4): never the token, nor the password
   'share_link.created',
   'share_link.updated',

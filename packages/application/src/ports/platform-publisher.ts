@@ -166,15 +166,30 @@ export interface FoundPost {
 }
 
 /**
- * `pending`: the platform is still processing it (look again later); `problem`: it is not
- * there, it failed or it is not of the right type (§9.6). `metaIds`: the ids changed by the
- * check (the cover sent after the post, review R5), saved with its outcome.
+ * `pending`: the platform is still processing it (look again later); `problem`: it failed or it
+ * is not of the right type (§9.6); `gone`: it came out, and the platform no longer has it while
+ * the account answers and its other posts are read, so it was taken off. `metaIds`: the ids
+ * changed by the check (the cover sent after the post, review R5), saved with its outcome.
  */
 export type VerifyResult = StepUsage & { metaIds?: PublishMetaIds } & (
     | { outcome: 'confirmed'; permalink: string | null }
     | { outcome: 'pending' }
+    | { outcome: 'gone' }
     | { outcome: 'problem'; reason: 'not_found' | 'failed' | 'wrong_type' }
   )
+
+/** A post already out, for the later looks at whether it is still there. */
+export interface PublishedRef {
+  externalPostId: string
+  type: PostType
+  /** as `PublishTarget.asVideo` */
+  asVideo: boolean
+  /** already known as gone: only looked for among the latest posts, never read by itself */
+  listedOnly?: boolean
+}
+
+/** By `externalPostId`; a post in neither list could not be told, and says nothing. */
+export type StillThere = StepUsage & { there: string[]; gone: string[] }
 
 /** What a round of the verification gives the publisher besides the destination. */
 export interface VerifyContext {
@@ -274,6 +289,16 @@ export interface PlatformPublisher {
    * reel cover. Without it (the uncertain search) only a read.
    */
   verify(target: PublishTarget, signal: AbortSignal, ctx?: VerifyContext): Promise<VerifyResult>
+  /**
+   * Which of these posts of the account (no stories: they go by themselves) are still on it,
+   * long after they came out. One is `gone` only when the account answers and its other posts are
+   * read. Only reads; an account that does not answer leaves as a `PublishError`.
+   */
+  stillThere(
+    account: Pick<PublishTarget, 'account' | 'credentials'>,
+    posts: readonly PublishedRef[],
+    signal: AbortSignal,
+  ): Promise<StillThere>
   /**
    * The answers of the collaborators invited with the published post (D-125); only a read.
    * Left out by a platform without collaborators. Errors leave as `PublishError`.

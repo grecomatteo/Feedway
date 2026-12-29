@@ -1,6 +1,7 @@
 import {
   PublishError,
   type Clock,
+  type PublishedRef,
   type PublishFile,
   type ConnectionCredentials,
   type StepUsage,
@@ -8,7 +9,7 @@ import {
 import { publishErrorCodeOfMeta, type PublishErrorCode } from '@app/domain'
 import type { MetaUsage } from '@app/domain/platforms/meta'
 import { MetaError, type MetaErrorReason } from './errors.js'
-import type { MetaGraphClient, MetaTokenCredentials } from './graph-client.js'
+import type { MetaGraphClient, MetaResult, MetaTokenCredentials } from './graph-client.js'
 import { loadOf } from './load.js'
 import type { MetaConnectorApp } from './system-user-connector.js'
 
@@ -171,3 +172,74 @@ export const normalizeCaption = (text: string) => text.replaceAll(/\s+/g, ' ').t
 
 /** The uncertain search looks this long after the step started (Scelta 7). */
 export const FIND_WINDOW_MS = 10 * 60_000
+
+/**
+ * How Meta answers for a post that was taken off: 100/33, or code 10 as for a permission missing
+ * (a Page's post on 29/12/2026). Both may also be the account's own trouble.
+ */
+export const maybeGone = (err: unknown): boolean =>
+  err instanceof MetaError && (err.reason === 'not_found_or_forbidden' || err.metaCode === 10)
+
+/** The latest posts one look lists: more than a client publishes between two looks. */
+const LISTED_POSTS = 50
+/** The posts one look reads by themselves, not found in the list. */
+const MAX_SINGLE_READS = 10
+
+/** How a platform reads its published posts, for `lookForPosts`. */
+export interface PostReads {
+  /** the ids of the latest posts of this kind on the account */
+  list(limit: number): Promise<MetaResult<string[]>>
+  /** reads one post by its id */
+  read(id: string): Promise<MetaResult<unknown>>
+  /** reads a post of another list of the account; null: it has none, so nothing is proved */
+  readElsewhere?(): Promise<MetaResult<unknown> | null>
+}
+
+/**
+ * Which posts are still on the account. A post is gone when the account lists its posts without
+ * it and the post itself answers `maybeGone`; after a code 10 another post of the account must
+ * be readable too, or it may be the permission that is missing: with no other post to read, the
+ * post is in neither list. A Meta error of the list, or of that other post, is the account's and
+ * leaves as it is.
+ */
+export async function lookForPosts(
+  reads: PostReads,
+  posts: readonly Pick<PublishedRef, 'externalPostId' | 'listedOnly'>[],
+): Promise<{ there: string[]; gone: string[]; usage: MetaUsage }> {
+  const list = await reads.list(LISTED_POSTS)
+  let { usage } = list
+  const listed = new Set(list.data)
+  const there = posts.map((p) => p.externalPostId).filter((id) => listed.has(id))
+  const unlisted = posts.filter((p) => !listed.has(p.externalPostId) && p.listedOnly !== true)
+  const gone: string[] = []
+  /** whether the account lets its posts be read; null: not asked yet */
+  let readable: boolean | null = null
+  for (const { externalPostId: id } of unlisted.slice(0, MAX_SINGLE_READS)) {
+    try {
+      usage = (await reads.read(id)).usage
+      there.push(id)
+      continue
+    } catch (err) {
+      if (!(err instanceof MetaError)) throw err
+      if (!maybeGone(err)) {
+        // busy: nothing more is asked; another error says nothing of this post
+        if (err.reason === 'rate_limited' || err.reason === 'blocked') break
+        continue
+      }
+      if (err.metaCode === 10) {
+        if (readable === null) {
+          const [other] = list.data
+          const proof =
+            other === undefined
+              ? ((await reads.readElsewhere?.()) ?? null)
+              : await reads.read(other)
+          if (proof !== null) usage = proof.usage
+          readable = proof !== null
+        }
+        if (!readable) continue
+      }
+    }
+    gone.push(id)
+  }
+  return { there, gone, usage }
+}

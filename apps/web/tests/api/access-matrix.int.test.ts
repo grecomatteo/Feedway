@@ -250,7 +250,7 @@ async function twoScheduled(ids: SampleIds) {
 }
 
 /** The case's post scheduled, with its destination where the worker left it (plan 07 Task 8). */
-async function withTargetIn(ids: SampleIds, status: 'failed' | 'problem' | 'paused') {
+async function withTargetIn(ids: SampleIds, status: 'failed' | 'problem' | 'paused' | 'removed') {
   await schedulable(ids, 'scheduled')
   await fx.env.admin.pool.query(
     `update post_targets set status = $2,
@@ -699,6 +699,13 @@ const RULES: Record<string, readonly Rule[]> = {
       permission: 'post.manage_others',
       level: 'workspace',
       prepare: (ids) => withTargetIn(ids, 'failed'),
+    },
+  ],
+  'POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/destinations/{accountId}/republish': [
+    {
+      permission: 'post.manage_others',
+      level: 'workspace',
+      prepare: (ids) => withTargetIn(ids, 'removed'),
     },
   ],
   'POST /api/v1/orgs/{org}/workspaces/{id}/posts/{postId}/destinations/{accountId}/verified': [
@@ -1225,11 +1232,13 @@ const AUDIT_DATA_KEYS: Readonly<Record<AuditAction, readonly string[]>> = {
   'post.trashed': ['reason'],
   'post.restored': [],
   'post.retried': ['accountId', 'from'],
+  'post.republished': ['accountId'],
   'post.verified_manually': ['accountId'],
   'post.target_cancelled': ['accountId'],
   'post.resumed': ['scheduledAt'],
   'post.published_now': [],
   'post.target_failed': ['accountId', 'code'],
+  'post.target_removed': ['accountId'],
   // the client's links (plan 10 Task 4): names of the fields only, never the token or password
   'share_link.created': [],
   'share_link.updated': ['fields[]'],
@@ -1278,6 +1287,8 @@ const NOT_EXERCISED: readonly AuditAction[] = [
   'user.access_reset',
   // from the worker only: checked with the publishing steps (apps/worker target-steps.int.test.ts)
   'post.target_failed',
+  // the same, checked in target-outcome.int.test.ts
+  'post.target_removed',
   // at the consent, after the OAuth round: checked in infrastructure agents.int.test.ts
   'agent.connected',
   // from the CLI only (rotate-encryption-key): checked in apps/worker cli.int.test.ts
@@ -1407,6 +1418,8 @@ async function produceEveryAction() {
     )
   await leave('failed')
   await ok('POST', `${destination}/retry`)
+  await leave('removed')
+  await ok('POST', `${destination}/republish`)
   await leave('problem')
   await ok('POST', `${destination}/verified`)
   await leave('scheduled')

@@ -747,6 +747,7 @@
           "failed": "{platform} dice che non è riuscito",
           "wrong_type": "uscito in un formato diverso",
           "still_processing": "{platform} lo elabora ancora dopo 30 minuti",
+          "no_access": "{platform} non fa leggere l’account a Feedway: il profilo va controllato",
           "other": "il motivo è nel post"
         }
       }
@@ -1125,6 +1126,8 @@
       "post_verified_manually": "ha segnato come verificato un post",
       "post_target_cancelled": "ha annullato un post su un account",
       "post_target_failed": "ha segnato un post come non uscito su un account",
+      "post_target_removed": "si è accorto che un post è stato tolto da un account",
+      "post_republished": "ha chiesto di pubblicare di nuovo un post tolto da un account",
       "post_resumed": "ha ripreso un post in pausa",
       "post_published_now": "ha pubblicato subito un post",
       "share_link_created": "ha creato un link per il cliente",
@@ -2881,6 +2884,7 @@
         "failed": "Non uscito",
         "problem": "Con problema",
         "published": "Pubblicato",
+        "removed": "Tolto",
         "paused": "In pausa",
         "cancelled": "Annullato"
       },
@@ -2973,6 +2977,7 @@
       "failed": "Non uscito",
       "problem": "Con problema",
       "published": "Pubblicato",
+      "removed": "Tolto",
       "paused": "In pausa",
       "cancelled": "Annullato"
     },
@@ -2999,6 +3004,11 @@
       "cancelOneOn": "Annulla su {account}",
       "cancelOneTitle": "Annullare il post su {account}?",
       "cancelOneText": "Su questo account non esce. Gli altri account restano come sono.",
+      "removedText": "{platform} non lo ha più: Feedway se n'è accorto {when}. {platform} non dice chi l'ha tolto.",
+      "republish": "Pubblica di nuovo",
+      "republishOn": "Pubblica di nuovo su {account}",
+      "republishTitle": "Pubblicare di nuovo su {account}?",
+      "republishText": "Esce subito un post nuovo, con un altro link. Mi piace e commenti di quello tolto non tornano.",
       "retryAt": "Nuovo tentativo alle {time}.",
       "retryFilesAt": "Meta non riesce a scaricare il file: Feedway riprova da solo alle {time}.",
       "searching": "{platform} non ha risposto in tempo: controlliamo sul profilo se il post è uscito.",
@@ -3024,6 +3034,7 @@
         "verifying": "In verifica",
         "confirmed": "Pubblicato",
         "problem": "Con problema",
+        "removed": "Tolto da {platform}",
         "failed": "Non uscito",
         "paused": "In pausa",
         "cancelled": "Annullato"
@@ -3050,7 +3061,8 @@
         "not_found": "Il post è uscito, ma {platform} ora non lo trova più. Controlla il profilo: se c'è, segnalo come verificato.",
         "failed": "{platform} dice che il post non è riuscito. Controlla il profilo: se c'è, segnalo come verificato; se no, riprova.",
         "wrong_type": "Il post è uscito in un formato diverso da quello scelto. Controlla il profilo.",
-        "still_processing": "{platform} lo sta ancora elaborando dopo 30 minuti. Controlla il profilo: se c'è, segnalo come verificato."
+        "still_processing": "{platform} lo sta ancora elaborando dopo 30 minuti. Controlla il profilo: se c'è, segnalo come verificato.",
+        "no_access": "Il post è uscito, ma {platform} non fa più leggere l'account a Feedway: è un problema del collegamento, non del post. Controlla che il profilo sia ancora collegato; se il post c'è, segnalo come verificato."
       },
       "activityTitle": "Attività",
       "activity": {
@@ -3064,6 +3076,8 @@
         "post_verified_manually": "{name} l'ha segnato come verificato su {account}",
         "post_target_cancelled": "{name} l'ha annullato su {account}",
         "post_resumed": "{name} l'ha ripreso",
+        "post_republished": "{name} ha chiesto di pubblicarlo di nuovo su {account}",
+        "post_target_removed": "Il post è stato tolto da {platform} ({account})",
         "post_target_failed": "Non uscito su {account}",
         "post_target_failed_too_late": "Non uscito su {account}: era troppo tardi",
         "target_published": "Pubblicato su {account}",
@@ -3269,6 +3283,10 @@
         "one": "Un post uscito su {account} ha un problema",
         "many": "{n} post usciti hanno un problema"
       },
+      "post_target_removed": {
+        "one": "Un post non è più su {account}",
+        "many": "{n} post non sono più sugli account"
+      },
       "post_target_delayed": {
         "one": "Un post è in ritardo su {account}",
         "many": "{n} pubblicazioni sono in ritardo"
@@ -3408,6 +3426,7 @@
         "failed": "Non uscito",
         "problem": "Con problema",
         "published": "Pubblicato",
+        "removed": "Tolto",
         "paused": "In pausa",
         "draft": "Bozza",
         "cancelled": "Annullato"
@@ -3530,6 +3549,7 @@
       "post_confirmed": "Post uscito su tutti gli account",
       "post_target_failed": "Post non uscito",
       "post_target_problem": "Post uscito con un problema",
+      "post_target_removed": "Post tolto da Instagram o Facebook",
       "post_target_delayed": "Post in ritardo",
       "post_paused": "Pubblicazione in pausa",
       "post_file_wont_publish": "File che non si può pubblicare",
@@ -3939,6 +3959,7 @@
       "partial": "Uscito in parte",
       "failed": "Non uscito",
       "problem": "Con problema",
+      "removed": "Tolto",
       "paused": "In pausa",
       "cancelled": "Annullato"
     },
@@ -4806,6 +4827,8 @@
       "title": "Statistiche",
       "readAt": "Lette {when}",
       "readNever": "Non ancora lette",
+      "stopped": "Ferme a questa lettura: il post è stato tolto da {platform}.",
+      "stoppedUnread": "Nessun numero: il post è stato tolto da {platform} prima della prima lettura.",
       "note": "Feedway le rilegge da sola nei primi giorni, poi dopo 14 e 28 giorni. «Aggiorna» le chiede subito a Meta, al massimo ogni 5 minuti.",
       "numbers": {
         "views": "Visualizzazioni",

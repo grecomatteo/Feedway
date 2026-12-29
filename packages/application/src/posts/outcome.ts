@@ -1,4 +1,4 @@
-import { can, displayName, type OrgActor, type TargetStatus } from '@app/domain'
+import { can, displayName, type OrgActor, type TargetStatus, type TargetStep } from '@app/domain'
 import { isUuid } from '../identity/index.js'
 import type { AuditAction } from '../ports/audit-log.js'
 import type { Logger } from '../ports/logger.js'
@@ -20,9 +20,11 @@ export interface DestinationOutcomeDto {
   permalink: string | null
   publishedAt: string | null
   verifiedAt: string | null
+  /** when Feedway noticed it was taken off; null: it was not */
+  removedAt: string | null
   /** Feedway's code of the last error (`PUBLISH_ERROR_CODES`, `too_late`, `uncertain_not_found`) */
   errorCode: string | null
-  /** why a destination is `problem` (§9.6): `not_found`, `failed`, `wrong_type`, `still_processing` */
+  /** why a destination is `problem` (§9.6): `not_found`, `failed`, `wrong_type`, `still_processing`, `no_access` */
   problem: string | null
   /** the next try of a destination `retrying` */
   nextAttemptAt: string | null
@@ -41,10 +43,12 @@ export const ACTIVITY_KINDS = [
   'post.unscheduled',
   'post.cancelled',
   'post.retried',
+  'post.republished',
   'post.verified_manually',
   'post.target_cancelled',
   'post.resumed',
   'post.target_failed',
+  'post.target_removed',
   'target.published',
   'target.failed',
   'target.uncertain',
@@ -109,6 +113,9 @@ export function activityOf(fromLog: ActivityDto[], fromCalls: ActivityDto[]): Ac
   return [...told, ...fromCalls]
 }
 
+/** A look at a post already out that went wrong is not a post that did not go out. */
+const PUBLISHING_STEPS = new Set<TargetStep>(['prepare', 'publish'])
+
 const ATTEMPT_KIND: Record<string, ActivityKind | undefined> = {
   permanent: 'target.failed',
   uncertain: 'target.uncertain',
@@ -172,7 +179,9 @@ export async function getPostOutcome(
             ? a.step === 'publish'
               ? 'target.published'
               : undefined
-            : ATTEMPT_KIND[a.outcome]
+            : PUBLISHING_STEPS.has(a.step)
+              ? ATTEMPT_KIND[a.outcome]
+              : undefined
         if (!kind) return []
         return [
           {
@@ -200,13 +209,18 @@ export async function getPostOutcome(
         destinations: targets.map((t) => ({
           accountId: t.accountId,
           status: t.status,
-          permalink: t.permalink,
+          // a post taken off has no page any more
+          permalink: t.status === 'removed' ? null : t.permalink,
           publishedAt: t.publishedAt?.toISOString() ?? null,
           verifiedAt: t.verifiedAt?.toISOString() ?? null,
+          removedAt: t.removedAt?.toISOString() ?? null,
           errorCode: t.lastErrorCode,
           problem: problemOf(t.status, t.verification),
           nextAttemptAt: t.status === 'retrying' ? (t.nextAttemptAt?.toISOString() ?? null) : null,
-          cover: coverOutcomeOf(t.metaIds, t.status !== 'published' && t.status !== 'verifying'),
+          cover:
+            t.status === 'removed'
+              ? null
+              : coverOutcomeOf(t.metaIds, t.status !== 'published' && t.status !== 'verifying'),
           collaborators: collaboratorsOutcomeOf(t),
         })),
         activity: activityOf(fromLog, fromCalls)

@@ -59,6 +59,17 @@ describe('postStatusFromTargets', () => {
     expect(postStatusFromTargets(['scheduled', 'confirmed', 'cancelled'])).toBe('publishing')
   })
 
+  it('taken off every account: removed; still out on one: published', () => {
+    expect(postStatusFromTargets(['removed'])).toBe('removed')
+    expect(postStatusFromTargets(['removed', 'removed', 'cancelled'])).toBe('removed')
+    expect(postStatusFromTargets(['removed', 'confirmed'])).toBe('published')
+    // the hand another account needs is never hidden by it, and it did come out
+    expect(postStatusFromTargets(['removed', 'failed'])).toBe('partial')
+    expect(postStatusFromTargets(['removed', 'problem'])).toBe('problem')
+    // «Pubblica di nuovo» on one of the two
+    expect(postStatusFromTargets(['removed', 'scheduled'])).toBe('publishing')
+  })
+
   it('then the rules of stage 6', () => {
     expect(postStatusFromTargets(['scheduled', 'scheduled'])).toBe('scheduled')
     expect(postStatusFromTargets(['scheduled', 'cancelled'])).toBe('scheduled')
