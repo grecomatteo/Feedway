@@ -39,12 +39,12 @@ const apiUrl = computed(() =>
 </script>
 
 <template>
-  <SettingsGroup :title="$t('agents.guide.title')">
-    <template v-if="!mcpUrl" #aside>
-      <StatusDot tone="warning" :label="$t('agents.guide.missing')" />
-    </template>
+  <SettingsGroup
+    :title="$t('agents.guide.title')"
+    :description="mcpUrl ? $t('agents.guide.text') : null"
+    :bare="!mcpUrl"
+  >
     <div v-if="mcpUrl" class="grid gap-5 px-4 py-4" data-agent-guide>
-      <p class="text-detail text-(--app-text-muted)">{{ $t('agents.guide.text') }}</p>
       <CopyLinkField
         :url="mcpUrl"
         :label="$t('agents.guide.url')"
@@ -117,15 +117,19 @@ const apiUrl = computed(() =>
           </div>
           <div class="grid content-start gap-1">
             <h3 class="font-semibold">{{ $t('agents.guide.trouble.title') }}</h3>
-            <ul class="grid list-disc gap-1 pl-5 text-(--app-text-muted)">
+            <ul class="grid list-disc gap-1 pl-5 text-detail text-(--app-text-muted)">
               <li v-for="n in 5" :key="n">{{ $t(`agents.guide.trouble.${n}`) }}</li>
             </ul>
           </div>
         </div>
       </details>
     </div>
-    <p v-else class="px-4 py-3 text-detail text-(--app-text-muted)">
-      {{ $t('agents.guide.missingText') }}
-    </p>
+    <PageProblem
+      v-else
+      quiet
+      tone="warning"
+      :title="$t('agents.guide.missing')"
+      :detail="$t('agents.guide.missingText')"
+    />
   </SettingsGroup>
 </template>

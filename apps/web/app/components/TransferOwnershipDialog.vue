@@ -56,7 +56,11 @@ async function confirm() {
       <form v-else id="transfer-owner" novalidate @submit.prevent="confirm">
         <div ref="field">
           <UFormField :label="$t('transfer.to')" name="new-owner">
-            <URadioGroup v-model="chosen" :items="items" :ui="{ item: 'min-h-11 items-center' }" />
+            <URadioGroup
+              v-model="chosen"
+              :items="items"
+              :ui="{ item: 'min-h-control items-center' }"
+            />
           </UFormField>
         </div>
         <p v-if="problem" role="alert" class="mt-3 text-detail text-(--app-danger)">

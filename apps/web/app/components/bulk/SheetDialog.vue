@@ -136,7 +136,7 @@ function add() {
         />
 
         <section class="space-y-2">
-          <h3 class="font-medium">{{ $t('bulk.sheet.step1') }}</h3>
+          <h3 class="font-semibold">{{ $t('bulk.sheet.step1') }}</h3>
           <div class="flex flex-wrap items-center gap-2">
             <UButton
               color="neutral"
@@ -196,15 +196,15 @@ function add() {
                   {{ $t('bulk.sheet.line', { line: p.line }) }}: {{ problemText(p.problem) }}
                 </li>
               </ul>
-              <p v-if="result.leftOut > 0" class="text-detail text-(--app-warning)">
+              <NoteLine v-if="result.leftOut > 0">
                 {{ $t('bulk.sheet.leftOut', result.leftOut) }}
-              </p>
+              </NoteLine>
             </template>
           </div>
         </section>
 
         <section v-if="result && result.rows.length > 0" class="space-y-2">
-          <h3 class="font-medium">{{ $t('bulk.sheet.step2') }}</h3>
+          <h3 class="font-semibold">{{ $t('bulk.sheet.step2') }}</h3>
           <div class="flex flex-wrap items-center gap-2">
             <UButton
               color="neutral"

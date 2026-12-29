@@ -69,9 +69,11 @@ function started() {
 
 <template>
   <PageShell :title="$t('app.share.title')">
-    <p v-if="!read || spacesStatus === 'pending' || spacesStatus === 'idle'" role="status">
-      {{ $t('app.share.loading') }}
-    </p>
+    <ListSkeleton
+      v-if="!read || spacesStatus === 'pending' || spacesStatus === 'idle'"
+      :label="$t('app.share.loading')"
+      :action="false"
+    />
     <EmptyState
       v-else-if="!batch || batch.files.length === 0"
       icon="i-lucide-image-off"

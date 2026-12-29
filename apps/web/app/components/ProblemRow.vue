@@ -25,5 +25,7 @@ withDefaults(
       <span v-if="detail" class="block text-detail text-(--app-text-muted)">{{ detail }}</span>
     </span>
     <span class="flex shrink-0 items-center gap-1"><slot /></span>
+    <!-- more than one step to put it right (a day and an hour, two buttons): under the words -->
+    <div v-if="$slots.below" class="col-span-2 col-start-2 pt-2 pb-1"><slot name="below" /></div>
   </ListRow>
 </template>

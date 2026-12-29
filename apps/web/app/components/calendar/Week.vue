@@ -101,7 +101,7 @@ const isFolded = (date: LocalDate) => !unfolded.value && (folded.value?.has(date
     <button
       v-if="folded && !unfolded"
       type="button"
-      class="flex min-h-11 w-full items-center gap-1.5 px-3 text-start hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) @min-[56rem]:hidden"
+      class="flex min-h-control w-full items-center gap-1.5 px-3 text-start hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) @min-[56rem]:hidden"
       data-week-folded
       @click="unfold"
     >

@@ -48,7 +48,7 @@ async function confirm() {
       <p role="status" class="flex items-start gap-2">
         <UIcon
           name="i-lucide-circle-check"
-          class="mt-0.5 size-4 shrink-0 text-(--app-success)"
+          class="mt-0.5 size-4 shrink-0 text-(--app-text-muted)"
           aria-hidden="true"
         />
         {{ $t('confirmEmail.done', { email: confirmed }) }}

@@ -458,67 +458,43 @@ const confirmText = computed(() => {
             "
             class="flex flex-col gap-3 pt-5"
           >
-            <p v-if="flash" role="status" class="text-detail text-(--app-success)">{{ flash }}</p>
-            <p
-              v-if="readOnly"
-              role="note"
-              class="rounded-card border border-(--app-border) bg-(--app-surface-sunken) px-4 py-3"
-            >
-              {{ readOnly }}
+            <p v-if="flash" role="status" class="text-detail text-(--app-text-muted)">
+              {{ flash }}
             </p>
-            <div
+            <NoteLine v-if="readOnly" role="note" :text="readOnly" />
+            <PageProblem
               v-if="trashedText"
-              :role="e.trashedMeanwhile.value ? 'alert' : 'note'"
-              class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border px-4 py-3"
-              :class="
-                e.trashedMeanwhile.value
-                  ? 'border-2 border-(--app-danger)'
-                  : 'border-(--app-border) bg-(--app-surface-sunken)'
-              "
+              :title="trashedText"
+              :tone="e.trashedMeanwhile.value ? 'danger' : 'warning'"
+              :quiet="!e.trashedMeanwhile.value"
               data-editor-trashed
             >
-              <p class="min-w-0 flex-1">{{ trashedText }}</p>
               <UButton
                 v-if="mayRestore"
                 color="neutral"
                 variant="outline"
-                icon="i-lucide-undo-2"
+                size="sm"
                 :loading="e.acting.value === 'restore'"
                 data-editor-restore
                 @click="e.restore()"
                 >{{ $t('posts.editor.restore') }}</UButton
               >
-            </div>
-            <p
+            </PageProblem>
+            <PageProblem
               v-if="e.save.value.status === 'conflict' && !e.trashedMeanwhile.value"
-              role="alert"
-              class="rounded-card border-2 border-(--app-danger) px-4 py-3"
-            >
-              {{ $t('posts.save.conflictText') }}
-            </p>
-            <p
-              v-if="e.actionProblem.value"
-              role="alert"
-              class="rounded-card border-2 border-(--app-danger) px-4 py-3"
-            >
-              {{ e.actionProblem.value }}
-            </p>
-            <p
+              :title="$t('posts.save.conflictTitle')"
+              :detail="$t('posts.save.conflictText')"
+            />
+            <PageProblem v-if="e.actionProblem.value" :title="e.actionProblem.value" />
+            <NoteLine
               v-if="!e.may.value.publish && e.editable.value"
-              class="rounded-card bg-(--app-surface-sunken) px-4 py-3"
-            >
-              {{ $t('posts.editor.editorOnly') }}
-            </p>
-            <p
+              :text="$t('posts.editor.editorOnly')"
+            />
+            <LoadFailed
               v-if="settings.failed.value"
-              role="alert"
-              class="flex flex-wrap items-center gap-2 rounded-card bg-(--app-surface-sunken) px-4 py-2"
-            >
-              {{ $t('posts.contentSettingsFailed') }}
-              <UButton color="neutral" variant="outline" size="sm" @click="settings.load()">
-                {{ $t('account.retry') }}
-              </UButton>
-            </p>
+              :text="$t('posts.contentSettingsFailed')"
+              @retry="settings.load()"
+            />
           </div>
           <div>
             <PostPlanNote
@@ -669,9 +645,13 @@ const confirmText = computed(() => {
           class="divide-y divide-(--app-border) rounded-card border border-(--app-border)"
           data-publish-now-list
         >
-          <li v-for="d in going" :key="d.id" class="flex min-h-11 items-center gap-3 px-3 py-2">
+          <li
+            v-for="d in going"
+            :key="d.id"
+            class="flex min-h-control items-center gap-3 px-3 py-2"
+          >
             <PlatformIcons :platforms="[d.platform]" />
-            <span class="min-w-0 flex-1 truncate font-medium">{{ d.name }}</span>
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ d.name }}</span>
             <span class="shrink-0 text-detail text-(--app-text-muted)">{{ d.what }}</span>
           </li>
         </ul>

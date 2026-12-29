@@ -327,7 +327,7 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
           {{ linkProblem.code === 'LINK_INVALID' ? $t('activate.invalid') : linkProblem.message }}
         </p>
         <!-- not a dead end: who already has an account goes in from here -->
-        <UButton color="neutral" variant="outline" to="/accedi">
+        <UButton block color="neutral" variant="outline" to="/accedi">
           {{ $t('activate.goToSignIn') }}
         </UButton>
       </template>
@@ -386,7 +386,7 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
           <URadioGroup
             v-model="form.method"
             :items="methodItems"
-            :ui="{ item: 'min-h-11 items-start py-1' }"
+            :ui="{ item: 'min-h-control items-start py-1' }"
           />
         </UFormField>
         <template v-if="form.method === 'password'">

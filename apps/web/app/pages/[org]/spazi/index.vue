@@ -110,18 +110,24 @@ const visible = computed(() => {
   )
 })
 
+/** «Collegato» and «—» all down a column say nothing: it is there when a client has a problem. */
+const showState = computed(() => visible.value.some((w) => stateOf(w) !== null))
 const head = computed(() => [
   t('workspaces.column.client'),
   t('workspaces.column.profiles'),
   t('workspaces.column.next'),
-  t('workspaces.column.link'),
+  ...(showState.value ? [t('workspaces.column.link')] : []),
   { label: t('workspaces.column.actions'), hidden: true as const },
 ])
 /** the tools' line, with «Nuovo cliente» on a computer */
 const tools = computed(() => status.value === 'success' && all.value.length > 0)
 /** «Prossimo post» says how many are planned too («oggi, 12:00 · 3 in programma»): one column
  *  less, and the room goes to the profiles, which are how a client is recognised. */
-const COLUMNS = 'minmax(0, 1.2fr) minmax(0, 1.8fr) 17.5rem 150px 30px'
+const columns = computed(() =>
+  showState.value
+    ? 'minmax(0, 1.2fr) minmax(0, 1.8fr) 17.5rem 150px 30px'
+    : 'minmax(0, 1.2fr) minmax(0, 1.8fr) 17.5rem 30px',
+)
 const pageOf = (w: WorkspaceView) => org.to(`/spazi/${w.slug}`)
 /** «Ricollega» only for whoever manages the connections, only where it is the thing to do. */
 const canReconnect = (w: WorkspaceView) =>
@@ -338,7 +344,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
     </template>
 
     <div>
-      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
       <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
       <Toolbar v-if="tools">
@@ -401,14 +407,19 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
       <ListSurface
         v-else
         class="max-xl:[&>[data-list-head]]:sr-only"
-        :columns="COLUMNS"
+        :columns="columns"
         :head="head"
         :label="$t('workspaces.title')"
       >
         <ListRow
           v-for="w in visible"
           :key="w.id"
-          class="max-xl:grid-cols-[minmax(0,1fr)_auto_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
+          class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
+          :class="
+            showState
+              ? 'max-xl:grid-cols-[minmax(0,1fr)_auto_auto]'
+              : 'max-xl:grid-cols-[minmax(0,1fr)_auto]'
+          "
           :data-client="w.slug"
         >
           <span role="cell" class="flex min-w-0 items-center gap-3">
@@ -447,27 +458,18 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
             <span v-else class="text-(--app-text-muted)">{{ $t('workspaces.noProfile') }}</span>
           </span>
           <span role="cell" class="min-w-0 truncate max-xl:hidden">
-            <template v-if="nextOf(w)">
-              {{ nextOf(w) }}<span class="text-(--app-text-muted)"> · {{ plannedOf(w) }}</span>
-            </template>
+            <template v-if="nextOf(w)"> {{ nextOf(w) }} · {{ plannedOf(w) }} </template>
             <span v-else class="text-(--app-text-muted)">—</span>
           </span>
           <!-- phone: the state goes under the name, in the same row, so it never cuts «Prossimo» (UX
                review 11/12) -->
           <span
+            v-if="showState"
             role="cell"
             class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11"
             :class="stateOf(w) ? '' : 'max-md:hidden'"
           >
             <StatusDot v-if="stateOf(w)" :tone="stateOf(w)!.tone" :label="stateOf(w)!.label" />
-            <!-- a column always empty looked broken (D-102.6): «Collegato» quiet, only on a computer -->
-            <StatusDot
-              v-else-if="(w.profiles ?? []).length > 0"
-              :label="$t('client.linked')"
-              class="max-md:hidden"
-              data-linked
-            />
-            <span v-else class="text-(--app-text-muted) max-md:hidden">—</span>
           </span>
           <span role="cell" class="flex justify-end max-md:row-span-2 xl:-me-2">
             <RowActions :name="w.name" :items="actions(w)" />
@@ -508,7 +510,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
     <div
       v-if="lastImport"
       role="status"
-      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-[10px] bg-(--app-text) px-4 py-2 text-body text-(--app-bg) max-md:bottom-[calc(76px+var(--safe-bottom))] max-md:w-[calc(100%-2rem)]"
+      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-card bg-(--app-text) px-4 py-2 text-body text-(--app-bg) max-md:bottom-[calc(76px+var(--safe-bottom))] max-md:w-[calc(100%-2rem)]"
     >
       <span class="flex-1">{{
         lastImport.created > 0

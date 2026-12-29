@@ -6,19 +6,18 @@
 import { LIST_TABLE } from '~/utils/list-context'
 
 withDefaults(defineProps<{ level?: 3 | 4 }>(), { level: 3 })
-const table = inject(
-  LIST_TABLE,
-  computed(() => false),
-)
+/** null outside a `ListSurface`: a surface of its own (Oggi, the calendar) has no list roles */
+const table = inject(LIST_TABLE, null)
+const role = computed(() => (table === null ? undefined : table.value ? 'row' : 'listitem'))
 </script>
 
 <template>
   <div
-    :role="table ? 'row' : 'listitem'"
+    :role="role"
     class="border-t border-(--app-border) bg-(--app-surface-sunken) px-4 py-1.5 first:rounded-t-card first:border-t-0 max-md:px-3.5 [[data-list-head]+&]:border-t-0"
     data-list-band
   >
-    <span :role="table ? 'cell' : undefined" class="block">
+    <span :role="role === 'row' ? 'cell' : undefined" class="block">
       <component
         :is="`h${level}`"
         class="text-caption font-medium text-(--app-text-muted) first-letter:uppercase"

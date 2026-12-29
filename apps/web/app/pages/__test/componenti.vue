@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { DataColumn } from '~/components/DataTable.vue'
 import type { StatusTone } from '~/components/StatusDot.vue'
 
 /**
@@ -67,12 +66,12 @@ const options = computed(() => [
     count: clients.filter((c) => c.archived).length,
   },
 ])
-const columns: DataColumn[] = [
-  { key: 'name', label: 'Cliente' },
-  { key: 'profiles', label: 'Profili' },
-  { key: 'status', label: 'Collegamento' },
-  { key: 'people', label: 'Persone', align: 'end' },
-  { key: 'actions', label: 'Azioni', hideLabel: true, align: 'end', class: 'w-13 px-2' },
+const head = [
+  'Cliente',
+  'Profili',
+  'Collegamento',
+  'Persone',
+  { label: 'Azioni', hidden: true as const },
 ]
 const actions = (c: Client) => [
   {
@@ -128,53 +127,70 @@ const tones: { tone: StatusTone; label: string }[] = [
         label="Caricamento dei clienti"
         :columns="['Cliente', 'Profili', 'Collegamento', 'Persone']"
       />
-      <DataTable v-else caption="Clienti" :columns="columns" :rows="visible" :row-key="(c) => c.id">
-        <template #cell-name="{ row }">
-          <span class="flex items-center gap-3">
+      <ListSurface
+        v-else
+        columns="minmax(0,1.4fr) minmax(0,1fr) 150px 72px 30px"
+        :head="head"
+        label="Clienti"
+        class="max-md:[&>[data-list-head]]:sr-only"
+      >
+        <ListRow
+          v-for="row in visible"
+          :key="row.id"
+          class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
+        >
+          <span role="cell" class="flex min-w-0 items-center gap-3">
             <RowAvatar :name="row.name" />
-            <NuxtLink :to="`#${row.id}`" class="font-semibold hover:underline">{{
-              row.name
-            }}</NuxtLink>
+            <span class="min-w-0">
+              <NuxtLink :to="`#${row.id}`" class="block truncate font-semibold hover:underline">{{
+                row.name
+              }}</NuxtLink>
+              <StatusDot
+                v-if="row.status"
+                :tone="row.status.tone"
+                :label="row.status.label"
+                class="text-detail md:hidden"
+              />
+              <span v-else class="block truncate text-detail text-(--app-text-muted) md:hidden">{{
+                row.profiles || 'Nessun profilo'
+              }}</span>
+            </span>
           </span>
-        </template>
-        <template #cell-profiles="{ row }">
-          <span class="text-(--app-text-muted)">{{ row.profiles || 'Nessun profilo' }}</span>
-        </template>
-        <template #cell-status="{ row }">
-          <StatusDot v-if="row.status" :tone="row.status.tone" :label="row.status.label" />
-        </template>
-        <template #cell-people="{ row }">
-          <span class="tabular-nums">{{ row.people }}</span>
-        </template>
-        <template #cell-actions="{ row }">
-          <RowActions :name="row.name" :items="actions(row)" />
-        </template>
-        <template #mobile="{ row }">
-          <DataRow :name="row.name" :to="`#${row.id}`" :detail="row.profiles || 'Nessun profilo'">
-            <template v-if="row.status" #detail>
-              <StatusDot :tone="row.status.tone" :label="row.status.label" />
-            </template>
-            <template #actions><RowActions :name="row.name" :items="actions(row)" /></template>
-          </DataRow>
-        </template>
-      </DataTable>
-      <p role="status" class="text-sm">{{ lastAction }}</p>
+          <span role="cell" class="truncate max-md:hidden">{{
+            row.profiles || 'Nessun profilo'
+          }}</span>
+          <span role="cell" class="max-md:hidden">
+            <StatusDot v-if="row.status" :tone="row.status.tone" :label="row.status.label" />
+          </span>
+          <span role="cell" class="tabular-nums max-md:hidden">{{ row.people }}</span>
+          <span role="cell" class="flex justify-end md:-me-2">
+            <RowActions :name="row.name" :items="actions(row)" />
+          </span>
+        </ListRow>
+      </ListSurface>
+      <p role="status" class="text-detail">{{ lastAction }}</p>
     </section>
 
     <section aria-label="Elenco" class="space-y-4">
-      <DataList label="Profili">
-        <DataRow name="@fornoluce" detail="Instagram · sincronizzato 12 min fa">
-          <template #actions
-            ><RowActions name="@fornoluce" :items="actions(clients[0]!)"
-          /></template>
-        </DataRow>
-        <DataRow name="Pizzeria Da Gino" detail="Pagina">
-          <template #status><StatusDot tone="warning" label="Da ricollegare" /></template>
-          <template #actions>
-            <UButton color="neutral" variant="outline" size="sm">Ricollega</UButton>
-          </template>
-        </DataRow>
-      </DataList>
+      <ListSurface label="Profili">
+        <ListRow>
+          <span class="min-w-0">
+            <span class="block truncate font-semibold">@fornoluce</span>
+            <span class="block truncate text-detail text-(--app-text-muted)"
+              >Instagram · sincronizzato 12 min fa</span
+            >
+          </span>
+          <RowActions name="@fornoluce" :items="actions(clients[0]!)" />
+        </ListRow>
+        <ListRow columns="minmax(0, 1fr) auto auto">
+          <span class="min-w-0">
+            <span class="block truncate font-semibold">Pizzeria Da Gino</span>
+            <span class="block truncate text-detail text-(--app-text-muted)">Pagina</span>
+          </span>
+          <StatusDot tone="warning" label="Da ricollegare" />
+          <UButton color="neutral" variant="outline" size="sm">Ricollega</UButton>
+        </ListRow>
+      </ListSurface>
       <ListSkeleton label="Caricamento dei profili" :rows="2" />
     </section>
 

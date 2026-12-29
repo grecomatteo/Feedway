@@ -140,7 +140,7 @@ const menu = computed(() =>
         >
           <button
             type="button"
-            class="mb-5 flex h-11 w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-3 text-left md:max-w-sm lg:hidden"
+            class="mb-5 flex min-h-control w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-3 text-left md:max-w-sm lg:hidden"
             :aria-label="$t('settings.pick', { page: currentTab?.label ?? '' })"
             data-settings-pick
           >

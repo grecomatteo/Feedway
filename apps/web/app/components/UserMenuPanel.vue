@@ -23,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ toggleTheme: []; navigate: []; signOut: []; install: [] }>()
 
 const entry = computed(() => [
-  'flex w-full items-center gap-2.5 rounded-md px-2 text-start outline-none transition-colors duration-150 hover:bg-(--app-nav-hover) focus-visible:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-(--app-focus)',
+  'flex w-full items-center gap-2.5 rounded-thumb px-2 text-start outline-none transition-colors duration-150 hover:bg-(--app-nav-hover) focus-visible:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-(--app-focus)',
   props.phone ? 'min-h-12' : 'min-h-9',
 ])
 const icon = 'size-4 shrink-0 text-(--app-text-muted)'

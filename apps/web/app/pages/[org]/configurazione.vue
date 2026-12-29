@@ -130,7 +130,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
           >
             <button
               type="button"
-              class="flex min-h-11 w-full items-center gap-2 rounded-control text-left text-detail outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) disabled:text-(--app-text-muted)"
+              class="flex min-h-control w-full items-center gap-2 rounded-control text-left text-detail outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) disabled:text-(--app-text-muted)"
               :class="shown === s ? 'font-semibold' : undefined"
               :disabled="stateOf(s) === 'todo'"
               @click="goTo(s)"
@@ -138,7 +138,6 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
               <UIcon
                 :name="stateOf(s) === 'done' ? 'i-lucide-circle-check' : 'i-lucide-circle'"
                 class="size-4 shrink-0"
-                :class="stateOf(s) === 'done' ? 'text-(--app-success)' : undefined"
                 aria-hidden="true"
               />
               <span>

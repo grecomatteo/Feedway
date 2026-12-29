@@ -311,7 +311,9 @@ watch(
 
 <template>
   <div class="flex flex-col gap-8">
-    <p v-if="token.done" role="status" class="text-detail text-(--app-success)">{{ token.done }}</p>
+    <p v-if="token.done" role="status" class="text-detail text-(--app-text-muted)">
+      {{ token.done }}
+    </p>
 
     <slot
       name="top"
@@ -423,10 +425,11 @@ watch(
                 v-if="outcomes[c.id]"
                 class="block"
                 :role="outcomes[c.id]?.kind === 'failed' ? 'alert' : 'status'"
-                :class="{
-                  'text-(--app-success)': outcomes[c.id]?.kind === 'queued',
-                  'text-(--app-danger)': outcomes[c.id]?.kind === 'failed',
-                }"
+                :class="
+                  outcomes[c.id]?.kind === 'failed'
+                    ? 'text-(--app-danger)'
+                    : 'text-(--app-text-muted)'
+                "
               >
                 {{ outcomes[c.id]?.message }}
               </span>

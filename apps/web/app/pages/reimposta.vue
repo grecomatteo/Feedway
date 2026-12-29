@@ -48,14 +48,14 @@ async function submit() {
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('reset.title') }}</h1>
     <template v-if="done">
-      <p role="status" class="text-detail text-(--app-success)">{{ $t('reset.done') }}</p>
-      <UButton to="/accedi">{{ $t('reset.signIn') }}</UButton>
+      <p role="status" class="text-detail text-(--app-text-muted)">{{ $t('reset.done') }}</p>
+      <UButton block to="/accedi">{{ $t('reset.signIn') }}</UButton>
     </template>
     <template v-else-if="invalid">
       <p role="alert" class="text-detail text-(--app-danger)">
         {{ problem ?? $t('reset.invalid') }}
       </p>
-      <UButton color="neutral" variant="outline" to="/accedi/password-dimenticata">
+      <UButton block color="neutral" variant="outline" to="/accedi/password-dimenticata">
         {{ $t('reset.askAgain') }}
       </UButton>
     </template>

@@ -290,7 +290,7 @@ function over(event: DragEvent) {
         <span class="sr-only">{{ t('posts.preview.account') }}</span>
         <select
           v-model="accountId"
-          class="min-h-11 rounded-lg border border-(--app-border) bg-(--app-surface) px-3 md:min-h-control"
+          class="min-h-control rounded-control border border-(--app-border) bg-(--app-surface) px-3"
           data-preview-account
         >
           <option v-for="id in tab.accountIds" :key="id" :value="id">
@@ -345,7 +345,12 @@ function over(event: DragEvent) {
           :start-ms="view.endsWith('_reel') ? coverMs : undefined"
         />
       </PostPreviewFrame>
-      <USwitch v-if="vertical" v-model="zones" :label="t('posts.preview.zones')" class="min-h-11" />
+      <USwitch
+        v-if="vertical"
+        v-model="zones"
+        :label="t('posts.preview.zones')"
+        class="min-h-control"
+      />
     </template>
     <div
       v-else

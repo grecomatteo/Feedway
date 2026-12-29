@@ -61,7 +61,7 @@ const errorOf = (field: string) =>
             v-model="form.kind"
             :items="kindItems"
             orientation="horizontal"
-            :ui="{ item: 'min-h-11 items-center' }"
+            :ui="{ item: 'min-h-control items-center' }"
           />
         </UFormField>
         <UFormField

@@ -164,26 +164,19 @@ const canAccept = computed(
     </p>
     <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
     <div class="flex flex-wrap justify-center gap-3">
-      <UButton
-        v-if="blocked === 'loadError'"
-        color="neutral"
-        variant="outline"
-        class="h-11"
-        @click="load"
-      >
+      <UButton v-if="blocked === 'loadError'" color="neutral" variant="outline" @click="load">
         {{ $t('account.retry') }}
       </UButton>
       <UButton
         v-if="blocked === 'allOff' || blocked === 'noAgencies'"
         color="neutral"
         variant="outline"
-        class="h-11"
         :loading="sending === 'refuse'"
         @click="answer(false)"
       >
         {{ $t('agents.consent.refuse') }}
       </UButton>
-      <UButton v-else to="/" color="neutral" variant="outline" class="h-11">
+      <UButton v-else to="/" color="neutral" variant="outline">
         {{ $t('agents.consent.home') }}
       </UButton>
     </div>
@@ -233,24 +226,12 @@ const canAccept = computed(
     </header>
 
     <!-- a client from an unknown domain may call itself «Claude»: say so before anything else -->
-    <div
+    <WarningNote
       v-if="!request.client.known"
-      role="note"
-      class="flex gap-3 rounded-card border border-(--app-warning-dot) bg-(--app-warning-soft) px-4 py-3"
+      :title="$t('agents.consent.unknown.title')"
+      :text="$t('agents.consent.unknown.text', { name: request.client.name })"
       data-consent-unknown
-    >
-      <UIcon
-        name="i-lucide-triangle-alert"
-        class="mt-0.5 size-4 shrink-0 text-(--app-warning-dot)"
-        aria-hidden="true"
-      />
-      <div class="grid min-w-0 gap-1">
-        <p class="font-semibold">{{ $t('agents.consent.unknown.title') }}</p>
-        <p class="text-detail">
-          {{ $t('agents.consent.unknown.text', { name: request.client.name }) }}
-        </p>
-      </div>
-    </div>
+    />
 
     <!-- the agency: a choice only when there is one to make -->
     <fieldset class="grid min-w-0 gap-2.5" data-consent-agency>
@@ -279,7 +260,7 @@ const canAccept = computed(
           />
           <AgencyLogo :name="a.name" :src="a.logoUrl" />
           <span class="grid min-w-0 flex-1">
-            <span class="truncate font-medium">{{ a.name }}</span>
+            <span class="truncate font-semibold">{{ a.name }}</span>
             <span v-if="!a.agentsEnabled" class="text-detail text-(--app-text-muted)">
               {{ $t('agents.consent.agencyOff') }}
             </span>
@@ -328,7 +309,7 @@ const canAccept = computed(
       <UButton
         type="submit"
         block
-        class="h-11 font-semibold"
+        class="font-semibold"
         :loading="sending === 'accept'"
         :disabled="sending !== null"
         :aria-disabled="!canAccept || undefined"
@@ -339,7 +320,6 @@ const canAccept = computed(
         block
         color="neutral"
         variant="outline"
-        class="h-11 bg-(--app-surface)"
         :loading="sending === 'refuse'"
         :disabled="sending !== null"
         @click="answer(false)"

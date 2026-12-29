@@ -160,7 +160,7 @@ const groups = computed(() => {
       <UCheckbox
         :model-value="allPicked ? true : picked.length > 0 ? 'indeterminate' : false"
         :label="$t('trash.selectAll')"
-        :ui="{ root: 'min-h-11 items-center' }"
+        :ui="{ root: 'min-h-control items-center' }"
         data-select-all
         @update:model-value="pickAll()"
       />
@@ -207,9 +207,14 @@ const groups = computed(() => {
       v-if="drafts === null && !draftsFailed && !trash && !selecting && choosable.length > 0"
       class="-mb-4 flex justify-end"
     >
-      <UButton color="neutral" variant="outline" data-list-select @click="selecting = true">{{
-        $t('trash.select')
-      }}</UButton>
+      <UButton
+        color="neutral"
+        variant="outline"
+        size="sm"
+        data-list-select
+        @click="selecting = true"
+        >{{ $t('trash.select') }}</UButton
+      >
     </div>
     <!-- the drafts without a date: on top, they are the work still to place (Scelta 2); in
          «Eliminati» the deleted posts, alone (Scelta 12) -->
@@ -219,12 +224,19 @@ const groups = computed(() => {
       :data-list-drafts="trash ? undefined : ''"
       :data-list-trash="trash ? '' : undefined"
     >
-      <SectionHead :title="sectionTitle" :count="drafts?.length ?? null" :level="3">
+      <SectionHead
+        :title="sectionTitle"
+        :description="trash ? $t('trash.keepNote') : null"
+        :count="drafts?.length ?? null"
+        :level="3"
+        :data-trash-note="trash || undefined"
+      >
         <template v-if="!selecting">
           <UButton
             v-if="!trash && removable > 0"
             color="error"
             variant="outline"
+            size="sm"
             data-drafts-remove-empty
             @click="$emit('removeEmpty')"
             >{{ $t('calendar.list.removeEmpty', { n: removable }, removable) }}</UButton
@@ -233,6 +245,7 @@ const groups = computed(() => {
             v-if="choosable.length > 0"
             color="neutral"
             variant="outline"
+            size="sm"
             data-list-select
             @click="selecting = true"
             >{{ $t('trash.select') }}</UButton
@@ -241,15 +254,13 @@ const groups = computed(() => {
             v-if="trash && choosable.length > 0"
             color="error"
             variant="outline"
+            size="sm"
             data-trash-empty
             @click="$emit('empty')"
             >{{ $t('trash.empty') }}</UButton
           >
         </template>
       </SectionHead>
-      <p v-if="trash" class="-mt-1 mb-2 text-detail text-(--app-text-muted)" data-trash-note>
-        {{ $t('trash.keepNote') }}
-      </p>
       <LoadFailed
         v-if="draftsFailed"
         :text="trash ? $t('trash.loadFailed') : $t('calendar.list.draftsFailed')"
@@ -325,7 +336,7 @@ const groups = computed(() => {
           >
             <h4
               v-if="!SINGLE.includes(g.key)"
-              class="border-b border-(--app-border) bg-(--app-surface-sunken) px-5 py-1.5 text-caption font-medium text-(--app-text-muted) first-letter:uppercase max-md:px-4"
+              class="border-b border-(--app-border) bg-(--app-surface-sunken) px-4 py-1.5 text-caption font-medium text-(--app-text-muted) first-letter:uppercase max-md:px-3.5"
             >
               {{ dayLabel(d.date) }}
             </h4>

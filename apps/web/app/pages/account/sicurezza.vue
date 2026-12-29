@@ -239,14 +239,14 @@ const regenerateCodes = () =>
     />
 
     <template v-else-if="factors">
-      <!-- a notice is a dot, not a box (review 1/12) -->
-      <p v-if="onlyPasskey" class="flex items-start gap-2.5" data-only-passkey>
-        <span
-          class="mt-[7px] size-2 shrink-0 rounded-full bg-(--app-warning-dot) ring-3 ring-(--app-warning-soft)"
-          aria-hidden="true"
-        />
-        <span>{{ $t('security.onlyPasskey') }}</span>
-      </p>
+      <PageProblem
+        v-if="onlyPasskey"
+        quiet
+        tone="warning"
+        :title="$t('security.onlyPasskey.title')"
+        :detail="$t('security.onlyPasskey.detail')"
+        data-only-passkey
+      />
 
       <SettingsGroup :title="$t('security.groups.access')">
         <template #aside>
@@ -290,15 +290,9 @@ const regenerateCodes = () =>
         </template>
         <SettingsRow
           :label="$t('security.totp.title')"
-          :hint="factors.totpEnabled ? null : $t('security.totp.off')"
+          :hint="factors.totpEnabled ? $t('security.totp.on') : $t('security.totp.off')"
           inline
         >
-          <StatusDot
-            v-if="factors.totpEnabled"
-            tone="success"
-            :label="$t('security.totp.on')"
-            class="text-(--app-text) max-md:hidden"
-          />
           <UButton
             color="neutral"
             variant="outline"
@@ -394,7 +388,6 @@ const regenerateCodes = () =>
       >
         <template #body>
           <PasskeyList
-            bare
             :passkeys="factors.passkeys"
             :last-factor="lastFactor"
             :with-reauth="withReauth"
@@ -540,7 +533,7 @@ const regenerateCodes = () =>
               {{ $t('security.totp.enable') }}
             </UButton>
           </template>
-          <UButton v-else color="neutral" variant="ghost" @click="totpOpen = false">
+          <UButton v-else color="neutral" variant="outline" @click="totpOpen = false">
             {{ $t('accountDeletion.close') }}
           </UButton>
         </template>

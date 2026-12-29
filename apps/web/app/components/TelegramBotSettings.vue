@@ -97,7 +97,7 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
       :description="data && !bot ? $t(`telegramBot.explain.${scope}`) : null"
     >
       <template #aside>
-        <p v-if="saved" role="status" class="text-detail text-(--app-success)">
+        <p v-if="saved" role="status" class="text-detail text-(--app-text-muted)">
           {{ $t(`telegramBot.${saved}`) }}
         </p>
         <StatusDot

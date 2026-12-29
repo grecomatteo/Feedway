@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Elimina il mio account" (spec §15.7): the person types their email, then confirms with the
+ * «Elimina il tuo account» (spec §15.7): the person types their email, then confirms with the
  * password or a passkey. An Owner passes the agency to an Admin first (the server says so too).
  */
 import type { Me } from '@app/contracts'
@@ -89,10 +89,10 @@ async function remove() {
         <form id="delete-account" class="grid gap-3" novalidate @submit.prevent="remove">
           <p>{{ $t('accountDeletion.now') }}</p>
           <p>{{ $t('accountDeletion.stays') }}</p>
-          <p class="font-semibold">{{ $t('accountDeletion.final') }}</p>
           <WarningNote v-if="blocked" :text="blocked" data-deletion-blocked />
+          <WarningNote v-else :text="$t('accountDeletion.final')" />
           <UFormField
-            v-else
+            v-if="!blocked"
             :label="$t('accountDeletion.typeEmail', { email: me?.email ?? '' })"
             name="confirm-email"
             :error="problem ?? undefined"

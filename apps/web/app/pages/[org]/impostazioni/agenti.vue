@@ -142,7 +142,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 :items="scopeItems"
                 :disabled="!editable || !form.enabled"
                 :aria-label="$t('agents.rules.maxScope')"
-                :ui="{ item: 'min-h-11 items-center' }"
+                :ui="{ item: 'min-h-control items-center' }"
               />
             </UFormField>
           </SettingsRow>

@@ -120,7 +120,7 @@ watch(
     :aria-label="$t('upload.title')"
     data-testid="uploads-dock"
     :data-outcome="outcome.phase"
-    class="fixed right-2 bottom-[calc(5rem+var(--safe-bottom))] left-2 z-40 rounded-lg border border-(--app-border) bg-(--app-surface) shadow-lg sm:left-auto sm:w-96 md:right-4 md:bottom-4"
+    class="fixed right-2 bottom-[calc(5rem+var(--safe-bottom))] left-2 z-40 rounded-control border border-(--app-border) bg-(--app-surface) shadow-lg sm:left-auto sm:w-96 md:right-4 md:bottom-4"
     @pointerenter="hovered = $event.pointerType === 'mouse'"
     @pointerleave="hovered = false"
     @pointerdown="pointerDown"

@@ -125,7 +125,7 @@ function apply() {
       <div class="flex flex-col gap-6 md:flex-row">
         <div
           ref="area"
-          class="flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#1c1b19] p-4"
+          class="flex min-w-0 flex-1 items-center justify-center overflow-hidden rounded-control bg-[#1c1b19] p-4"
         >
           <div class="relative touch-none select-none" :style="frameStyle" data-crop-frame>
             <img
@@ -180,7 +180,7 @@ function apply() {
               {{ t('posts.crop.result', { ratio: ratioLabel }) }}
             </h3>
             <div
-              class="max-w-full rounded-md bg-(--app-surface-sunken) bg-no-repeat"
+              class="max-w-full rounded-thumb bg-(--app-surface-sunken) bg-no-repeat"
               :style="resultStyle"
               data-crop-result
             />

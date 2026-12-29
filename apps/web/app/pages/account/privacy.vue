@@ -51,6 +51,7 @@ watch(
         v-if="org.active.value"
         id="informativa"
         :title="$t('privacyNotice.group')"
+        :bare="!notice"
         data-agency-notice
       >
         <SettingsRow v-if="notice" :label="agencyNotice" inline>
@@ -58,13 +59,11 @@ watch(
             {{ $t('privacyNotice.read') }}
           </UButton>
         </SettingsRow>
-        <p
+        <ListSkeleton
           v-else-if="noticeStatus === 'pending' || noticeStatus === 'idle'"
-          role="status"
-          class="px-4 py-3"
-        >
-          {{ $t('account.loading') }}
-        </p>
+          :label="$t('account.loading')"
+          :rows="1"
+        />
         <LoadFailed
           v-else-if="noticeError"
           :text="$t('privacyNotice.loadError')"

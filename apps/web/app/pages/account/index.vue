@@ -271,7 +271,7 @@ async function changeEmail() {
         <p
           v-if="emailState.done"
           role="status"
-          class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-success)"
+          class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-text-muted)"
         >
           {{ $t('account.email.sent', { email: sentTo }) }}
         </p>

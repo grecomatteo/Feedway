@@ -252,7 +252,7 @@ async function setLive(value: boolean) {
             <!-- the language of developers, out of the way (review 1/12, n. 15) -->
             <details class="group/tech border-t border-(--app-border)" data-meta-technical>
               <summary
-                class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) focus-visible:ring-inset [&::-webkit-details-marker]:hidden"
+                class="flex min-h-control cursor-pointer list-none flex-wrap items-center gap-x-2 px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) focus-visible:ring-inset [&::-webkit-details-marker]:hidden"
               >
                 <UIcon
                   name="i-lucide-chevron-right"
@@ -359,7 +359,7 @@ async function setLive(value: boolean) {
       <div class="flex min-h-row items-center gap-3 px-4 py-2.5">
         <UIcon
           name="i-lucide-circle-check"
-          class="size-4 shrink-0 text-(--app-success)"
+          class="size-4 shrink-0 text-(--app-text-muted)"
           aria-hidden="true"
         />
         <p class="min-w-0 flex-1">

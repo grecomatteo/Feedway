@@ -133,7 +133,12 @@ const count = computed(() => (slots.value ? slots.value.length : null))
 
 <template>
   <section ref="root" :aria-label="$t('contentSettings.slots.title')" data-content-slots>
-    <SectionHead :title="$t('contentSettings.slots.title')" :count="count" :level="3">
+    <SectionHead
+      :title="$t('contentSettings.slots.title')"
+      :description="$t('contentSettings.slots.text')"
+      :count="count"
+      :level="3"
+    >
       <UButton
         v-if="manages && slots && !none"
         size="sm"
@@ -147,9 +152,6 @@ const count = computed(() => (slots.value ? slots.value.length : null))
         {{ $t('contentSettings.slots.copyMonday') }}
       </UButton>
     </SectionHead>
-    <p v-if="!none" class="mb-3 text-detail text-(--app-text-muted)">
-      {{ $t('contentSettings.slots.text') }}
-    </p>
     <LoadFailed v-if="failed" :text="$t('contentSettings.slots.loadError')" @retry="load()" />
     <ListSkeleton v-else-if="!slots" :rows="3" :action="false" />
     <div
@@ -157,14 +159,12 @@ const count = computed(() => (slots.value ? slots.value.length : null))
       class="rounded-card border border-(--app-border) bg-(--app-surface)"
       data-no-slots
     >
-      <SettingsRow
-        :label="$t('contentSettings.slots.none')"
-        :hint="$t('contentSettings.slots.text')"
-      >
+      <SettingsRow :label="$t('contentSettings.slots.none')" inline>
         <UButton
           v-if="manages"
           color="neutral"
           variant="outline"
+          size="sm"
           icon="i-lucide-plus"
           data-add-first-slot
           @click="openDays"
@@ -236,7 +236,7 @@ const count = computed(() => (slots.value ? slots.value.length : null))
     <p
       v-if="state === 'saved' && !saving"
       role="status"
-      class="mt-2 text-detail text-(--app-success)"
+      class="mt-2 text-detail text-(--app-text-muted)"
     >
       {{ $t('contentSettings.savedShort') }}
     </p>

@@ -10,8 +10,9 @@ import { cardLook, type CalendarCardInfo } from '~/utils/calendar'
  * - `tile`, a day of the week: the format, the time and the state above the picture (4:5), the
  *   text on two lines, the client, the platforms and the labels.
  * Every card shows its format with the icon of «Nuovo post»; the state only where it asks to be
- * looked at (Matteo 25/11): red or amber ground for what did not go out or has a problem, a full
- * border and «Bozza» for a draft with a day (D-123.3), dashes for the plan, quieter once out.
+ * looked at (Matteo 25/11): the red or amber dot of every list for what did not go out or has a
+ * problem, never a coloured ground (Matteo 29/12); a full border and «Bozza» for a draft with a
+ * day (D-123.3), dashes for the plan, quieter once out.
  * The whole card is one link, named by time, format, client, text and state for a screen reader.
  * A post this person may move is dragged onto another day (plan 09 Task 4); a tile of the week
  * also has its «⋯» with «Sposta…», the way for the keyboard and for a touch screen.
@@ -56,45 +57,32 @@ const chipText = computed(() => (props.showClient ? props.card.client : props.ca
 const alertTone = computed(() => (props.card.tone === 'danger' ? 'danger' : 'warning'))
 
 const CHIP: Record<ReturnType<typeof cardLook>, string> = {
-  alert: '',
+  alert: 'bg-(--app-surface-sunken) hover:bg-(--app-nav-hover)',
   draft: 'border border-(--app-border-strong) bg-(--app-surface) hover:bg-(--app-surface-sunken)',
   plan: 'border border-dashed border-(--app-border-strong) hover:bg-(--app-surface-sunken)',
   done: 'bg-(--app-surface-sunken) hover:bg-(--app-nav-hover)',
   normal: 'bg-(--app-surface-sunken) hover:bg-(--app-nav-hover)',
 }
-const ALERT_CHIP = {
-  danger: 'bg-(--app-danger-soft) hover:brightness-97 dark:hover:brightness-110',
-  warning: 'bg-(--app-warning-soft) hover:brightness-97 dark:hover:brightness-110',
-}
 const TILE: Record<ReturnType<typeof cardLook>, string> = {
-  alert: '',
+  alert: 'border-(--app-border) bg-(--app-surface)',
   draft: 'border-(--app-border-strong) bg-(--app-surface)',
   plan: 'border-dashed border-(--app-border-strong) bg-transparent',
   done: 'border-(--app-border) bg-(--app-surface)',
   normal: 'border-(--app-border) bg-(--app-surface)',
 }
-const ALERT_TILE = {
-  danger: 'border-(--app-danger) bg-(--app-surface)',
-  warning: 'border-(--app-warning) bg-(--app-surface)',
-}
-/** the icon of the format: full colour, a colour of its own where it asks to be looked at */
-const iconClass = computed(() => {
-  if (look.value === 'alert' || (look.value === 'plan' && props.card.tone !== 'neutral'))
-    return props.card.tone === 'danger' ? 'text-(--app-danger)' : 'text-(--app-warning)'
-  return look.value === 'done' || look.value === 'plan' || look.value === 'draft'
-    ? 'text-(--app-text-muted)'
-    : 'text-(--app-text)'
-})
+/** the icon of the format: full colour, quieter once out or before it is a post to publish */
+const iconClass = computed(() =>
+  ['done', 'plan', 'draft'].includes(look.value) ? 'text-(--app-text-muted)' : 'text-(--app-text)',
+)
+/** what asks to be looked at: the dot of `StatusDot`, red or amber, the same as in the list */
+const alert = computed(() =>
+  look.value === 'alert' || (look.value === 'plan' && props.card.tone !== 'neutral')
+    ? alertTone.value
+    : null,
+)
 const edge = computed(() => (props.today ? 'shadow-[inset_2px_0_0_var(--app-brand)]' : ''))
 /** the state is written where it asks to be looked at: a problem, a draft, the plan */
 const saysState = computed(() => ['alert', 'draft', 'plan'].includes(look.value))
-const stateClass = computed(() =>
-  look.value === 'alert' || (look.value === 'plan' && props.card.tone !== 'neutral')
-    ? props.card.tone === 'danger'
-      ? 'font-medium text-(--app-danger)'
-      : 'font-medium text-(--app-warning)'
-    : 'text-(--app-text-muted)',
-)
 </script>
 
 <template>
@@ -108,7 +96,7 @@ const stateClass = computed(() =>
         :title="card.title"
         class="flex h-[22px] min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-[5px] px-1.5 text-caption leading-[22px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-(--app-focus)"
         :class="[
-          look === 'alert' ? ALERT_CHIP[alertTone] : CHIP[look],
+          CHIP[look],
           edge,
           draggable ? 'cursor-grab active:cursor-grabbing' : '',
           lifted ? 'opacity-40' : '',
@@ -131,7 +119,14 @@ const stateClass = computed(() =>
           aria-hidden="true"
           >{{ card.time }}</b
         >
-        <span class="min-w-0 truncate" aria-hidden="true">{{ chipText }}</span>
+        <span class="min-w-0 flex-1 truncate" aria-hidden="true">{{ chipText }}</span>
+        <span
+          v-if="alert"
+          class="size-2 shrink-0 rounded-full"
+          :class="alert === 'danger' ? 'bg-(--app-danger)' : 'bg-(--app-warning-dot)'"
+          aria-hidden="true"
+          data-chip-alert
+        />
         <AgentMark v-if="card.agentVia" :via="card.agentVia" aria-hidden="true" />
         <!-- «Bozza» only where the chip has room: a narrow day (the library open) keeps the text -->
         <span
@@ -167,7 +162,7 @@ const stateClass = computed(() =>
       :aria-label="name"
       class="group flex min-w-0 flex-col gap-2 rounded-card border p-2 transition-colors duration-150 hover:bg-(--app-surface-sunken) focus-visible:outline-2 focus-visible:outline-(--app-focus)"
       :class="[
-        look === 'alert' ? ALERT_TILE[alertTone] : TILE[look],
+        TILE[look],
         edge,
         draggable ? 'cursor-grab active:cursor-grabbing' : '',
         lifted ? 'opacity-40' : '',
@@ -194,7 +189,8 @@ const stateClass = computed(() =>
           :class="look === 'done' ? 'text-(--app-text-muted)' : ''"
           >{{ card.time }}</b
         >
-        <span v-if="saysState" class="ms-auto min-w-0 truncate" :class="stateClass">{{
+        <StatusDot v-if="alert" :tone="alert" :label="card.state" class="ms-auto" />
+        <span v-else-if="saysState" class="ms-auto min-w-0 truncate text-(--app-text-muted)">{{
           card.state
         }}</span>
       </span>
@@ -220,7 +216,7 @@ const stateClass = computed(() =>
         :class="planWithActions ? 'pe-8 pointer-coarse:pe-11' : ''"
         aria-hidden="true"
       >
-        <span class="line-clamp-2 text-detail leading-[18px] font-medium">{{ card.title }}</span>
+        <span class="line-clamp-2 text-detail leading-[18px] font-semibold">{{ card.title }}</span>
         <span
           v-if="showClient"
           class="truncate text-caption text-(--app-text-muted)"

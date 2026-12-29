@@ -33,7 +33,7 @@ function clear() {
     <button
       v-if="model"
       type="button"
-      class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-(--app-text-muted) hover:text-(--app-text)"
+      class="inline-flex size-11 shrink-0 items-center justify-center rounded-control text-(--app-text-muted) hover:text-(--app-text)"
       :aria-label="$t('lists.clearSearch')"
       @click="clear"
     >

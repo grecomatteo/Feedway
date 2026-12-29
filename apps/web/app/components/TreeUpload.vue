@@ -291,7 +291,7 @@ const title = computed(() =>
               { value: 'new', label: t('treeUpload.clashNew', { name: clash.fresh }) },
               { value: 'merge', label: t('treeUpload.clashMerge', { name: clash.name }) },
             ]"
-            :ui="{ item: 'min-h-11 items-center' }"
+            :ui="{ item: 'min-h-control items-center' }"
           />
         </fieldset>
         <p
@@ -302,9 +302,9 @@ const title = computed(() =>
         >
           {{ problemText }}
         </p>
-        <p v-else class="text-lg font-semibold text-pretty" data-tree-summary>{{ summary }}</p>
+        <p v-else class="font-semibold text-pretty" data-tree-summary>{{ summary }}</p>
         <details v-if="plan && plan.skipped.length > 0" data-tree-skipped>
-          <summary class="min-h-11 cursor-pointer py-2.5 text-detail text-(--app-text-muted)">
+          <summary class="min-h-control cursor-pointer py-2.5 text-detail text-(--app-text-muted)">
             {{ $t('treeUpload.skipped', { n: plan.skipped.length }, plan.skipped.length) }}
           </summary>
           <ul class="mt-1 flex flex-col gap-1 text-body">

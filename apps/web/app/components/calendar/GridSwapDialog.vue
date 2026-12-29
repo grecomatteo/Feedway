@@ -47,7 +47,7 @@ function submit() {
           :ui="{
             fieldset: 'max-h-[min(20rem,50vh)] gap-0 overflow-y-auto',
             legend: 'mb-2 font-medium',
-            item: 'min-h-11 items-center',
+            item: 'min-h-control items-center',
           }"
           data-grid-swap-choices
         />

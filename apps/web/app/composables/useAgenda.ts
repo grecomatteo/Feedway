@@ -21,6 +21,8 @@ export function useAgendaIssues() {
     ...sharedRead<{ items: AgendaIssue[] }>(),
     lazy: true,
     immediate: org.active.value,
+    // right after «Elimina account» no agency is left: nothing to ask
+    enabled: () => org.slug.value !== '',
   })
 }
 

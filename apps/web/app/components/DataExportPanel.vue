@@ -96,8 +96,12 @@ async function download(item: DataExport) {
 
 <template>
   <!-- in the settings' grammar (D-81): a row to ask for the file, a row with where it is -->
-  <SettingsGroup :title="$t('dataExport.heading')">
-    <SettingsRow :label="$t('dataExport.row')" :hint="$t('dataExport.explain')" inline>
+  <SettingsGroup :title="$t('dataExport.heading')" :description="$t('dataExport.explain')">
+    <SettingsRow
+      :label="$t('dataExport.row')"
+      :hint="`${$t('dataExport.limit')} ${$t('dataExport.reauth')}`"
+      inline
+    >
       <UButton
         v-if="!preparing"
         color="neutral"
@@ -109,7 +113,12 @@ async function download(item: DataExport) {
         {{ latest ? $t('dataExport.requestAgain') : $t('dataExport.request') }}
       </UButton>
     </SettingsRow>
-    <div class="grid gap-2 border-t border-(--app-border) px-4 py-3 text-detail" data-export-state>
+    <!-- always there: the live region must exist before it speaks -->
+    <div
+      class="grid gap-2 text-detail"
+      :class="latest || problem || announcement ? 'border-t border-(--app-border) px-4 py-3' : ''"
+      data-export-state
+    >
       <div v-if="latest" class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <ol
           v-if="preparing || latest.status === 'ready'"
@@ -175,16 +184,7 @@ async function download(item: DataExport) {
         </span>
       </div>
 
-      <p v-if="!preparing" class="text-detail text-(--app-text-muted)">
-        {{ $t('dataExport.limit') }} {{ $t('dataExport.reauth') }}
-      </p>
-
-      <p
-        v-if="problem"
-        role="alert"
-        class="flex items-center gap-2 text-detail text-(--app-danger)"
-      >
-        <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
+      <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">
         {{ problem }}
       </p>
     </div>

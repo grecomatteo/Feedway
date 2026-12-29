@@ -228,7 +228,7 @@ const footerLines = computed(() => form.footer.trim())
       <SettingsRow :label="$t('brand.preview')">
         <!-- always light, as the email and a printed page; the colour is the one being chosen -->
         <div class="grid w-full gap-3 sm:grid-cols-2" data-brand-preview>
-          <figure class="min-w-0 overflow-hidden rounded-[10px] border border-(--app-border)">
+          <figure class="min-w-0 overflow-hidden rounded-card border border-(--app-border)">
             <div
               class="flex items-center gap-2.5 px-3 py-2.5"
               :style="{ background: form.color, color: onColor ?? '#242321' }"
@@ -237,14 +237,14 @@ const footerLines = computed(() => form.footer.trim())
                 v-if="smallLogo"
                 :src="smallLogo"
                 alt=""
-                class="size-8 shrink-0 rounded-md bg-white object-contain p-0.5"
+                class="size-8 shrink-0 rounded-thumb bg-white object-contain p-0.5"
               />
               <span class="min-w-0 truncate text-body font-semibold">{{ agencyName }}</span>
             </div>
             <div class="space-y-1.5 bg-white px-3 py-3 text-[#242321]">
               <p class="text-caption text-[#5F5B55]">{{ $t('brand.sampleClient') }}</p>
               <p class="font-semibold">{{ $t('brand.sampleMonth') }}</p>
-              <p class="rounded-md border border-[#E3DFD7] px-2 py-1.5 text-caption">
+              <p class="rounded-thumb border border-[#E3DFD7] px-2 py-1.5 text-caption">
                 {{ $t('brand.samplePost') }}
               </p>
             </div>
@@ -252,20 +252,20 @@ const footerLines = computed(() => form.footer.trim())
               {{ $t('brand.previewLink') }}
             </figcaption>
           </figure>
-          <figure class="min-w-0 overflow-hidden rounded-[10px] border border-(--app-border)">
+          <figure class="min-w-0 overflow-hidden rounded-card border border-(--app-border)">
             <div class="h-1.5" :style="{ background: form.color }" />
             <div class="space-y-2.5 bg-white px-3 py-3 text-[#242321]">
               <img
                 v-if="smallLogo"
                 :src="smallLogo"
                 alt=""
-                class="size-8 rounded-md object-contain"
+                class="size-8 rounded-thumb object-contain"
               />
               <p v-else class="text-body font-semibold">{{ agencyName }}</p>
               <p class="font-semibold">{{ $t('brand.sampleTitle') }}</p>
               <span
                 data-accent
-                class="inline-block rounded-md border-2 border-[#242321] px-3 py-1 text-caption font-semibold"
+                class="inline-block rounded-thumb border-2 border-[#242321] px-3 py-1 text-caption font-semibold"
                 :style="{ background: form.color, color: onColor ?? '#242321' }"
                 >{{ $t('brand.sampleButton') }}</span
               >

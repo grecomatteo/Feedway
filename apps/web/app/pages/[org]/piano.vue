@@ -724,7 +724,7 @@ const ready = computed(
             :class="date === picked ? 'bg-(--app-brand-soft)' : ''"
             :data-plan-list-day="date"
           >
-            <div class="flex min-h-11 items-center gap-2">
+            <div class="flex min-h-control items-center gap-2">
               <h3
                 class="text-detail font-semibold first-letter:uppercase"
                 :class="isPast(date) ? 'text-(--app-text-muted)' : ''"

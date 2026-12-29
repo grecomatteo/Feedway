@@ -53,7 +53,7 @@ async function copy() {
         }}</UButton>
       </div>
     </UFormField>
-    <p v-if="done" role="status" class="text-detail text-(--app-success)">
+    <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">
       {{ props.copied ?? $t('copyLink.copied') }}
     </p>
     <p v-if="failed" role="alert" class="text-detail text-(--app-danger)">

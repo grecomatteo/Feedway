@@ -91,13 +91,13 @@ async function revoke() {
           aria-hidden="true"
         />
         <div class="grid min-w-0 flex-1 gap-0.5">
-          <p class="flex flex-wrap items-baseline gap-x-2 font-medium">
+          <p class="flex flex-wrap items-baseline gap-x-2 font-semibold">
             <span class="min-w-0 truncate">{{ row.clientName }}</span>
             <span class="text-detail font-normal text-(--app-text-muted)">{{
               row.clientHost
             }}</span>
           </p>
-          <p class="text-detail">{{ scopesOf(row).join(' · ') }}</p>
+          <p class="text-detail text-(--app-text-muted)">{{ scopesOf(row).join(' · ') }}</p>
           <p class="text-detail text-(--app-text-muted)">{{ detailOf(row) }}</p>
         </div>
         <RowActions

@@ -126,7 +126,7 @@ function focusSearch(event: Event) {
             role="option"
             :aria-selected="i === active"
             :data-active="(keyboarding && i === active) || undefined"
-            class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-(--app-nav-hover) aria-selected:bg-(--app-nav-hover) data-active:outline-2 data-active:-outline-offset-2 data-active:outline-(--app-focus) max-md:min-h-12"
+            class="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-thumb px-2 hover:bg-(--app-nav-hover) aria-selected:bg-(--app-nav-hover) data-active:outline-2 data-active:-outline-offset-2 data-active:outline-(--app-focus) max-md:min-h-12"
             @click="pick(option.workspace.slug)"
             @mousemove="hover(i)"
           >

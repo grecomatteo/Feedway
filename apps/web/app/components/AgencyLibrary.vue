@@ -283,7 +283,7 @@ function clearFilters() {
           :aria-label="$t('library.clientFilter')"
           color="neutral"
           variant="outline"
-          class="w-full font-medium md:hidden"
+          class="w-full md:hidden"
           data-client-filter
         />
         <div class="flex min-w-0 items-center gap-2 max-md:w-full md:contents">
@@ -342,7 +342,7 @@ function clearFilters() {
         @remove="startDelete"
       />
 
-      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
       <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
       <ListSkeleton

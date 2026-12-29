@@ -255,11 +255,22 @@ const home = computed(() => {
       >
         {{ $t('platformStatus.stale', { time: formatTime(data.now, { timeZone }) }) }}
       </p>
-      <SettingsGroup :title="$t('platformStatus.worker.title')" data-testid="status-worker">
-        <div v-if="data.workers.length === 0" class="p-4" data-testid="worker-none">
-          <p class="font-medium">{{ $t('workerStatus.noneTitle') }}</p>
-          <p class="text-detail text-(--app-text-muted)">{{ $t('workerStatus.noneExplain') }}</p>
-        </div>
+      <SettingsGroup
+        :title="$t('platformStatus.worker.title')"
+        :bare="data.workers.length === 0"
+        data-testid="status-worker"
+      >
+        <ProblemList
+          v-if="data.workers.length === 0"
+          :label="$t('platformStatus.worker.title')"
+          data-testid="worker-none"
+        >
+          <ProblemRow
+            tone="danger"
+            :title="$t('workerStatus.noneTitle')"
+            :detail="$t('workerStatus.noneExplain')"
+          />
+        </ProblemList>
         <SettingsRow
           v-for="w in data.workers"
           :key="w.instance"

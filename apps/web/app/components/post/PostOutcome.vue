@@ -423,24 +423,25 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
         </div>
       </div>
 
-      <p v-if="problem" role="alert" class="rounded-card border-2 border-(--app-danger) px-4 py-3">
-        {{ problem }}
-      </p>
+      <PageProblem v-if="problem" :title="problem" />
 
       <!-- a post in pause (§10.4, P5): who manages the posts of others resumes or cancels it -->
-      <section
+      <PageProblem
         v-if="paused"
-        class="flex flex-col gap-3 rounded-card border border-(--app-warning-soft) bg-(--app-warning-soft) px-4 py-3"
+        quiet
+        tone="warning"
+        :title="$t('posts.outcome.pausedTitle')"
+        :detail="
+          [$t('posts.outcome.pausedText'), mayManage ? '' : $t('posts.outcome.pausedAskManager')]
+            .filter(Boolean)
+            .join(' ')
+        "
         data-outcome-paused
       >
-        <p>
-          <strong class="font-semibold">{{ $t('posts.outcome.pausedTitle') }}</strong>
-          {{ $t('posts.outcome.pausedText') }}
-        </p>
-        <template v-if="mayManage">
+        <template v-if="mayManage" #below>
           <div
             v-if="resumeWhen"
-            class="flex flex-wrap items-center gap-2.5"
+            class="mb-3 flex flex-wrap items-center gap-2.5"
             data-outcome-resume-when
           >
             <p class="w-full text-detail">{{ $t('posts.outcome.resumeWhen') }}</p>
@@ -452,7 +453,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             <UButton
               color="neutral"
               variant="outline"
-              icon="i-lucide-play"
+              size="sm"
               :loading="busy === 'resume'"
               :aria-disabled="resumeIncomplete || undefined"
               data-outcome-resume
@@ -463,6 +464,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             <UButton
               color="neutral"
               variant="outline"
+              size="sm"
               :loading="busy === 'cancel-paused'"
               @click="cancelPaused = true"
             >
@@ -470,8 +472,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             </UButton>
           </div>
         </template>
-        <p v-else class="text-detail">{{ $t('posts.outcome.pausedAskManager') }}</p>
-      </section>
+      </PageProblem>
 
       <div
         class="grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-x-16 gap-y-8 max-lg:grid-cols-1"
@@ -569,7 +570,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                 <!-- the icon on the line of the name, as in screen 13 (R18) -->
                 <PlatformIcons :platforms="[row.platform]" />
                 <div class="flex min-w-0 items-center justify-between gap-3">
-                  <span class="min-w-0 truncate font-medium">{{ row.name }}</span>
+                  <span class="min-w-0 truncate font-semibold">{{ row.name }}</span>
                   <StatusDot :label="row.state" :tone="row.tone" />
                 </div>
                 <div

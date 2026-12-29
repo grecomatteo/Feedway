@@ -119,7 +119,7 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
       :description="data && !external ? $t('externalWatch.explain') : null"
     >
       <template #aside>
-        <p v-if="saved" role="status" class="text-detail text-(--app-success)">
+        <p v-if="saved" role="status" class="text-detail text-(--app-text-muted)">
           {{ $t(`externalWatch.${saved}`) }}
         </p>
         <StatusDot

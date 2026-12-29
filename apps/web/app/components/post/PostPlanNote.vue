@@ -87,7 +87,7 @@ const planLink = computed(() =>
           aria-hidden="true"
         />
         <div class="min-w-0 flex-1">
-          <p class="font-medium break-words">{{ item.title }}</p>
+          <p class="font-semibold break-words">{{ item.title }}</p>
           <p class="text-detail text-(--app-text-muted)">{{ planned }}</p>
         </div>
         <UButton
@@ -101,12 +101,8 @@ const planLink = computed(() =>
           {{ $t('posts.plan.open') }}
         </UButton>
       </div>
-      <div
-        v-if="item.note"
-        class="rounded-card bg-(--app-warning-soft) px-4 py-3"
-        data-post-plan-note
-      >
-        <p class="text-detail font-medium">{{ $t('posts.plan.note') }}</p>
+      <div v-if="item.note" data-post-plan-note>
+        <p class="text-detail text-(--app-text-muted)">{{ $t('posts.plan.note') }}</p>
         <p class="whitespace-pre-line break-words">{{ item.note }}</p>
       </div>
       <p

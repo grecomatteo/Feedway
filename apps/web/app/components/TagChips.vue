@@ -65,7 +65,7 @@ async function remove(index: number) {
       <li
         v-for="(tag, i) in modelValue"
         :key="tag"
-        class="group inline-flex h-6 max-w-full items-center gap-1 rounded-[6px] border border-(--app-border-strong) bg-(--app-surface) px-2 text-detail"
+        class="group inline-flex h-6 max-w-full items-center gap-1 rounded-thumb border border-(--app-border-strong) bg-(--app-surface) px-2 text-detail"
       >
         <span class="truncate">{{ tag }}</span>
         <button

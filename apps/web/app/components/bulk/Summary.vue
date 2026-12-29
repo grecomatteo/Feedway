@@ -224,7 +224,7 @@ const TONE = {
         >
           <span class="w-6 shrink-0 text-(--app-text-muted) tabular-nums">{{ i + 1 }}</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">{{ names[i] ?? '' }}</span>
+            <span class="block truncate font-semibold">{{ names[i] ?? '' }}</span>
             <span class="flex items-center gap-1.5 text-detail">
               <StatusDot :tone="TONE[what(o).tone]" :label="what(o).text" />
             </span>

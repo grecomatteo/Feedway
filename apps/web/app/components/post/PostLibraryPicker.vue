@@ -210,7 +210,7 @@ function uploaded(event: Event) {
             >
               <button
                 type="button"
-                class="min-h-11 rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
+                class="min-h-control rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
                 @click="place = null"
               >
                 {{ $t('library.folders.all') }}
@@ -221,13 +221,13 @@ function uploaded(event: Event) {
                   class="size-3.5 text-(--app-text-muted)"
                   aria-hidden="true"
                 />
-                <span v-if="i === path.length - 1" aria-current="location" class="font-medium">{{
+                <span v-if="i === path.length - 1" aria-current="location" class="font-semibold">{{
                   p.name
                 }}</span>
                 <button
                   v-else
                   type="button"
-                  class="min-h-11 rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
+                  class="min-h-control rounded-control px-1 text-(--app-text-muted) underline-offset-2 hover:underline"
                   @click="place = p.id"
                 >
                   {{ p.name }}
@@ -264,7 +264,7 @@ function uploaded(event: Event) {
           <UCheckbox
             v-if="searching && place !== null"
             v-model="everywhere"
-            :ui="{ root: 'min-h-11 items-center' }"
+            :ui="{ root: 'min-h-control items-center' }"
             :label="$t('posts.library.everywhere', { client: client.name })"
             data-picker-everywhere
           />
@@ -277,16 +277,16 @@ function uploaded(event: Event) {
             {{ $t('posts.library.room', { n: left, max: maxFiles }, left) }}
           </p>
           <ListSkeleton v-if="lib.status.value === 'pending' && shown.length === 0" />
-          <p
+          <LoadFailed
             v-else-if="lib.status.value === 'error'"
-            role="alert"
-            class="text-detail text-(--app-danger)"
-          >
-            {{ $t('posts.library.error') }}
-          </p>
-          <p v-else-if="shown.length === 0" class="text-detail text-(--app-text-muted)">
-            {{ $t('posts.library.empty') }}
-          </p>
+            :text="$t('posts.library.error')"
+            @retry="lib.load()"
+          />
+          <EmptyState
+            v-else-if="shown.length === 0"
+            :title="$t('posts.library.empty')"
+            icon="i-lucide-images"
+          />
           <ul
             v-else
             :aria-label="$t('posts.library.title')"
@@ -298,7 +298,7 @@ function uploaded(event: Event) {
                 :aria-pressed="isChosen(f)"
                 :aria-disabled="full && !isChosen(f) ? 'true' : undefined"
                 :aria-label="f.originalName"
-                class="relative block aspect-[4/5] w-full overflow-hidden rounded-lg border-2 bg-(--app-surface-sunken) aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                class="relative block aspect-[4/5] w-full overflow-hidden rounded-control border-2 bg-(--app-surface-sunken) aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                 :class="isChosen(f) ? 'border-(--app-brand)' : 'border-transparent'"
                 @click="toggle(f)"
               >

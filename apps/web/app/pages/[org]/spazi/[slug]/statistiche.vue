@@ -582,7 +582,7 @@ const moreItems = computed(() =>
     ? [[{ label: t('insights.link.menu'), icon: 'i-lucide-link', onSelect: openLink }]]
     : [],
 )
-const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
+const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
 </script>
 
 <template>
@@ -636,7 +636,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
       </UDropdownMenu>
     </div>
 
-    <p v-if="flash" class="text-detail text-(--app-success)" role="status">{{ flash }}</p>
+    <p v-if="flash" class="text-detail text-(--app-text-muted)" role="status">{{ flash }}</p>
     <LoadFailed v-if="error" :text="t('insights.loadFailed')" @retry="refresh()" />
     <template v-else-if="!data">
       <div class="grid grid-cols-6 gap-3 max-lg:grid-cols-3 max-md:grid-cols-2" aria-hidden="true">
@@ -654,18 +654,14 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
       :title="t('insights.noAccounts')"
       :text="t('insights.noAccountsText')"
     />
-    <div
+    <PageProblem
       v-else-if="permissionMissing"
-      class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3"
+      quiet
+      tone="warning"
+      :title="t('insights.permission')"
+      :detail="isOwner ? t('insights.permissionText') : t('insights.permissionAsk')"
       data-insights-permission
     >
-      <StatusDot tone="warning" label="" />
-      <div class="min-w-0 flex-1">
-        <p class="font-medium">{{ t('insights.permission') }}</p>
-        <p class="text-detail text-(--app-text-muted)">
-          {{ isOwner ? t('insights.permissionText') : t('insights.permissionAsk') }}
-        </p>
-      </div>
       <UButton
         v-if="isOwner"
         color="neutral"
@@ -674,38 +670,31 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         :to="org.to('/impostazioni/integrazioni/meta')"
         >{{ t('insights.reconnect') }}</UButton
       >
-    </div>
+    </PageProblem>
 
     <template v-else>
-      <p
+      <NoteLine
         v-if="allArriving || one?.status === 'arriving'"
-        class="flex min-h-row items-center gap-3 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3"
+        :text="`${t('insights.arriving')}. ${t('insights.arrivingText')}`"
         data-insights-arriving
-      >
-        <UIcon name="i-lucide-hourglass" class="size-4 shrink-0 text-(--app-text-muted)" />
-        <span class="min-w-0">
-          <span class="block font-medium">{{ t('insights.arriving') }}</span>
-          <span class="block text-detail text-(--app-text-muted)">{{
-            t('insights.arrivingText')
-          }}</span>
-        </span>
-      </p>
-      <p
-        v-else-if="one && ['rejected', 'waiting', 'unavailable'].includes(one.status)"
-        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
-      >
-        <StatusDot tone="warning" label="" />{{ t(`insights.${one.status}`) }}
-      </p>
+      />
+      <PageProblem
+        v-else-if="one?.status === 'rejected'"
+        quiet
+        tone="warning"
+        :title="t('insights.rejected')"
+        :detail="t('insights.rejectedText')"
+      />
+      <NoteLine
+        v-else-if="one && ['waiting', 'unavailable'].includes(one.status)"
+        :text="t(`insights.${one.status}`)"
+      />
 
-      <p
+      <NoteLine
         v-if="partialFrom && !allArriving && one?.status !== 'arriving'"
-        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
+        :text="t('insights.partial', { day: short(partialFrom) })"
         data-insights-partial
-      >
-        <StatusDot tone="warning" label="" />{{
-          t('insights.partial', { day: short(partialFrom) })
-        }}
-      </p>
+      />
 
       <!-- the numbers -->
       <section :aria-label="t('insights.numbers')">
@@ -812,7 +801,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 @click="whoModel = a.id"
               >
                 <UIcon :name="iconOf(a.platform)" class="size-4 shrink-0" aria-hidden="true" /><b
-                  class="truncate font-medium"
+                  class="truncate font-semibold"
                   >{{ nameOf(a) }}</b
                 >
               </button>
@@ -1058,7 +1047,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 <NuxtLink
                   v-if="postLink(p)"
                   :to="postLink(p) ?? ''"
-                  class="block truncate font-medium underline-offset-3 hover:underline"
+                  class="block truncate font-semibold underline-offset-3 hover:underline"
                   >{{ postTitle(p) }}</NuxtLink
                 >
                 <a
@@ -1066,10 +1055,10 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                   :href="p.permalink"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="block truncate font-medium underline-offset-3 hover:underline"
+                  class="block truncate font-semibold underline-offset-3 hover:underline"
                   >{{ postTitle(p) }}</a
                 >
-                <span v-else class="block truncate font-medium">{{ postTitle(p) }}</span>
+                <span v-else class="block truncate font-semibold">{{ postTitle(p) }}</span>
                 <span class="flex items-center gap-1.5 truncate text-detail text-(--app-text-muted)"
                   ><UIcon
                     v-if="!one"

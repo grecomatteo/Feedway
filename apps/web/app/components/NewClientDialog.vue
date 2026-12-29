@@ -110,7 +110,7 @@ async function submit() {
               :key="p.key"
               class="border-t border-(--app-border) first:border-t-0"
             >
-              <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3">
+              <label class="flex min-h-control cursor-pointer items-center gap-3 px-3">
                 <UCheckbox
                   :model-value="ticked.includes(p.key)"
                   :aria-label="labelOf(p)"

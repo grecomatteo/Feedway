@@ -132,12 +132,10 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       :rows="2"
       :action="false"
     />
-    <p v-else-if="error" role="alert" class="text-detail text-(--app-danger)">
-      {{ failure(error).message }}
-    </p>
+    <LoadFailed v-else-if="error" :text="failure(error).message" @retry="refresh()" />
 
     <template v-else-if="data">
-      <p v-if="done" role="status" class="text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>
       <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
 
       <EmptyState
@@ -155,8 +153,14 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
         >
           <span class="flex min-w-0 items-center gap-3">
             <Avatar kind="person" :name="m.displayName" :src="m.avatarUrl" />
-            <span class="truncate font-medium">{{ m.displayName }}</span>
-            <StatusDot v-if="m.status === 'disabled'" :label="$t('users.disabled')" />
+            <span class="min-w-0">
+              <span class="block truncate font-semibold">{{ m.displayName }}</span>
+              <StatusDot
+                v-if="m.status === 'disabled'"
+                :label="$t('users.disabled')"
+                class="text-detail"
+              />
+            </span>
           </span>
           <span v-if="canManage" class="flex items-center justify-end gap-2">
             <USelect

@@ -163,7 +163,7 @@ watch([view, accountId], () => (feedAt.value = 0))
         <span class="sr-only">{{ t('posts.preview.account') }}</span>
         <select
           v-model="accountId"
-          class="min-h-11 rounded-lg border border-(--app-border) bg-(--app-surface) px-3 md:min-h-control"
+          class="min-h-control rounded-control border border-(--app-border) bg-(--app-surface) px-3"
           data-outcome-account
         >
           <option v-for="id in tab.accountIds" :key="id" :value="id">

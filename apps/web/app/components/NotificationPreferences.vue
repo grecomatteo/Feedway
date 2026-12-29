@@ -250,7 +250,7 @@ const description = computed(() =>
           :aria-label="familyName(family)"
         >
           <div class="min-w-0">
-            <p class="font-medium">{{ familyName(family) }}</p>
+            <p class="font-semibold">{{ familyName(family) }}</p>
             <p class="text-detail text-(--app-text-muted)">
               {{ $t(`notifications.prefs.families.${family}.text`) }}
             </p>
@@ -293,7 +293,7 @@ const description = computed(() =>
           <li
             v-for="row in kinds"
             :key="row.kind"
-            class="grid min-h-11 items-center gap-x-2 border-t border-(--app-border) px-4 py-2 ps-7 first:border-t-0"
+            class="grid min-h-control items-center gap-x-2 border-t border-(--app-border) px-4 py-2 ps-7 first:border-t-0"
             :style="{ gridTemplateColumns: columns }"
             data-kind-row
           >

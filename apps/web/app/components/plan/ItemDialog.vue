@@ -142,7 +142,7 @@ async function submit() {
       <dl v-if="mode === 'view' && item" class="grid gap-3" data-plan-view>
         <div class="grid gap-0.5">
           <dt class="text-detail text-(--app-text-muted)">{{ $t('plan.form.title') }}</dt>
-          <dd class="font-medium break-words">{{ item.title }}</dd>
+          <dd class="font-semibold break-words">{{ item.title }}</dd>
         </div>
         <div class="grid gap-0.5">
           <dt class="text-detail text-(--app-text-muted)">{{ $t('plan.form.day') }}</dt>
@@ -211,7 +211,7 @@ async function submit() {
         </UFormField>
         <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
         <p
-          class="text-detail text-(--app-success)"
+          class="text-detail text-(--app-text-muted)"
           :class="added ? '' : 'sr-only'"
           aria-live="polite"
           data-plan-added

@@ -94,11 +94,11 @@ async function submit() {
             class="max-h-72 divide-y divide-(--app-border) overflow-y-auto rounded-card border border-(--app-border)"
           >
             <li v-for="p in profiles" :key="p.key" class="px-4 py-2">
-              <p class="py-1 text-body font-semibold">{{ profileName(p) }}</p>
+              <p class="py-1 font-semibold">{{ profileName(p) }}</p>
               <ul>
                 <li v-for="a in p.accounts" :key="a.id">
                   <!-- the whole row ticks the account, not only the box -->
-                  <label class="flex min-h-11 cursor-pointer items-center gap-3">
+                  <label class="flex min-h-control cursor-pointer items-center gap-3">
                     <UCheckbox
                       :model-value="picked.includes(a.id)"
                       :aria-label="`${handleOf(a)} · ${$t(`socialAccounts.platform.${a.platform}`)}`"
@@ -115,9 +115,9 @@ async function submit() {
               </ul>
             </li>
           </ul>
-          <p v-if="gone > 0" class="mt-2 text-detail text-(--app-warning)">
+          <NoteLine v-if="gone > 0" class="mt-2">
             {{ $t('contentSettings.groups.goneInDialog', { n: gone }, gone) }}
-          </p>
+          </NoteLine>
         </fieldset>
         <p
           v-if="problem && problem.field !== 'name'"

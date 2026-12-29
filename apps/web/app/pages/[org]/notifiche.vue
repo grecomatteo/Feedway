@@ -170,7 +170,7 @@ async function readAll() {
           :aria-label="$t('notifications.filters.level')"
           color="neutral"
           variant="outline"
-          class="min-w-40 font-medium max-md:hidden"
+          class="min-w-40 max-md:hidden"
           data-level-filter
         />
         <USelect
@@ -179,7 +179,7 @@ async function readAll() {
           :aria-label="$t('notifications.filters.kind')"
           color="neutral"
           variant="outline"
-          class="min-w-48 font-medium max-md:hidden"
+          class="min-w-48 max-md:hidden"
           data-kind-filter
         />
         <USelect
@@ -189,7 +189,7 @@ async function readAll() {
           :aria-label="$t('notifications.filters.agency')"
           color="neutral"
           variant="outline"
-          class="min-w-44 font-medium max-md:hidden"
+          class="min-w-44 max-md:hidden"
           data-agency-filter
         />
         <UModal v-model:open="filtersOpen" :title="$t('notifications.filters.title')">
@@ -220,7 +220,7 @@ async function readAll() {
                   :items="levels"
                   color="neutral"
                   variant="outline"
-                  class="w-full font-medium"
+                  class="w-full"
                 />
               </UFormField>
               <UFormField :label="$t('notifications.filters.kind')">
@@ -229,7 +229,7 @@ async function readAll() {
                   :items="kinds"
                   color="neutral"
                   variant="outline"
-                  class="w-full font-medium"
+                  class="w-full"
                 />
               </UFormField>
               <UFormField v-if="many" :label="$t('notifications.filters.agency')">
@@ -238,7 +238,7 @@ async function readAll() {
                   :items="agencies"
                   color="neutral"
                   variant="outline"
-                  class="w-full font-medium"
+                  class="w-full"
                 />
               </UFormField>
             </div>

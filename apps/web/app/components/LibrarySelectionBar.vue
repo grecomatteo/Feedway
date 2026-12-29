@@ -23,7 +23,7 @@ defineEmits<{ all: []; move: []; remove: []; done: [] }>()
     <UCheckbox
       :model-value="all"
       :label="$t('library.selection.all')"
-      :ui="{ root: 'min-h-11 items-center' }"
+      :ui="{ root: 'min-h-control items-center' }"
       data-select-all
       @update:model-value="$emit('all')"
     />

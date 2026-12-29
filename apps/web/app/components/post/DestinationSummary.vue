@@ -391,25 +391,14 @@ const crop = computed(() => {
       </p>
       <template v-else>
         <!-- what a post just begun lacks: one neutral line, no red yet (22) -->
-        <p
-          v-if="gapLine"
-          class="rounded-card border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-detail text-(--app-text-muted)"
-          data-gaps
-        >
-          {{ gapLine }}
-        </p>
+        <NoteLine v-if="gapLine" :text="gapLine" data-gaps />
         <!-- the warnings to answer -->
         <fieldset
           v-for="o in warnings"
           :key="o.key"
           :data-outcome="o.code"
           :data-unresolved="!o.chosen || undefined"
-          class="grid gap-2.5 rounded-card border p-3.5"
-          :class="
-            o.chosen
-              ? 'border-(--app-border) bg-(--app-surface)'
-              : 'border-(--app-warning-dot) bg-(--app-warning-soft)'
-          "
+          class="grid gap-2.5 rounded-card border border-(--app-border) bg-(--app-surface) p-3.5"
         >
           <legend class="sr-only">{{ msg(o).title }}</legend>
           <p class="flex items-center gap-2 font-semibold">
@@ -482,11 +471,11 @@ const crop = computed(() => {
           :key="o.key"
           :data-outcome="o.code"
           data-unresolved
-          class="grid gap-2 rounded-card border border-(--app-danger) bg-(--app-danger-soft) p-3.5"
+          class="grid gap-2 rounded-card border border-(--app-border) bg-(--app-surface) p-3.5"
         >
           <p class="flex items-center gap-2 font-semibold">
             <UIcon
-              name="i-lucide-octagon-x"
+              name="i-lucide-circle-x"
               class="size-4 shrink-0 text-(--app-danger)"
               aria-hidden="true"
             />
@@ -519,10 +508,17 @@ const crop = computed(() => {
           v-if="
             proposal && !blocks.some((o) => o.code === 'type_not_supported') && e.editable.value
           "
-          class="grid gap-2 rounded-card border border-(--app-danger) bg-(--app-danger-soft) p-3.5"
+          class="grid gap-2 rounded-card border border-(--app-border) bg-(--app-surface) p-3.5"
           data-outcome="type_mismatch"
         >
-          <p class="font-semibold">{{ $t('posts.summary.typeMismatch') }}</p>
+          <p class="flex items-center gap-2 font-semibold">
+            <UIcon
+              name="i-lucide-circle-x"
+              class="size-4 shrink-0 text-(--app-danger)"
+              aria-hidden="true"
+            />
+            {{ $t('posts.summary.typeMismatch') }}
+          </p>
           <UButton
             color="neutral"
             variant="outline"
@@ -554,7 +550,7 @@ const crop = computed(() => {
                 aria-hidden="true"
               />
               <span class="min-w-0">
-                <span class="block truncate font-medium">{{ handleOf(r.id) }}</span>
+                <span class="block truncate font-semibold">{{ handleOf(r.id) }}</span>
                 <span class="block truncate text-caption text-(--app-text-muted)">
                   <template v-if="r.what">
                     {{ r.what

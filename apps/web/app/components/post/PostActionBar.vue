@@ -44,7 +44,7 @@ const saveLine = computed(() => {
   if (s.status === 'saved' && savedAt.value && !s.dirty)
     return {
       text: t('posts.save.saved', { time: savedAt.value }),
-      tone: 'success',
+      tone: 'muted',
       icon: 'i-lucide-cloud-check',
     }
   if (s.postId === null)
@@ -54,7 +54,6 @@ const saveLine = computed(() => {
 const TONE: Record<string, string> = {
   muted: 'text-(--app-text-muted)',
   danger: 'text-(--app-danger)',
-  success: 'text-(--app-success)',
 }
 
 const report = computed(() => e.report.value)
@@ -363,7 +362,7 @@ const scheduledMenu = computed(() => [
       <button
         v-if="showMissing && missing"
         type="button"
-        class="inline-flex min-h-11 min-w-0 items-center gap-1.5 text-detail font-medium"
+        class="inline-flex min-h-control min-w-0 items-center gap-1.5 text-detail font-medium"
         :class="missing.warn ? 'text-(--app-warning)' : 'text-(--app-text-muted)'"
         data-missing
         @click="emit('goto', 'post-summary')"

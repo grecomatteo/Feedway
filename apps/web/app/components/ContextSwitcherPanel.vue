@@ -201,7 +201,7 @@ const row = computed(() => (props.phone ? 'min-h-12' : 'min-h-9'))
         role="option"
         :aria-selected="option.selected"
         :data-active="(keyboarding && i === active) || undefined"
-        class="flex cursor-pointer items-center gap-2.5 rounded-md px-2 hover:bg-(--app-nav-hover) data-active:outline-2 data-active:-outline-offset-2 data-active:outline-(--app-focus) aria-selected:bg-(--app-nav-hover) aria-selected:font-semibold"
+        class="flex cursor-pointer items-center gap-2.5 rounded-thumb px-2 hover:bg-(--app-nav-hover) data-active:outline-2 data-active:-outline-offset-2 data-active:outline-(--app-focus) aria-selected:bg-(--app-nav-hover) aria-selected:font-semibold"
         :class="[
           row,
           option.nested && 'ps-6',
@@ -251,7 +251,7 @@ const row = computed(() => (props.phone ? 'min-h-12' : 'min-h-9'))
       <div role="separator" class="-mx-1.5 my-1.5 h-px bg-(--app-border)" />
       <NuxtLink
         :to="newClient"
-        class="flex items-center gap-2.5 rounded-md px-2 outline-none hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-(--app-focus)"
+        class="flex items-center gap-2.5 rounded-thumb px-2 outline-none hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2! focus-visible:outline-(--app-focus)"
         :class="row"
         @click="emit('done', true)"
       >

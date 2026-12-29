@@ -201,7 +201,7 @@ const menu = computed(() => [
       </span>
 
       <span class="col-3 row-1 min-w-0 self-center @min-[60rem]:hidden">
-        <span class="block truncate font-medium" :title="name">{{ name }}</span>
+        <span class="block truncate font-semibold" :title="name">{{ name }}</span>
         <span
           v-if="problem"
           class="block text-detail"

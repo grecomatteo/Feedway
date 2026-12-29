@@ -135,7 +135,7 @@ async function skipPasskey() {
   <PasskeyPrompt v-if="offerPasskey" @done="skipPasskey" />
   <div v-else class="grid gap-4">
     <h1 class="mb-1 text-center">{{ $t('signIn.title') }}</h1>
-    <p v-if="notice" role="status" class="text-center text-detail text-(--app-success)">
+    <p v-if="notice" role="status" class="text-center text-detail text-(--app-text-muted)">
       {{ notice }}
     </p>
 
@@ -143,7 +143,7 @@ async function skipPasskey() {
       block
       color="neutral"
       variant="outline"
-      class="h-11 bg-(--app-surface) font-semibold"
+      class="bg-(--app-surface) font-semibold"
       icon="i-lucide-key-round"
       :loading="sending === 'passkey'"
       :disabled="sending !== null || !ready"
@@ -172,7 +172,7 @@ async function skipPasskey() {
             required
             autocomplete="username webauthn"
             class="w-full"
-            :ui="{ base: 'h-11! bg-(--app-surface)' }"
+            :ui="{ base: 'bg-(--app-surface)' }"
           />
         </div>
         <div class="grid gap-2">
@@ -194,7 +194,7 @@ async function skipPasskey() {
             required
             autocomplete="current-password"
             class="w-full"
-            :ui="{ base: 'h-11! bg-(--app-surface)' }"
+            :ui="{ base: 'bg-(--app-surface)' }"
           />
         </div>
         <p v-if="problemText" role="alert" class="text-detail text-(--app-danger)">
@@ -203,7 +203,7 @@ async function skipPasskey() {
         <UButton
           type="submit"
           block
-          class="h-11 font-semibold"
+          class="font-semibold"
           :loading="sending === 'password'"
           :disabled="sending !== null"
         >

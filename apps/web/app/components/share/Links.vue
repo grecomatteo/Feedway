@@ -227,7 +227,7 @@ const actions = (link: ShareLinkDto): DropdownMenuItem[] => [
 ]
 
 // a switch as tall as a row, its label in the middle of it
-const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
+const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
 
 const title = computed(() =>
   mode.value === 'created'
@@ -263,32 +263,24 @@ onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
             {{ $t('share.intro', { client: client.name }) }}
           </p>
 
-          <div
+          <PageProblem
             v-if="!publicUrlConfigured"
-            role="status"
-            class="grid gap-1"
+            quiet
+            tone="warning"
+            :title="$t('share.noPublicUrl.title')"
+            :detail="$t('share.noPublicUrl.text')"
             data-share-no-public-url
-          >
-            <StatusDot
-              tone="warning"
-              :label="$t('share.noPublicUrl.title')"
-              class="font-semibold"
-            />
-            <p class="max-w-[60ch] text-detail text-(--app-text-muted)">
-              {{ $t('share.noPublicUrl.text') }}
-            </p>
-          </div>
+          />
 
           <LoadFailed v-if="loadFailed" :text="$t('share.failed')" @retry="load()" />
           <ListSkeleton v-else-if="links === null" :rows="2" />
           <template v-else>
-            <p
+            <EmptyState
               v-if="links.length === 0"
-              class="text-detail text-(--app-text-muted)"
+              :title="$t('share.empty')"
+              icon="i-lucide-link"
               data-share-empty
-            >
-              {{ $t('share.empty') }}
-            </p>
+            />
             <section v-if="active.length > 0" class="grid gap-2">
               <h3 class="font-semibold">{{ $t('share.active', { n: active.length }) }}</h3>
               <ul
@@ -336,7 +328,7 @@ onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
                   data-share-link
                   :data-state="link.state"
                 >
-                  <p class="truncate font-semibold text-detail text-(--app-text-muted)">
+                  <p class="truncate font-semibold text-(--app-text-muted)">
                     {{ link.label }}
                   </p>
                   <p class="text-detail text-(--app-text-muted)">{{ summary(link) }}</p>

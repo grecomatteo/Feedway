@@ -21,12 +21,13 @@ const opened = reactive<Record<string, { url: string; expiresAt: string }>>({})
 const busy = ref<string | null>(null)
 const problem = ref('')
 
-function stateOf(bot: MyTelegramBot) {
-  if (bot.linkedAt) return { tone: 'success' as const, label: t('account.telegram.linked') }
-  if (bot.pendingUntil || opened[bot.bot])
-    return { tone: 'warning' as const, label: t('account.telegram.pending') }
-  return { tone: 'neutral' as const, label: t('account.telegram.notLinked') }
-}
+/** Said as the value of the setting: a link is a choice, not something to look at (no dot). */
+const stateOf = (bot: MyTelegramBot) =>
+  bot.linkedAt
+    ? t('account.telegram.linked')
+    : bot.pendingUntil || opened[bot.bot]
+      ? t('account.telegram.pending')
+      : t('account.telegram.notLinked')
 
 /** «Feedway Avvisi (@feedway_bot)»: the name the chats show, and the @username (2.3.7) */
 const botLabel = (bot: MyTelegramBot) =>
@@ -104,13 +105,10 @@ async function disconnect(bot: MyTelegramBot) {
         :data-testid="`telegram-link-${bot.bot}`"
       >
         <div class="grid min-w-0 flex-1 gap-1">
-          <StatusDot
-            :tone="stateOf(bot).tone"
-            :label="stateOf(bot).label"
-            class="text-detail"
-            data-testid="telegram-link-state"
-          />
-          <span class="text-detail text-(--app-text-muted)">{{ forWhom(bot) }}</span>
+          <span class="text-detail text-(--app-text-muted)"
+            ><span data-testid="telegram-link-state">{{ stateOf(bot) }}</span> ·
+            {{ forWhom(bot) }}</span
+          >
           <p v-if="opened[bot.bot] && !bot.linkedAt" class="text-detail">
             {{ $t('account.telegram.pressStart') }}
           </p>

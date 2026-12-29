@@ -247,7 +247,7 @@ watch(open, (value) => {
         : 'space-y-4 rounded-card border border-(--app-border) bg-(--app-surface) p-4 sm:p-6'
     "
   >
-    <h2 v-if="!compact" :id="id" class="text-lg">{{ tx('title') }}</h2>
+    <h2 v-if="!compact" :id="id" class="text-base">{{ tx('title') }}</h2>
     <div
       v-if="compact"
       class="flex items-center gap-3"
@@ -285,7 +285,7 @@ watch(open, (value) => {
     </div>
     <div
       v-else
-      class="flex flex-wrap items-center gap-4 rounded-lg border-2 border-dashed p-4"
+      class="flex flex-wrap items-center gap-4 rounded-control border-2 border-dashed p-4"
       :class="dragging ? 'border-(--app-brand) bg-(--app-brand-soft)' : 'border-transparent'"
       :data-testid="`${texts}-drop`"
       @dragover.prevent="dragging = ready && !busy"
@@ -335,7 +335,7 @@ watch(open, (value) => {
     <p v-if="problem && !open" role="alert" class="text-detail text-(--app-danger)">
       {{ problem }}
     </p>
-    <p v-if="done" role="status" class="text-detail text-(--app-success)">{{ done }}</p>
+    <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>
 
     <UModal
       v-model:open="open"
@@ -346,7 +346,7 @@ watch(open, (value) => {
       <template #body>
         <div v-if="source" class="space-y-4">
           <div v-if="cropping" class="flex justify-center">
-            <div class="relative overflow-hidden rounded-md select-none" :style="frameStyle">
+            <div class="relative overflow-hidden rounded-thumb select-none" :style="frameStyle">
               <img
                 :src="source.previewUrl"
                 alt=""
@@ -457,7 +457,7 @@ watch(open, (value) => {
             </figure>
             <figure class="space-y-1 text-center">
               <div
-                class="size-8 rounded-md border border-(--app-border) bg-(--app-surface) bg-contain bg-center bg-no-repeat"
+                class="size-8 rounded-thumb border border-(--app-border) bg-(--app-surface) bg-contain bg-center bg-no-repeat"
                 :style="fitStyle"
               />
               <figcaption class="text-detail text-(--app-text-muted)">

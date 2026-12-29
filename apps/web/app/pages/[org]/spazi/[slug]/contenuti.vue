@@ -77,6 +77,10 @@ const timeModel = computed({
 // (undefined while it is read, null when it cannot be read)
 const zone = ref<string | null | undefined>(undefined)
 onMounted(async () => {
+  if (!org.may.value.viewSettings) {
+    zone.value = null
+    return
+  }
   try {
     zone.value = (await call<{ timezone: string }>('GET', org.api('/settings'))).timezone
   } catch {
@@ -258,16 +262,16 @@ const actions = (edit: () => void, remove: () => void) => [
 
 <template>
   <div
-    class="flex flex-col gap-8 max-md:gap-7 md:max-w-[760px]"
+    class="flex flex-col gap-8 max-md:gap-7 md:max-w-settings"
     :data-ready="(labels && templates && groups) || failed || undefined"
     data-content-settings
   >
     <h2 class="sr-only">{{ $t('client.tabs.content') }}</h2>
-    <p v-if="flash" role="status" class="text-detail text-(--app-success)">{{ flash }}</p>
+    <p v-if="flash" role="status" class="text-detail text-(--app-text-muted)">{{ flash }}</p>
     <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
-    <p v-if="client && !manages" class="text-detail text-(--app-text-muted)">
+    <NoteLine v-if="client && !manages">
       {{ client.archivedAt ? $t('contentSettings.archived') : $t('contentSettings.readOnly') }}
-    </p>
+    </NoteLine>
 
     <!-- Orario abituale -->
     <section :aria-label="$t('contentSettings.time.title')" data-content-time>
@@ -284,7 +288,7 @@ const actions = (edit: () => void, remove: () => void) => [
           <span
             v-if="timeState === 'saved' && !timeChanged"
             role="status"
-            class="text-detail text-(--app-success)"
+            class="text-detail text-(--app-text-muted)"
           >
             {{ $t('contentSettings.savedShort') }}
           </span>
@@ -318,7 +322,7 @@ const actions = (edit: () => void, remove: () => void) => [
           <span
             v-if="retentionState === 'saved'"
             role="status"
-            class="text-detail text-(--app-success)"
+            class="text-detail text-(--app-text-muted)"
           >
             {{ $t('contentSettings.savedShort') }}
           </span>
@@ -376,7 +380,7 @@ const actions = (edit: () => void, remove: () => void) => [
                 <ContentLabelDot :color="l.color" /><span class="truncate">{{ l.name }}</span>
               </span>
             </span>
-            <span class="text-(--app-text-muted) tabular-nums">{{
+            <span class="tabular-nums">{{
               $t('contentSettings.labels.posts', { n: l.postCount }, l.postCount)
             }}</span>
             <span class="flex justify-end md:-me-2">
@@ -422,21 +426,23 @@ const actions = (edit: () => void, remove: () => void) => [
         />
         <ListSurface
           v-else-if="templates && (templates.length || !failed)"
-          columns="110px minmax(0, 1fr) 30px"
+          columns="minmax(0, 1fr) 110px 30px"
           :label="$t('contentSettings.templates.title')"
         >
           <ListRow
             v-for="x in templates"
             :key="x.id"
-            class="max-md:grid-cols-[88px_minmax(0,1fr)_auto]"
+            class="max-md:grid-cols-[minmax(0,1fr)_auto_auto]"
           >
-            <span class="truncate text-(--app-text-muted)" :title="x.name">{{
+            <span class="min-w-0">
+              <span class="block truncate font-semibold">{{ x.name }}</span>
+              <span class="block truncate text-detail text-(--app-text-muted)">{{
+                oneLine(x.body)
+              }}</span>
+            </span>
+            <span class="max-md:text-detail">{{
               $t(`contentSettings.templates.kind.${x.kind}`)
             }}</span>
-            <span class="min-w-0">
-              <span class="block truncate">{{ oneLine(x.body) }}</span>
-              <span class="sr-only">{{ x.name }}</span>
-            </span>
             <span class="flex justify-end md:-me-2">
               <RowActions
                 v-if="manages"
@@ -490,7 +496,7 @@ const actions = (edit: () => void, remove: () => void) => [
         >
           <ListRow v-for="g in groups" :key="g.id">
             <span class="min-w-0">
-              <span class="block truncate font-medium">{{ g.name }}</span>
+              <span class="block truncate font-semibold">{{ g.name }}</span>
               <StatusDot
                 v-if="groupState(g)"
                 tone="warning"
@@ -498,14 +504,14 @@ const actions = (edit: () => void, remove: () => void) => [
                 class="text-detail"
               />
             </span>
-            <span class="flex min-w-0 items-center gap-3 text-(--app-text-muted) max-md:hidden">
+            <span class="flex min-w-0 items-center gap-3 max-md:hidden">
               <PlatformIcons
                 v-for="a in groupAccounts(g)"
                 :key="a.id"
                 :platforms="[a.platform]"
                 :label="handleOf(a)"
               />
-              <span v-if="groupAccounts(g).length === 0">—</span>
+              <span v-if="groupAccounts(g).length === 0" class="text-(--app-text-muted)">—</span>
             </span>
             <span class="flex justify-end md:-me-2">
               <RowActions

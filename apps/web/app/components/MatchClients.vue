@@ -9,7 +9,6 @@
 import type { ImportableAccount } from '@app/contracts'
 import { proposeClients } from '@app/domain'
 import type { DropdownMenuItem } from '@nuxt/ui'
-import type { DataColumn } from '~/components/DataTable.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -306,18 +305,12 @@ const restText = computed(() => {
     : ''
 })
 
-const columns = computed<DataColumn[]>(() => [
-  { key: 'on', label: t('clients.match.column.choose'), hideLabel: true, class: 'w-px pr-0' },
-  { key: 'name', label: t('clients.match.column.client') },
-  { key: 'profiles', label: t('clients.match.column.profiles') },
-  { key: 'why', label: t('clients.match.column.why') },
-  {
-    key: 'actions',
-    label: t('clients.match.column.actions'),
-    hideLabel: true,
-    align: 'end',
-    class: 'w-px px-2',
-  },
+const head = computed(() => [
+  { label: t('clients.match.column.choose'), hidden: true as const },
+  t('clients.match.column.client'),
+  t('clients.match.column.profiles'),
+  t('clients.match.column.why'),
+  { label: t('clients.match.column.actions'), hidden: true as const },
 ])
 </script>
 
@@ -325,13 +318,12 @@ const columns = computed<DataColumn[]>(() => [
   <section class="space-y-4" :aria-labelledby="'match-title'">
     <div class="flex items-start justify-between gap-4">
       <div>
-        <p class="text-detail font-semibold">{{ $t('clients.match.step') }}</p>
         <component
           :is="`h${headingLevel}`"
           id="match-title"
           ref="heading"
           tabindex="-1"
-          class="font-display mt-1 scroll-mt-6 text-2xl outline-none md:text-[1.75rem]"
+          class="scroll-mt-6 font-display text-base font-semibold tracking-[-0.01em] outline-none"
         >
           {{ $t('clients.match.title', { n: total }, total) }}
         </component>
@@ -355,86 +347,75 @@ const columns = computed<DataColumn[]>(() => [
       </UButton>
     </div>
 
-    <p
-      v-if="rows.length === 0"
-      class="max-w-none rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-5 text-detail text-(--app-text-muted)"
-    >
-      {{ $t('clients.match.none') }}
-    </p>
-    <DataTable
+    <EmptyState v-if="rows.length === 0" :title="$t('clients.match.none')" />
+    <!-- on a phone (variant B, Matteo 14/11) a switch, and the row opens its sheet -->
+    <ListSurface
       v-else
-      :caption="$t('clients.match.caption')"
-      :columns="columns"
-      :rows="rows"
-      :row-key="(r) => r.key"
+      columns="20px minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) 30px"
+      :head="head"
+      :label="$t('clients.match.caption')"
+      class="max-md:[&>[data-list-head]]:sr-only"
     >
-      <template #cell-on="{ row }">
-        <UCheckbox
-          v-model="row.on"
-          :ui="{ root: 'min-h-11 items-center' }"
-          :aria-label="$t('clients.match.createOf', { name: row.name })"
-          @update:model-value="!$event && (row.target = null)"
-        />
-      </template>
-      <template #cell-name="{ row }">
-        <span class="flex min-w-0 items-center gap-3" :class="row.on ? '' : 'opacity-70'">
+      <ListRow
+        v-for="row in rows"
+        :key="row.key"
+        class="max-md:grid-cols-[minmax(0,1fr)_auto]"
+        :data-match-row="row.key"
+      >
+        <span role="cell" class="max-md:hidden">
+          <UCheckbox
+            v-model="row.on"
+            :ui="{ root: 'min-h-control items-center' }"
+            :aria-label="$t('clients.match.createOf', { name: row.name })"
+            @update:model-value="!$event && (row.target = null)"
+          />
+        </span>
+        <span
+          role="cell"
+          class="flex min-w-0 items-center gap-3 max-md:hidden"
+          :class="row.on ? '' : 'opacity-70'"
+        >
           <RowAvatar :name="row.name" :src="avatarOf(row)" />
           <UInput
             :id="`match-name-${row.key}`"
             v-model="row.name"
-            class="w-56"
+            class="min-w-0 flex-1"
             :aria-label="$t('clients.match.nameOf', { name: handleOf(row.accounts[0]!) })"
             trailing-icon="i-lucide-pencil"
           />
         </span>
-      </template>
-      <template #cell-profiles="{ row }">
-        <span class="flex flex-wrap items-center gap-x-3 text-(--app-text-muted)">
+        <span role="cell" class="flex min-w-0 flex-wrap items-center gap-x-3 max-md:hidden">
           <span
             v-for="a in row.accounts"
             :key="a.externalId"
-            class="inline-flex items-center gap-1"
+            class="inline-flex min-w-0 items-center gap-1"
           >
-            <UIcon :name="iconOf(a.platform)" class="size-[0.9375rem]" aria-hidden="true" />
+            <UIcon :name="iconOf(a.platform)" class="size-4 shrink-0" aria-hidden="true" />
             <span class="sr-only">{{ $t(`socialAccounts.platform.${a.platform}`) }}:</span>
-            {{ handleOf(a) }}
+            <span class="truncate">{{ handleOf(a) }}</span>
           </span>
         </span>
-      </template>
-      <template #cell-why="{ row }">
-        <span v-if="row.target" class="text-detail font-semibold">{{
-          $t('clients.match.goesTo', { name: row.target.name })
-        }}</span>
-        <span
-          v-else
-          class="text-detail"
-          :class="
-            row.why === 'paired' || row.why === 'merged'
-              ? 'text-(--app-text-muted)'
-              : 'text-(--app-warning)'
-          "
-          >{{ $t(`clients.match.why.${row.why}`) }}</span
-        >
-      </template>
-      <template #cell-actions="{ row }">
-        <RowActions :name="row.name" :items="actions(row)" />
-      </template>
-      <template #mobile="{ row }">
-        <li class="flex h-16 items-center gap-3 pr-3 pl-4">
+        <span role="cell" class="max-md:hidden">
+          {{
+            row.target
+              ? $t('clients.match.goesTo', { name: row.target.name })
+              : $t(`clients.match.why.${row.why}`)
+          }}
+        </span>
+        <span role="cell" class="flex justify-end max-md:hidden md:-me-2">
+          <RowActions :name="row.name" :items="actions(row)" />
+        </span>
+        <span role="cell" class="min-w-0 md:hidden">
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-3 text-left"
+            class="flex min-h-row w-full min-w-0 items-center gap-3 text-left"
             :aria-label="$t('clients.match.sheet', { name: row.name })"
             @click="sheet = row"
           >
             <RowAvatar :name="row.name" :src="avatarOf(row)" :class="row.on ? '' : 'opacity-50'" />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-[0.9375rem] leading-5 font-semibold">{{
-                row.name
-              }}</span>
-              <span
-                class="flex min-w-0 items-center gap-1.5 text-detail leading-[1.125rem] text-(--app-text-muted)"
-              >
+              <span class="block truncate font-semibold">{{ row.name }}</span>
+              <span class="flex min-w-0 items-center gap-1.5 text-detail text-(--app-text-muted)">
                 <UIcon
                   v-for="a in row.accounts"
                   :key="a.externalId"
@@ -446,62 +427,47 @@ const columns = computed<DataColumn[]>(() => [
               </span>
             </span>
           </button>
+        </span>
+        <span role="cell" class="md:hidden">
           <USwitch
             v-model="row.on"
-            size="lg"
             :aria-label="$t('clients.match.createOf', { name: row.name })"
             @update:model-value="!$event && (row.target = null)"
           />
-        </li>
-      </template>
-    </DataTable>
+        </span>
+      </ListRow>
+    </ListSurface>
 
-    <section
-      v-if="revive.length > 0"
-      data-match-revive
-      aria-labelledby="match-revive-title"
-      class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"
-    >
-      <div class="bg-(--app-surface-sunken) px-4 py-3">
-        <p
-          id="match-revive-title"
-          ref="reviveTitle"
-          tabindex="-1"
-          class="text-body font-semibold outline-none"
-        >
-          {{ $t('clients.match.revive', { n: revive.length }, revive.length) }}
-        </p>
-        <p class="mt-0.5 text-detail text-(--app-text-muted)">
-          {{ $t('clients.match.reviveIntro', revive.length) }}
-        </p>
-      </div>
-      <ul class="divide-y divide-(--app-border)">
-        <li
-          v-for="r in revive"
-          :key="r.key"
-          :data-match-revive-row="r.key"
-          class="flex min-h-16 items-center gap-3 px-4 py-2 md:min-h-14"
-        >
-          <RowAvatar :name="r.name" :src="avatarOf(r)" />
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-semibold">{{ r.name }}</span>
-            <span class="block truncate text-detail text-(--app-text-muted)">{{
-              r.accounts.map(handleOf).join(' · ')
-            }}</span>
+    <section v-if="revive.length > 0" data-match-revive aria-labelledby="match-revive-title">
+      <p id="match-revive-title" ref="reviveTitle" tabindex="-1" class="font-semibold outline-none">
+        {{ $t('clients.match.revive', { n: revive.length }, revive.length) }}
+      </p>
+      <p class="mb-2 text-detail text-(--app-text-muted)">
+        {{ $t('clients.match.reviveIntro', revive.length) }}
+      </p>
+      <ListSurface :label="$t('clients.match.revive', { n: revive.length }, revive.length)">
+        <ListRow v-for="r in revive" :key="r.key" :data-match-revive-row="r.key">
+          <span class="flex min-w-0 items-center gap-3">
+            <RowAvatar :name="r.name" :src="avatarOf(r)" />
+            <span class="min-w-0">
+              <span class="block truncate font-semibold">{{ r.name }}</span>
+              <span class="block truncate text-detail text-(--app-text-muted)">{{
+                r.accounts.map(handleOf).join(' · ')
+              }}</span>
+            </span>
           </span>
           <span
             v-if="r.state === 'done'"
             data-match-revived
-            class="inline-flex shrink-0 items-center gap-1.5 text-detail font-semibold text-(--app-success)"
+            class="text-detail text-(--app-text-muted)"
           >
-            <UIcon name="i-lucide-check" class="size-4" aria-hidden="true" />
             {{ $t('clients.match.revived') }}
           </span>
           <UButton
             v-else
-            class="min-h-11 shrink-0"
             color="neutral"
             variant="outline"
+            size="sm"
             :loading="r.state === 'sending'"
             :disabled="sending !== null"
             :aria-label="$t('clients.match.reviveOf', { name: r.name })"
@@ -509,29 +475,31 @@ const columns = computed<DataColumn[]>(() => [
           >
             {{ $t('clients.match.reviveAction') }}
           </UButton>
-        </li>
-      </ul>
+        </ListRow>
+      </ListSurface>
       <p role="status" class="sr-only">{{ reviveSaid }}</p>
-      <p v-if="reviveProblem" role="alert" class="px-4 pb-3 text-detail text-(--app-danger)">
+      <p v-if="reviveProblem" role="alert" class="mt-2 text-detail text-(--app-danger)">
         {{ reviveProblem }}
       </p>
     </section>
 
-    <div
-      v-if="already.length > 0"
-      class="overflow-hidden rounded-card border border-(--app-border) bg-(--app-surface)"
-    >
-      <details class="group" :open="alreadyOpen">
-        <summary
-          class="flex min-h-14 cursor-pointer items-center gap-3 bg-(--app-surface-sunken) px-4 text-detail font-semibold text-(--app-text-muted)"
-        >
-          <span class="max-md:hidden">{{ $t('clients.match.already') }}</span>
-          <span class="md:hidden">{{
-            $t('clients.match.alreadyCount', { n: already.length }, already.length)
-          }}</span>
-        </summary>
-        <ul :aria-label="$t('clients.match.already')" class="divide-y divide-(--app-border)">
-          <li v-for="p in already" :key="p.key" class="flex h-16 items-center gap-3 px-4 md:h-14">
+    <details v-if="already.length > 0" class="group/already" :open="alreadyOpen" data-match-already>
+      <summary
+        class="-mx-1 mb-2 flex min-h-control w-fit cursor-pointer list-none items-center gap-1.5 rounded-control px-1 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) [&::-webkit-details-marker]:hidden"
+      >
+        <UIcon
+          name="i-lucide-chevron-right"
+          class="size-4 text-(--app-text-muted) transition-transform duration-150 group-open/already:rotate-90 motion-reduce:transition-none"
+          aria-hidden="true"
+        />
+        <span class="max-md:hidden">{{ $t('clients.match.already') }}</span>
+        <span class="md:hidden">{{
+          $t('clients.match.alreadyCount', { n: already.length }, already.length)
+        }}</span>
+      </summary>
+      <ListSurface :label="$t('clients.match.already')">
+        <ListRow v-for="p in already" :key="p.key">
+          <span class="flex min-w-0 items-center gap-3">
             <RowAvatar :name="p.name" :src="avatarOf(p)" />
             <span class="min-w-0">
               <span class="block truncate font-semibold">{{ p.name }}</span>
@@ -539,34 +507,26 @@ const columns = computed<DataColumn[]>(() => [
                 p.accounts.map(handleOf).join(' · ')
               }}</span>
             </span>
-          </li>
-        </ul>
-      </details>
-    </div>
+          </span>
+        </ListRow>
+      </ListSurface>
+    </details>
 
-    <div
-      v-if="blocked.length > 0"
-      class="rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 text-body"
-    >
-      <p class="font-semibold text-detail text-(--app-text-muted)">
-        {{ $t('clients.match.blocked') }}
-      </p>
-      <ul class="mt-1 space-y-1">
-        <li
-          v-for="a in blocked"
-          :key="`${a.platform}:${a.externalId}`"
-          class="flex flex-wrap gap-x-2"
-        >
-          <span>{{ handleOf(a) }}</span>
+    <section v-if="blocked.length > 0" :aria-label="$t('clients.match.blocked')">
+      <p class="mb-2 font-semibold">{{ $t('clients.match.blocked') }}</p>
+      <ListSurface :label="$t('clients.match.blocked')">
+        <ListRow v-for="a in blocked" :key="`${a.platform}:${a.externalId}`">
+          <span class="truncate font-semibold">{{ handleOf(a) }}</span>
           <span
+            class="text-detail"
             :class="
               a.state === 'not_importable' ? 'text-(--app-danger)' : 'text-(--app-text-muted)'
             "
             >{{ $t(`addAccount.state.${a.state}`) }}</span
           >
-        </li>
-      </ul>
-    </div>
+        </ListRow>
+      </ListSurface>
+    </section>
 
     <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
 
@@ -591,7 +551,7 @@ const columns = computed<DataColumn[]>(() => [
           >{{ restText }}</span
         >
         <UButton
-          class="justify-center max-md:min-h-12 max-md:text-[0.9375rem]"
+          class="justify-center"
           :loading="sending === 'create'"
           :disabled="sending !== null"
           @click="submit('create')"
@@ -625,7 +585,7 @@ const columns = computed<DataColumn[]>(() => [
           <div class="divide-y divide-(--app-border) border-y border-(--app-border)">
             <button
               type="button"
-              class="flex min-h-13 w-full items-center gap-3 text-left text-[0.9375rem] disabled:opacity-50"
+              class="flex min-h-13 w-full items-center gap-3 text-left text-body disabled:opacity-50"
               :disabled="rows.length < 2"
               @click="fromSheet('merge')"
             >
@@ -643,7 +603,7 @@ const columns = computed<DataColumn[]>(() => [
             </button>
             <button
               type="button"
-              class="flex min-h-13 w-full items-center gap-3 text-left text-[0.9375rem]"
+              class="flex min-h-13 w-full items-center gap-3 text-left text-body"
               @click="fromSheet('existing')"
             >
               <UIcon
@@ -660,7 +620,7 @@ const columns = computed<DataColumn[]>(() => [
             </button>
             <button
               type="button"
-              class="flex min-h-13 w-full items-center gap-3 text-left text-[0.9375rem] text-(--app-warning)"
+              class="flex min-h-13 w-full items-center gap-3 text-left text-body"
               @click="fromSheet('toggle')"
             >
               <UIcon

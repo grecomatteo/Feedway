@@ -186,7 +186,7 @@ defineExpose({
           >
             {{ $t('metaIntegration.test') }}
           </UButton>
-          <p v-if="save.done" role="status" class="text-detail text-(--app-success)">
+          <p v-if="save.done" role="status" class="text-detail text-(--app-text-muted)">
             {{ $t('metaIntegration.saved') }}
           </p>
         </div>

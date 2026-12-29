@@ -115,7 +115,7 @@ async function submit() {
             <label
               v-for="r in roles"
               :key="r.value"
-              class="flex min-h-11 cursor-pointer items-center gap-3 border-t border-(--app-border) px-3 py-1.5 first:border-t-0"
+              class="flex min-h-control cursor-pointer items-center gap-3 border-t border-(--app-border) px-3 py-1.5 first:border-t-0"
             >
               <input
                 v-model="role"
@@ -154,7 +154,7 @@ async function submit() {
             <span
               v-for="c in picked"
               :key="c.id"
-              class="inline-flex h-6 items-center gap-1.5 rounded-[6px] border border-(--app-border-strong) bg-(--app-surface) pr-2 pl-1 text-detail"
+              class="inline-flex h-6 items-center gap-1.5 rounded-thumb border border-(--app-border-strong) bg-(--app-surface) pr-2 pl-1 text-detail"
               data-invite-client
             >
               <Avatar :name="c.name" :src="c.photoUrl" :size="18" />

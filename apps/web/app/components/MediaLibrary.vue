@@ -760,7 +760,7 @@ defineExpose({
         class="sticky top-[35vh] mx-auto flex w-fit max-w-full flex-col items-center gap-2 rounded-card border border-(--app-border) bg-(--app-surface) px-6 py-5 text-center shadow-lg"
       >
         <UIcon name="i-lucide-upload" class="size-7 text-(--app-brand)" aria-hidden="true" />
-        <p class="text-lg font-semibold">{{ $t('upload.dropHere') }}</p>
+        <p class="font-semibold">{{ $t('upload.dropHere') }}</p>
         <p class="text-detail text-(--app-text-muted)">{{ uploader?.limitsText }}</p>
       </div>
     </div>
@@ -885,7 +885,7 @@ defineExpose({
           :aria-label="$t('library.clientFilter')"
           color="neutral"
           variant="outline"
-          class="w-full font-medium md:hidden"
+          class="w-full md:hidden"
           data-client-filter
         />
         <div class="flex w-full gap-2 md:hidden">
@@ -902,7 +902,7 @@ defineExpose({
             color="neutral"
             variant="outline"
             icon="i-lucide-folder-plus"
-            class="min-h-11 shrink-0 font-medium"
+            class="shrink-0"
             data-new-folder
             @click="startCreate(current?.id ?? null)"
           >
@@ -946,7 +946,7 @@ defineExpose({
               variant="outline"
               icon="i-lucide-upload"
               trailing-icon="i-lucide-chevron-down"
-              class="shrink-0 font-medium"
+              class="shrink-0"
               data-upload-menu
             >
               {{ $t('upload.menu') }}
@@ -955,9 +955,9 @@ defineExpose({
         </div>
       </div>
 
-      <div v-if="current" class="mb-3 flex min-h-11 items-center gap-2">
-        <UIcon name="i-lucide-folder-open" class="size-5 shrink-0" aria-hidden="true" />
-        <h2 class="min-w-0 truncate text-lg font-semibold">{{ current.name }}</h2>
+      <div v-if="current" class="mb-3 flex min-h-control items-center gap-2">
+        <UIcon name="i-lucide-folder-open" class="size-4 shrink-0" aria-hidden="true" />
+        <h2 class="min-w-0 truncate font-semibold">{{ current.name }}</h2>
         <RowActions
           v-if="!readOnly"
           :name="current.name"
@@ -969,7 +969,7 @@ defineExpose({
         <li v-for="sub in subfoldersOf(current.id)" :key="sub.id">
           <button
             type="button"
-            class="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--app-border) bg-(--app-surface) px-3 text-body hover:bg-(--app-surface-sunken)"
+            class="flex min-h-control items-center gap-2 rounded-control border border-(--app-border) bg-(--app-surface) px-3 text-body hover:bg-(--app-surface-sunken)"
             :class="dropOn === sub.id ? 'ring-2 ring-(--app-brand)' : ''"
             @click="filter.folder = sub.id"
             @dragover="dragOver($event, sub.id)"
@@ -1027,7 +1027,7 @@ defineExpose({
         />
       </template>
 
-      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-success)">{{ done }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
       <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
       <ul
@@ -1041,7 +1041,7 @@ defineExpose({
           :key="n"
           class="rounded-card border border-(--app-border) bg-(--app-surface) p-2"
         >
-          <div class="skeleton aspect-square rounded-lg" />
+          <div class="skeleton aspect-square rounded-thumb" />
           <div class="skeleton mt-2 h-4 w-3/4 rounded" />
           <div class="skeleton mt-1.5 h-3 w-1/3 rounded" />
         </li>
@@ -1052,15 +1052,11 @@ defineExpose({
         @retry="lib.load()"
       />
       <template v-else-if="files.length === 0">
-        <div
-          v-if="filtering"
-          class="flex min-h-row flex-wrap items-center gap-3 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 text-(--app-text-muted)"
-        >
-          <span class="flex-1">{{ $t('library.noMatch') }}</span>
+        <EmptyState v-if="filtering" :title="$t('library.noMatch')" icon="i-lucide-images">
           <UButton color="neutral" variant="outline" @click="clearFilters">
             {{ $t('library.clearFilters') }}
           </UButton>
-        </div>
+        </EmptyState>
         <EmptyState
           v-else-if="current"
           :title="$t('library.emptyFolder')"

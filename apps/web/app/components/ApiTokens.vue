@@ -190,7 +190,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
 </script>
 
 <template>
-  <SettingsGroup :title="$t('agents.tokens.title')">
+  <SettingsGroup :title="$t('agents.tokens.title')" :description="$t('agents.tokens.intro')">
     <template #aside>
       <UButton
         v-if="data && usable.length > 0"
@@ -203,9 +203,6 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
         >{{ $t('agents.tokens.new') }}</UButton
       >
     </template>
-    <div class="border-b border-(--app-border) px-4 py-3">
-      <p class="text-detail text-(--app-text-muted)">{{ $t('agents.tokens.intro') }}</p>
-    </div>
     <ListSkeleton v-if="!data && !error" :rows="1" />
     <LoadFailed v-else-if="error" :text="$t('agents.tokens.loadError')" @retry="refresh()" />
     <template v-else-if="data">
@@ -236,8 +233,8 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
             aria-hidden="true"
           />
           <div class="grid min-w-0 flex-1 gap-0.5">
-            <p class="truncate font-medium">{{ row.name }}</p>
-            <p class="text-detail">{{ scopesOf(row).join(' · ') }}</p>
+            <p class="truncate font-semibold">{{ row.name }}</p>
+            <p class="text-detail text-(--app-text-muted)">{{ scopesOf(row).join(' · ') }}</p>
             <p class="text-detail text-(--app-text-muted)">{{ detailOf(row) }}</p>
           </div>
           <RowActions
@@ -328,14 +325,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
         </p>
       </form>
       <div v-else-if="created" class="grid gap-5" data-token-created>
-        <p class="flex gap-2 font-medium">
-          <UIcon
-            name="i-lucide-triangle-alert"
-            class="mt-0.5 size-4 shrink-0 text-(--app-warning)"
-            aria-hidden="true"
-          />
-          {{ $t('agents.tokens.created.once') }}
-        </p>
+        <WarningNote :text="$t('agents.tokens.created.once')" />
         <CopyLinkField
           :url="created.token"
           :label="$t('agents.tokens.created.token', { name: created.item.name })"

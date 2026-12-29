@@ -81,23 +81,24 @@ const signOutAll = () =>
           aria-hidden="true"
         />
         <div class="min-w-0 flex-1">
-          <p class="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-medium">
-            {{ deviceLabel(s) }}
-            <StatusDot v-if="s.current" tone="success" :label="$t('devices.current')" />
+          <p class="font-semibold">{{ deviceLabel(s) }}</p>
+          <p class="text-detail text-(--app-text-muted)">
+            <template v-if="s.current">{{ $t('devices.current') }} · </template>{{ detailOf(s) }}
           </p>
-          <p class="text-detail text-(--app-text-muted)">{{ detailOf(s) }}</p>
         </div>
-        <UButton
+        <RowActions
           v-if="!s.current"
-          color="neutral"
-          variant="outline"
-          size="sm"
-          :loading="sending === s.id"
-          :aria-label="$t('devices.signOutOf', { device: deviceLabel(s) })"
-          @click="signOut(s)"
-        >
-          {{ $t('devices.signOut') }}
-        </UButton>
+          :name="deviceLabel(s)"
+          :items="[
+            {
+              label: $t('devices.signOut'),
+              icon: 'i-lucide-log-out',
+              color: 'error',
+              disabled: sending === s.id,
+              onSelect: () => signOut(s),
+            },
+          ]"
+        />
       </li>
     </ul>
     <!-- the way out for a device not recognised: beside its reason, under it on a phone -->
@@ -105,16 +106,10 @@ const signOutAll = () =>
       class="flex min-h-15 flex-wrap items-center gap-x-6 gap-y-2 border-t border-(--app-border) px-4 py-3"
     >
       <div class="min-w-48 flex-1">
-        <p class="font-medium">{{ $t('devices.unknown') }}</p>
+        <p class="font-semibold">{{ $t('devices.unknown') }}</p>
         <p class="text-detail text-(--app-text-muted)">{{ $t('devices.explain') }}</p>
       </div>
-      <UButton
-        color="error"
-        variant="outline"
-        size="sm"
-        icon="i-lucide-log-out"
-        @click="confirmOpen = true"
-      >
+      <UButton color="error" variant="outline" size="sm" @click="confirmOpen = true">
         {{ $t('devices.signOutAll') }}
       </UButton>
     </div>

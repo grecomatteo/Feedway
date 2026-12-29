@@ -150,14 +150,7 @@ const today = computed(() => {
           {{ $t(m.label) }}
         </button>
       </div>
-      <p
-        v-if="e.mode.value === 'now'"
-        class="flex items-center gap-1.5 text-detail text-(--app-text-muted)"
-        data-when-now
-      >
-        <UIcon name="i-lucide-info" class="size-4 shrink-0" aria-hidden="true" />
-        {{ $t('posts.when.nowHint') }}
-      </p>
+      <NoteLine v-if="e.mode.value === 'now'" :text="$t('posts.when.nowHint')" data-when-now />
       <div v-else class="flex flex-wrap items-center gap-2.5" data-when>
         <DayField
           v-model="date"

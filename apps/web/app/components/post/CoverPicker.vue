@@ -208,7 +208,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
   <PostEditorRow heading="post-cover" :label="t('posts.cover.title')" data-cover>
     <div class="flex items-start gap-4">
       <div
-        class="flex aspect-[9/16] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-lg max-md:w-[72px]"
+        class="flex aspect-[9/16] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-control max-md:w-[72px]"
         :class="
           waiting
             ? 'bg-(--app-surface-sunken) text-(--app-text-muted) outline-1 -outline-offset-1 outline-(--app-border)'
@@ -236,7 +236,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
         />
       </div>
       <div
-        class="min-w-0 flex-1 rounded-lg"
+        class="min-w-0 flex-1 rounded-control"
         :class="dragging ? 'outline-2 outline-offset-4 outline-dashed outline-(--app-text)' : ''"
         data-cover-drop
         @dragover.prevent="dragging = e.editable.value"
@@ -246,17 +246,17 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
         <p
           v-if="waiting"
           role="status"
-          class="flex min-h-14 items-center rounded-md bg-(--app-surface-sunken) px-3 py-2 text-detail text-(--app-text-muted)"
+          class="flex min-h-14 items-center rounded-thumb bg-(--app-surface-sunken) px-3 py-2 text-detail text-(--app-text-muted)"
           :data-cover-empty="waiting"
         >
           {{ waitingText }}
         </p>
         <div
           v-else
-          class="relative rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
+          class="relative rounded-thumb has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
         >
           <div
-            class="grid h-14 grid-cols-8 overflow-hidden rounded-md bg-(--app-surface-sunken) outline-1 -outline-offset-1 outline-(--app-img-outline)"
+            class="grid h-14 grid-cols-8 overflow-hidden rounded-thumb bg-(--app-surface-sunken) outline-1 -outline-offset-1 outline-(--app-img-outline)"
             aria-hidden="true"
           >
             <template v-if="videoSrc && !image">
@@ -293,7 +293,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
           />
           <span
             v-if="!image"
-            class="pointer-events-none absolute -top-1 -bottom-1 w-9 rounded-lg border-3 border-(--app-text) shadow-[0_0_0_1px_var(--app-surface)]"
+            class="pointer-events-none absolute -top-1 -bottom-1 w-9 rounded-control border-3 border-(--app-text) shadow-[0_0_0_1px_var(--app-surface)]"
             :style="{ left: `calc(${at} * (100% - 2.25rem))` }"
             aria-hidden="true"
           />

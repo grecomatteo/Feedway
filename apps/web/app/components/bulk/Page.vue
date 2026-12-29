@@ -390,22 +390,14 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
           </div>
 
           <div class="space-y-1 text-detail" aria-live="polite">
-            <p
-              v-if="tb.mergeRefused.value"
-              class="text-detail text-(--app-warning)"
-              data-bulk-merge-refused
-            >
+            <NoteLine v-if="tb.mergeRefused.value" data-bulk-merge-refused>
               {{
                 tb.mergeRefused.value === 'many'
                   ? $t('bulk.tools.mergeMany')
                   : $t('bulk.tools.mergeFew')
               }}
-            </p>
-            <p
-              v-if="tb.slotState.value === 'none'"
-              class="text-detail text-(--app-warning)"
-              data-bulk-no-slots
-            >
+            </NoteLine>
+            <NoteLine v-if="tb.slotState.value === 'none'" data-bulk-no-slots>
               {{ $t('bulk.tools.noSlots') }}
               <NuxtLink
                 v-if="['owner', 'admin', 'manager'].includes(client.myRole)"
@@ -413,10 +405,10 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
                 class="whitespace-nowrap underline"
                 >{{ $t('bulk.tools.contentSettings') }}</NuxtLink
               >
-            </p>
-            <p v-if="tb.slotState.value === 'short'" class="text-detail text-(--app-warning)">
-              {{ $t('bulk.tools.slotsShort', tb.slotsLeft.value) }}
-            </p>
+            </NoteLine>
+            <NoteLine v-if="tb.slotState.value === 'short'">{{
+              $t('bulk.tools.slotsShort', tb.slotsLeft.value)
+            }}</NoteLine>
             <p
               v-if="tb.slotState.value === 'failed'"
               role="alert"
@@ -431,9 +423,9 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
             >
               {{ $t('bulk.upload.overall', { done: readyCount, n: fileCount }) }}
             </p>
-            <p v-if="tb.leftOut.value > 0" class="text-detail text-(--app-warning)">
-              {{ $t('bulk.upload.leftOut', tb.leftOut.value) }}
-            </p>
+            <NoteLine v-if="tb.leftOut.value > 0">{{
+              $t('bulk.upload.leftOut', tb.leftOut.value)
+            }}</NoteLine>
             <p
               v-for="item in tb.refused.value"
               :key="item.key"
@@ -441,13 +433,9 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
             >
               {{ $t('bulk.upload.refused', { name: item.name, reason: item.message ?? '' }) }}
             </p>
-            <p
-              v-if="tb.undated.value > 0"
-              class="text-detail text-(--app-text-muted)"
-              data-bulk-undated
-            >
+            <NoteLine v-if="tb.undated.value > 0" data-bulk-undated>
               {{ $t('bulk.schedule.undated', tb.undated.value) }}
-            </p>
+            </NoteLine>
             <p v-if="tb.sendProblem.value" role="alert" class="text-detail text-(--app-danger)">
               {{ $t('bulk.schedule.failed', { message: tb.sendProblem.value }) }}
             </p>

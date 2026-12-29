@@ -59,19 +59,13 @@ watch(
   },
   { immediate: true },
 )
-// every zone of the browser, with its long name: «Europe/Rome · ora standard dell'Europa centrale»
+// every zone of the browser, named as in the person's own settings
 const zoneItems = computed(() =>
   Intl.supportedValuesOf('timeZone').map((zone) => ({
     value: zone,
-    label: `${zone.replaceAll('_', ' ')} · ${zoneName(zone)}`,
+    label: zone.replaceAll('_', ' '),
   })),
 )
-function zoneName(zone: string) {
-  const part = new Intl.DateTimeFormat('it-IT', { timeZone: zone, timeZoneName: 'long' })
-    .formatToParts(new Date())
-    .find((p) => p.type === 'timeZoneName')
-  return part?.value ?? zone
-}
 const policyItems = computed(() => [
   {
     value: 'admins',
@@ -261,7 +255,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 :disabled="!org.may.value.editSettings"
                 :aria-label="$t('orgSettings.require2faLabel')"
                 orientation="horizontal"
-                :ui="{ item: 'min-h-11 items-center' }"
+                :ui="{ item: 'min-h-control items-center' }"
               />
             </UFormField>
           </SettingsRow>

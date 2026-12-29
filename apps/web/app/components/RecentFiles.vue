@@ -65,19 +65,22 @@ const libraryPage = computed(() => org.to(`/spazi/${props.workspace.slug}/librer
   <section :aria-label="$t('library.recent')" data-recent-files>
     <SectionHead :title="$t('library.recent')">
       <NuxtLink :to="libraryPage" class="text-detail underline underline-offset-3">{{
-        $t('client.libraryLink')
+        $t('client.allFiles')
       }}</NuxtLink>
     </SectionHead>
-    <p v-if="failed" role="alert" class="text-detail text-(--app-danger)">
-      {{ $t('library.loadError') }}
-    </p>
+    <LoadFailed v-if="failed" :text="$t('library.loadError')" :retry="false" />
     <ul
       v-else-if="!page"
       :aria-label="$t('library.loading')"
       aria-busy="true"
       class="grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-2"
     >
-      <li v-for="n in 6" :key="n" class="skeleton aspect-square rounded-lg" aria-hidden="true" />
+      <li
+        v-for="n in 6"
+        :key="n"
+        class="skeleton aspect-square rounded-control"
+        aria-hidden="true"
+      />
     </ul>
     <EmptyState v-else-if="page.items.length === 0" :title="$t('library.noRecent')" />
     <ul
@@ -88,12 +91,7 @@ const libraryPage = computed(() => org.to(`/spazi/${props.workspace.slug}/librer
       <li v-for="f in page.items" :key="f.id" class="min-w-0">
         <NuxtLink
           :to="libraryPage"
-          class="relative block overflow-hidden rounded-lg outline-1 -outline-offset-1"
-          :class="
-            f.status === 'failed'
-              ? 'bg-(--app-danger-soft) outline-(--app-danger)'
-              : 'bg-(--app-surface-sunken) outline-(--app-img-outline)'
-          "
+          class="relative block overflow-hidden rounded-control bg-(--app-surface-sunken) outline-1 -outline-offset-1 outline-(--app-img-outline)"
           :title="
             f.status === 'failed'
               ? `${f.originalName} · ${$t('library.status.failed')}`

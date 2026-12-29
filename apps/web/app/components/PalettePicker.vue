@@ -116,7 +116,7 @@ const previews = computed(() =>
           :checked="palette === p.id"
           @change="choose(p.id)"
         />
-        <span class="flex h-16 overflow-hidden rounded-lg" aria-hidden="true">
+        <span class="flex h-16 overflow-hidden rounded-control" aria-hidden="true">
           <span
             v-for="(half, i) in [p.day, p.night]"
             :key="i"
@@ -151,7 +151,7 @@ const previews = computed(() =>
       </label>
     </div>
     <!-- always there, so screen readers hear what appears in it -->
-    <p role="status" class="min-h-5 text-detail text-(--app-success)">
+    <p role="status" class="min-h-5 text-detail text-(--app-text-muted)">
       <template v-if="result === 'saved'">{{ $t('palette.saved') }}</template>
     </p>
     <p v-if="result === 'failed'" role="alert" class="text-detail text-(--app-danger)">

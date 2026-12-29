@@ -29,7 +29,7 @@ const allSignedOut = ref(false)
     <p
       v-if="allSignedOut"
       role="status"
-      class="flex items-center gap-2 text-detail text-(--app-success)"
+      class="flex items-center gap-2 text-detail text-(--app-text-muted)"
     >
       <UIcon name="i-lucide-circle-check" aria-hidden="true" />
       {{ $t('devices.allSignedOut') }}

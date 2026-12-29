@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui'
+
 interface Passkey {
   id: string
   name: string | null
@@ -10,8 +12,6 @@ const props = defineProps<{
   /** The role requires 2FA and this is the only factor left. */
   lastFactor: boolean
   withReauth: WithReauth
-  /** Inside the window of Sicurezza (screen 24): its title already names the list. */
-  bare?: boolean
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -80,28 +80,41 @@ const remove = (p: Passkey) =>
       }),
     t('security.passkeys.removed'),
   )
+const actions = (p: Passkey): DropdownMenuItem[][] => [
+  [
+    {
+      label: t('security.passkeys.rename'),
+      icon: 'i-lucide-pencil',
+      onSelect: () => startRename(p),
+    },
+  ],
+  [
+    {
+      label: t('security.passkeys.remove'),
+      icon: 'i-lucide-trash-2',
+      color: 'error',
+      disabled: props.lastFactor || sending.value === p.id,
+      onSelect: () => void remove(p),
+    },
+  ],
+]
 </script>
 
 <template>
-  <section
-    :aria-labelledby="props.bare ? undefined : 'security-passkeys'"
-    :aria-label="props.bare ? $t('security.passkeys.title') : undefined"
-    class="space-y-4"
-    :class="
-      props.bare ? '' : 'rounded-card border border-(--app-border) bg-(--app-surface) p-4 sm:p-5'
-    "
-  >
-    <h2 v-if="!props.bare" id="security-passkeys" class="font-semibold">
-      {{ $t('security.passkeys.title') }}
-    </h2>
-    <p class="text-detail text-(--app-text-muted)">{{ $t('security.passkeys.explain') }}</p>
-
-    <p v-if="props.passkeys.length === 0">{{ $t('security.passkeys.empty') }}</p>
-    <ul v-else class="divide-y divide-(--app-border)" :aria-label="$t('security.passkeys.title')">
+  <!-- in the window of Sicurezza (screen 24): its title and its line already say what these are -->
+  <section :aria-label="$t('security.passkeys.title')" class="space-y-4">
+    <p v-if="props.passkeys.length === 0" class="text-(--app-text-muted)">
+      {{ $t('security.passkeys.empty') }}
+    </p>
+    <ul
+      v-else
+      class="divide-y divide-(--app-border) rounded-card border border-(--app-border) bg-(--app-surface)"
+      :aria-label="$t('security.passkeys.title')"
+    >
       <li
         v-for="p in props.passkeys"
         :key="p.id"
-        class="flex flex-wrap items-center justify-between gap-3 py-3"
+        class="flex min-h-row flex-wrap items-center justify-between gap-3 px-4 py-2"
       >
         <form
           v-if="renaming === p.id"
@@ -130,40 +143,17 @@ const remove = (p: Passkey) =>
               {{ $t('security.passkeys.created', { date: formatDate(p.createdAt) }) }}
             </p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <UButton
-              color="neutral"
-              variant="outline"
-              :aria-label="$t('security.passkeys.renameOf', { name: label(p) })"
-              @click="startRename(p)"
-            >
-              {{ $t('security.passkeys.rename') }}
-            </UButton>
-            <UButton
-              color="error"
-              variant="outline"
-              :loading="sending === p.id"
-              :disabled="props.lastFactor"
-              :aria-label="$t('security.passkeys.removeOf', { name: label(p) })"
-              :aria-describedby="props.lastFactor ? 'last-factor-passkey' : undefined"
-              @click="remove(p)"
-            >
-              {{ $t('security.passkeys.remove') }}
-            </UButton>
-          </div>
+          <RowActions :name="label(p)" :items="actions(p)" />
         </template>
       </li>
     </ul>
-    <p
+    <NoteLine
       v-if="props.lastFactor && props.passkeys.length > 0"
-      id="last-factor-passkey"
-      class="text-detail text-(--app-text-muted)"
-    >
-      {{ $t('security.lastFactor') }}
-    </p>
+      :text="$t('security.lastFactor')"
+    />
 
     <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
-    <p v-if="done" role="status" class="text-detail text-(--app-success)">{{ done }}</p>
+    <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>
 
     <UButton
       v-if="passkey.supported()"

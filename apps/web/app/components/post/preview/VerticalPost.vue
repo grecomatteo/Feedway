@@ -95,7 +95,7 @@ const pct = (n: number) => `${String(n * 100)}%`
               <template v-else>{{ name.slice(0, 2).toUpperCase() }}</template>
             </span>
             <span class="truncate">{{ heading ?? name }}</span>
-            <span class="rounded-md border border-white/80 px-1.5 text-[0.625rem]">
+            <span class="rounded-thumb border border-white/80 px-1.5 text-[0.625rem]">
               {{ t('posts.preview.follow') }}
             </span>
           </span>

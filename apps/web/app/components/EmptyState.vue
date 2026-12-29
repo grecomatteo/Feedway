@@ -18,7 +18,7 @@ defineProps<{ title: string; text?: string; icon?: string }>()
       aria-hidden="true"
     />
     <div class="min-w-0 flex-1">
-      <p class="font-medium">{{ title }}</p>
+      <p class="font-semibold">{{ title }}</p>
       <p v-if="text" class="text-detail text-(--app-text-muted)">{{ text }}</p>
     </div>
     <slot />

@@ -60,14 +60,14 @@ async function submit() {
           <UInput v-model="name" class="w-full" maxlength="40" autofocus />
         </UFormField>
         <fieldset class="min-w-0">
-          <legend class="mb-2 text-body font-semibold">
+          <legend class="mb-2 font-medium">
             {{ $t('contentSettings.labels.color') }}
           </legend>
           <div class="flex flex-wrap gap-2">
             <label
               v-for="c in LABEL_COLOR_NAMES"
               :key="c"
-              class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-body has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
+              class="flex min-h-control cursor-pointer items-center gap-2 rounded-full border px-3 text-body has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
               :class="
                 color === c
                   ? 'border-(--app-text) font-semibold'

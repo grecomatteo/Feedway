@@ -90,7 +90,7 @@ function click(e: MouseEvent) {
     </span>
     <NuxtLink
       :to="card.to"
-      class="grid min-h-row min-w-0 flex-1 items-center gap-x-3 px-5 py-2 select-none hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) max-md:px-4"
+      class="grid min-h-row min-w-0 flex-1 items-center gap-x-3 px-4 py-2 select-none hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) max-md:px-3.5"
       :class="[
         untimed ? 'grid-cols-[2.5rem_minmax(0,1fr)]' : 'grid-cols-[3rem_2.5rem_minmax(0,1fr)]',
         selecting ? 'ps-2 max-md:ps-2' : '',
