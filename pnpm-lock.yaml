@@ -197,7 +197,7 @@ overrides:
   es-toolkit@>=1.26.0 <1.53.1: 1.53.1
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
   ws@>=8.0.0 <8.23.0: 8.23.1
-  '@mapbox/node-pre-gyp>tar': 8.0.4
+  '@mapbox/node-pre-gyp>tar': 8.1.5
   terser@<5.51.3: 5.51.3
 
 importers:
@@ -6415,8 +6415,8 @@ packages:
   tar-stream@3.2.2:
     resolution: {integrity: sha512-+8NeqHRjQWH9nYlwo2gamAMImZCVzI4UoEgDpWorBt9OEfppiZn+uSkskzQKPWIZyji/C8fpWO7u69G0DX0tbg==}
 
-  tar@8.0.4:
-    resolution: {integrity: sha512-efl2GHJOnqAV5jVrxbM8T3KrLyCAdcwtqF7tJOEJAe1S8rUJSkGrPu6nSZLJP6/KE7U2hDpMcktnKLx3iPwcZQ==}
+  tar@8.1.5:
+    resolution: {integrity: sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==}
     engines: {node: '>=22'}
 
   teex@1.0.1:
@@ -8427,7 +8427,7 @@ snapshots:
       node-fetch: 2.7.0
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 8.0.4
+      tar: 8.1.5
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -13804,7 +13804,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.0.4: {}
+  tar@8.1.5: {}
 
   teex@1.0.1:
     dependencies:
