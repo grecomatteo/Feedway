@@ -259,6 +259,10 @@ export async function createUploadLink(
 /** The name the page of a link asked from the panel goes by: no agent behind it. */
 export const PANEL_LINK_CLIENT_NAME = 'Feedway'
 
+/** A page of «Chiedi file al cliente», asked from the panel: no agent's chat behind it. */
+const isPanelLink = (link: Pick<UploadLinkRecord, 'kind' | 'connectionId' | 'clientName'>) =>
+  link.kind === 'page' && link.connectionId === null && link.clientName === PANEL_LINK_CLIENT_NAME
+
 /**
  * «Chiedi file al cliente» (2.2.7): the same page an agent's chat makes, asked from the client's
  * library, open three days. The files arrive as the person who asked, with their access checked
@@ -460,6 +464,8 @@ export interface LibraryImportInput {
   exact: boolean
   /** In the transaction that makes the file, before it: may refuse it (the link is full). */
   beforeCreate?: (tx: Tx, mediaId: string) => Promise<void>
+  /** the client chose it on the page of «Chiedi file al cliente» (control 29/12) */
+  fromClientLink?: boolean
 }
 
 /**
@@ -527,6 +533,7 @@ export async function importIntoLibrary(
         organizationId,
         workspaceId: workspace.id,
         uploadedBy: actor.userId,
+        ...(input.fromClientLink === true && { fromClientLink: true }),
         kind: sniffed.kind,
         status: 'processing',
         originalName: name,
@@ -633,7 +640,7 @@ export async function openUploadPage(
       clientName: workspace.name,
       agencyName: organization?.name ?? '',
       agencyLogo: (await tx.branding.logoKey(organizationId)) !== null,
-      fromPanel: link.connectionId === null && link.clientName === PANEL_LINK_CLIENT_NAME,
+      fromPanel: isPanelLink(link),
       agentName: link.clientName,
       folderName: folders.find((f) => f.id === link.folderId)?.name ?? null,
       expiresAt: link.expiresAt,
@@ -803,6 +810,7 @@ export async function receiveUploadLinkFile(
       body: input.body,
       expectedBytes: declared?.sizeBytes ?? input.contentLength,
       exact: declared !== null,
+      fromClientLink: isPanelLink(link),
       beforeCreate: async (tx, id) => {
         // one file at a time per link: the 21st of a page is refused, never kept
         const locked = await tx.uploadLinks.find(organizationId, link.id, { forUpdate: true })

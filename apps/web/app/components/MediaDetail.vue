@@ -73,11 +73,15 @@ const size = computed(() => {
     .filter(Boolean)
     .join(' · ')
 })
-/** «oggi alle 10:14, da Marco Bassi» */
+/** «oggi alle 10:14, da Marco Bassi»; «…, dal cliente, con il link di Marco Bassi» (control 29/12) */
 const uploaded = computed(() => {
   const f = props.file
   if (!f) return ''
   const when = formatRelative(f.createdAt, { sentence: true })
+  if (f.fromClientLink)
+    return f.uploadedByName
+      ? t('library.detail.uploadedByClient', { when, name: f.uploadedByName })
+      : t('library.detail.uploadedByClientNoName', { when })
   return f.uploadedByName ? t('library.detail.uploadedBy', { when, name: f.uploadedByName }) : when
 })
 /** «Post di oggi, 18:00», «Bozza», «Pubblicato il 18 novembre»: the use the server decided (D-80.7), and how many more. */

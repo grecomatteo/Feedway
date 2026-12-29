@@ -10,6 +10,7 @@ import {
 import { sql } from 'drizzle-orm'
 import {
   bigint,
+  boolean,
   check,
   doublePrecision,
   foreignKey,
@@ -43,6 +44,9 @@ export const media = pgTable(
     workspaceId: uuid('workspace_id').notNull(),
     // information only: the file stays when that person leaves the agency
     uploadedBy: uuid('uploaded_by').notNull(),
+    // true: the client chose it on the page of «Chiedi file al cliente», uploadedBy made the link;
+    // null for every file before migration 0047 and for the rest (control 29/12)
+    fromClientLink: boolean('from_client_link'),
     kind: text('kind').notNull(),
     status: text('status').notNull().default('uploading'),
     // shown only, never part of a path (§15.4)

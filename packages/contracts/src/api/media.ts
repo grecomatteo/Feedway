@@ -58,6 +58,8 @@ export const MediaDto = z.object({
   uploadedBy: Id,
   /** who uploaded it, by name; empty for a person no longer known */
   uploadedByName: z.string(),
+  /** the client chose it on the page of «Chiedi file al cliente» that `uploadedBy` made */
+  fromClientLink: z.boolean(),
   workspaceId: Id,
   createdAt: Timestamp,
   folderId: Id.nullable(),

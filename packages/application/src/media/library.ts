@@ -61,6 +61,8 @@ export interface MediaDto {
   uploadedBy: string
   /** «Caricato oggi alle 10:14, da Marco Bassi» (screen 20); empty for a person gone */
   uploadedByName: string
+  /** chosen by the client on the link `uploadedBy` made: «dal cliente, con il link di …» */
+  fromClientLink: boolean
   workspaceId: string
   createdAt: string
   folderId: string | null
@@ -162,6 +164,7 @@ export function toDto(
     checks: record.checks,
     uploadedBy: record.uploadedBy,
     uploadedByName: names.get(record.uploadedBy) ?? '',
+    fromClientLink: record.fromClientLink === true,
     workspaceId: record.workspaceId,
     createdAt: record.createdAt.toISOString(),
     folderId: record.folderId,

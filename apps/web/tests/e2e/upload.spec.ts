@@ -362,6 +362,18 @@ test('the same file uploaded again is taken, and its row says it is already ther
     'Uguale a «frame.jpg», già nella libreria. Se non ti serve, eliminalo.',
   )
   await expect(row(page, 'frame.jpg').locator('[data-upload-duplicate]')).toHaveCount(0)
+
+  // the copy goes from its own row, with the window of «Elimina» in the library (control 29/12)
+  await runMediaProcessJobs()
+  await expect(row(page, 'frame copia.jpg')).toHaveAttribute('data-state', 'ready', {
+    timeout: 20_000,
+  })
+  await row(page, 'frame copia.jpg').getByRole('button', { name: 'Elimina questa copia' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Eliminare «frame copia.jpg»?' })
+  await dialog.getByRole('button', { name: 'Elimina', exact: true }).click()
+  await expect(row(page, 'frame copia.jpg')).toHaveCount(0)
+  await expect(page.getByText('«frame copia.jpg» eliminato.')).toBeVisible()
+  await expect(row(page, 'frame.jpg')).toHaveCount(1)
 })
 
 test('an upload goes on while the person moves around the panel, in the corner (D-21)', async ({
