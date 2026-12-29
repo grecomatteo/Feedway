@@ -375,7 +375,7 @@ watch(
           <ListSurface
             v-else
             :columns="
-              nextExceptions ? 'minmax(0, 1fr) 150px 56px 124px' : 'minmax(0, 1fr) 150px 56px'
+              nextExceptions ? 'minmax(0, 1fr) 11rem 56px 124px' : 'minmax(0, 1fr) 11rem 56px'
             "
             :label="$t('client.nextPosts')"
           >
@@ -411,7 +411,7 @@ watch(
                   </span>
                 </span>
               </span>
-              <span class="max-md:hidden">{{ postWhen(p) }}</span>
+              <span class="whitespace-nowrap max-md:hidden">{{ postWhen(p) }}</span>
               <PlatformIcons :platforms="platformsOf(p)" class="max-md:hidden" />
               <!-- «Programmato» is what «Prossimi post» means: only another state is said -->
               <span v-if="nextExceptions">

@@ -324,3 +324,15 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   6. **Bordo di «Note interne», «Collaborazione» e del campo dell'ora** (3): il colore del fuoco (`--app-focus`: carbone di giorno, arancio di notte) invece del colore del testo.
   7. **Nome del cliente nella barra** (7): tiene il suo posto, al più un quarto della riga (14 rem), e accorcia il titolo.
 - **Stato:** provvisorie, da provare sull'iPhone vero con la guida della prossima prova.
+
+## Controllo generale delle schermate (dopo la prova 0.21.0)
+
+### Prima tornata: schermate di agenzia, cliente, editor, esito, account e pagine pubbliche
+
+- **Origine:** richiesta di Matteo del 28/12/2026 (controllo generale di tutte le schermate e i percorsi, al computer e al telefono). Report: `handoff/tappa-12/controllo-generale/REPORT-1.md`, nella cartella condivisa.
+- **Fatto:** «Prossimo post» in Clienti non più tagliato al computer; date con l'anno su una riga nella panoramica del cliente; sul telefono l'esito di «Pubblica subito» si apre dall'alto; link d'invito scaduto con «Vai all'accesso»; campo «Persona» del cliente con il testo d'esempio.
+- **Aperte** (scelte di prodotto, con la proposta):
+  1. **Panoramica del cliente senza «Da sistemare»:** Oggi e Clienti dicono «1 post non uscito», la pagina del cliente no (mostra solo i prossimi post e i profili). Opzioni: (a) una riga «Da sistemare» in cima alla panoramica, come in Oggi ma solo per quel cliente; (b) lasciare così. **Proposta: (a).**
+  2. **Clienti con due problemi insieme:** la colonna «Collegamento» mostra il più grave («1 post non uscito») e tace il profilo da ricollegare. Opzioni: (a) i due stati su due righe; (b) lasciare il più grave, il resto è nella pagina del cliente. **Proposta: (b)**, se si fa la 1.
+- **«Oggi» che non risponde dopo la pubblicazione:** ancora **non riprodotto** (sei percorsi al computer e al telefono, con file dalla libreria e caricati). Se ricapita: dove era il dito, se c'era il riquadro «Un file caricato» in basso, e se l'app era quella della Home.
+- **Stato:** fatte le correzioni; le due aperte aspettano Matteo.

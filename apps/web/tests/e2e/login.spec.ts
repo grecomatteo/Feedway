@@ -264,6 +264,13 @@ test('an existing user accepts an invite after signing in, without a password fo
 
 // Without the system email the page tells to ask the agency (MAIL_NOT_CONFIGURED, covered by
 // email-change.int.test.ts): the test server always has a mailer.
+test('an invite link no longer valid is not a dead end: «Vai all’accesso»', async ({ page }) => {
+  await page.goto('/attiva/non-esiste')
+  await expect(page.getByRole('alert')).toContainText('non è valido o è scaduto')
+  await page.getByRole('link', { name: "Vai all'accesso" }).click()
+  await expect(page).toHaveURL(/\/accedi$/)
+})
+
 test('forgot password answers the same whether or not the address exists', async ({ page }) => {
   await page.goto('/accedi')
   await page.getByRole('link', { name: 'Dimenticata?' }).click()

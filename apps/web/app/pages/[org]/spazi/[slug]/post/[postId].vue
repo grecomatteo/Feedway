@@ -80,6 +80,8 @@ const outcomePage = usePostOutcomePage()
 function showOutcome(post: PostResponse) {
   outcome.value = post
   outcomePage.value = true
+  // the outcome takes the editor's place: from its top, not where the editor was scrolled to
+  if (import.meta.client) window.scrollTo({ top: 0 })
   // «Pubblica subito» from a new post: the address becomes the post's
   if (route.params['postId'] !== post.id)
     void navigateTo(
