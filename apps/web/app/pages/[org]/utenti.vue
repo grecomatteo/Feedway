@@ -336,12 +336,12 @@ async function transferred() {
           :columns="COLUMNS"
           :head="inviteHead"
           :label="$t('users.invitesTitle')"
-          class="max-md:[&>[data-list-head]]:sr-only md:max-xl:[&>[data-list-head]]:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_230px_30px] md:max-xl:[&>[data-list-head]>:nth-child(4)]:hidden"
+          class="max-md:[&>[data-list-head]]:sr-only md:max-xl:[&>[data-list-head]]:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_170px_30px] md:max-xl:[&>[data-list-head]>:nth-child(4)]:hidden"
         >
           <ListRow
             v-for="i in shownInvites"
             :key="i.id"
-            class="max-md:grid-cols-[minmax(0,1fr)_auto_auto] md:max-xl:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_230px_30px]"
+            class="max-md:grid-cols-[minmax(0,1fr)_auto_auto] md:max-xl:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_170px_30px]"
             data-invite-row
           >
             <span role="cell" class="flex min-w-0 items-center gap-3">
@@ -386,12 +386,12 @@ async function transferred() {
           :columns="COLUMNS"
           :head="memberHead"
           :label="$t('users.title')"
-          class="max-md:[&>[data-list-head]]:sr-only md:max-xl:[&>[data-list-head]]:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_230px_30px] md:max-xl:[&>[data-list-head]>:nth-child(4)]:hidden"
+          class="max-md:[&>[data-list-head]]:sr-only md:max-xl:[&>[data-list-head]]:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_170px_30px] md:max-xl:[&>[data-list-head]>:nth-child(4)]:hidden"
         >
           <ListRow
             v-for="m in shownMembers"
             :key="m.id"
-            class="max-md:grid-cols-[minmax(0,1fr)_auto_auto] md:max-xl:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_230px_30px]"
+            class="max-md:grid-cols-[minmax(0,1fr)_auto_auto] md:max-xl:grid-cols-[minmax(180px,1.6fr)_112px_minmax(96px,1fr)_170px_30px]"
             data-member-row
           >
             <span role="cell" class="flex min-w-0 items-center gap-3">

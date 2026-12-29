@@ -28,7 +28,7 @@ const panel = ref<HTMLElement | null>(null)
 const leaving = ref(false)
 const leaveFailed = ref(false)
 
-// a Member is named by the roles on their clients, as in Utenti («Editor», «Editor, Viewer»)
+// a Member is named by the roles on their clients, from the highest («Editor», «Editor, Viewer»)
 const { data: spaces } = useWorkspaces()
 const CLIENT_ROLES = ['manager', 'publisher', 'editor', 'viewer'] as const
 const subtitle = computed(() => {
