@@ -356,3 +356,11 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   2. **File arrivati da «Chiedi file al cliente»:** il dettaglio diceva «da Giulia» (chi ha creato il link). Ora dice «dal cliente, con il link di Giulia». Migrazione **0047**, solo additiva: colonna `media.from_client_link` che può restare vuota; i file caricati prima restano con la scritta di prima. Solo i link creati dal pannello, non quelli della chat. Alternativa: lasciare «da Giulia».
   3. **Doppione caricato:** sotto «Uguale a «…», già nella libreria» c'è «Elimina questa copia», con la stessa finestra e lo stesso comportamento di «Elimina» nella libreria; c'è solo quando il file è pronto. Alternativa: toglierlo.
 - **Stato:** fatte le correzioni e le tre scelte provvisorie; la prossima guida della prova deve dire che c'è la migrazione 0047.
+
+### Stati rari: errori, senza rete, caricamento, permessi e pagine vuote
+
+- **Origine:** controllo generale chiesto da Matteo il 28/12/2026, ultima parte. Report: `handoff/tappa-12/controllo-generale/REPORT-D.md`, nella cartella condivisa.
+- **Scelte provvisorie** (Matteo può cambiarle):
+  1. **«Nuovo post» per chi non può scrivere** (Viewer, o cliente archiviato): l'indirizzo apriva un editor in sola lettura che diceva «La bozza si salva da sola». Ora una pagina dice «Qui non puoi scrivere post», come «In blocco». Alternativa: «Pagina non trovata».
+  2. **«Oggi» con bozze e clienti recenti che non si caricano:** una riga sola per le due letture, così l'errore non si ripete quattro volte. Alternativa: una riga per ognuna.
+- **Stato:** scelta provvisoria.

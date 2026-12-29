@@ -10,10 +10,12 @@ import { withoutText } from '~/utils/bulk-table'
 const props = defineProps<{
   client: WorkspaceView
   profiles: WorkspaceProfile[]
+  profilesFailed: boolean
   clientPath: string
   back: string
   max: number
 }>()
+const emit = defineEmits<{ retryProfiles: [] }>()
 const { t } = useI18n()
 const org = useOrganization()
 
@@ -233,6 +235,13 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
       <p v-if="tb.followProblem.value" role="alert" class="text-detail text-(--app-danger)">
         {{ $t('bulk.progress.lost', { message: tb.followProblem.value }) }}
       </p>
+
+      <!-- without the accounts no row can be scheduled, and nothing else would say why -->
+      <LoadFailed
+        v-if="profilesFailed && profiles.length === 0"
+        :text="$t('client.profilesLoadError')"
+        @retry="emit('retryProfiles')"
+      />
 
       <!-- the table, until «Programma»: the summary takes its place, «Riprendi la tabella» brings it back -->
       <template v-if="!tb.result.value">

@@ -132,7 +132,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
       :rows="2"
       :action="false"
     />
-    <LoadFailed v-else-if="error" :text="failure(error).message" @retry="refresh()" />
+    <LoadFailed v-else-if="error" :text="$t('client.peopleLoadError')" @retry="refresh()" />
 
     <template v-else-if="data">
       <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>

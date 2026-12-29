@@ -147,6 +147,21 @@ const recent = computed(() =>
   (clients.data.value?.items ?? []).filter((c) => clientOf(c.workspaceId) !== null).slice(0, 4),
 )
 
+// «Bozze da finire» and «Clienti recenti» are not there when they have nothing: a read that failed
+// is said, or it would look like nothing to do
+const sideFailed = computed(() => {
+  const noDrafts = Boolean(drafts.error.value)
+  const noClients = Boolean(clients.error.value) && workspaceId.value === null
+  if (noDrafts && noClients) return 'both'
+  return noDrafts ? 'drafts' : noClients ? 'clients' : null
+})
+async function retrySide() {
+  await Promise.all([
+    ...(drafts.error.value ? [drafts.refresh()] : []),
+    ...(clients.error.value ? [clients.refresh()] : []),
+  ])
+}
+
 const skeletonRows = [0, 1, 2]
 // the skeleton only before the first answer: a read again (the browser's zone or clock after the
 // page the server drew) keeps the rows until the new ones arrive
@@ -314,23 +329,13 @@ const ready = computed(
                   <USkeleton class="h-4 flex-1" />
                 </div>
               </div>
-              <!-- the row of LoadFailed, inside the surface of «In uscita» (D, state 1) -->
-              <div
+              <!-- inside the surface of «In uscita» (D, state 1) -->
+              <LoadFailed
                 v-else-if="agenda.error.value"
-                role="alert"
-                class="flex min-h-row items-center gap-3 px-4"
-                data-load-failed
-              >
-                <UIcon
-                  name="i-lucide-circle-alert"
-                  class="size-4 shrink-0 text-(--app-danger)"
-                  aria-hidden="true"
-                />
-                <span class="min-w-0 flex-1">{{ $t('today.out.failed') }}</span>
-                <UButton color="neutral" variant="outline" size="sm" @click="agenda.refresh()">{{
-                  $t('account.retry')
-                }}</UButton>
-              </div>
+                :text="$t('today.out.failed')"
+                class="rounded-none border-0 bg-transparent!"
+                @retry="agenda.refresh()"
+              />
               <div
                 v-else-if="nothingListed"
                 class="flex min-h-row items-center px-4"
@@ -416,6 +421,13 @@ const ready = computed(
           </section>
 
           <div class="flex min-w-0 flex-col gap-7">
+            <!-- one row for the two reads of this side, so a failure is not said twice -->
+            <LoadFailed
+              v-if="sideFailed"
+              :text="$t(`today.side.${sideFailed}`)"
+              data-today-side-failed
+              @retry="retrySide()"
+            />
             <!-- Bozze da finire -->
             <section
               v-if="draftItems.length > 0"

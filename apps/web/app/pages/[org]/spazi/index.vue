@@ -16,7 +16,7 @@ const { call, failure } = useApi()
 const { data, status, error, refresh } = useWorkspaces()
 // «Prossimo post» and «In programma», from the read «Oggi» shares (D-88.7)
 const now = new Date()
-const { data: activity, refresh: refreshActivity } = useClientActivity(now)
+const { data: activity, status: activityStatus, refresh: refreshActivity } = useClientActivity(now)
 // the menus and the dialogs work once Vue runs the page
 const ready = useHydrated()
 
@@ -404,78 +404,100 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
               : $t('workspaces.empty')
         "
       />
-      <ListSurface
-        v-else
-        class="max-xl:[&>[data-list-head]]:sr-only"
-        :columns="columns"
-        :head="head"
-        :label="$t('workspaces.title')"
-      >
-        <ListRow
-          v-for="w in visible"
-          :key="w.id"
-          class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
-          :class="
-            showState
-              ? 'max-xl:grid-cols-[minmax(0,1fr)_auto_auto]'
-              : 'max-xl:grid-cols-[minmax(0,1fr)_auto]'
-          "
-          :data-client="w.slug"
+      <template v-else>
+        <LoadFailed
+          v-if="activityStatus === 'error'"
+          :text="$t('workspaces.activityError')"
+          class="mb-3"
+          @retry="refreshActivity()"
+        />
+        <ListSurface
+          class="max-xl:[&>[data-list-head]]:sr-only"
+          :columns="columns"
+          :head="head"
+          :label="$t('workspaces.title')"
         >
-          <span role="cell" class="flex min-w-0 items-center gap-3">
-            <Avatar :name="w.name" :src="w.photoUrl" />
-            <span class="min-w-0">
-              <NuxtLink
-                :to="pageOf(w)"
-                class="block truncate font-semibold underline-offset-3 hover:underline"
-                >{{ w.name }}</NuxtLink
-              >
-              <span class="block truncate text-detail text-(--app-text-muted) xl:hidden">{{
-                nextOf(w)
-                  ? $t('workspaces.nextShort', { when: nextOf(w) })
-                  : $t('workspaces.nothingPlanned')
-              }}</span>
-            </span>
-          </span>
-          <span role="cell" class="flex min-w-0 items-center gap-x-3.5 max-xl:hidden">
-            <template v-if="shownAccounts(w).length > 0">
-              <PlatformIcons
-                v-for="a in shownAccounts(w)"
-                :key="a.id"
-                :platforms="platformOf(a)"
-                :label="handleOf(a)"
-                class="min-w-0"
-              />
-              <span v-if="moreAccounts(w) > 0" class="text-(--app-text-muted) tabular-nums">
-                <span aria-hidden="true">{{
-                  $t('workspaces.moreProfiles', { n: moreAccounts(w) })
-                }}</span>
-                <span class="sr-only">{{
-                  $t('workspaces.moreProfilesLabel', { n: moreAccounts(w) }, moreAccounts(w))
-                }}</span>
-              </span>
-            </template>
-            <span v-else class="text-(--app-text-muted)">{{ $t('workspaces.noProfile') }}</span>
-          </span>
-          <span role="cell" class="min-w-0 truncate max-xl:hidden">
-            <template v-if="nextOf(w)"> {{ nextOf(w) }} · {{ plannedOf(w) }} </template>
-            <span v-else class="text-(--app-text-muted)">—</span>
-          </span>
-          <!-- phone: the state goes under the name, in the same row, so it never cuts «Prossimo» (UX
-               review 11/12) -->
-          <span
-            v-if="showState"
-            role="cell"
-            class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11"
-            :class="stateOf(w) ? '' : 'max-md:hidden'"
+          <ListRow
+            v-for="w in visible"
+            :key="w.id"
+            class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
+            :class="
+              showState
+                ? 'max-xl:grid-cols-[minmax(0,1fr)_auto_auto]'
+                : 'max-xl:grid-cols-[minmax(0,1fr)_auto]'
+            "
+            :data-client="w.slug"
           >
-            <StatusDot v-if="stateOf(w)" :tone="stateOf(w)!.tone" :label="stateOf(w)!.label" />
-          </span>
-          <span role="cell" class="flex justify-end max-md:row-span-2 xl:-me-2">
-            <RowActions :name="w.name" :items="actions(w)" />
-          </span>
-        </ListRow>
-      </ListSurface>
+            <span role="cell" class="flex min-w-0 items-center gap-3">
+              <Avatar :name="w.name" :src="w.photoUrl" />
+              <span class="min-w-0">
+                <NuxtLink
+                  :to="pageOf(w)"
+                  class="block truncate font-semibold underline-offset-3 hover:underline"
+                  >{{ w.name }}</NuxtLink
+                >
+                <!-- «Nessun post in programma» only once the posts are read -->
+                <span
+                  v-if="activity"
+                  class="block truncate text-detail text-(--app-text-muted) xl:hidden"
+                  >{{
+                    nextOf(w)
+                      ? $t('workspaces.nextShort', { when: nextOf(w) })
+                      : $t('workspaces.nothingPlanned')
+                  }}</span
+                >
+                <span
+                  v-else-if="activityStatus !== 'error'"
+                  class="skeleton mt-1 block h-3 w-32 rounded xl:hidden"
+                  aria-hidden="true"
+                />
+              </span>
+            </span>
+            <span role="cell" class="flex min-w-0 items-center gap-x-3.5 max-xl:hidden">
+              <template v-if="shownAccounts(w).length > 0">
+                <PlatformIcons
+                  v-for="a in shownAccounts(w)"
+                  :key="a.id"
+                  :platforms="platformOf(a)"
+                  :label="handleOf(a)"
+                  class="min-w-0"
+                />
+                <span v-if="moreAccounts(w) > 0" class="text-(--app-text-muted) tabular-nums">
+                  <span aria-hidden="true">{{
+                    $t('workspaces.moreProfiles', { n: moreAccounts(w) })
+                  }}</span>
+                  <span class="sr-only">{{
+                    $t('workspaces.moreProfilesLabel', { n: moreAccounts(w) }, moreAccounts(w))
+                  }}</span>
+                </span>
+              </template>
+              <span v-else class="text-(--app-text-muted)">{{ $t('workspaces.noProfile') }}</span>
+            </span>
+            <span role="cell" class="min-w-0 truncate max-xl:hidden">
+              <template v-if="nextOf(w)"> {{ nextOf(w) }} · {{ plannedOf(w) }} </template>
+              <span v-else-if="activity" class="text-(--app-text-muted)">—</span>
+              <span
+                v-else-if="activityStatus !== 'error'"
+                class="skeleton block h-3 w-40 rounded"
+                aria-hidden="true"
+              />
+            </span>
+            <!-- phone: the state goes under the name, in the same row, so it never cuts «Prossimo» (UX
+               review 11/12) -->
+            <span
+              v-if="showState"
+              role="cell"
+              class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11"
+              :class="stateOf(w) ? '' : 'max-md:hidden'"
+            >
+              <StatusDot v-if="stateOf(w)" :tone="stateOf(w)!.tone" :label="stateOf(w)!.label" />
+            </span>
+            <span role="cell" class="flex justify-end max-md:row-span-2 xl:-me-2">
+              <RowActions :name="w.name" :items="actions(w)" />
+            </span>
+          </ListRow>
+        </ListSurface>
+      </template>
 
       <p
         v-if="orphans.length > 0"

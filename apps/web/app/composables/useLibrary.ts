@@ -42,6 +42,8 @@ export function useLibrary(
   const files = ref<LibraryFile[]>([])
   const next = ref<string | null>(null)
   const usedBytes = ref(0)
+  /** read at least once: before, the space used is not known, and «0 B» would be false */
+  const read = ref(false)
   const tags = ref<string[]>([])
   const status = ref<'pending' | 'success' | 'error'>('pending')
   const loadingMore = ref(false)
@@ -78,6 +80,7 @@ export function useLibrary(
       files.value = page.items
       next.value = page.next
       usedBytes.value = page.usedBytes
+      read.value = true
       tags.value = page.tags
       folders.value = list.items
       status.value = 'success'
@@ -230,6 +233,7 @@ export function useLibrary(
     files,
     next,
     usedBytes,
+    read,
     tags,
     status,
     loadingMore,

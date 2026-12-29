@@ -36,7 +36,7 @@ const router = useRouter()
 const { t } = useI18n()
 const { call, failure } = useApi()
 const context = useActiveContext()
-const { data: spaces } = useWorkspaces()
+const { data: spaces, status: spacesStatus, refresh: refreshSpaces } = useWorkspaces()
 
 useHead({ title: () => t('plan.title') })
 
@@ -91,7 +91,14 @@ watch(
   [() => spaces.value, client, enabled],
   ([list, chosen, on]) => {
     // the window opens in the browser: the server draws the page under it
-    if (import.meta.client && list && !chosen && on && !context.profileMissing.value)
+    if (
+      import.meta.client &&
+      list &&
+      choices.value.length > 0 &&
+      !chosen &&
+      on &&
+      !context.profileMissing.value
+    )
       choosing.value = true
   },
   { immediate: true },
@@ -555,8 +562,36 @@ const ready = computed(
 
     <EmptyState v-if="!enabled" icon="i-lucide-notebook-pen" :title="$t('plan.off')" />
 
+    <LoadFailed
+      v-else-if="!client && spacesStatus === 'error'"
+      :text="$t('workspaces.loadError')"
+      @retry="refreshSpaces()"
+    />
+    <ListSkeleton v-else-if="!client && !spaces" :label="$t('workspaces.loading')" />
+
+    <!-- nobody to choose: the window would open on nothing -->
     <EmptyState
-      v-else-if="!client && spaces"
+      v-else-if="!client && choices.length === 0"
+      icon="i-lucide-briefcase"
+      :title="$t('workspaces.empty')"
+      :text="
+        org.may.value.createWorkspace ? $t('plan.choose.noneCreate') : $t('workspaces.emptyAsk')
+      "
+      data-plan-no-clients
+    >
+      <UButton
+        v-if="org.may.value.createWorkspace"
+        :to="{ path: org.to('/spazi'), query: { nuovo: '1' } }"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-plus"
+      >
+        {{ $t('workspaces.new') }}
+      </UButton>
+    </EmptyState>
+
+    <EmptyState
+      v-else-if="!client"
       icon="i-lucide-notebook-pen"
       :title="$t('plan.choose.title')"
       data-plan-choose
@@ -755,12 +790,7 @@ const ready = computed(
       </template>
     </div>
 
-    <ClientChooser
-      v-model:open="choosing"
-      :clients="choices"
-      :none="$t('plan.choose.none')"
-      @choose="choose"
-    />
+    <ClientChooser v-model:open="choosing" :clients="choices" @choose="choose" />
     <PlanItemDialog
       v-if="client"
       v-model:open="form.open"

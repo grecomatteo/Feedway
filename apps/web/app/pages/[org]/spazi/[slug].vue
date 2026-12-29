@@ -17,7 +17,7 @@ definePageMeta({ layout: 'agency' })
 const org = useOrganization()
 const route = useRoute()
 const { t } = useI18n()
-const { client, missing, profiles } = useClientPage()
+const { client, missing, failed, profiles, refreshClients } = useClientPage()
 
 useHead({ title: () => client.value?.name ?? t('client.title') })
 
@@ -100,14 +100,31 @@ const bare = computed(() => route.meta['editor'] === true)
 
 <template>
   <!-- the editor draws its whole page, edge to edge (screens 08 and 09) -->
-  <NuxtPage v-if="bare && !missing" />
+  <NuxtPage v-if="bare && !missing && !failed" />
   <PageMissing
     v-else-if="missing"
+    :class="bare ? 'px-gutter pt-page-top' : ''"
     :title="$t('errorPage.notFound.title')"
     :text="$t('workspaceMembers.missing')"
     :to="org.to('/spazi')"
     :action="$t('client.allClients')"
   />
+  <!-- the clients did not load: every page of the client says so, the ones without a sidebar too -->
+  <PageShell
+    v-else-if="failed"
+    :title="$t('client.title')"
+    :class="bare ? 'px-gutter pt-page-top' : ''"
+    data-client-failed
+  >
+    <div>
+      <LoadFailed :text="$t('workspaces.loadError')" @retry="refreshClients()" />
+      <p class="mt-3">
+        <NuxtLink :to="org.to('/spazi')" class="text-detail underline underline-offset-3">{{
+          $t('client.allClients')
+        }}</NuxtLink>
+      </p>
+    </div>
+  </PageShell>
   <PageShell v-else>
     <template #head>
       <div data-client-head>

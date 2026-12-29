@@ -28,9 +28,11 @@ const mayPublish = computed(() =>
       :key="client.id"
       :client="client"
       :profiles="profiles.data.value?.items ?? []"
+      :profiles-failed="profiles.status.value === 'error'"
       :client-path="clientPath"
       :back="back"
       :max="BULK_TABLE_MAX_ROWS"
+      @retry-profiles="profiles.refresh()"
     />
     <div v-else-if="client" class="mx-auto max-w-[42.5rem] px-gutter pt-page-top">
       <PageMissing

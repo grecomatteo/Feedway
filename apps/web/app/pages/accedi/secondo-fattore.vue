@@ -98,7 +98,7 @@ async function leave() {
       <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
       <fieldset :disabled="!ready" class="min-w-0 space-y-3">
         <UButton
-          v-if="passkey.supported()"
+          v-if="!ready || passkey.supported()"
           block
           icon="i-lucide-key-round"
           :loading="sending"

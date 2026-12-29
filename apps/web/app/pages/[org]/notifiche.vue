@@ -13,7 +13,7 @@ const org = useOrganization()
 const route = useRoute()
 const { t } = useI18n()
 const { list, markAll, unread, version } = useNotifications()
-const { data: spaces } = useWorkspaces()
+const { data: spaces, status: spacesStatus } = useWorkspaces()
 
 useHead({ title: () => t('notifications.title') })
 
@@ -86,8 +86,12 @@ const filtered = computed(
     (many.value && agency.value !== 'this'),
 )
 
-// the client of `?spazio` is known only once the clients are read: no list without it first
-const waiting = computed(() => typeof route.query['spazio'] === 'string' && !spaces.value)
+// the client of `?spazio` is known only once the clients are read: no list without it first. When
+// they cannot be read the selector says «Tutti i clienti», and so does the list
+const waiting = computed(
+  () =>
+    typeof route.query['spazio'] === 'string' && !spaces.value && spacesStatus.value !== 'error',
+)
 // only the latest request writes the list: a slower one of the filters before is dropped
 let latest = 0
 

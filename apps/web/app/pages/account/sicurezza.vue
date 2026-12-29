@@ -239,7 +239,7 @@ const regenerateCodes = () =>
     <ListSkeleton v-if="!factors && !error" :label="$t('account.loading')" />
     <LoadFailed
       v-else-if="error"
-      :text="signedOut ? $t('account.signedOut') : $t('account.loadError')"
+      :text="signedOut ? $t('account.signedOut') : $t('security.loadError')"
       :retry="!signedOut"
       @retry="() => refresh()"
     />

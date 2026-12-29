@@ -68,7 +68,7 @@ const libraryPage = computed(() => org.to(`/spazi/${props.workspace.slug}/librer
         $t('client.allFiles')
       }}</NuxtLink>
     </SectionHead>
-    <LoadFailed v-if="failed" :text="$t('library.loadError')" :retry="false" />
+    <LoadFailed v-if="failed" :text="$t('library.filesLoadError')" @retry="load()" />
     <ul
       v-else-if="!page"
       :aria-label="$t('library.loading')"

@@ -133,11 +133,13 @@ test('context switcher: hidden and unknown client slugs fall back the same way',
     await expect(clientList(p)).toBeVisible()
     // the page drawn by the server, then run by the browser
     await expect(p.locator('[data-ready]')).toHaveCount(1)
+    await expect(p.locator('main .skeleton')).toHaveCount(0)
     const hiddenHtml = await p.getByRole('main').innerHTML()
     const unknown = await p.goto(`/${org}/spazi?spazio=non-esiste`)
     await expect(clientList(p)).toBeVisible()
     // the page drawn by the server, then run by the browser
     await expect(p.locator('[data-ready]')).toHaveCount(1)
+    await expect(p.locator('main .skeleton')).toHaveCount(0)
     const unknownHtml = await p.getByRole('main').innerHTML()
     expect(hidden?.status()).toBe(unknown?.status())
     expect(hiddenHtml).toBe(unknownHtml)

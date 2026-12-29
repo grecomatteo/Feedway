@@ -164,7 +164,7 @@ async function sendTest() {
       :rows="3"
       :action="false"
     />
-    <LoadFailed v-else-if="error" :text="$t('account.loadError')" @retry="() => refresh()" />
+    <LoadFailed v-else-if="error" :text="$t('systemEmail.loadError')" @retry="() => refresh()" />
 
     <template v-else>
       <SettingsGroup :title="$t('systemEmail.settings')" :description="history">

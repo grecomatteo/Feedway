@@ -354,6 +354,27 @@ test('on a phone: the outcome under the post, with the bar at the bottom', async
   if (shots) await page.screenshot({ path: `${shots}/13-esito-telefono.png`, fullPage: true })
 })
 
+test('profiles that cannot be read: the outcome keeps its states and never says an account is gone', async ({
+  page,
+}) => {
+  const { org, client, ig, fb, photo } = await clientWithPhoto(page)
+  const id = await publishedNow(page, org, client.id, photo, [ig, fb])
+  let broken = true
+  await page.route(/\/workspaces\/[^/]+\/profiles(\?|$)/, async (route) => {
+    if (broken) await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+    else await route.fallback()
+  })
+  await page.goto(`/${org}/spazi/${client.slug}/post/${id}`)
+  const failed = page.locator('[data-outcome-profiles-failed]')
+  await expect(failed).toContainText('Non siamo riusciti a caricare i profili del cliente.')
+  await expect(page.locator('[data-outcome-row]')).toHaveCount(2)
+  await expect(page.getByText('Account non più collegato')).toHaveCount(0)
+  broken = false
+  await failed.getByRole('button', { name: 'Riprova' }).click()
+  await expect(failed).toHaveCount(0)
+  await expect(page.locator(`[data-outcome-row="${fb}"]`)).toContainText('Forno Luce')
+})
+
 test('where people already look: «Oggi», the selector, «Clienti» and the library (Scelte 5 and 8)', async ({
   page,
   isMobile,

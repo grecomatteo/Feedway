@@ -147,8 +147,8 @@ const footerLines = computed(() => form.footer.trim())
     />
     <LoadFailed
       v-else-if="error"
-      :text="$t('account.loadError')"
-      class="rounded-none border-0 border-t"
+      :text="$t('brand.loadError')"
+      class="rounded-none border-0 border-t bg-transparent!"
       @retry="() => refresh()"
     />
     <form v-else-if="data" :id="formId" novalidate data-brand-form @submit.prevent="save">
