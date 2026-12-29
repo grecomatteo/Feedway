@@ -309,6 +309,33 @@ test('after «Pubblica subito», while the reel is prepared: «Modifica», and t
     .toBe('Focaccia appena sfornata, con il rosmarino')
 })
 
+test('on a phone, «Pubblica subito» opens the outcome from its top, not where the editor was', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'the phone; the computer above')
+  const { org, client } = await clientWithPhoto(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await page.locator('[data-add-file]').click()
+  await page.getByRole('menuitem', { name: 'Dalla libreria' }).click()
+  const library = page.getByRole('dialog', { name: 'Scegli dalla libreria' })
+  await library.getByRole('button', { name: 'pane.jpg' }).click()
+  await library.getByRole('button', { name: /^Aggiungi/ }).click()
+  await page.getByRole('textbox', { name: 'Testo comune' }).fill('La focaccia del giovedì')
+  await page.locator('[data-when-mode="now"]').click()
+  // «Quando» is down the page: the editor is scrolled to reach it
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  const button = page.locator('[data-schedule]')
+  await expect(button).toBeEnabled({ timeout: 15_000 })
+  await button.click()
+  await page
+    .getByRole('dialog', { name: 'Pubblicare adesso?' })
+    .locator('[data-publish-now-confirm]')
+    .click()
+  await expect(page.locator('[data-outcome-title]')).toHaveText('La focaccia del giovedì')
+  await expect(page.locator('[data-outcome-title]')).toBeInViewport()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
 test('on a phone: the outcome under the post, with the bar at the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const { org, client, ig, fb, photo } = await clientWithPhoto(page)

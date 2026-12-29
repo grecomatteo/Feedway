@@ -205,7 +205,12 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
                 name="person"
                 :error="addAsked ? $t('workspaceMembers.pickPerson') : undefined"
               >
-                <USelect v-model="add.userId" :items="candidates" class="w-full" />
+                <USelect
+                  v-model="add.userId"
+                  :items="candidates"
+                  :placeholder="$t('workspaceMembers.personPlaceholder')"
+                  class="w-full"
+                />
               </UFormField>
             </div>
             <UFormField :label="$t('workspaceMembers.role')" name="role">
