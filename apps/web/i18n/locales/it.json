@@ -3082,7 +3082,9 @@
         "refresh": "Aggiorna",
         "refreshOn": "Aggiorna gli inviti su {account}",
         "readAt": "Letto {when}"
-      }
+      },
+      "loading": "Carico l’esito…",
+      "accountUnread": "Account"
     },
     "plan": {
       "title": "Dal piano",
@@ -4020,7 +4022,9 @@
       "failed": "Gli orari non si sono scambiati. {reason}",
       "changed": "Un’altra persona ha cambiato uno dei due nel frattempo: la griglia ora è aggiornata.",
       "gone": "Uno dei due non è più tra i programmati di questo account: la griglia ora è aggiornata.",
-      "noAccountText": "La griglia mostra il profilo Instagram del cliente, e questo cliente non ne ha."
+      "noAccountText": "La griglia mostra il profilo Instagram del cliente, e questo cliente non ne ha.",
+      "loading": "Carico la griglia…",
+      "noAccountProfile": "La griglia mostra un profilo Instagram: quello scelto non lo è."
     }
   },
   "plan": {
@@ -4039,7 +4043,8 @@
     "choose": {
       "title": "Scegli un cliente per vedere il piano",
       "readOnly": "Solo lettura",
-      "again": "Scegli il cliente"
+      "again": "Scegli il cliente",
+      "noneCreate": "Il piano è di un cliente: creane uno per iniziare."
     },
     "state": {
       "to_prepare": "Da preparare",

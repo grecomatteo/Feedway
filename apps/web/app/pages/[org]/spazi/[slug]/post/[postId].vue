@@ -161,7 +161,7 @@ const mayWrite = computed(
       </p>
     </div>
     <div
-      v-else-if="client && firstId === null && !mayWrite"
+      v-else-if="client && route.params['postId'] === 'nuovo' && !outcome && !mayWrite"
       class="mx-auto max-w-[42.5rem] px-gutter pt-page-top"
     >
       <PageMissing
@@ -178,8 +178,10 @@ const mayWrite = computed(
       :client="client"
       :post="outcome"
       :profiles="profileList"
+      :profiles-status="profiles.status.value"
       :back="back"
       @edit="edit"
+      @retry-profiles="profiles.refresh()"
     />
     <PostEditorForm
       v-else-if="client"

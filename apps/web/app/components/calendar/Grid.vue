@@ -22,8 +22,11 @@ import {
 const props = defineProps<{
   workspace: WorkspaceView
   profiles: WorkspaceProfile[]
+  /** the read of the profiles: before it answers the client's accounts are not known */
+  profilesStatus: 'idle' | 'pending' | 'success' | 'error'
   profileAccountIds: string[] | null
 }>()
+const emit = defineEmits<{ retryProfiles: [] }>()
 
 const org = useOrganization()
 const route = useRoute()
@@ -242,11 +245,25 @@ const name = computed(() => {
     data-calendar-grid
     :data-ready="data !== null || failed || undefined"
   >
+    <LoadFailed
+      v-if="accounts.length === 0 && profilesStatus === 'error'"
+      :text="$t('client.profilesLoadError')"
+      @retry="emit('retryProfiles')"
+    />
+    <TileSkeleton
+      v-else-if="accounts.length === 0 && profilesStatus !== 'success'"
+      :label="$t('calendar.grid.loading')"
+      :tiles="6"
+    />
     <EmptyState
-      v-if="accounts.length === 0"
+      v-else-if="accounts.length === 0"
       icon="i-lucide-instagram"
       :title="$t('calendar.grid.noAccount')"
-      :text="$t('calendar.grid.noAccountText')"
+      :text="
+        profileAccountIds === null
+          ? $t('calendar.grid.noAccountText')
+          : $t('calendar.grid.noAccountProfile')
+      "
       role="status"
       data-grid-none
     />

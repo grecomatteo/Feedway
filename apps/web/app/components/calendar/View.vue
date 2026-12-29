@@ -33,11 +33,13 @@ const props = defineProps<{
   profileAccountIds: string[] | null
   /** the client's profiles, for the filter of the accounts */
   profiles: WorkspaceProfile[]
+  profilesStatus: 'idle' | 'pending' | 'success' | 'error'
   /** the context is known: the clients are read, and the profile asked for */
   ready: boolean
   /** opens the client's links («Condividi», plan 10 Task 6), from the «⋯» of the bar */
   share?: (() => void) | null
 }>()
+const emit = defineEmits<{ retryProfiles: [] }>()
 
 const org = useOrganization()
 const route = useRoute()
@@ -770,7 +772,9 @@ const listedTitle = computed(() => {
       <CalendarGrid
         :workspace="workspace"
         :profiles="profiles"
+        :profiles-status="profilesStatus"
         :profile-account-ids="profileAccountIds"
+        @retry-profiles="emit('retryProfiles')"
       />
     </div>
     <div

@@ -160,3 +160,32 @@ test('a person without clients: «Piano» and «Libreria» say so, with no windo
   await page.goto(`/${org}/libreria`)
   await expect(page.locator('main [data-empty-state]')).toBeVisible()
 })
+
+test('the grid and the outcome do not say an account is missing when the profiles were not read', async ({
+  page,
+}) => {
+  const { org, client } = await agency(page, 'Olga Griglia')
+  const reads = await failing(page, PROFILES)
+  await page.goto(`/${org}/spazi/${client.slug}/calendario?vista=griglia`)
+  const grid = page.locator('[data-calendar-grid]')
+  await expect(grid.locator('[data-load-failed]')).toContainText('i profili del cliente')
+  await expect(page.locator('[data-grid-none]')).toHaveCount(0)
+  reads.back()
+  await grid.getByRole('button', { name: 'Riprova' }).click()
+  await expect(page.locator('[data-grid-none]')).toContainText('Nessun profilo Instagram')
+})
+
+test('invites alone, and the side of «Oggi»: each failure in its place', async ({ page }) => {
+  const { org } = await agency(page, 'Olga Inviti')
+  const reads = await failing(page, /\/invites(\?|$)/, ACTIVITY, /\/agenda\/drafts(\?|$)/)
+  await page.goto(`/${org}/utenti`)
+  await page.getByRole('button', { name: /^Inviti/ }).click()
+  await expect(page.locator('main [data-load-failed]')).toContainText('gli inviti')
+  await expect(page.getByText('Nessun invito in attesa')).toHaveCount(0)
+  await openInside(page, `/${org}`)
+  const side = page.locator('[data-today-side-failed]')
+  await expect(side).toContainText('Non siamo riusciti a caricare le bozze e i clienti recenti.')
+  reads.back()
+  await side.getByRole('button', { name: 'Riprova' }).click()
+  await expect(side).toHaveCount(0)
+})

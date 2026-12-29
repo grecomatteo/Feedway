@@ -32,7 +32,9 @@ const ready = computed(
       :workspace="workspace"
       :profile-account-ids="profileAccountIds"
       :profiles="profiles.data.value?.items ?? []"
+      :profiles-status="profiles.status.value"
       :ready="ready"
+      @retry-profiles="profiles.refresh()"
     />
   </PageShell>
 </template>

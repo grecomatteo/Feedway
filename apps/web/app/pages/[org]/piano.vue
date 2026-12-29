@@ -575,10 +575,20 @@ const ready = computed(
       icon="i-lucide-briefcase"
       :title="$t('workspaces.empty')"
       :text="
-        org.may.value.createWorkspace ? $t('workspaces.emptyCreate') : $t('workspaces.emptyAsk')
+        org.may.value.createWorkspace ? $t('plan.choose.noneCreate') : $t('workspaces.emptyAsk')
       "
       data-plan-no-clients
-    />
+    >
+      <UButton
+        v-if="org.may.value.createWorkspace"
+        :to="{ path: org.to('/spazi'), query: { nuovo: '1' } }"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-plus"
+      >
+        {{ $t('workspaces.new') }}
+      </UButton>
+    </EmptyState>
 
     <EmptyState
       v-else-if="!client"

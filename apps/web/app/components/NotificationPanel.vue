@@ -34,7 +34,7 @@ async function readAll() {
   try {
     await markAll()
     const at = new Date().toISOString()
-    items.value = (items.value ?? []).map((i) => (i.readAt ? i : { ...i, readAt: at }))
+    items.value = items.value?.map((i) => (i.readAt ? i : { ...i, readAt: at })) ?? null
   } catch {
     problem.value = t('notifications.actionError')
   } finally {

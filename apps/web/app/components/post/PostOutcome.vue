@@ -15,11 +15,13 @@ const props = defineProps<{
   client: WorkspaceView
   post: PostResponse
   profiles: WorkspaceProfile[]
+  profilesStatus: 'idle' | 'pending' | 'success' | 'error'
   back: string
 }>()
 const emit = defineEmits<{
   /** «Modifica» of a post still in preparation (P2, R13): the editor takes over */
   edit: [post: PostResponse]
+  retryProfiles: []
 }>()
 const { t, te } = useI18n()
 const org = useOrganization()
@@ -107,13 +109,20 @@ const clientPath = computed(() => `/spazi/${encodeURIComponent(props.client.slug
 const accounts = computed(
   () => new Map(props.profiles.flatMap((p) => p.accounts.map((a) => [a.id, a] as const))),
 )
+/** until the profiles are read an account has no name nor platform: never «non più collegato» */
+const accountsRead = computed(() => props.profilesStatus === 'success' || accounts.value.size > 0)
 const accountName = (id: string) => {
   const a = accounts.value.get(id)
+  if (!a && !accountsRead.value) return t('posts.outcome.accountUnread')
   if (!a) return t('posts.outcome.unknownAccount')
   return a.platform === 'instagram' && a.username ? `@${a.username}` : a.name
 }
 const platformName = (id: string) =>
-  accounts.value.get(id)?.platform === 'facebook' ? 'Facebook' : 'Instagram'
+  !accountsRead.value
+    ? 'Meta'
+    : accounts.value.get(id)?.platform === 'facebook'
+      ? 'Facebook'
+      : 'Instagram'
 
 const CANCELLABLE = new Set(['scheduled', 'preparing', 'ready', 'retrying', 'failed'])
 const rows = computed(() =>
@@ -142,7 +151,7 @@ const rows = computed(() =>
               : null
     return {
       ...d,
-      platform: a?.platform ?? 'instagram',
+      platform: a?.platform ?? (accountsRead.value ? ('instagram' as const) : null),
       name: accountName(d.accountId),
       state: state.label,
       tone: state.tone,
@@ -554,9 +563,18 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
               :text="$t('posts.outcome.loadFailed')"
               @retry="read()"
             />
-            <ListSkeleton v-else-if="!outcome" />
+            <ListSkeleton
+              v-else-if="!outcome || (!accountsRead && profilesStatus !== 'error')"
+              :label="$t('posts.outcome.loading')"
+            />
+            <LoadFailed
+              v-if="outcome && !accountsRead && profilesStatus === 'error'"
+              :text="$t('client.profilesLoadError')"
+              data-outcome-profiles-failed
+              @retry="emit('retryProfiles')"
+            />
             <ul
-              v-else
+              v-if="outcome && (accountsRead || profilesStatus === 'error')"
               class="divide-y divide-(--app-border) rounded-card border border-(--app-border) bg-(--app-surface)"
               data-outcome-list
             >
@@ -568,7 +586,13 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                 :data-status="row.status"
               >
                 <!-- the icon on the line of the name, as in screen 13 (R18) -->
-                <PlatformIcons :platforms="[row.platform]" />
+                <PlatformIcons v-if="row.platform" :platforms="[row.platform]" />
+                <UIcon
+                  v-else
+                  name="i-lucide-circle-user"
+                  class="size-4 text-(--app-text-muted)"
+                  aria-hidden="true"
+                />
                 <div class="flex min-w-0 items-center justify-between gap-3">
                   <span class="min-w-0 truncate font-semibold">{{ row.name }}</span>
                   <StatusDot :label="row.state" :tone="row.tone" />
