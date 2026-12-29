@@ -260,3 +260,40 @@ test('the tools stay on one line, the time keeps out of «⋯» and the day read
     )
   expect(cut).toBe(false)
 })
+
+test('no row with a day: «Salva 2 bozze», and the summary says the drafts were saved (control 29/12)', async ({
+  page,
+}) => {
+  const { org, orgId, client } = await bakery(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/in-blocco`)
+  await page.locator('[data-bulk-input]').setInputFiles(photos.slice(0, 2))
+  await expect(page.locator('[data-bulk-row]')).toHaveCount(2)
+  await page.locator('[data-bulk-account-all]').click()
+  await page
+    .getByRole('menuitem', { name: /Instagram/ })
+    .first()
+    .click()
+  await expect
+    .poll(
+      async () =>
+        (
+          await adminQuery<{ n: string }>(
+            "select count(*) as n from media where workspace_id = $1 and status in ('processing', 'ready')",
+            [client.id],
+          )
+        )[0]?.n,
+      { timeout: 30_000 },
+    )
+    .toBe('2')
+  await runMediaProcessJobs()
+  const button = page.locator('[data-bulk-schedule]')
+  await expect(button).toHaveText('Salva 2 bozze')
+  await expect(button).not.toHaveAttribute('aria-disabled', 'true', { timeout: 20_000 })
+  await button.click()
+  await runBulkImportJobs(orgId)
+  await expect(page.locator('[data-bulk-summary][data-status="done"]')).toBeVisible({
+    timeout: 15_000,
+  })
+  await expect(page.locator('[data-bulk-line]')).toHaveText(/^2 bozze salvate/)
+  await expect(page.locator('[data-bulk-line]')).not.toContainText('da sistemare')
+})

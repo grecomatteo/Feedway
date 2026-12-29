@@ -145,6 +145,7 @@ async function confirmDelete() {
   try {
     await lib.remove(file)
     if (selected.value?.id === file.id) selected.value = null
+    uploader.value?.forgetMedia(file.id)
     say(t('library.deleted', { name: file.originalName }))
   } catch (e) {
     const f = failure(e)
@@ -233,7 +234,7 @@ function fileActions(file: LibraryFile): DropdownMenuItem[][] {
 
 // ---- «Carica»: into the client of the filter, else the person chooses one
 const uploadClient = ref<WorkspaceView | null>(null)
-const uploader = ref<{ choose: () => void } | null>(null)
+const uploader = ref<{ choose: () => void; forgetMedia: (id: string) => void } | null>(null)
 async function uploadInto(client: WorkspaceView) {
   uploadClient.value = client
   await nextTick()
@@ -338,6 +339,7 @@ function clearFilters() {
         :workspace="uploadClient"
         :folder-id="null"
         @changed="lib.load()"
+        @remove="startDelete"
       />
 
       <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>

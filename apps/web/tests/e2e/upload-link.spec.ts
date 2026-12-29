@@ -168,6 +168,18 @@ test('«Chiedi file al cliente» from the library: a link the client opens, in t
     'Caricato',
   )
   await away.close()
+
+  // in the library the file says the client chose it, with the link of whoever asked (control 29/12)
+  await page.reload()
+  await page.getByRole('button', { name: 'Apri frame.jpg' }).first().click()
+  const detail = page.getByRole('dialog', { name: 'frame.jpg' })
+  await expect(detail).toContainText('dal cliente, con il link di Olga Riva')
+  expect(
+    await adminQuery<{ from_client_link: boolean | null }>(
+      'select from_client_link from media where workspace_id = $1',
+      [client.id],
+    ),
+  ).toEqual([{ from_client_link: true }])
 })
 
 test('a big file on the link: a piece lost on the way is sent again, from where it stopped (2.2.9)', async ({

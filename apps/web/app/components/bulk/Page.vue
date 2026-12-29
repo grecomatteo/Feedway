@@ -103,7 +103,7 @@ const allTargetItems = computed(() => {
   return groups
 })
 
-// ---- «Programma»
+// ---- «Programma»; «Salva N bozze» when no row has a day: nothing would be scheduled (control 29/12)
 const count = computed(() => tb.rows.value.length)
 const blocker = computed(() => {
   const first = tb.firstProblem.value
@@ -208,7 +208,11 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
           @click="schedule"
         >
           {{
-            count === 1 ? $t('bulk.schedule.buttonOne') : $t('bulk.schedule.button', { n: count })
+            tb.undated.value === count
+              ? $t('bulk.schedule.saveDrafts', { n: count }, count)
+              : count === 1
+                ? $t('bulk.schedule.buttonOne')
+                : $t('bulk.schedule.button', { n: count })
           }}
         </UButton>
       </template>

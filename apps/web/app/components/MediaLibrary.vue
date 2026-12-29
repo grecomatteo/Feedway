@@ -325,6 +325,7 @@ async function confirmDelete() {
   try {
     await lib.remove(file)
     if (selected.value?.id === file.id) selected.value = null
+    uploader.value?.forgetMedia(file.id)
     say(t('library.deleted', { name: file.originalName }))
   } catch (e) {
     const f = failure(e)
@@ -638,6 +639,7 @@ const uploader = ref<{
   choose: () => void
   add: (files: readonly File[]) => void
   limitsText: string
+  forgetMedia: (id: string) => void
 } | null>(null)
 const uploadFolder = computed(() =>
   filter.folder && filter.folder !== 'none' ? filter.folder : null,
@@ -995,6 +997,7 @@ defineExpose({
         :workspace="workspace"
         :folder-id="uploadFolder"
         @changed="lib.load()"
+        @remove="startDelete"
       />
       <template v-if="!readOnly">
         <LibraryAskFiles ref="askFiles" :workspace="workspace" :folder-id="uploadFolder" />

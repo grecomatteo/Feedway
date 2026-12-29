@@ -64,7 +64,25 @@ const s = computed(() => props.result.summary)
 const asked = computed(
   () => props.result.rows.filter((o) => o?.status === 'draft' && o.reason === 'asked').length,
 )
+/**
+ * Every row sent without a day (the button said «Salva N bozze»): drafts asked for, not to fix
+ * (control 29/12). With some rows scheduled the ones left without a day stay to fix, as before.
+ */
+const savedDrafts = computed(() => {
+  const done = props.result.rows.filter((o) => o !== null && o !== undefined)
+  return (
+    s.value.scheduled === 0 &&
+    done.length > 0 &&
+    done.every((o) => o.status === 'draft' && o.reason === 'no_date')
+  )
+})
 const line = computed(() => {
+  const untexted = props.untexted ?? 0
+  if (savedDrafts.value) {
+    const saved = [t('bulk.summary.lineSaved', { n: s.value.drafts }, s.value.drafts)]
+    if (untexted > 0) saved.push(t('bulk.summary.lineNoText', { n: untexted }, untexted))
+    return saved.join(', ')
+  }
   const toFix = s.value.drafts - asked.value
   const parts: string[] = []
   if (s.value.scheduled > 0 || asked.value === 0)
@@ -73,7 +91,6 @@ const line = computed(() => {
   parts.push(
     toFix > 0 ? t('bulk.summary.lineToFix', { n: toFix }) : t('bulk.summary.lineNothingToFix'),
   )
-  const untexted = props.untexted ?? 0
   if (untexted > 0) parts.push(t('bulk.summary.lineNoText', { n: untexted }, untexted))
   return parts.join(', ')
 })
@@ -99,6 +116,7 @@ function what(o: Outcome): { text: string; tone: 'success' | 'warning' | 'danger
       tone: 'warning',
     }
   }
+  if (savedDrafts.value) return { text: t('bulk.summary.savedDraft'), tone: 'muted' }
   return { text: t(`bulk.summary.reason.${o.reason}`), tone: 'warning' }
 }
 /** What a screen reader hears: once when the run starts, once at the end, once after «Annulla». */

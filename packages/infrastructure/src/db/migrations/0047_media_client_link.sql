@@ -1,0 +1,1 @@
+ALTER TABLE "media" ADD COLUMN "from_client_link" boolean;

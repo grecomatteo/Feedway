@@ -16,6 +16,8 @@ export interface MediaRecord {
   organizationId: string
   workspaceId: string
   uploadedBy: string
+  /** the client chose it on the page of «Chiedi file al cliente»; null: not known (before 0047) */
+  fromClientLink: boolean | null
   kind: MediaKind
   status: MediaStatus
   originalName: string
@@ -72,6 +74,8 @@ export interface NewMedia {
   organizationId: string
   workspaceId: string
   uploadedBy: string
+  /** chosen by the client on the page of «Chiedi file al cliente» (`uploadedBy` made the link) */
+  fromClientLink?: boolean
   kind: MediaKind
   status: Extract<MediaStatus, 'processing' | 'failed'>
   originalName: string
