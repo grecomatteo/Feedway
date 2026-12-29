@@ -101,9 +101,8 @@ const row =
             {{ $t('library.tree.error') }}
             <UButton
               color="neutral"
-              variant="link"
-              size="xs"
-              class="p-0"
+              variant="outline"
+              size="sm"
               :label="$t('library.tree.retry')"
               @click="readFolders(c)"
             />

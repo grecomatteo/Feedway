@@ -103,7 +103,7 @@ const actions = (p: Passkey): DropdownMenuItem[][] => [
 <template>
   <!-- in the window of Sicurezza (screen 24): its title and its line already say what these are -->
   <section :aria-label="$t('security.passkeys.title')" class="space-y-4">
-    <p v-if="props.passkeys.length === 0" class="text-(--app-text-muted)">
+    <p v-if="props.passkeys.length === 0" class="text-detail text-(--app-text-muted)">
       {{ $t('security.passkeys.empty') }}
     </p>
     <ul

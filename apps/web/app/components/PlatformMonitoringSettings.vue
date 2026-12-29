@@ -117,6 +117,7 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
     <SettingsGroup
       :title="$t('externalWatch.title')"
       :description="data && !external ? $t('externalWatch.explain') : null"
+      :bare="!data"
     >
       <template #aside>
         <p v-if="saved" role="status" class="text-detail text-(--app-text-muted)">

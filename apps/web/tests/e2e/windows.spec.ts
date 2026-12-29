@@ -5,7 +5,7 @@ import { ownAddress } from './support/people.ts'
 
 // DESIGN.md «Regole per tipo di elemento», 5: every window ends the same way. «Annulla» as text,
 // then the one action that confirms, both at the end of the bar; the ✕ is always there and Esc
-// closes it. A window with only «Chiudi» has it with the outline.
+// or a click outside closes it.
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -22,7 +22,9 @@ const fromMenu = (item: string | RegExp) => async (page: Page) => {
   await page.getByRole('menuitem', { name: item }).click()
 }
 
-test('every window ends with «Annulla» and one action, and Esc closes it', async ({ page }) => {
+test('every window ends with «Annulla» and one action, and Esc or a click outside closes it', async ({
+  page,
+}) => {
   test.skip(!process.env.E2E_BASE_URL || !process.env.E2E_DATABASE_URL, 'e2e server not available')
   test.setTimeout(120_000)
   await ownAddress(page)
@@ -45,7 +47,7 @@ test('every window ends with «Annulla» and one action, and Esc closes it', asy
     { path: '/account/dispositivi', open: press('Esci da tutti i dispositivi'), danger: true },
     { path: '/account/agenti', open: press('Nuovo token') },
   ]
-  for (const w of windows) {
+  for (const [i, w] of windows.entries()) {
     await page.goto(w.path)
     await w.open(page)
     const dialog = page.getByRole('dialog')
@@ -57,17 +59,22 @@ test('every window ends with «Annulla» and one action, and Esc closes it', asy
     // the confirm is the filled one, with no icon: red when what it does cannot be undone
     const confirm = actions.last()
     await expect(confirm.locator('svg, .iconify'), title).toHaveCount(0)
-    const filled = await confirm.evaluate((el, token) => {
-      const probe = document.createElement('span')
-      probe.style.color = `var(${token})`
-      document.body.append(probe)
-      const colour = getComputedStyle(probe).color
-      probe.remove()
-      return getComputedStyle(el).backgroundColor === colour
-    }, '--app-brand')
-    expect(filled, title).toBe(!w.danger)
+    const filled = await confirm.evaluate(
+      (el, token) => {
+        const probe = document.createElement('span')
+        probe.style.color = `var(${token})`
+        document.body.append(probe)
+        const colour = getComputedStyle(probe).color
+        probe.remove()
+        return getComputedStyle(el).backgroundColor === colour
+      },
+      w.danger ? '--app-danger' : '--app-brand',
+    )
+    expect(filled, title).toBe(true)
     await expect(dialog.getByRole('button', { name: 'Chiudi' }), title).toBeVisible()
-    await page.keyboard.press('Escape')
+    // both ways out, one window each
+    if (i % 2 === 0) await page.keyboard.press('Escape')
+    else await page.mouse.click(5, 5)
     await expect(dialog, title).toBeHidden()
   }
 })

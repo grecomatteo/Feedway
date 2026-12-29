@@ -7,7 +7,7 @@
 
 <template>
   <div
-    class="mb-3 [--app-field-border:var(--app-border-strong)] [--ui-border-accented:var(--app-border-strong)] flex flex-wrap items-center gap-3 max-md:[&>[data-segmented]]:flex max-md:[&>[data-segmented]]:w-full max-md:[&>[data-segmented]]:overflow-x-auto max-md:[&>[data-segmented]>button]:flex-1"
+    class="mb-3 flex flex-wrap items-center gap-3 max-md:[&>[data-segmented]]:flex max-md:[&>[data-segmented]]:w-full max-md:[&>[data-segmented]]:overflow-x-auto max-md:[&>[data-segmented]>button]:flex-1"
     data-toolbar
   >
     <slot />

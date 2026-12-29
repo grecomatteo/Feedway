@@ -338,7 +338,7 @@ const head = computed(() => [
         v-if="rows.length > 0"
         class="shrink-0 md:hidden"
         color="neutral"
-        variant="link"
+        variant="outline"
         :loading="sending === 'later'"
         :disabled="sending !== null"
         @click="submit('later')"
@@ -537,7 +537,7 @@ const head = computed(() => [
       <UButton
         class="max-md:hidden"
         color="neutral"
-        variant="ghost"
+        variant="outline"
         :loading="sending === 'later'"
         :disabled="sending !== null"
         @click="submit('later')"

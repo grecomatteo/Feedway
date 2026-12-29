@@ -143,8 +143,14 @@ const footerLines = computed(() => form.footer.trim())
       :label="$t('account.loading')"
       :rows="2"
       :action="false"
+      class="[&>div]:rounded-none [&>div]:border-0 [&>div]:border-t"
     />
-    <LoadFailed v-else-if="error" :text="$t('account.loadError')" @retry="() => refresh()" />
+    <LoadFailed
+      v-else-if="error"
+      :text="$t('account.loadError')"
+      class="rounded-none border-0 border-t"
+      @retry="() => refresh()"
+    />
     <form v-else-if="data" :id="formId" novalidate data-brand-form @submit.prevent="save">
       <SettingsRow :label="$t('brand.color')">
         <fieldset class="min-w-0 space-y-3" :disabled="!canEdit">

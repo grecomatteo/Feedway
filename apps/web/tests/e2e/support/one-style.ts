@@ -16,6 +16,8 @@ export interface StyleFound {
  * - a grey sentence is 13 or 12;
  * - the expected state is not written;
  * - the link beside a section title is «Tutti i …».
+ * Not measured: buttons over 44 (tiles, cards), coloured shapes up to 24, grey text outside a
+ * paragraph, links drawn as buttons.
  */
 export async function oneStyle(
   page: Page,

@@ -221,7 +221,12 @@ async function submit() {
 
     <template #footer>
       <template v-if="mode === 'view' && item">
-        <UButton color="neutral" variant="ghost" @click="open = false">
+        <!-- alone, it is the button of the window; beside an action, the way out -->
+        <UButton
+          color="neutral"
+          :variant="item.state === 'prepared' || canPrepare ? 'ghost' : 'outline'"
+          @click="open = false"
+        >
           {{ $t('plan.form.close') }}
         </UButton>
         <UButton

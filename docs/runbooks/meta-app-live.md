@@ -53,7 +53,7 @@ Feedway non sa leggere la modalità dell'app: Meta non ha un campo documentato p
 
 1. Pannello → **Impostazioni → Integrazioni → Meta**.
 2. Nel gruppo **App Meta** accendi **«L'app è in Live»**. Feedway chiede la password o la passkey, prova l'app con Meta e salva.
-3. «In Sviluppo» in ambra accanto al titolo del gruppo sparisce, e la riga dice «I post su Facebook sono pubblici».
+3. L'interruttore «L'app è in Live» resta acceso e sotto non c'è più la frase sulla modalità Sviluppo.
 
 Se un giorno l'app torna in Sviluppo su Meta (per esempio dopo un Data Use Checkup scaduto), spegni l'interruttore: l'avviso torna.
 

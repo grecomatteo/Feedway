@@ -30,7 +30,11 @@ const bot = computed(() => data.value?.bot ?? null)
 
 const state = computed(() => {
   const b = bot.value
-  if (!b) return { tone: 'neutral' as const, label: t(`telegramBot.none.${props.scope}`) }
+  // who only reads has it as the one line of the group
+  if (!b)
+    return props.editable
+      ? { tone: 'neutral' as const, label: t(`telegramBot.none.${props.scope}`) }
+      : null
   if (b.rejectedAt) return { tone: 'danger' as const, label: t('telegramBot.rejected') }
   // the expected state is not written (DESIGN.md «Stati»)
   return null
@@ -95,6 +99,7 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
     <SettingsGroup
       :title="scope === 'agency' ? $t('telegramBot.agencyTitle') : $t('telegramBot.title')"
       :description="data && !bot ? $t(`telegramBot.explain.${scope}`) : null"
+      :bare="!data"
     >
       <template #aside>
         <p v-if="saved" role="status" class="text-detail text-(--app-text-muted)">

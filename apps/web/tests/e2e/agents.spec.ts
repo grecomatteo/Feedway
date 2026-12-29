@@ -131,7 +131,7 @@ test('a member connects a chat, chooses what it may do, and finds it in «Agenti
   await page.getByRole('menuitem', { name: 'Scollega' }).click()
   const dialog = page.getByRole('dialog', { name: 'Scollegare Agente di prova?' })
   await dialog.getByRole('button', { name: 'Scollega' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'è scollegato' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'scollegato.' })).toBeVisible()
   await expect(page.locator('[data-agent-row]')).toHaveCount(0)
 })
 

@@ -40,7 +40,7 @@ test('the head sums up the list with a link and keeps the main action', async ({
 
 test('the table on a computer, rows on two levels on a phone', async ({ page }) => {
   const section = tableSection(page)
-  // one table on every screen: on a phone the head is read, not seen
+  // one table on every screen: a phone hides the head
   const table = section.getByRole('table', { name: 'Clienti' })
   await expect(table.getByRole('row')).toHaveCount(isPhone(page) ? 3 : 4)
   if (!isPhone(page))

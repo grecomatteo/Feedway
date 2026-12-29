@@ -111,8 +111,9 @@ async function retry(i: AgendaIssue & { kind: 'media' }) {
             i.link === 'inactive' ? $t('today.issues.reactivate') : $t('workspaces.reconnect')
           }}</UButton
         >
+        <!-- on the client's own page it would lead to itself -->
         <UButton
-          v-else
+          v-else-if="!props.withoutClient"
           :to="clientPage(i.workspaceId)"
           color="neutral"
           variant="outline"

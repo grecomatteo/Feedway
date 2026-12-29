@@ -194,7 +194,7 @@ const agencyOptions = computed(() => usable.value.map((a) => ({ value: a.id, lab
   <SettingsGroup
     :title="$t('agents.tokens.title')"
     :description="$t('agents.tokens.intro')"
-    :bare="data !== undefined && data?.items.length === 0"
+    :bare="!data || data.items.length === 0"
   >
     <template #aside>
       <UButton

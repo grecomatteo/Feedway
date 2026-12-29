@@ -10,8 +10,8 @@ import { quietGaps } from '~/utils/post-editor'
  * the buttons. At the top a draft has «Salva ed esci» and «Programma su N account» (an Editor
  * only «Salva ed esci»); at the bottom only «Programma» (the draft saves by itself), or «Salva ed
  * esci» for an Editor. A scheduled post has «Annulla programmazione», «Riporta in bozza» and
- * «Salva modifiche»; a cancelled one only «Elimina post». A saved draft has its bin, which sends
- * it to «Eliminati» with no question (plan 09 Scelta 12).
+ * «Salva modifiche»; a cancelled one only «Elimina post». A saved draft has «Elimina» in its
+ * «⋯», which sends it to «Eliminati» with no question (plan 09 Scelta 12).
  */
 const props = withDefaults(
   defineProps<{ editor: PostEditor; accountsCount: number; placement?: 'top' | 'bottom' }>(),
@@ -125,8 +125,7 @@ function scheduleOrShow() {
   else emit('schedule')
 }
 const draft = computed(() => e.status.value === 'draft')
-/** The bin of a saved draft this person may change: in sight, no question, «Annulla» in the
- *  notice (plan 09 Scelta 12; prova 0.19.0, 2.2.2: inside the «⋯» nobody found it). */
+/** «Elimina» of a saved draft this person may change: no question, «Annulla» in the notice. */
 const mayTrash = computed(() => draft.value && e.editable.value && e.save.value.postId !== null)
 /** «Bozza salvata» over «alle 11:53», at the bottom on a phone */
 const saved = computed(
@@ -208,7 +207,6 @@ onBeforeUnmount(() => {
 const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */
 const busyElsewhere = computed(() => e.acting.value === 'unschedule' || e.acting.value === 'cancel')
-/** The two rare actions of a scheduled post go in its «⋯» (review 1/12): the dangerous one last. */
 /** «Elimina» never stands alone in the bar: it is in the «⋯», as in every row. */
 const draftMenu = computed(() => [
   [
@@ -221,6 +219,7 @@ const draftMenu = computed(() => [
     },
   ],
 ])
+/** The two rare actions of a scheduled post go in its «⋯» (review 1/12): the dangerous one last. */
 const scheduledMenu = computed(() => [
   [
     {

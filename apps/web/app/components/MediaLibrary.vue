@@ -874,10 +874,7 @@ defineExpose({
 
     <div class="min-w-0">
       <!-- one row of tools (revisione 1.0, 14): type, search and «Filtri», the view, «Carica» -->
-      <div
-        class="mb-5 [--app-field-border:var(--app-border-strong)] [--ui-border-accented:var(--app-border-strong)] flex flex-wrap items-center gap-3 max-md:gap-2"
-        data-library-tools
-      >
+      <div class="mb-5 flex flex-wrap items-center gap-3 max-md:gap-2" data-library-tools>
         <USelect
           v-if="clients"
           v-model="clientValue"

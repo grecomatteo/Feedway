@@ -270,10 +270,7 @@ function clearFilters() {
   >
     <LibraryClientTree :clients="clients" class="max-md:hidden" />
     <div class="min-w-0">
-      <div
-        class="mb-5 [--app-field-border:var(--app-border-strong)] [--ui-border-accented:var(--app-border-strong)] flex flex-wrap items-center gap-3 max-md:gap-2"
-        data-library-tools
-      >
+      <div class="mb-5 flex flex-wrap items-center gap-3 max-md:gap-2" data-library-tools>
         <SegmentedFilter
           v-model="filter.kind"
           :label="$t('library.kind.label')"

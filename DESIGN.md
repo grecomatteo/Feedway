@@ -49,7 +49,7 @@ La landing di `apps/site` segue lo stile del ridisegno, con le due libertà che 
 
 ## Regole per tipo di elemento (29 dicembre 2026, Matteo)
 
-Cose simili hanno un solo aspetto in ogni pagina, anche futura. Dove un'altra sezione dice diversamente vale questa. `a11y-pages.spec.ts` misura le regole su ogni pagina del pannello (`support/one-style.ts`), `windows.spec.ts` sulle finestre.
+Cose simili hanno un solo aspetto in ogni pagina, anche futura. Dove un'altra sezione dice diversamente vale questa. `a11y-pages.spec.ts` misura su ogni pagina del pannello quelle che si possono misurare (`support/one-style.ts` dice quali e cosa resta fuori), `windows.spec.ts` lo fa sulle finestre.
 
 ### Avvisi: tre livelli
 

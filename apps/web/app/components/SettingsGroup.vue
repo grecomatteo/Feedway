@@ -30,7 +30,7 @@ const id = useId()
         </h2>
         <div
           v-if="$slots.aside"
-          class="flex max-w-full items-center gap-2 text-detail whitespace-nowrap"
+          class="flex max-w-full items-center gap-2 text-detail [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap"
         >
           <slot name="aside" />
         </div>

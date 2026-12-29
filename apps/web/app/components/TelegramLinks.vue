@@ -91,7 +91,7 @@ async function disconnect(bot: MyTelegramBot) {
 </script>
 
 <template>
-  <SettingsGroup :title="$t('account.telegram.title')" :bare="!!data && bots.length === 0">
+  <SettingsGroup :title="$t('account.telegram.title')" :bare="!!error || bots.length === 0">
     <LoadFailed v-if="error" :text="$t('account.telegram.loadError')" @retry="() => refresh()" />
     <ListSkeleton v-else-if="!data" :label="$t('account.loading')" :rows="1" :action="false" />
     <EmptyState

@@ -435,7 +435,7 @@ test('with passkeys only, a first password is set without a current one', async 
   // the passkey sign-in of the activation is the recent confirmation the server asks for
   await expect(password).toBeHidden()
   await expect(page.getByRole('region', { name: 'Accesso' }).getByRole('status')).toHaveText(
-    'Password impostata: ora puoi accedere anche con email e password.',
+    'Password impostata.',
   )
   // the form now changes it, with the current one
   await page.getByRole('button', { name: 'Cambia', exact: true }).click()
