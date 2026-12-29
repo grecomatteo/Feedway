@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.21.2](https://github.com/grecomatteo/Feedway/compare/v0.21.1...v0.21.2) (2026-12-29)
+
+
+### Correzioni
+
+* **site:** modulo della demo con un Worker per l'email ([#495](https://github.com/grecomatteo/Feedway/issues/495)) ([19deb3e](https://github.com/grecomatteo/Feedway/commit/19deb3e8eeb2be08076463beb9836509b7d9a271))
+* **web:** «Nuovo post» dopo la pubblicazione e correzioni della prova 0.21.0 ([#497](https://github.com/grecomatteo/Feedway/issues/497)) ([569017b](https://github.com/grecomatteo/Feedway/commit/569017b921c2de1c4d4cafdbea3a9a4d4c8c12cc))
+* **web:** controllo generale di impostazioni, persone e accesso ([#504](https://github.com/grecomatteo/Feedway/issues/504)) ([ef58413](https://github.com/grecomatteo/Feedway/commit/ef58413c01d57cb517cdb7ff4213c6556b617ab3))
+* **web:** editor e tastiera dell'iPhone dopo la prova della 0.21.0 ([#498](https://github.com/grecomatteo/Feedway/issues/498)) ([1921595](https://github.com/grecomatteo/Feedway/commit/1921595ab8d3dcd92cdb5174a7a8c31cf5c81e22))
+* **web:** errori, senza rete, caricamento e permessi coerenti in ogni pagina ([#506](https://github.com/grecomatteo/Feedway/issues/506)) ([ed01eaf](https://github.com/grecomatteo/Feedway/commit/ed01eaf8089dd591b79763a04af4364141ddddd0))
+* **web:** libreria, file e «In blocco» dal controllo generale ([#502](https://github.com/grecomatteo/Feedway/issues/502)) ([6168771](https://github.com/grecomatteo/Feedway/commit/616877196628805e4999ec91369e43e4a1ac3b15))
+* **web:** piano editoriale, calendario e link del cliente dopo il controllo generale ([#501](https://github.com/grecomatteo/Feedway/issues/501)) ([73fa8ac](https://github.com/grecomatteo/Feedway/commit/73fa8aca4e4f83bf4d7ffc9953651d823d09c156))
+* **web:** prima tornata del controllo generale delle schermate ([#500](https://github.com/grecomatteo/Feedway/issues/500)) ([9b3057b](https://github.com/grecomatteo/Feedway/commit/9b3057bae4bc9ab3e6a6585c4eb36ebbb6403bcf))
+* **web:** seconda tornata del controllo generale delle schermate ([#503](https://github.com/grecomatteo/Feedway/issues/503)) ([7970bea](https://github.com/grecomatteo/Feedway/commit/7970beabbb1bd4699e3f306e48dd6878d2eab68a))
+
+
+### Documentazione
+
+* **ops:** README e guida della prova 0.21.2 ([#507](https://github.com/grecomatteo/Feedway/issues/507)) ([adc5c14](https://github.com/grecomatteo/Feedway/commit/adc5c1486cdd9d05df5faa539943ded48650c404))
+
 ## [0.21.1](https://github.com/grecomatteo/Feedway/compare/v0.21.0...v0.21.1) (2026-12-15)
 
 
