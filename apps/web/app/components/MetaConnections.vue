@@ -91,11 +91,16 @@ const profiles = computed(() => {
     const key = a.pageId ?? a.id
     groups.set(key, [...(groups.get(key) ?? []), a])
   }
-  return [...groups.entries()].map(([key, accounts]) => ({
-    key,
-    name: (accounts.find((a) => a.platform === 'facebook') ?? accounts[0])?.name ?? '',
-    accounts,
-  }))
+  // in alphabetical order, the Instagram before its Page: the order of the API is no order to read
+  return [...groups.entries()]
+    .map(([key, accounts]) => ({
+      key,
+      name: (accounts.find((a) => a.platform === 'facebook') ?? accounts[0])?.name ?? '',
+      accounts: [...accounts].sort(
+        (x, y) => Number(x.platform !== 'instagram') - Number(y.platform !== 'instagram'),
+      ),
+    }))
+    .sort((x, y) => x.name.localeCompare(y.name, 'it', { sensitivity: 'base' }))
 })
 
 // every connection, a new one without accounts too; the list is not paged (a few per agency)

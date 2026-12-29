@@ -128,6 +128,8 @@
       "codesTitle": "Codici di recupero",
       "codesExplain": "Ognuno vale una volta sola, se non hai l'app a portata di mano. Conservali in un posto sicuro: non li mostreremo più.",
       "codesSaved": "Li ho salvati",
+      "copyCodes": "Copia i codici",
+      "codesCopied": "Codici copiati",
       "regenerate": "Nuovi codici di recupero",
       "disable": "Disattiva",
       "disabled": "App di autenticazione disattivata.",
@@ -160,7 +162,7 @@
     "manage": "Gestisci",
     "groups": {
       "access": "Accesso",
-      "secondFactor": "Secondo fattore",
+      "secondFactor": "Verifica in due passaggi",
       "account": "Account"
     }
   },
@@ -222,7 +224,7 @@
     "rowLabel": "Elimina il tuo account",
     "rowButton": "Elimina",
     "short": "Non si può annullare",
-    "ownerShort": "Prima passa l'agenzia a un altro Owner",
+    "ownerShort": "Prima cedi l'agenzia a un Admin",
     "platformAdminShort": "Si elimina solo dal server",
     "close": "Chiudi"
   },
@@ -664,7 +666,7 @@
   },
   "totpEnrollment": {
     "title": "Aggiungi l'app di autenticazione",
-    "explain": "Il tuo ruolo richiede un secondo passaggio all'accesso: un codice dall'app di autenticazione del telefono.",
+    "explain": "Il tuo ruolo richiede la verifica in due passaggi: all'accesso, dopo la password, un codice dall'app di autenticazione del telefono.",
     "start": "Continua",
     "passwordMissing": "Scrivi la tua password.",
     "preparing": "Preparo la chiave…",
@@ -677,10 +679,10 @@
     "later": "Più tardi"
   },
   "secondFactor": {
-    "title": "Secondo passaggio",
-    "explain": "Il tuo ruolo richiede un secondo passaggio all'accesso. Scegli come farlo: una passkey oppure l'app di autenticazione.",
+    "title": "Verifica in due passaggi",
+    "explain": "Il tuo ruolo richiede la verifica in due passaggi all'accesso. Scegli come farla: una passkey oppure l'app di autenticazione.",
     "useApp": "Usa l'app di autenticazione",
-    "explainNoWayIn": "Il tuo ruolo richiede un secondo passaggio all'accesso, ma non hai ancora un modo per entrare. Crea una passkey, che vale già come secondo passaggio, oppure scegli una password.",
+    "explainNoWayIn": "Il tuo ruolo richiede la verifica in due passaggi all'accesso, ma non hai ancora un modo per entrare. Crea una passkey, che vale già come secondo passaggio, oppure scegli una password.",
     "firstPassword": "Con una password, subito dopo aggiungi l'app di autenticazione.",
     "useExisting": "Hai già una passkey o l'app di autenticazione: esci e accedi con quella. Con la sola password non si aggiungono altri metodi."
   },
@@ -1025,6 +1027,7 @@
       "explain": "Il link arriva solo alla sua email e vale 72 ore.",
       "clients": "Clienti",
       "noClients": "Crea prima un cliente per assegnarlo.",
+      "noClientChosen": "Senza clienti, chi inviti non vedrà nulla: potrai darglieli dopo, dalla scheda Persone di ogni cliente.",
       "send": "Manda l'invito",
       "sent": "Invito inviato a {email}.",
       "role": "Ruolo",
@@ -1053,7 +1056,7 @@
     "noDisabled": "Nessuna persona sospesa.",
     "now": "adesso",
     "you": "Sei tu",
-    "noSecondFactor": "Senza secondo fattore",
+    "noSecondFactor": "Senza verifica in due passaggi",
     "makeAdmin": "Rendi Admin",
     "makeMember": "Rendi Membro"
   },
@@ -1061,9 +1064,9 @@
     "button": "Passa la proprietà",
     "title": "Passa la proprietà dell'agenzia",
     "pickAdmin": "Scegli a chi passarla.",
-    "explain": "Scegli un Admin attivo con il secondo passaggio all'accesso. Diventerà Owner e tu diventerai Admin. Poi entrambi dovrete accedere di nuovo.",
+    "explain": "Scegli un Admin attivo con la verifica in due passaggi. Diventerà Owner e tu diventerai Admin. Poi entrambi dovrete accedere di nuovo.",
     "to": "Nuovo Owner",
-    "noCandidates": "Nessun Admin attivo con il secondo passaggio all'accesso: nomina prima un Admin.",
+    "noCandidates": "Nessun Admin attivo con la verifica in due passaggi: nominane prima uno.",
     "confirm": "Passa la proprietà",
     "done": "Proprietà passata. Ora sei Admin."
   },
@@ -1188,14 +1191,14 @@
   "orgSettings": {
     "ownerOnly": "Solo l'Owner può cambiarle.",
     "name": "Nome dell'agenzia",
-    "require2fa": "Secondo passaggio",
-    "require2faHint": "Chi deve usarlo all'accesso",
-    "require2faLabel": "Chi deve usare il secondo passaggio all'accesso",
+    "require2fa": "Verifica in due passaggi",
+    "require2faHint": "Chi deve usarla all'accesso",
+    "require2faLabel": "Chi deve usare la verifica in due passaggi",
     "policy": {
       "admins": "Owner e Admin",
       "all": "Tutti"
     },
-    "platformAll": "La piattaforma lo chiede già a tutti: non si può allentare.",
+    "platformAll": "La piattaforma la chiede già a tutti: non si può allentare.",
     "privacy": {
       "title": "Informativa privacy",
       "help": "Compare nella pagina Privacy, anche in quella pubblica.",

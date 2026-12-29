@@ -130,11 +130,15 @@ async function submit() {
                 aria-hidden="true"
                 class="size-[18px] shrink-0 rounded-full border-[1.5px] border-(--app-field-border) bg-(--app-surface) peer-checked:border-[5.5px] peer-checked:border-(--app-text) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--app-focus)"
               />
-              <span class="shrink-0">{{ r.label }}</span>
-              <span class="flex-1" />
-              <span class="min-w-0 text-left text-detail text-(--app-text-muted)">{{
-                r.description
-              }}</span>
+              <!-- on a phone the description goes under the role: beside it, it wraps ragged -->
+              <span
+                class="flex min-w-0 flex-1 items-center gap-3 max-md:flex-col max-md:items-start max-md:gap-0"
+              >
+                <span class="shrink-0">{{ r.label }}</span>
+                <span class="min-w-0 text-detail text-(--app-text-muted) md:ms-auto">{{
+                  r.description
+                }}</span>
+              </span>
             </label>
           </div>
         </fieldset>
@@ -170,6 +174,13 @@ async function submit() {
               </UButton>
             </UDropdownMenu>
           </div>
+          <p
+            v-if="clients.length > 0 && chosen.length === 0"
+            class="text-detail text-(--app-text-muted)"
+            data-invite-no-client
+          >
+            {{ $t('users.invite.noClientChosen') }}
+          </p>
         </div>
         <p v-if="problem && field !== 'email'" role="alert" class="text-(--app-danger)">
           {{ problem }}

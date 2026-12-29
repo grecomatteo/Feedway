@@ -211,7 +211,7 @@ async function changeEmail() {
         <SettingsRow :label="$t('avatar.label')" inline>
           <AvatarUploader
             compact
-            :name="me.displayName"
+            :name="me.name"
             :current="me.avatarUrl"
             :routes="AVATAR_ROUTES"
             @saved="(answer) => avatarSaved(answer as Me)"

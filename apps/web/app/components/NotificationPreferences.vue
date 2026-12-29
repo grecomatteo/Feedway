@@ -19,6 +19,10 @@ import type { NotificationFamily } from '~/utils/notifications'
  */
 const props = withDefaults(defineProps<{ alwaysEmail?: boolean }>(), { alwaysEmail: false })
 const { t } = useI18n()
+/** A box of 16 px, touched on a 44 px square around it: a phone's finger finds it (WCAG 2.5.8). */
+const TOUCH_CHECKBOX = {
+  base: "relative after:absolute after:-inset-3.5 after:content-['']",
+}
 const { call, failure } = useApi()
 
 const prefs = ref<NotificationPreferences | null>(null)
@@ -275,6 +279,7 @@ const description = computed(() =>
                   what: familyName(family),
                 })
               "
+              :ui="TOUCH_CHECKBOX"
               :data-channel="channel"
               @update:model-value="toggleFamily(family, channel)"
             />
@@ -317,6 +322,7 @@ const description = computed(() =>
                     what: kindName(row.kind),
                   })
                 "
+                :ui="TOUCH_CHECKBOX"
                 :data-channel="channel"
                 @update:model-value="(on) => toggle(row.kind, channel, on === true)"
               />

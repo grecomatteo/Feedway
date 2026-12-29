@@ -254,8 +254,13 @@ const signInTo = computed(() => ({ path: '/accedi', query: { dopo: `/attiva/${HI
 
 <template>
   <div class="space-y-5">
-    <TotpEnrollment v-if="step === 'totp'" :password="typedPassword" @done="totpDone" />
-    <BackupFactorOffer v-else-if="step === 'backup'" @later="goIn" />
+    <TotpEnrollment
+      v-if="step === 'totp'"
+      heading="h1"
+      :password="typedPassword"
+      @done="totpDone"
+    />
+    <BackupFactorOffer v-else-if="step === 'backup'" heading="h1" @later="goIn" />
 
     <section v-else-if="step === 'method'" aria-labelledby="activate-method" class="space-y-4">
       <h1 id="activate-method" class="text-center">{{ $t('activate.methodTitle') }}</h1>

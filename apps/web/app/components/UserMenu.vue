@@ -28,7 +28,19 @@ const panel = ref<HTMLElement | null>(null)
 const leaving = ref(false)
 const leaveFailed = ref(false)
 
-const subtitle = computed(() => (org.role.value ? t(`roles.${org.role.value}`) : ''))
+// a Member is named by the roles on their clients, as in Utenti («Editor», «Editor, Viewer»)
+const { data: spaces } = useWorkspaces()
+const CLIENT_ROLES = ['manager', 'publisher', 'editor', 'viewer'] as const
+const subtitle = computed(() => {
+  const role = org.role.value
+  if (!role) return ''
+  if (role !== 'member') return t(`roles.${role}`)
+  const mine = new Set(
+    (spaces.value?.items ?? []).filter((w) => w.archivedAt === null).map((w) => w.myRole),
+  )
+  const roles = CLIENT_ROLES.filter((r) => mine.has(r))
+  return roles.length === 0 ? t('roles.member') : roles.map((r) => t(`roles.${r}`)).join(', ')
+})
 // from a suspended agency too: the list of the agencies is the way out
 const otherAgencies = computed(() => (me.value?.organizations.length ?? 0) > 1)
 // the agency's pages the phone's bar has no room for, only with an agency of the person's

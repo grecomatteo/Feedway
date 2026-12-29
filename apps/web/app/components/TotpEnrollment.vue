@@ -4,7 +4,10 @@
  * (uqr, docs/stack.md), the code, then the 10 recovery codes.
  * `password`: already typed on the page (activation); otherwise the component asks it.
  */
-const props = defineProps<{ password?: string }>()
+const props = withDefaults(defineProps<{ password?: string; heading?: 'h1' | 'h2' }>(), {
+  password: undefined,
+  heading: 'h2',
+})
 const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
 const { call, failure } = useApi()
@@ -80,7 +83,13 @@ onMounted(() => {
 
 <template>
   <section aria-labelledby="totp-enrollment" class="space-y-4">
-    <h2 id="totp-enrollment" class="text-xl">{{ $t('totpEnrollment.title') }}</h2>
+    <!-- the page's own heading where nothing above names it (the activation's last steps) -->
+    <component
+      :is="heading"
+      id="totp-enrollment"
+      :class="heading === 'h1' ? 'text-center' : 'text-xl'"
+      >{{ $t('totpEnrollment.title') }}</component
+    >
 
     <template v-if="state.step === 'start'">
       <p>{{ $t('totpEnrollment.explain') }}</p>

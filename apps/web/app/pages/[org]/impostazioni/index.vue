@@ -144,6 +144,24 @@ async function save(group: Group) {
     state.sending = false
   }
 }
+/**
+ * What the person changed in each group, against what is stored: «Salva» waits for a change, so
+ * the page never shows three buttons ready to do nothing (controllo generale 12/2026).
+ */
+const dirty = computed<Record<Group, boolean>>(() => {
+  const s = data.value
+  if (!s) return { agency: false, privacy: false }
+  return {
+    agency:
+      form.name !== s.name ||
+      form.timezone !== s.timezone ||
+      form.require2fa !== (s.require2fa ?? s.platformRequire2fa),
+    privacy:
+      form.controllerName !== (s.privacy?.controllerName ?? '') ||
+      form.contactEmail !== (s.privacy?.contactEmail ?? '') ||
+      form.extraText !== (s.privacy?.extraText ?? ''),
+  }
+})
 const fieldError = (group: Group, name: string) =>
   states[group].field === name ? (states[group].problem ?? undefined) : undefined
 const groupError = (group: Group) => {
@@ -260,6 +278,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             color="neutral"
             variant="outline"
             :loading="states.agency.sending"
+            :disabled="!dirty.agency"
             >{{ $t('account.save') }}</UButton
           >
           <p v-if="states.agency.done" role="status" class="text-(--app-success)">
@@ -353,6 +372,7 @@ const passkeys = computed(() => org.me.value?.secondFactor.passkeys ?? 0)
             color="neutral"
             variant="outline"
             :loading="states.privacy.sending"
+            :disabled="!dirty.privacy"
             >{{ $t('account.save') }}</UButton
           >
           <p v-if="states.privacy.done" role="status" class="text-(--app-success)">

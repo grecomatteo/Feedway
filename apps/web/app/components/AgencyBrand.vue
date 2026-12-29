@@ -71,6 +71,16 @@ const customProblem = computed(() => {
 })
 
 const state = reactive({ sending: false, problem: null as string | null, done: false })
+/** «Salva» waits for a change, as the other groups of Generali. */
+const dirty = computed(
+  () =>
+    data.value !== null &&
+    data.value !== undefined &&
+    (form.color !== data.value.color ||
+      form.footer !== (data.value.emailFooter ?? '') ||
+      // a colour still being typed (even a wrong one: «Salva» then says why)
+      (form.custom.trim() !== '' && customHex.value !== data.value.color)),
+)
 async function save() {
   // a colour the server would refuse is said where it is typed, not sent
   if (customProblem.value) return
@@ -289,6 +299,7 @@ const footerLines = computed(() => form.footer.trim())
           color="neutral"
           variant="outline"
           :loading="state.sending"
+          :disabled="!dirty"
           >{{ $t('brand.save') }}</UButton
         >
         <p v-if="state.done" role="status" class="text-(--app-success)">
