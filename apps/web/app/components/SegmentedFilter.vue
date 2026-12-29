@@ -36,7 +36,8 @@ const model = defineModel<T>({ required: true })
       :disabled="o.disabled"
       class="inline-flex h-7 items-center justify-center gap-1.5 rounded-[5px] px-2.5 whitespace-nowrap transition-colors disabled:opacity-55 max-md:h-9"
       :class="[
-        wide ? 'flex-1' : '',
+        // four choices on the whole of a 390 px phone (the plan's «Tipo»): less room around each
+        wide ? 'flex-1 max-md:gap-1 max-md:px-1.5' : '',
         model === o.value
           ? 'bg-(--app-surface) font-semibold text-(--app-text) shadow-[var(--app-shadow-1),0_0_0_1px_var(--app-border)]'
           : 'font-medium text-(--app-text-muted) enabled:hover:text-(--app-text)',
