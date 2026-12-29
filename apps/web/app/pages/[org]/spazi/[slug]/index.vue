@@ -130,6 +130,8 @@ const profileColumns = computed(() =>
 
 // ---- the next posts: the three that go out first, from now
 const now = new Date()
+/** the panel's moment and zone, for the rows of «Da sistemare» */
+const moment = usePanelMoment()
 const clientIdRef = computed(() => client.value?.id ?? null)
 const agenda = useFetch<{ items: AgendaPost[] }>(() => org.api('/agenda'), {
   key: () => `client-next-${org.slug.value}-${clientIdRef.value ?? ''}`,
@@ -351,7 +353,13 @@ watch(
       <div class="flex min-w-0 flex-col gap-8 max-md:gap-7">
         <section v-if="fixes.length > 0" :aria-label="$t('today.issues.title')" data-client-issues>
           <SectionHead :title="$t('today.issues.title')" :count="fixes.length" />
-          <IssueRows :issues="fixes" without-client @changed="issuesRead.refresh()" />
+          <IssueRows
+            :issues="fixes"
+            :now="moment.now.value"
+            :zone="moment.zone.value"
+            without-client
+            @changed="issuesRead.refresh()"
+          />
         </section>
         <!-- Prossimi post -->
         <section :aria-label="$t('client.nextPosts')" data-next-posts>

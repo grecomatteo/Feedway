@@ -2745,7 +2745,7 @@
       "zones": "Mostra le zone coperte",
       "covered": "Coperto dall'interfaccia",
       "approximate": "Anteprima indicativa: Meta cambia spesso l'aspetto. Il ritaglio e le scelte sono quelli veri.",
-      "approximateSaved": "Anteprima indicativa: Meta cambia spesso l'aspetto. Senza i ritagli e le scelte del post: li vede chi può cambiarlo.",
+      "approximateSaved": "Anteprima indicativa: Meta cambia spesso l'aspetto. Qui mancano i ritagli e le scelte del post.",
       "empty": "Scegli almeno un file e un account: qui vedi come uscirà il post.",
       "loading": "Preparo l'anteprima…",
       "dropHere": "Rilascia qui per aggiungere i file al post",

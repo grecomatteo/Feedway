@@ -10,6 +10,9 @@ const props = defineProps<{
   issues: AgendaIssue[]
   /** on the client's own page its name would only repeat the title of the page */
   withoutClient?: boolean
+  /** the page's moment and zone: read here, `usePanelMoment` would move the page's clock again */
+  now: Date
+  zone: string
 }>()
 /** a file sent again to be prepared: the list is read again */
 const emit = defineEmits<{ changed: [] }>()
@@ -18,7 +21,6 @@ const org = useOrganization()
 const { t, te } = useI18n()
 const { call, failure } = useApi()
 const toast = useToast()
-const { now, zone } = usePanelMoment()
 const { visible } = useActiveContext()
 
 const clientOf = (id: string) => visible.value.find((w) => w.id === id) ?? null
@@ -38,7 +40,7 @@ const issueKey = (i: AgendaIssue) =>
       : i.mediaId
 const issueTitle = (i: AgendaIssue) =>
   i.kind === 'post'
-    ? postIssueTitle(i, t, now.value)
+    ? postIssueTitle(i, t, props.now)
     : i.kind === 'profile'
       ? t(`today.issues.profile.${i.link}`, { name: i.name })
       : t('today.issues.media', { name: i.name })
@@ -56,7 +58,7 @@ const issueDetail = (i: AgendaIssue) =>
 const issueReason = (i: AgendaIssue) => {
   if (i.kind === 'post') return postIssueReason(i, t, te)
   if (i.kind === 'media')
-    return formatRelative(i.failedAt, { sentence: true, now: now.value, timeZone: zone.value })
+    return formatRelative(i.failedAt, { sentence: true, now: props.now, timeZone: props.zone })
   const where = t(`today.issues.where.${i.platform}`)
   return t('today.issues.scheduled', { n: i.scheduled, where }, i.scheduled)
 }

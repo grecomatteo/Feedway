@@ -600,7 +600,7 @@ test('an Editor reads the post of another: no red failure of the checks, the pre
   await expect(shown.locator('[data-preview-file] img').first()).toBeVisible()
   await expect(shown).toContainText('Il pane di Olga')
   // the crops and the choices come with the checks: the note does not promise them
-  if (isMobile) await expect(shown).toContainText('Senza i ritagli e le scelte del post')
+  if (isMobile) await expect(shown).toContainText('Qui mancano i ritagli e le scelte del post.')
   await tabs.getByRole('button', { name: 'Facebook' }).click()
   await expect(shown.locator('[data-preview-frame]')).toHaveAttribute(
     'data-preview-app',

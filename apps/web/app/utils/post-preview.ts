@@ -3,6 +3,7 @@
 // text is cut. The components only draw what these say.
 
 import type { PostResponse } from '@app/contracts'
+import { publishedCaption, type PostCaption } from '@app/domain'
 
 export type PreviewView =
   | 'instagram_feed'
@@ -82,7 +83,7 @@ export function savedDestinations(
   accountIds: readonly string[],
   platformOf: (accountId: string) => 'instagram' | 'facebook' | null,
   kinds: readonly ('image' | 'video' | null | undefined)[],
-  caption: PostResponse['caption'],
+  caption: PostCaption,
 ) {
   const media = kinds.map((_, i) => i)
   return accountIds.map((accountId) => {
@@ -95,7 +96,8 @@ export function savedDestinations(
             ? 'story_video'
             : 'story_photo'
           : SAVED_FORMATS[type][platform]
-    const text = (platform && caption[platform]) ?? caption.common
+    // as the checks say it (D-53): a platform's text left blank goes out as the common one
+    const text = type && platform ? publishedCaption({ type, caption }, platform) : caption.common
     return { accountId, platform, format, caption: text, media }
   })
 }

@@ -208,7 +208,7 @@ const ready = computed(
       <!-- Da sistemare: a row for each problem; nothing to fix is one calm line (screen 03) -->
       <section v-if="issues.length > 0" :aria-label="$t('today.issues.title')" data-today-issues>
         <SectionHead :title="$t('today.issues.title')" :count="issues.length" />
-        <IssueRows :issues="issues" @changed="issuesRead.refresh()" />
+        <IssueRows :issues="issues" :now="now" :zone="zone" @changed="issuesRead.refresh()" />
       </section>
       <LoadFailed
         v-else-if="issuesRead.error.value"

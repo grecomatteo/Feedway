@@ -198,6 +198,14 @@ test('a post no one checks for this person is drawn as it is saved: its type, ev
   expect(savedDestinations('story', [FB], platformOf, ['image'], text)[0]?.format).toBe(
     'story_photo',
   )
+  // a platform's text left blank goes out as the common one (D-53); a story publishes none
+  expect(
+    savedDestinations('photo', [IG], platformOf, ['image'], {
+      common: 'Il pane',
+      instagram: '  ',
+    })[0]?.caption,
+  ).toBe('Il pane')
+  expect(savedDestinations('story', [IG], platformOf, ['image'], text)[0]?.caption).toBe('')
   // an account no longer in the client, or a post with no type yet: nothing to draw there
   expect(previewTabs(savedDestinations('photo', ['gone'], platformOf, ['image'], text))).toEqual([])
   expect(previewTabs(savedDestinations(null, [IG], platformOf, [], text))).toEqual([])
