@@ -222,6 +222,7 @@ const menu = computed(() => [
         <textarea
           autocomplete="off"
           v-model="caption"
+          name="search"
           rows="1"
           :aria-label="$t('bulk.row.caption', { n })"
           :placeholder="$t('bulk.row.captionPlaceholder')"

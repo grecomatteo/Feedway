@@ -223,6 +223,7 @@ const initials = (name: string) =>
           autocomplete="off"
           enterkeyhint="send"
           id="post-note"
+          name="search"
           v-model="draft"
           type="text"
           maxlength="2000"

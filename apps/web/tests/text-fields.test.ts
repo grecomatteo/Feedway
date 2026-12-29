@@ -24,7 +24,7 @@ const NOT_TEXT = new Set(['checkbox', 'radio', 'file', 'hidden', 'range', 'color
 // What Safari matches to offer a contact card, in the ids and names of a free text field.
 const CONTACT_WORD = /name|address|nome|indirizzo|street|city/i
 
-type Field = { where: string; attributes: string }
+type Field = { tag: string; where: string; attributes: string }
 
 const fields: Field[] = sources(APP).flatMap((file) => {
   const text = readFileSync(file, 'utf8')
@@ -33,7 +33,9 @@ const fields: Field[] = sources(APP).flatMap((file) => {
     const type = /\btype="([^"]+)"/.exec(attributes)?.[1]
     if (match[1] === 'input' && type && NOT_TEXT.has(type)) return []
     const line = text.slice(0, match.index).split('\n').length
-    return [{ where: `${file.replace(APP, 'app/')}:${String(line)}`, attributes }]
+    return [
+      { tag: match[1] ?? '', where: `${file.replace(APP, 'app/')}:${String(line)}`, attributes },
+    ]
   })
 })
 
@@ -50,9 +52,32 @@ test('a free text field has no id or name that reads like a contact field', () =
   const contact = fields
     .filter((f) => /\sautocomplete="off"/.test(f.attributes))
     .filter((f) => {
-      const id = /\s(?:id|name)="([^"]+)"/.exec(f.attributes)?.[1] ?? ''
-      return CONTACT_WORD.test(id)
+      const names = [...f.attributes.matchAll(/\s(?:id|name)="([^"]+)"/g)]
+      return names.some((m) => CONTACT_WORD.test(m[1] ?? ''))
     })
     .map((f) => f.where)
   expect(contact).toEqual([])
+})
+
+// `autocomplete="off"` is not enough: Safari ignores it, unless the field is named «search». On
+// a real iPhone (prova 0.21.3, C.1) that name alone took the home address away from the post's
+// text and the notes, and gave the text its corrector back.
+test('a box people write in is named «search», so an iPhone offers no address over it', () => {
+  const written = fields.filter(
+    (f) =>
+      (f.tag !== 'input' && !/\sreadonly\b/.test(f.attributes)) ||
+      /id="post-note"/.test(f.attributes),
+  )
+  expect(written.length).toBeGreaterThan(6)
+  expect(written.filter((f) => !/\sname="search"/.test(f.attributes)).map((f) => f.where)).toEqual(
+    [],
+  )
+})
+
+// Safari seems to decide «Inserisci info», the button on the keyboard's bar, for a whole form (not
+// verified on an iPhone): the post's text sits in a form of its own.
+test('the text of the post is in a form of its own', () => {
+  const editor = readFileSync(join(APP, 'components/post/CaptionEditor.vue'), 'utf8')
+  const form = /<form\b[\s\S]*?<\/form>/.exec(editor)?.[0] ?? ''
+  expect(form).toContain('id="post-caption-text"')
 })
