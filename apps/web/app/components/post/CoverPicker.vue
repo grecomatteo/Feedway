@@ -182,6 +182,8 @@ watch(
   { immediate: true },
 )
 onBeforeUnmount(() => clearTimeout(frameWait))
+/** a reel with no video yet: nothing to cut frames from, the row says where they come from */
+const empty = computed(() => !video.value && !image.value)
 /** Where the cursor stands on the strip, from 0 to 1. */
 const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
 </script>
@@ -190,9 +192,16 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
   <PostEditorRow heading="post-cover" :label="t('posts.cover.title')" data-cover>
     <div class="flex items-start gap-4">
       <div
-        class="aspect-[9/16] w-[90px] shrink-0 overflow-hidden rounded-lg bg-black outline-1 -outline-offset-1 outline-(--app-img-outline) max-md:w-[72px]"
+        class="flex aspect-[9/16] w-[90px] shrink-0 items-center justify-center overflow-hidden rounded-lg max-md:w-[72px]"
+        :class="
+          empty
+            ? 'border border-dashed border-(--app-border) bg-(--app-surface-sunken) text-(--app-text-muted)'
+            : 'bg-black outline-1 -outline-offset-1 outline-(--app-img-outline)'
+        "
+        data-cover-box
       >
-        <img v-if="imageSrc" :src="imageSrc" alt="" class="size-full object-cover" />
+        <UIcon v-if="empty" name="i-lucide-film" class="size-5" aria-hidden="true" />
+        <img v-else-if="imageSrc" :src="imageSrc" alt="" class="size-full object-cover" />
         <video
           v-else-if="videoSrc"
           ref="big"
@@ -213,7 +222,15 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
         @dragleave="dragging = false"
         @drop.prevent="onDrop"
       >
+        <p
+          v-if="empty"
+          class="flex min-h-14 items-center rounded-md border border-dashed border-(--app-border) bg-(--app-surface-sunken) px-3 py-2 text-detail text-(--app-text-muted)"
+          data-cover-empty
+        >
+          {{ t('posts.cover.noVideo') }}
+        </p>
         <div
+          v-else
           class="relative rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--app-focus)"
         >
           <div
@@ -261,7 +278,12 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
           <span id="post-cover-keys" class="sr-only">{{ t('posts.cover.keys') }}</span>
         </div>
         <div class="mt-3 flex flex-wrap items-center gap-2">
-          <span class="text-detail text-(--app-text-muted)" aria-live="polite" data-cover-state>
+          <span
+            v-if="!empty"
+            class="text-detail text-(--app-text-muted)"
+            aria-live="polite"
+            data-cover-state
+          >
             {{
               image
                 ? t('posts.cover.imageChosen')
@@ -271,6 +293,7 @@ const at = computed(() => (last.value > 0 ? offset.value / last.value : 0))
           <span class="flex-1" />
           <template v-if="e.editable.value">
             <UButton
+              v-if="!empty"
               color="neutral"
               variant="ghost"
               size="sm"

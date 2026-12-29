@@ -358,6 +358,28 @@ test('two cropped photos swapped in a carousel: each keeps its own box', async (
   await expect(cropBox(page)).toHaveAttribute('aria-valuetext', /e 9% dall'alto/)
 })
 
+test('a reel with no video yet: «Copertina» says where the frames come from, no black box', async ({
+  page,
+}) => {
+  const { org, client } = await clientWithFiles(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await page.locator('[data-type="reel"]').click()
+  const section = page.locator('[data-cover]')
+  await expect(section.getByRole('heading', { name: 'Copertina' })).toBeVisible()
+  await expect(section.locator('[data-cover-empty]')).toHaveText(
+    'Aggiungi il video: qui scegli il fotogramma della copertina.',
+  )
+  await expect(section.getByRole('slider', { name: 'Scegli un fotogramma' })).toHaveCount(0)
+  await expect(section.locator('[data-cover-state]')).toHaveCount(0)
+  await expect(section.locator('[data-cover-box]')).not.toHaveCSS(
+    'background-color',
+    'rgb(0, 0, 0)',
+  )
+  // an image as the cover stays possible before the video
+  await expect(section.getByRole('button', { name: "Carica un'immagine" })).toBeVisible()
+  expect((await axe(page)).violations).toEqual([])
+})
+
 test("a reel's cover: a frame with the keyboard, an image dropped, a video refused, back to the first frame", async ({
   page,
 }) => {

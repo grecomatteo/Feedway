@@ -2859,6 +2859,7 @@
     },
     "cover": {
       "title": "Copertina",
+      "noVideo": "Aggiungi il video: qui scegli il fotogramma della copertina.",
       "frameShort": "Fotogramma a {time}",
       "imageChosen": "Immagine caricata",
       "frameAt": "{s} s · fotogramma {frame} di {total}",
