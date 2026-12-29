@@ -598,22 +598,25 @@ const ready = computed(
         >
           {{ $t('plan.today') }}
         </UButton>
-        <span v-if="loaded" class="text-(--app-text-muted) max-md:w-full" data-plan-counts>
-          {{ countLine }}
-        </span>
-        <!-- the month shown and the next ones, in a new tab with the browser's print (plan 10 Task 7) -->
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-printer"
-          :to="printUrl"
-          target="_blank"
-          external
-          class="ms-auto"
-          data-plan-print
-        >
-          {{ $t('plan.print') }}
-        </UButton>
+        <!-- the counts and the print on one line: under the month on a phone, beside it here -->
+        <div class="flex min-w-0 flex-1 items-center gap-2 max-md:basis-full">
+          <span v-if="loaded" class="min-w-0 text-(--app-text-muted)" data-plan-counts>
+            {{ countLine }}
+          </span>
+          <!-- the month shown and the next ones, in a new tab with the browser's print (plan 10 Task 7) -->
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-printer"
+            :to="printUrl"
+            target="_blank"
+            external
+            class="ms-auto shrink-0"
+            data-plan-print
+          >
+            {{ $t('plan.print') }}
+          </UButton>
+        </div>
       </div>
 
       <p v-if="!canEdit" class="mb-3 text-(--app-text-muted)" data-plan-read-only>

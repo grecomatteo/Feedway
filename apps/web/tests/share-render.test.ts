@@ -110,6 +110,18 @@ describe('the calendar page', () => {
     expect(render.SHARE_CSS).not.toMatch(/main\.wrap\{padding-top:(?!32px)/)
   })
 
+  test('a card never spills out of its day on a computer (controllo B, 29/12)', () => {
+    // the column of a day's cards shrinks to the day: the long titles end with «…»
+    expect(render.SHARE_CSS).toMatch(/\.cards\{[^}]*grid-template-columns:minmax\(0,1fr\)/)
+    // a content of the plan has two lines for its title, the only thing it says
+    expect(render.SHARE_CSS).toMatch(/\.card\.plan \.w\{[^}]*-webkit-line-clamp:2/)
+    // the grid from 1024 px, as the panel's month: on a tablet seven columns of 108 px cut
+    // «Pubblicato», the list of days reads
+    expect(render.SHARE_CSS).toContain(
+      '@media (min-width:1024px){.grid{display:block}.days{display:none}}',
+    )
+  })
+
   test('without posts says so', () => {
     const base = view()
     const empty = { ...base, months: base.months.map((m) => ({ ...m, posts: [], plan: [] })) }
@@ -349,8 +361,74 @@ describe('the print of the link', () => {
       post({ id: `p${String(i)}`, localDate: '2026-12-21', localTime: `1${String(i)}:00` }),
     )
     const sheets = sheetsOf(renderClientCalendar({ ...view(many), today: '2026-12-01' }, paths))
-    // December 2026 has 5 weeks: 2 cards fit, so 1 and «e altri 4»
-    expect(sheets).toContain('e altri 4')
+    // December 2026 has 5 weeks: 2 cards and «e altri 3» fit in a day (controllo B, 29/12)
+    expect(sheets).toContain('e altri 3')
+    expect(sheets.match(/class="pcard scheduled"/g)).toHaveLength(2)
+  })
+
+  test('six weeks: two cards, or one and «e altri N» when there are more', () => {
+    // May 2027 starts on a Saturday: six weeks
+    const day = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        post({
+          id: `m${String(n)}${String(i)}`,
+          localDate: '2027-05-11',
+          localTime: `1${String(i)}:00`,
+        }),
+      )
+    const may = (posts: ClientViewPost[]) =>
+      sheetsOf(
+        renderClientCalendar(
+          {
+            ...view(),
+            today: '2027-05-01',
+            months: [{ month: '2027-05', from: '2027-05-01', to: '2027-05-31', posts, plan: [] }],
+          },
+          paths,
+        ),
+      )
+    expect(may(day(2)).match(/class="pcard scheduled"/g)).toHaveLength(2)
+    const three = may(day(3))
+    expect(three.match(/class="pcard scheduled"/g)).toHaveLength(1)
+    expect(three).toContain('e altri 2')
+  })
+
+  test('a day keeps the order of the hours, posts and plan together (controllo B, 29/12)', () => {
+    const base = view([
+      post({ id: 'p-noon', localDate: '2026-12-05', localTime: '12:00' }),
+      post({ id: 'p-six', localDate: '2026-12-05', localTime: '18:00' }),
+    ])
+    const [month] = base.months
+    const [natale] = month?.plan ?? []
+    if (!month || !natale) throw new Error('the view has its month')
+    const page = renderClientCalendar(
+      {
+        ...base,
+        months: [
+          {
+            ...month,
+            plan: [
+              { ...natale, localTime: null, title: 'Senza ora' },
+              { ...natale, id: 'pl-2', localTime: '15:00', title: 'Alle tre' },
+            ],
+          },
+        ],
+      },
+      paths,
+    )
+    const order = (html: string) =>
+      ['12:00', 'Alle tre', '18:00', 'Senza ora'].map((t) => html.indexOf(t))
+    const ascending = (xs: number[]) =>
+      xs.every((x, i) => x > -1 && (i === 0 || x > (xs[i - 1] ?? Infinity)))
+    const screen = page.slice(0, page.indexOf('<div class="sheets'))
+    // the grid of the computer, then the list of the phone, then the paper
+    const grid = screen.slice(screen.indexOf('<div class="grid'), screen.indexOf('<ol class="days'))
+    expect(ascending(order(grid))).toBe(true)
+    expect(ascending(order(screen.slice(screen.indexOf('<ol class="days'))))).toBe(true)
+    // the paper has room for two of them in a day of five weeks: the first two hours
+    const paper = sheetsOf(page)
+    expect(ascending(order(paper).slice(0, 2))).toBe(true)
+    expect(paper).toContain('e altri 2')
   })
 })
 

@@ -34,6 +34,9 @@ const lifted = computed(() => moving?.lifted.value === props.card.id)
 const actions = computed(() => moving?.actionsOf(props.card) ?? [])
 /** a draft this person may send to «Eliminati»: the bin beside the «⋯» (prova 0.19.0, 2.2.2) */
 const trash = computed(() => (props.card.trashable && moving?.trash ? moving.trash : null))
+/** a content of the plan has no picture to sit on: its «⋯» sits at the card's bottom end,
+ *  beside the title and the client, which leave it the room */
+const planWithActions = computed(() => props.card.kind === 'plan' && actions.value.length > 0)
 /** a chip of the month has no room for a bin: «Elimina» stays in its menu */
 const chipActions = computed(() => {
   const remove = trash.value
@@ -197,7 +200,11 @@ const stateClass = computed(() =>
       @dragstart="lift"
       @dragend="moving?.settle()"
     >
-      <span class="flex min-w-0 items-center gap-1.5 text-caption" aria-hidden="true">
+      <!-- the state goes under the time where a narrow day has no room: never «Da prepa…» -->
+      <span
+        class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption"
+        aria-hidden="true"
+      >
         <PostTypeIcon :type="card.type" class="text-[16px]" :class="iconClass" />
         <b
           v-if="card.time"
@@ -226,7 +233,11 @@ const stateClass = computed(() =>
         />
         <PostTypeIcon v-else :type="card.type" class="text-[20px]" />
       </span>
-      <span class="flex min-w-0 flex-col gap-0.5" aria-hidden="true">
+      <span
+        class="flex min-w-0 flex-col gap-0.5"
+        :class="planWithActions ? 'pe-8 pointer-coarse:pe-11' : ''"
+        aria-hidden="true"
+      >
         <span class="line-clamp-2 text-detail leading-[18px] font-medium">{{ card.title }}</span>
         <span
           v-if="showClient"
@@ -237,7 +248,7 @@ const stateClass = computed(() =>
       </span>
       <span
         v-if="card.platforms.length > 0 || card.labels.length > 0 || card.agentVia"
-        class="flex min-w-0 items-center gap-2 text-caption text-(--app-text-muted)"
+        class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-caption text-(--app-text-muted)"
         aria-hidden="true"
       >
         <PlatformIcons v-if="card.platforms.length > 0" :platforms="card.platforms" />
@@ -254,7 +265,8 @@ const stateClass = computed(() =>
     <!-- over the picture, out of the link: shown on hover and focus, always on a touch screen -->
     <div
       v-if="actions.length > 0 || trash"
-      class="absolute top-9 right-3 flex rounded-control bg-(--app-surface) opacity-0 shadow-1 group-hover/tile:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+      class="absolute flex rounded-control bg-(--app-surface) opacity-0 shadow-1 group-hover/tile:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"
+      :class="planWithActions ? 'right-2 bottom-2' : 'top-9 right-3'"
       data-card-actions
     >
       <UButton

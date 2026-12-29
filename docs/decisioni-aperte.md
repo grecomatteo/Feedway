@@ -336,3 +336,11 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   2. **Clienti con due problemi insieme:** la colonna «Collegamento» mostra il più grave («1 post non uscito») e tace il profilo da ricollegare. Opzioni: (a) i due stati su due righe; (b) lasciare il più grave, il resto è nella pagina del cliente. **Proposta: (b)**, se si fa la 1.
 - **«Oggi» che non risponde dopo la pubblicazione:** ancora **non riprodotto** (sei percorsi al computer e al telefono, con file dalla libreria e caricati). Se ricapita: dove era il dito, se c'era il riquadro «Un file caricato» in basso, e se l'app era quella della Home.
 - **Stato:** fatte le correzioni; le due aperte aspettano Matteo.
+
+### Seconda tornata, area B: piano editoriale, calendario e link del cliente (29/12/2026)
+
+- **Origine:** controllo generale chiesto da Matteo il 28/12/2026, area B. Report: `handoff/tappa-12/controllo-generale/REPORT-B.md`, nella cartella condivisa; PR #501.
+- **Scelte provvisorie** (Matteo può cambiarle):
+  1. **Link del cliente sul tablet:** la griglia del mese dai 1024 px, come il calendario del pannello; sotto, l'elenco dei giorni. La §11.10 parla solo del telefono: a 820 px sette colonne da 108 px tagliavano «Pubblicato». Opzioni: (a) 1024 px; (b) 768 px come prima, con le scritte tagliate. **Scelta: (a).**
+  2. **«Prepara» dal calendario:** la scheda di un contenuto del piano ha un «⋯» con «Prepara questo contenuto» e «Apri nel piano», solo per chi può preparare in quel cliente (Editor e sopra, cliente non archiviato); per gli altri il clic sulla scheda porta al piano, come prima.
+- **Stato:** scelta provvisoria.

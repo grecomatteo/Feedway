@@ -15,6 +15,7 @@ import type { PostType } from '~/utils/post-editor'
 import { mayMove } from '~/utils/calendar-move'
 import { mayHandleTrashed, mayTrash, trashNote } from '~/utils/trash'
 import { cardLook } from '~/utils/calendar'
+import { canPreparePlan } from '~/utils/plan'
 import { CALENDAR_MOVING } from '~/composables/useCalendarMove'
 import type { DropdownMenuItem } from '@nuxt/ui'
 
@@ -376,6 +377,27 @@ function duplicateActions(card: CalendarCardInfo): DropdownMenuItem[][] {
     ],
   ]
 }
+// ---- a content of the plan (§11.12): the calendar does not plan, its card opens the content
+// in «Piano editoriale» or prepares its post (`post/nuovo?piano=`), for who prepares in its
+// client (controllo B, 29/12)
+function planActions(card: CalendarCardInfo): DropdownMenuItem[][] {
+  if (card.kind !== 'plan') return []
+  const entry = cal.entries.value.find((e) => e.source === 'plan' && e.id === card.id)
+  const client = entry ? clientOfPost(entry.workspaceId) : undefined
+  if (!client) return []
+  // who does not prepare there has the card's own click, to the plan: no «⋯» for that alone
+  if (client.archivedAt !== null || !canPreparePlan(client.myRole)) return []
+  const open = { label: t('calendar.plan.open'), icon: 'i-lucide-notebook-pen', to: card.to }
+  const prepare = {
+    label: t('plan.actions.prepare'),
+    icon: 'i-lucide-file-plus-2',
+    to: {
+      path: org.to(`/spazi/${encodeURIComponent(client.slug)}/post/nuovo`),
+      query: { piano: card.id },
+    },
+  }
+  return [[prepare], [open]]
+}
 // ---- «Elimina» and «Eliminati» (plan 09 Scelta 12): no question, «Annulla» in the notice
 const trasher = useTrash()
 const trashProblem = ref<string | null>(null)
@@ -466,7 +488,7 @@ provide(CALENDAR_MOVING, {
   actionsOf: (card: CalendarCardInfo) =>
     card.trashed
       ? trashActions(card)
-      : [...mover.moving.actionsOf(card), ...duplicateActions(card)],
+      : [...mover.moving.actionsOf(card), ...duplicateActions(card), ...planActions(card)],
   trash: (card: CalendarCardInfo) => void trashCards([card]),
 })
 // the copies show in the calendar once the window closes

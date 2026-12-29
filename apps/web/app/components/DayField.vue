@@ -92,7 +92,7 @@ const dayLabel = (date: string) => formatDay(date)
     <button
       type="button"
       :disabled="disabled"
-      class="flex h-control w-[13.75rem] max-w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 text-start disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex h-control w-[16.5rem] max-w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 text-start disabled:cursor-not-allowed disabled:opacity-60"
       :aria-label="`${label}: ${shown}`"
       data-day-field
     >
