@@ -72,3 +72,10 @@ export function createMediaHostProbe(
     },
   }
 }
+
+/** For Funnel only: it alone has several addresses, and a name of its own. null: another host. */
+export function createFunnelProbe(url: URL | null): MediaHostProbe | null {
+  return url?.protocol === 'https:' && url.hostname.endsWith('.ts.net')
+    ? createMediaHostProbe(url)
+    : null
+}

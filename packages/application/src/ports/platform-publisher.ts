@@ -204,6 +204,8 @@ export class PublishError extends Error {
    * does not say (a video and its cover in one call).
    */
   readonly unreachable: PublishFile['kind'] | null
+  /** With `media_unreachable`: the platform gives the same code when it refuses the file itself. */
+  readonly maybeFile: boolean
 
   constructor(fields: {
     kind: PublishError['kind']
@@ -212,6 +214,7 @@ export class PublishError extends Error {
     retryAt?: Date | null
     load?: PlatformLoad | null
     unreachable?: PublishFile['kind'] | null
+    maybeFile?: boolean
   }) {
     super(`publishing failed: ${fields.kind} ${fields.code}`)
     this.name = 'PublishError'
@@ -221,6 +224,7 @@ export class PublishError extends Error {
     this.retryAt = fields.retryAt ?? null
     this.load = fields.load ?? null
     this.unreachable = fields.unreachable ?? null
+    this.maybeFile = fields.maybeFile ?? false
   }
 }
 

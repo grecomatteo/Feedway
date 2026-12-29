@@ -1,6 +1,13 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
-import { cancelPost, prepareTarget, publishTarget } from '@app/application'
+import {
+  cancelPost,
+  prepareTarget,
+  PublishError,
+  publishTarget,
+  type MediaHostProbe,
+  type PublishingWorkerDeps,
+} from '@app/application'
 import type { Runtime } from '@app/infrastructure'
 import { startTestDatabase, type TestDatabase } from '@app/infrastructure/testing'
 import { startMetaMock, type MetaMock } from '@app/meta-mock'
@@ -293,4 +300,91 @@ test('without a domain there is one address: the next attempt waits its minute',
   expect(retrying).toMatchObject({ status: 'retrying', attempts: 1 })
   expect(retrying.next_attempt_at?.getTime()).toBe(now.getTime() + MINUTE)
   expect(await hostsTried(retrying)).toEqual([['prepare', 'media', 'media_unreachable']])
+})
+
+/** Instagram's 2207077 (reel of 29/12/2026): the host down, or a file Meta refuses. */
+const ambiguous = () =>
+  new PublishError({
+    kind: 'transient',
+    code: 'media_unreachable',
+    platformCode: '2207077',
+    unreachable: 'video',
+    maybeFile: true,
+  })
+
+/** Rounds one after the other, each at its time, with a platform that always answers 2207077. */
+async function ambiguousRounds(
+  { world, at, target }: Awaited<ReturnType<typeof setUp>>,
+  probe: MediaHostProbe | null,
+  until: number,
+) {
+  const rounds: number[] = []
+  let now = new Date(at.getTime() - 15 * MINUTE)
+  for (;;) {
+    const before = await target()
+    now = new Date(Math.max(now.getTime(), before.next_attempt_at?.getTime() ?? 0))
+    const minute = (now.getTime() - at.getTime()) / MINUTE
+    if (before.status === 'failed' || minute > until) return rounds
+    rounds.push(minute)
+    const base = workerDeps(runtime, testClock(now), funnel.url)
+    const instagram = base.publishers.instagram
+    if (!instagram) throw new Error('no Instagram publisher')
+    const deps: PublishingWorkerDeps = {
+      ...base,
+      mediaHostProbe: probe,
+      publishers: { instagram: { ...instagram, prepare: () => Promise.reject(ambiguous()) } },
+    }
+    await prepareTarget(deps, {
+      organizationId: world.organizationId,
+      targetId: before.id,
+      generation: before.generation,
+    })
+  }
+}
+
+const answering = (...answers: (boolean[] | null)[]) => {
+  let asked = 0
+  return {
+    measure: () => {
+      const oks = answers[Math.min(asked++, answers.length - 1)] ?? null
+      return Promise.resolve(
+        oks?.map((ok, i) => ({ address: `203.0.113.${String(i)}`, ok })) ?? null,
+      )
+    },
+  }
+}
+
+test.each([
+  ['an address down', answering([true, false])],
+  ['no address at all', answering([])],
+  ['the host not measured', answering(null)],
+])('2207077 with %s: the rounds go on (0.21.3, 1)', async (_name, probe) => {
+  const set = await setUp('instagram')
+  expect(await ambiguousRounds(set, probe, 31)).toEqual([-15, -14, -9, 1, 11, 21, 31])
+  expect(await set.target()).toMatchObject({
+    status: 'retrying',
+    last_error_code: 'media_unreachable',
+  })
+})
+
+test.each([
+  ['the host answering', answering([true, true])],
+  ['no probe', null],
+])('2207077 three times with %s: the file is refused', async (_name, probe) => {
+  const set = await setUp('instagram')
+  expect(await ambiguousRounds(set, probe, 60)).toEqual([-15, -14, -9])
+  const failed = await set.target()
+  expect(failed).toMatchObject({ status: 'failed', last_error_code: 'media_rejected' })
+  expect((await hostsTried(failed)).map(([, , code]) => code)).toEqual([
+    'media_unreachable',
+    'media_unreachable',
+    'media_rejected',
+  ])
+})
+
+test('2207077: an address down in between starts the count again', async () => {
+  const set = await setUp('instagram')
+  const probe = answering([true], [true], [false], [true], [true], [true])
+  expect(await ambiguousRounds(set, probe, 60)).toEqual([-15, -14, -9, 1, 11, 21])
+  expect(await set.target()).toMatchObject({ status: 'failed', last_error_code: 'media_rejected' })
 })

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { createMediaHostProbe } from './media-host-probe.js'
+import { createFunnelProbe, createMediaHostProbe } from './media-host-probe.js'
 
 // The probe asks each public address of the files' host by itself, with the host's name.
 
@@ -79,4 +79,11 @@ test('an answer that never comes to a response (a 101) ends the round all the sa
 test('no address is an answer; a resolver that cannot be asked is not', async () => {
   expect(await probe([]).measure()).toEqual([])
   expect(await probe(null).measure()).toBeNull()
+})
+
+test('only a Funnel name over https is measured', () => {
+  expect(createFunnelProbe(new URL('https://vps.tail1.ts.net'))).not.toBeNull()
+  expect(createFunnelProbe(new URL('https://media.esempio.it'))).toBeNull()
+  expect(createFunnelProbe(new URL('http://vps.tail1.ts.net'))).toBeNull()
+  expect(createFunnelProbe(null)).toBeNull()
 })

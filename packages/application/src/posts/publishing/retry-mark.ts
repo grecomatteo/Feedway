@@ -15,6 +15,8 @@ import type { PublishingTargetRecord } from '../../ports/publishing.js'
 // - `filesHeld`: Meta could not reach the files, so the destination goes on past the 15 and the
 //   60 minutes, until it is out or the day of `UNREACHABLE_LATENESS_MINUTES` ends; `delayTold`:
 //   the people know.
+// - `maybeFile`: how many times in a row the platform gave an error that is either the files' host
+//   down or the file itself, while the host answered (0.21.3, observation 1).
 
 type Verification = Pick<PublishingTargetRecord, 'verification'>
 
@@ -91,5 +93,19 @@ export const withFilesHeld = (
 export const withoutFilesHeld = (target: Verification): Record<string, unknown> => {
   const fields = { ...fieldsOf(target) }
   delete fields['filesHeld']
+  delete fields['maybeFile']
   return fields
+}
+
+/** Errors that may be the file's fault, in a row, while the files' host answered. */
+export const maybeFileOf = (target: Verification): number => {
+  const n = fieldsOf(target)['maybeFile']
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 0
+}
+
+/** The notes with that count (0: none); the others stay. */
+export const withMaybeFile = (target: Verification, n: number): Record<string, unknown> => {
+  const fields = { ...fieldsOf(target) }
+  delete fields['maybeFile']
+  return n === 0 ? fields : { ...fields, maybeFile: n }
 }

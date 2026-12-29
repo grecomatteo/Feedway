@@ -138,14 +138,7 @@ export function usePostEditor(opts: {
   const uploads = useUploads(workspaceId, {
     shown: true,
     onChange: (media) => {
-      if (!media) return
-      let moved = false
-      for (const entry of entries.value)
-        if (entry.file?.id === media.id && entry.file.status !== media.status) {
-          entry.file = fromMedia(media)
-          moved = true
-        }
-      if (moved) askChecks()
+      if (media && updateFiles(media)) askChecks()
     },
   })
 
@@ -157,6 +150,13 @@ export function usePostEditor(opts: {
   }))
 
   // ---- state ----
+  /** The last image chosen as the cover, or read with a saved post, as the library has it. */
+  const coverFile = ref<EditorFile | null>(null)
+  /** That image, while it is the post's cover. */
+  const chosenCover = computed(() => {
+    const c = cover.value
+    return c?.source === 'image' && coverFile.value?.id === c.mediaId ? coverFile.value : null
+  })
   const post = ref<PostResponse | null>(null)
   const loadState = ref<'loading' | 'ready' | 'missing' | 'error'>(
     opts.postId ? 'loading' : 'ready',
@@ -445,11 +445,27 @@ export function usePostEditor(opts: {
    * the chat or from a client's link (test of 0.20.0, point 4). Asked every few seconds until
    * ready or failed, so the tile and the checks follow without a reload.
    */
-  const foreignProcessing = computed(() =>
-    entries.value.flatMap((entry) =>
+  const foreignProcessing = computed(() => [
+    ...entries.value.flatMap((entry) =>
       entry.file && entry.file.status === 'processing' && !uploadItem(entry) ? [entry.file.id] : [],
     ),
-  )
+    // the cover too, also when it was uploaded here: it is asked only while it is the cover
+    ...(chosenCover.value?.status === 'processing' ? [chosenCover.value.id] : []),
+  ])
+  /** The tiles and the cover of this file, as the library has it now; true when its state moved. */
+  function updateFiles(media: MediaDto): boolean {
+    let moved = false
+    for (const entry of entries.value)
+      if (entry.file?.id === media.id && entry.file.status !== media.status) {
+        entry.file = fromMedia(media)
+        moved = true
+      }
+    if (coverFile.value?.id === media.id && coverFile.value.status !== media.status) {
+      coverFile.value = fromMedia(media)
+      moved = true
+    }
+    return moved
+  }
   let watchingFiles = false
   const isAlive = () => alive
   async function followForeignFiles() {
@@ -466,10 +482,7 @@ export function usePostEditor(opts: {
           // the editor closed during the wait
           if (!isAlive()) return
           try {
-            const media = await call<MediaDto>('GET', `${base}/media/${encodeURIComponent(id)}`)
-            for (const entry of entries.value)
-              if (entry.file?.id === media.id && entry.file.status !== media.status)
-                entry.file = fromMedia(media)
+            updateFiles(await call<MediaDto>('GET', `${base}/media/${encodeURIComponent(id)}`))
           } catch (error) {
             const status = failure(error).status
             if (status === 404) gone.add(id)
@@ -487,7 +500,10 @@ export function usePostEditor(opts: {
   // a file of the post settled, whoever said it (this poll, an upload, a save's answer): the
   // checks run again even with the same body, since the server's answer is what changes
   watch(
-    () => entries.value.flatMap((e) => (e.file ? [{ id: e.file.id, status: e.file.status }] : [])),
+    () =>
+      [...entries.value.map((e) => e.file), chosenCover.value].flatMap((f) =>
+        f ? [{ id: f.id, status: f.status }] : [],
+      ),
     (now, before) => {
       const was = new Map(before.map((f) => [f.id, f.status]))
       if (now.some((f) => was.get(f.id) === 'processing' && f.status !== 'processing')) {
@@ -743,8 +759,6 @@ export function usePostEditor(opts: {
     coverUpload.value = item && item.state !== 'rejected' ? item.key : null
     return item
   }
-  /** The cover's image as the library has it, when one was chosen in this editor. */
-  const coverFile = ref<EditorFile | null>(null)
   /** The picture of the cover chosen as an image: its copy, or the upload's while it is made. */
   const coverSrc = computed(() => {
     const c = cover.value
@@ -797,9 +811,24 @@ export function usePostEditor(opts: {
       const p = await call<PostResponse>('GET', `${base}/posts/${encodeURIComponent(opts.postId)}`)
       fill(p)
       loadState.value = 'ready'
+      // before the checks: a cover ready in between would leave their answer behind
+      await readCover()
       askChecks()
     } catch (e) {
       loadState.value = failure(e).status === 404 ? 'missing' : 'error'
+    }
+  }
+
+  /** The saved cover as the library has it: one still being prepared is then followed. */
+  async function readCover() {
+    const c = cover.value
+    if (c?.source !== 'image') return
+    try {
+      const media = await call<MediaDto>('GET', `${base}/media/${encodeURIComponent(c.mediaId)}`)
+      if (cover.value?.source === 'image' && cover.value.mediaId === media.id)
+        coverFile.value = fromMedia(media)
+    } catch {
+      // deleted, or not for this person to see: the checks say what they can
     }
   }
 

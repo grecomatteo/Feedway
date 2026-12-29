@@ -40,8 +40,11 @@ export interface ScenarioOptions {
    * status reads, then `FINISHED`.
    */
   container_in_progress: { reads?: number; all?: boolean; times?: number }
-  /** Containers created from now end in `ERROR` (status 2207026, a video Meta cannot read). */
-  container_error: { times?: number }
+  /**
+   * Containers created from now end in `ERROR`: status 2207026 (a video Meta cannot read), or
+   * `code` 2207077 (seen with the files' host down, 29/12/2026: Meta does not document it).
+   */
+  container_error: { code?: '2207026' | '2207077'; times?: number }
   /** Every container read or published from now is `EXPIRED`: `media_publish` answers -2/2207020. */
   container_expired: { times?: number }
   /**

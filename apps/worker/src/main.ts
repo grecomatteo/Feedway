@@ -12,6 +12,7 @@ import {
   newSha256,
   createUrlDownloader,
   createCredentialEraser,
+  createFunnelProbe,
   createDb,
   createRuntime,
   createZipWriter,
@@ -113,6 +114,7 @@ async function main(): Promise<void> {
         // pictures go through the tunnel first, with Funnel behind (ADR 029)
         publicUrl: config.mediaUrl,
         imagesUrl: config.tunnel ? config.publicUrl : null,
+        mediaHostProbe: createFunnelProbe(config.mediaUrl),
         copiesKeptDays: config.mediaRetentionDays,
       },
       media: {

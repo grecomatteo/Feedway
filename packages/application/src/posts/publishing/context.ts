@@ -22,16 +22,17 @@ import {
 import { isUuid } from '../../identity/index.js'
 import type { ConnectionTokens } from '../../ports/connection-tokens.js'
 import type { Clock } from '../../ports/clock.js'
+import type { MediaHostProbe } from '../../ports/media-host-probe.js'
 import type { IdGenerator } from '../../ports/id-generator.js'
 import type { Storage } from '../../ports/storage.js'
 import type { JobQueue, TargetJobData } from '../../ports/job-queue.js'
 import type { Logger } from '../../ports/logger.js'
 import type { ConnectionCredentials, PlatformConnectors } from '../../ports/platform-connector.js'
+import { PublishError } from '../../ports/platform-publisher.js'
 import type {
   PlatformLoad,
   PlatformPublisher,
   PlatformPublishers,
-  PublishError,
   PlatformQuota,
   PublishTarget,
 } from '../../ports/platform-publisher.js'
@@ -40,7 +41,14 @@ import type { PublishingTargetRecord, TargetStepPatch } from '../../ports/publis
 import type { PublishingHistory } from '../../ports/publishing-history.js'
 import type { Tx } from '../../ports/tx.js'
 import type { UnitOfWork } from '../../ports/unit-of-work.js'
-import { delayToldOf, filesHeldOf, onOtherHost, retriedAtOf, withFilesHeld } from './retry-mark.js'
+import {
+  delayToldOf,
+  filesHeldOf,
+  maybeFileOf,
+  onOtherHost,
+  retriedAtOf,
+  withFilesHeld,
+} from './retry-mark.js'
 
 // What the jobs of the publishing share (plan 07 Task 7): who published, the way to the
 // platform, the moves of a destination with their events. Every step reads its destination
@@ -66,6 +74,8 @@ export interface PublishingWorkerDeps {
    * `publicUrl` behind it when Meta cannot reach them. null: the pictures are on `publicUrl` only.
    */
   imagesUrl: URL | null
+  /** The addresses of `publicUrl`, asked after an error that may be the file; null: not measured. */
+  mediaHostProbe: MediaHostProbe | null
   ids: IdGenerator
   newPublicToken: () => string
   /** Where the copies are: a cover is read from here when the platform takes its bytes. */
@@ -415,6 +425,37 @@ export function afterUnreachable(
     },
     tell,
   }
+}
+
+/** So many errors that may be the file's, with the host answering, and the file is the cause. */
+const MAYBE_FILE_LIMIT = 3
+
+/** The files' host now, after an error that may also be the file's; null: nothing to know. */
+export async function mediaHostNow(
+  deps: Pick<PublishingWorkerDeps, 'mediaHostProbe' | 'logger'>,
+  result: unknown,
+): Promise<'answers' | 'down' | 'unknown' | null> {
+  if (!(result instanceof PublishError) || !result.maybeFile) return null
+  // nobody measures this host: the usual attempts, then the error is believed
+  if (deps.mediaHostProbe === null) return 'answers'
+  try {
+    const found = await deps.mediaHostProbe.measure()
+    if (found === null) return 'unknown'
+    return found.length > 0 && found.every((a) => a.ok) ? 'answers' : 'down'
+  } catch (error) {
+    deps.logger.warn({ err: error }, "the files' host could not be measured")
+    return 'unknown'
+  }
+}
+
+/** The count of those errors after this one; the file is refused at `MAYBE_FILE_LIMIT`. */
+export function countMaybeFile(
+  target: Pick<PublishingTargetRecord, 'verification'>,
+  host: 'answers' | 'down' | 'unknown',
+): { count: number; refused: boolean } {
+  const count =
+    host === 'down' ? 0 : host === 'unknown' ? maybeFileOf(target) : maybeFileOf(target) + 1
+  return { count, refused: count >= MAYBE_FILE_LIMIT }
 }
 
 /** The step tried again after `afterUnreachable`, with the word to the people when it is late. */
