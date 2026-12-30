@@ -11,7 +11,7 @@ Richiesta esplicita di Matteo: includere landing, ricerca dei concorrenti e work
 - Struttura in 11 sezioni (L02–L12 sotto), decisa il 29 ottobre.
 - Le funzioni non ancora disponibili si mostrano con l'etichetta **"In arrivo"**: la landing non promette ciò che non c'è.
 
-**Richiedi una demo** apre un modulo: nome, agenzia, email (obbligatori); telefono, numero di clienti e messaggio (facoltativi). A Matteo arriva un'email per parlarne; il sito non salva le richieste e non usa cookie (deciso il 2026-10-29, ADR 016). Dopo l'invio: "Richiesta inviata, ti scriviamo noi". Il modulo va disegnato con stati di errore, invio in corso e conferma, anche da telefono. Prezzi, prova gratuita e testimonianze restano esclusi.
+**Richiedi una demo** apre un modulo: nome, agenzia, email (obbligatori); telefono, numero di clienti e messaggio (facoltativi). A Matteo arriva un'email per parlarne; il sito tiene solo una copia di 30 giorni della richiesta e non usa cookie (ADR 016). Dopo l'invio: "Richiesta inviata, ti scriviamo noi". Il modulo va disegnato con stati di errore, invio in corso e conferma, anche da telefono. Prezzi, prova gratuita e testimonianze restano esclusi.
 
 I testi qui sotto sono la base decisa. Le formulazioni si possono rifinire, ma senza cambiare il messaggio. Prima della pubblicazione ogni funzione mostrata va allineata a ciò che esiste davvero.
 
