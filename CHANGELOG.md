@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.21.5](https://github.com/grecomatteo/Feedway/compare/v0.21.4...v0.21.5) (2026-12-30)
+
+
+### Novità
+
+* **posts:** riconoscere i post tolti da Instagram e Facebook dopo l'uscita ([#516](https://github.com/grecomatteo/Feedway/issues/516)) ([f58c880](https://github.com/grecomatteo/Feedway/commit/f58c8807c36c39457202bcf9e9f25609023539eb))
+* **publishing:** video mandati direttamente a Meta, Funnel di riserva ([#519](https://github.com/grecomatteo/Feedway/issues/519)) ([ccb675d](https://github.com/grecomatteo/Feedway/commit/ccb675db833d67a0495aadd3f3c873a7f8d9c6d6))
+* **site:** copia di 30 giorni delle richieste di demo ([#518](https://github.com/grecomatteo/Feedway/issues/518)) ([a040f8a](https://github.com/grecomatteo/Feedway/commit/a040f8addbe70a6d5ee992455ae5796bf2110928))
+
+
+### Documentazione
+
+* **ops:** README e guida della prova 0.21.5 ([#520](https://github.com/grecomatteo/Feedway/issues/520)) ([9eab757](https://github.com/grecomatteo/Feedway/commit/9eab757311364f723dc042f2361c0171d1a9d412))
+
 ## [0.21.4](https://github.com/grecomatteo/Feedway/compare/v0.21.3...v0.21.4) (2026-12-29)
 
 
