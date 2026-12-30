@@ -89,10 +89,19 @@ export interface PublishTarget {
   externalPostId: string | null
 }
 
-/** A public address the platform downloads (`/m/*`), in the order of the post. */
-export interface PublishFile {
-  kind: 'image' | 'video'
-  url: string
+/**
+ * A file of the post, in its order: a public address the platform downloads (`/m/*`). A video
+ * also has its bytes, for a platform that takes them (ADR 030): `open` streams it from the
+ * storage each time it is asked, never whole in memory; null when the copy is gone.
+ */
+export type PublishFile =
+  | { kind: 'image'; url: string }
+  | { kind: 'video'; url: string; open: () => Promise<VideoBytes | null> }
+
+/** A stored video as a stream: read it to the end, or stop iterating it, to release the file. */
+export interface VideoBytes {
+  body: AsyncIterable<Uint8Array>
+  size: number
 }
 
 export interface PublishFiles {

@@ -494,5 +494,6 @@ export type {
   StepUsage,
   VerifyContext,
   VerifyResult,
+  VideoBytes,
 } from './ports/platform-publisher.js'
 export * from './platforms/meta/index.js'

@@ -11,7 +11,7 @@ I passi segnati **(non verificato)** vengono dalla documentazione di Cloudflare 
 | `dominio`, `www` (rimanda) | Cloudflare Pages | nessuna VPS | il sito | chiunque |
 | `pub.dominio` | tunnel `cloudflared` | `web:3003`, `mcp:3101` | `/share/`, `/carica/`, `/robots.txt`, `/mcp`, l'accesso degli agenti e le foto per Meta (`/m/*.jpg`) | clienti, chat, Meta |
 | `app.dominio` | tunnel `cloudflared` + Cloudflare Access | `web:3002` | il pannello | Matteo e i soci |
-| `*.ts.net` di Funnel | Tailscale Funnel | `web:3001` | solo `/m/*` e `/robots.txt`: i video, e le foto di riserva | Meta |
+| `*.ts.net` di Funnel | Tailscale Funnel | `web:3001` | solo `/m/*` e `/robots.txt`: foto e video di riserva | Meta |
 | `*.ts.net` del pannello | tailnet | `web:3000` | il pannello senza Access (**porta di servizio**), `/api/v1` con i token `fwp_` | Matteo se Cloudflare è giù, script |
 
 - Le regole del tunnel sono in `docker/cloudflared/config.json`. `install.sh` e `update.sh` scrivono da lì `.state/cloudflared/config.yml` con l'id del tunnel e i nomi presi da `PANEL_URL` e `PUBLIC_URL`, e lo fanno controllare a `cloudflared tunnel ingress validate`. Tutto ciò che non è in elenco risponde 404.
@@ -96,7 +96,7 @@ Se il file delle credenziali è uscito dalla VPS, o per una rotazione:
 ## Cloudflare giù
 
 - Fermi: il sito, `pub.dominio` (link dei clienti, link di caricamento, chat) e `app.dominio`.
-- Funzionano: la pubblicazione dei post (Meta scarica i video da Funnel; le foto non trovate su `pub.dominio` le riprova subito da Funnel), il worker, i backup.
+- Funzionano: la pubblicazione dei post (i video li manda il worker, con Funnel di riserva; le foto non trovate su `pub.dominio` le riprova subito da Funnel), il worker, i backup.
 - Si entra dalla **porta di servizio**: con Tailscale acceso, `https://<nome-del-pannello>.<tailnet>.ts.net`, con password e secondo fattore (le passkey valgono solo su `app.dominio`).
 - Quando Cloudflare torna, `cloudflared` si ricollega da solo; controlla con i comandi di «Controlli».
 

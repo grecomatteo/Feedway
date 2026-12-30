@@ -27,8 +27,12 @@ import {
   normalizeCaption,
   publishCallError,
   publishErrorOf,
+  sendVideo,
   stepUsage,
   tokenCredentials,
+  UPLOAD_START_WITHIN_MS,
+  UPLOAD_TRIES,
+  withUnreachable,
   type MetaPublisherDeps,
   type PostReads,
 } from './publish-support.js'
@@ -53,7 +57,13 @@ const containerSchema = z.object({
   finished: z.boolean(),
   /** it ended in `ERROR`: made again in its place, the others are kept */
   failed: z.boolean().optional(),
+  /**
+   * A video sent as bytes (ADR 030); missing: Meta fetches it from its address. `tried`: a
+   * sending began, so Meta is asked first how much it has; `sent`: it has it all.
+   */
+  upload: z.object({ uri: z.string(), tried: z.boolean(), sent: z.boolean() }).optional(),
 })
+type Container = z.infer<typeof containerSchema>
 
 /** What `post_targets.meta_ids` holds for an Instagram destination. */
 const idsSchema = z.object({
@@ -65,6 +75,15 @@ const idsSchema = z.object({
   /** The last read of each container's state. */
   checkedAt: z.record(z.string(), z.iso.datetime()),
   mediaId: metaId.nullable(),
+  /** This round's next videos go by their address: Meta did not take their bytes (ADR 030). */
+  videosByUrl: z.boolean().optional(),
+  /** The sendings of this round that failed, up to `UPLOAD_TRIES`. */
+  uploadFailures: z.number().int().nonnegative().optional(),
+  /**
+   * The containers that took bytes and ended in `ERROR`: with one, the videos stay on their
+   * address (a bad video would otherwise be sent again whole at every attempt).
+   */
+  bytesFailed: z.number().int().nonnegative().optional(),
   /**
    * The collaborators sent with the container that carries them (D-125, `sentCollaboratorsOf`);
    * `dropped`: Meta refused them, the container was made again without.
@@ -105,11 +124,23 @@ class ContainerFailed extends Error {
   }
 }
 
-function containerError(platformCode: string | null): PublishError {
+/** A container ended in `ERROR` with a video's bytes: the video goes by its address, in a new step. */
+class BytesGivenUp extends Error {}
+
+const maybeUnreachable = (platformCode: string | null) =>
+  platformCode === MAYBE_UNREACHABLE_SUBCODE ||
+  (platformCode !== null && MEDIA_UNREACHABLE_SUBCODES.has(platformCode))
+
+/** `fetched`: Meta downloads a file for this container; false: it had every byte already. */
+function containerError(platformCode: string | null, fetched: boolean): PublishError {
   const maybeFile = platformCode === MAYBE_UNREACHABLE_SUBCODE
   // Meta could not download the video (Feedway's public host down for a moment): the file may
   // be right, the round starts again at the next attempt (D-131.2)
-  return maybeFile || (platformCode !== null && MEDIA_UNREACHABLE_SUBCODES.has(platformCode))
+  const unreachable = maybeUnreachable(platformCode)
+  // nothing to reach: the video itself, tried again because Meta does not document the code
+  if (unreachable && !fetched)
+    return new PublishError({ kind: 'transient', code: 'media_rejected', platformCode })
+  return unreachable
     ? new PublishError({ kind: 'transient', code: 'media_unreachable', platformCode, maybeFile })
     : new PublishError({ kind: 'permanent', code: 'media_rejected', platformCode })
 }
@@ -156,11 +187,31 @@ const statusOf = (raw: string | null) => {
 /** The search starts a little before the step: the two clocks may not agree (Scelta 7). */
 const CLOCK_SKEW_MS = 2 * 60_000
 
+/** A reel's cover is an image Meta fetches, unless it is a frame of the video. */
+const coverUrlOf = (target: PublishTarget, files: PublishFiles): string | null =>
+  target.type === 'reel' && files.cover !== null && 'url' in files.cover ? files.cover.url : null
+
+/** Meta did not take the bytes of a video at all, for a reason that may not hold for its address. */
+const refusedBytes = (err: unknown): boolean =>
+  err instanceof PublishError &&
+  err.kind === 'permanent' &&
+  (err.code === 'permission_missing' || err.code === 'meta_error')
+
 /** The files the container of a post asks Meta to fetch, when they are all of one kind. */
-function fetchedKind(target: PublishTarget, files: PublishFiles): PublishFile['kind'] | null {
-  const kinds = new Set(files.items.map((f) => f.kind))
+function fetchedKind(
+  target: PublishTarget,
+  files: PublishFiles,
+  ids: InstagramIds,
+): PublishFile['kind'] | null {
+  const byUrl = (i: number) => {
+    const container = target.type === 'carousel' ? ids.children[i] : ids.container
+    return container == null ? ids.videosByUrl === true : container.upload === undefined
+  }
+  // a video sent as bytes is not fetched
+  const fetched = files.items.filter((f, i) => f.kind === 'image' || byUrl(i))
+  const kinds = new Set(fetched.map((f) => f.kind))
   // the cover of a reel is fetched with its video
-  if (target.type === 'reel' && files.cover !== null && 'url' in files.cover) kinds.add('image')
+  if (coverUrlOf(target, files) !== null) kinds.add('image')
   const [kind] = kinds
   return kinds.size === 1 ? (kind ?? null) : null
 }
@@ -175,11 +226,17 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
   const expired = (ids: InstagramIds) =>
     clock.now().getTime() - new Date(ids.createdAt).getTime() >= CONTAINER_LIFETIME_MS
 
-  function fileParams(file: PublishFile): Record<string, string> {
-    return file.kind === 'image' ? { image_url: file.url } : { video_url: file.url }
+  /** `bytes`: a video is sent after, instead of fetched from its address. */
+  function fileParams(file: PublishFile, bytes: boolean): Record<string, string> {
+    if (file.kind === 'image') return { image_url: file.url }
+    return bytes ? { upload_type: 'resumable' } : { video_url: file.url }
   }
 
-  function containerParams(target: PublishTarget, files: PublishFiles): Record<string, string> {
+  function containerParams(
+    target: PublishTarget,
+    files: PublishFiles,
+    bytes: boolean,
+  ): Record<string, string> {
     const caption = target.caption === '' ? {} : { caption: target.caption }
     const [first] = files.items
     if (first === undefined) throw new Error('a destination without files cannot be prepared')
@@ -187,7 +244,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       case 'photo':
         return { image_url: first.url, ...caption }
       case 'story':
-        return { media_type: 'STORIES', ...fileParams(first) }
+        return { media_type: 'STORIES', ...fileParams(first, bytes) }
       case 'reel': {
         const cover =
           files.cover === null
@@ -197,7 +254,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
               : { thumb_offset: String(files.cover.offsetMs) }
         return {
           media_type: 'REELS',
-          video_url: first.url,
+          ...fileParams(first, bytes),
           share_to_feed: String(target.shareToFeed),
           ...cover,
           ...caption,
@@ -217,14 +274,21 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
     ids: InstagramIds,
     id: string,
     signal: AbortSignal,
-  ): Promise<{ status: MetaContainerStatus['statusCode']; usage: MetaUsage } | null> {
+    upload: boolean,
+  ): Promise<{
+    status: MetaContainerStatus['statusCode']
+    uploaded: boolean
+    usage: MetaUsage
+  } | null> {
     const last = ids.checkedAt[id]
     const now = clock.now()
     if (last !== undefined && now.getTime() - new Date(last).getTime() < STATUS_INTERVAL_MS)
       return null
-    const read = await classified(clock, () => client.getContainerStatus(credentials, id, signal), {
-      uncertainAs: 'transient',
-    })
+    const read = await classified(
+      clock,
+      () => client.getContainerStatus(credentials, id, signal, { upload }),
+      { uncertainAs: 'transient' },
+    )
     ids.checkedAt[id] = now.toISOString()
     const status = read.data.statusCode
     if (status === 'EXPIRED') throw new ContainersGone()
@@ -232,7 +296,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
     if (status === 'PUBLISHED') throw new PublishError({ kind: 'uncertain', code: 'meta_error' })
     if (status === 'ERROR')
       throw new ContainerFailed(read.data.status?.match(/\b2207\d{3}\b/)?.[0] ?? null)
-    return { status, usage: read.usage }
+    return { status, uploaded: read.data.uploaded, usage: read.usage }
   }
 
   const nextRead = (ids: InstagramIds, id: string) =>
@@ -246,6 +310,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
   ): Promise<StepResult> {
     const credentials = tokenCredentials(target.credentials)
     const ig = target.account.externalId
+    const startedAt = clock.now().getTime()
     let usage: MetaUsage = { app: null, business: [] }
     const create = async (params: Record<string, string>) => {
       const made = await classified(
@@ -255,7 +320,7 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
         { uncertainAs: 'transient' },
       )
       usage = made.usage
-      return made.data.id
+      return made.data
     }
     /**
      * The container that carries the post (a photo, a reel, a carousel's own), with its
@@ -267,80 +332,185 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       const names = target.collaborators
       if (names.length === 0 || target.type === 'story') return create(params)
       try {
-        const id = await create({ ...params, collaborators: JSON.stringify(names) })
+        const made = await create({ ...params, collaborators: JSON.stringify(names) })
         ids.collaborators = { names: [...names], dropped: null }
-        return id
+        return made
       } catch (err) {
         if (!(err instanceof PublishError && err.kind === 'permanent' && err.code === 'meta_error'))
           throw err
-        const id = await create(params)
+        const made = await create(params)
         ids.collaborators = { names: [...names], dropped: { platformCode: err.platformCode } }
-        return id
+        return made
       }
     }
-    const wait = (id: string): StepResult => ({
+    /**
+     * The container of one file. A video's takes its bytes (ADR 030), unless Meta refuses them
+     * here or refused them before: then it is made, in the same step, with its address.
+     */
+    const createFor = async (
+      file: PublishFile | undefined,
+      make: (bytes: boolean) => ReturnType<typeof create>,
+    ): Promise<Container> => {
+      if (file?.kind === 'video' && ids.videosByUrl !== true) {
+        try {
+          const { id, uploadUri: uri } = await make(true)
+          if (uri !== null)
+            return { id, finished: false, upload: { uri, tried: false, sent: false } }
+        } catch (err) {
+          if (!refusedBytes(err)) throw err
+        }
+        ids.videosByUrl = true
+      }
+      return { id: (await make(false)).id, finished: false }
+    }
+    const waitUntil = (retryAt: Date): StepResult => ({
       outcome: 'wait',
       reason: 'processing',
       metaIds: ids,
-      retryAt: nextRead(ids, id),
+      retryAt,
       ...stepUsage(usage),
     })
+    const wait = (id: string) => waitUntil(nextRead(ids, id))
+    /** From now this round's videos go by their address; also the ones still to send. */
+    const byAddress = async () => {
+      ids.videosByUrl = true
+      delete ids.uploadFailures
+      // each of the others would use up the attempts of the post
+      for (const child of ids.children) if (child.upload?.sent === false) child.failed = true
+      await ctx.saveIds(ids)
+    }
     /** true: finished; false: still working, wait for the next read. */
-    const finish = async (container: z.infer<typeof containerSchema>) => {
+    const finish = async (container: Container) => {
       if (container.finished) return true
       let read: Awaited<ReturnType<typeof readStatus>>
       try {
-        read = await readStatus(credentials, ids, container.id, ctx.signal)
+        const upload = container.upload !== undefined
+        read = await readStatus(credentials, ids, container.id, ctx.signal, upload)
       } catch (err) {
         if (!(err instanceof ContainerFailed)) throw err
         // the failed container expires by itself, no post comes out: read again (a «Riprova»), it
         // would only fail again. A carousel's file is made
         // again alone: tried for hours, the good ones would use up Meta's 400 containers a day.
         // When the main one failed any file may be the cause: all of them are made again
-        if (container === ids.container) await ctx.saveIds(freshIds(clock.now()))
+        const main = container === ids.container
+        if (container.upload !== undefined) {
+          const before = ids.bytesFailed ?? 0
+          ids.bytesFailed = before + 1
+          // the cover, which Meta fetches, may be the cause: first from its other address
+          if (
+            coverUrlOf(target, files) !== null &&
+            maybeUnreachable(err.platformCode) &&
+            before === 0
+          ) {
+            await ctx.saveIds({ ...freshIds(clock.now()), bytesFailed: ids.bytesFailed })
+            throw containerError(err.platformCode, true)
+          }
+          // whatever the reason, Meta did not make a video of these bytes: its address may do
+          if (main) ids.container = null
+          else container.failed = true
+          await byAddress()
+          throw new BytesGivenUp()
+        }
+        // Meta did not reach the video: its bytes are tried again, if they never failed there
+        const stay = ids.bytesFailed !== undefined
+        if (main)
+          await ctx.saveIds({
+            ...freshIds(clock.now()),
+            ...(stay && { bytesFailed: ids.bytesFailed, videosByUrl: true }),
+          })
         else {
           container.failed = true
+          if (!stay) delete ids.videosByUrl
           await ctx.saveIds(ids)
         }
-        throw containerError(err.platformCode)
+        // a carousel's own container fetches nothing: only its files do
+        const fetched =
+          target.type !== 'carousel' || !main || ids.children.some((c) => c.upload === undefined)
+        throw containerError(err.platformCode, fetched)
       }
       if (read === null) return false
       usage = read.usage
       container.finished = read.status === 'FINISHED'
+      if (container.upload !== undefined && (container.finished || read.uploaded))
+        container.upload.sent = true
       await ctx.saveIds(ids)
       return container.finished
+    }
+    /**
+     * The bytes of a video to its container; null: Meta has them, or fetches the video itself.
+     * Otherwise the step ends here, and a new one goes on.
+     */
+    const send = async (
+      container: Container,
+      file: PublishFile | undefined,
+    ): Promise<StepResult | null> => {
+      const { upload } = container
+      if (upload === undefined || upload.sent || file?.kind !== 'video') return null
+      // the last sending may have arrived whole, and only its answer was lost
+      if (upload.tried) {
+        const before = ids.checkedAt[container.id]
+        if ((await finish(container)) || container.upload?.sent === true) return null
+        // read less than a minute ago: not known, and never sent over what may be there
+        if (ids.checkedAt[container.id] === before) return wait(container.id)
+      }
+      if (clock.now().getTime() - startedAt > UPLOAD_START_WITHIN_MS) return waitUntil(clock.now())
+      upload.tried = true
+      await ctx.saveIds(ids)
+      const result = await sendVideo(clock, file, ctx.signal, (video) =>
+        client.uploadVideo(credentials, { uploadUri: upload.uri }, video, ctx.signal),
+      )
+      if (result.outcome === 'sent') {
+        upload.sent = true
+        await ctx.saveIds(ids)
+        return null
+      }
+      ids.uploadFailures = (ids.uploadFailures ?? 0) + 1
+      if (result.outcome === 'failed' && ids.uploadFailures < UPLOAD_TRIES) {
+        await ctx.saveIds(ids)
+        throw result.error
+      }
+      // the container expires by itself: another one, which fetches the video from its address
+      if (container === ids.container) ids.container = null
+      await byAddress()
+      return waitUntil(clock.now())
     }
 
     if (target.type === 'carousel') {
       for (const [i, file] of files.items.entries()) {
         const made = ids.children[i]
         if (made !== undefined && made.failed !== true) continue
-        const id = await fetching(file.kind, () =>
-          create({
-            is_carousel_item: 'true',
-            // the carousel's video items: `media_type=VIDEO` (not verified)
-            ...(file.kind === 'video' ? { media_type: 'VIDEO' } : {}),
-            ...fileParams(file),
-          }),
+        const child = await fetching(file.kind, () =>
+          createFor(file, (bytes) =>
+            create({
+              is_carousel_item: 'true',
+              ...(file.kind === 'video' ? { media_type: 'VIDEO' } : {}),
+              ...fileParams(file, bytes),
+            }),
+          ),
         )
         // an image is ready at once; a video is read before the carousel is made
-        ids.children[i] = { id, finished: file.kind === 'image' }
+        ids.children[i] = file.kind === 'image' ? { ...child, finished: true } : child
         await ctx.saveIds(ids)
       }
-      let unreachable: PublishError | null = null
+      for (const [i, child] of ids.children.entries()) {
+        const later = await send(child, files.items[i])
+        if (later !== null) return later
+      }
+      let failed: PublishError | null = null
       for (const [i, child] of ids.children.entries()) {
         try {
           const finished = await fetching(files.items[i]?.kind ?? null, () => finish(child))
-          if (!finished && unreachable === null) return wait(child.id)
+          if (!finished && failed === null) return wait(child.id)
         } catch (err) {
-          if (!(err instanceof PublishError && err.code === 'media_unreachable')) throw err
+          if (!(err instanceof PublishError && child.failed === true && err.kind === 'transient'))
+            throw err
           // the others are read too: all the failed ones are made again together, next round
-          unreachable ??= err
+          failed ??= err
         }
       }
-      if (unreachable !== null) throw unreachable
+      if (failed !== null) throw failed
       if (ids.container === null) {
-        const id = await createMain({
+        const { id } = await createMain({
           media_type: 'CAROUSEL',
           children: ids.children.map((c) => c.id).join(','),
           ...(target.caption === '' ? {} : { caption: target.caption }),
@@ -349,9 +519,14 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
         await ctx.saveIds(ids)
       }
     } else if (ids.container === null) {
-      const id = await createMain(containerParams(target, files))
-      ids.container = { id, finished: false }
+      ids.container = await createFor(files.items[0], (bytes) =>
+        createMain(containerParams(target, files, bytes)),
+      )
       await ctx.saveIds(ids)
+    }
+    if (target.type !== 'carousel') {
+      const later = await send(ids.container, files.items[0])
+      if (later !== null) return later
     }
     if (!(await finish(ids.container))) return wait(ids.container.id)
     return {
@@ -455,23 +630,37 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       // container is read first, as `publish` does, never made again over a post that is out
       if (known !== null && expired(known))
         await assertNotPublished(tokenCredentials(target.credentials), known, ctx.signal)
-      const kind = fetchedKind(target, files)
+      const round = async (of: InstagramIds): Promise<StepResult> => {
+        try {
+          return await prepareRound(target, files, ctx, of)
+        } catch (err) {
+          if (!(err instanceof BytesGivenUp)) throw err
+          return {
+            outcome: 'wait',
+            reason: 'processing',
+            metaIds: of,
+            retryAt: clock.now(),
+            ...stepUsage({ app: null, business: [] }),
+          }
+        }
+      }
       let ids = known === null || expired(known) ? freshIds(clock.now()) : known
       if (ids !== known) await ctx.saveIds(ids)
       try {
-        return await fetching(kind, () => prepareRound(target, files, ctx, ids))
+        return await round(ids)
       } catch (err) {
-        if (!(err instanceof ContainersGone)) throw err
+        if (!(err instanceof ContainersGone))
+          throw withUnreachable(err, fetchedKind(target, files, ids))
       }
       // expired while waiting: one new round from the start (§9.5), then the worker waits
       ids = freshIds(clock.now())
       await ctx.saveIds(ids)
       try {
-        return await fetching(kind, () => prepareRound(target, files, ctx, ids))
+        return await round(ids)
       } catch (err) {
         if (err instanceof ContainersGone)
           throw new PublishError({ kind: 'transient', code: 'meta_error' })
-        throw err
+        throw withUnreachable(err, fetchedKind(target, files, ids))
       }
     },
 

@@ -12,6 +12,7 @@ const POST_KEYS = new Set([
   'description',
   'permalink_url',
   'upload_url',
+  'uri',
 ])
 // cursors encode object ids
 const CURSOR_KEYS = new Set(['after', 'before'])

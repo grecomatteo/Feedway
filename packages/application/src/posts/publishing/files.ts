@@ -1,6 +1,6 @@
 import type { CopyRequest, ImageHost, RuleReport } from '@app/domain'
 import { publishCopiesOf, requestPublishCopies } from '../../media/index.js'
-import type { CoverImage, PublishFiles } from '../../ports/platform-publisher.js'
+import type { CoverImage, PublishFile, PublishFiles } from '../../ports/platform-publisher.js'
 import type { Storage } from '../../ports/storage.js'
 import type { PostRecord } from '../../ports/posts.js'
 import type { PublishingTargetRecord } from '../../ports/publishing.js'
@@ -82,14 +82,19 @@ export async function destinationCopies(
   const urls = states.map(({ state }) => {
     if (state.status !== 'ready' || state.copy.publicToken === null)
       throw new Error('copy not ready')
-    const { mime, publicToken } = state.copy
+    const { mime, publicToken, storageKey } = state.copy
     return {
       kind: mime === 'video/mp4' ? ('video' as const) : ('image' as const),
       url: publicFileUrl(hostFor(hosts, mime, onOther), publicToken, mime),
-      storageKey: state.copy.storageKey,
+      storageKey,
     }
   })
-  const items = urls.slice(0, destination.media.length).map(({ kind, url }) => ({ kind, url }))
+  const items = urls
+    .slice(0, destination.media.length)
+    .map(({ kind, url, storageKey }): PublishFile =>
+      // a video's bytes for a platform that takes them (ADR 030), read only when it asks
+      kind === 'image' ? { kind, url } : { kind, url, open: () => deps.storage.get(storageKey) },
+    )
   const cover = destination.cover ? urls[destination.media.length] : undefined
   const pictures = urls.some((u) => u.kind === 'image')
   return {

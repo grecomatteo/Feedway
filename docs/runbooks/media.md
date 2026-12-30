@@ -44,7 +44,7 @@ Il nome di agenzia e file nelle cartelle è un id: per sapere a quale file corri
 
 ## Cos'è
 
-Meta scarica foto e video da un indirizzo pubblico, senza accesso. Per questo Feedway ha un secondo indirizzo, diverso da quello del pannello (§16.1, ADR 005):
+Meta scarica le foto da un indirizzo pubblico, senza accesso. I video di reel, storie e caroselli li manda il worker (ADR 030) e l'indirizzo è la riserva. Per questo Feedway ha un secondo indirizzo, diverso da quello del pannello (§16.1, ADR 005):
 
 - su `PUBLIC_URL` rispondono solo: `/m/<token>.jpg` e `/m/<token>.mp4` (le copie da pubblicare), `/robots.txt`, le pagine del cliente `/share/*` (tappa 10), le pagine di caricamento `/carica/*`, il server MCP `/mcp` con i suoi metadati `/.well-known/oauth-protected-resource[/mcp]`, e il server di autorizzazione degli agenti (`/api/auth/oauth2/{authorize,token,register,revoke}` e `/.well-known/oauth-authorization-server[/api/auth]`). Il servizio `mcp` è descritto in [agenti e MCP](agenti-mcp.md);
 - il pannello resta raggiungibile solo dalla rete Tailscale e non risponde a `/m/`;
@@ -53,7 +53,7 @@ Meta scarica foto e video da un indirizzo pubblico, senza accesso. Per questo Fe
 
 Nella fase iniziale l'host pubblico è un **secondo nodo Tailscale** (`tailscale-public`, di solito `feedway-media`), aperto a internet con **Tailscale Funnel**. Il nodo inoltra alla porta 3001 del web, che serve solo l'host pubblico, i percorsi `/m/`, `/share/`, `/carica/`, `/robots.txt`, `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server`; manda `/mcp` e `/.well-known/oauth-protected-resource` al servizio `mcp` (porta 3100). L'elenco è in `docker/tailscale-public/serve.json`.
 
-**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) Funnel serve solo `/m/` e `/robots.txt` (`serve-media.json`, il suo indirizzo è `MEDIA_URL`). Meta scarica da lì i video; foto e copertine (`/m/*.jpg`) le scarica da `pub.dominio`, e da Funnel quando `pub.dominio` non risponde. Le pagine dei clienti, i link di caricamento e le chat passano da `pub.dominio` con il tunnel di Cloudflare. I link di caricamento mandano i file oltre 16 MiB a pezzi, perché Cloudflare rifiuta le richieste sopra 100 MB.
+**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) Funnel serve solo `/m/` e `/robots.txt` (`serve-media.json`, il suo indirizzo è `MEDIA_URL`). Meta scarica da lì i video che il worker non è riuscito a mandare, e quelli di una Pagina in formato non da reel; foto e copertine (`/m/*.jpg`) le scarica da `pub.dominio`, e da Funnel quando `pub.dominio` non risponde. Le pagine dei clienti, i link di caricamento e le chat passano da `pub.dominio` con il tunnel di Cloudflare. I link di caricamento mandano i file oltre 16 MiB a pezzi, perché Cloudflare rifiuta le richieste sopra 100 MB.
 
 ## Accenderlo
 
@@ -115,6 +115,20 @@ Stampa gli ultimi 10 file pronti, di tutte le agenzie, con data, nome e indirizz
 - `./scripts/compose.sh exec tailscale-public tailscale funnel status` mostra cosa è aperto a internet: devono comparire solo `/m/`, `/share/` e `/robots.txt`.
 - Nel log del web le richieste dell'host pubblico hanno `"entry":"public"` e il percorso `/m/…`, senza token.
 - **503 con `Retry-After: 5`** su un indirizzo `/m/` ben formato: l'host pubblico ha già 3 letture in corso (una raffica di richieste, o un database lento che le tiene occupate) e chiede di riprovare; Meta riprova da sola. Un errore del database o del file dà invece **500**, con una riga `public request failed` nel log del web: in quel caso guarda `./scripts/compose.sh ps` e il log di `postgres`. Un indirizzo malformato o un file cancellato danno 404, subito.
+
+### I video mandati a Meta
+
+Il worker manda i video direttamente a `rupload.facebook.com` (ADR 030). Per vedere come è andata, dalla VPS:
+
+```bash
+./scripts/compose.sh logs --since 1h worker | grep -E "video sent to meta|meta refused the upload|the video could not be read"
+```
+
+- `video sent to meta`: arrivato, con i byte e la durata in millisecondi.
+- `meta refused the upload`: Meta non ha voluto i byte. Si riprova una volta dopo un minuto, poi il video passa dall'indirizzo di Funnel, da solo.
+- `the video could not be read`: il file non si legge dallo storage; guarda lo spazio e il disco della VPS.
+
+Un invio ha 240 secondi: con meno di 10 Mbit/s in uscita un video di 300 MB non ci sta (con tre video insieme ne servono 30), e dopo due tentativi passa dall'indirizzo.
 
 ### Gli indirizzi di Funnel
 

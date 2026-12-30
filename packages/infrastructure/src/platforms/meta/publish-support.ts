@@ -5,6 +5,7 @@ import {
   type PublishFile,
   type ConnectionCredentials,
   type StepUsage,
+  type VideoBytes,
 } from '@app/application'
 import { publishErrorCodeOfMeta, type PublishErrorCode } from '@app/domain'
 import type { MetaUsage } from '@app/domain/platforms/meta'
@@ -164,6 +165,52 @@ export async function fetching<T>(
     return await run()
   } catch (err) {
     throw withUnreachable(err, kind)
+  }
+}
+
+/**
+ * A video's bytes failed to go so many times: from then on it goes by its address (ADR 030). One
+ * new sending, because an interruption says nothing of the next one.
+ */
+export const UPLOAD_TRIES = 2
+
+/**
+ * A sending starts only this soon after its step did: with its own 240 seconds it then ends
+ * within the step's 300 (`TARGET_STEP_EXPIRE_SECONDS`). Later ones wait for a new step.
+ */
+export const UPLOAD_START_WITHIN_MS = 20_000
+
+/** Errors of the account or of the file: the way the video goes would not change them. */
+const NOT_THE_UPLOAD: ReadonlySet<PublishErrorCode> = new Set([
+  'rate_limited',
+  'token_invalid',
+  'account_restricted',
+  'file_wont_publish',
+])
+
+/**
+ * Sends a video's bytes. `sent`; `failed`: the sending itself did not work, with the error to
+ * try it again; `refused`: Meta does not take this video's bytes, so again is no use. Any other
+ * error, and a worker that stops, leave as they are.
+ */
+export async function sendVideo(
+  clock: Clock,
+  file: PublishFile & { kind: 'video' },
+  signal: AbortSignal,
+  send: (video: VideoBytes) => Promise<MetaResult<{ success: boolean }>>,
+): Promise<{ outcome: 'sent' } | { outcome: 'failed' | 'refused'; error: PublishError }> {
+  const video = await file.open()
+  // the copy is gone from the storage: its address would not give it either
+  if (video === null) throw new PublishError({ kind: 'permanent', code: 'file_wont_publish' })
+  try {
+    // what it may have left on Meta is never a post
+    const { data } = await classified(clock, () => send(video), { uncertainAs: 'transient' })
+    if (data.success) return { outcome: 'sent' }
+    return { outcome: 'failed', error: new PublishError({ kind: 'transient', code: 'meta_error' }) }
+  } catch (error) {
+    if (!(error instanceof PublishError) || signal.aborted || NOT_THE_UPLOAD.has(error.code))
+      throw error
+    return { outcome: error.kind === 'permanent' ? 'refused' : 'failed', error }
   }
 }
 

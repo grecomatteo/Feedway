@@ -79,26 +79,41 @@ export async function publishingWorld(
 }
 
 /** A photo uploaded and processed, as the library has it. */
-export async function readyPhoto(
+export const readyPhoto = async (
   tdb: TestDatabase,
   runtime: Runtime,
   admin: pg.Client,
   world: PublishingWorld,
+): Promise<string> =>
+  readyFile(tdb, runtime, admin, world, {
+    kind: 'image',
+    bytes: await jpegOfSizeWithGps(1080, 1350),
+  })
+
+/** A file uploaded and processed; a video needs ffmpeg. */
+export async function readyFile(
+  tdb: TestDatabase,
+  runtime: Runtime,
+  admin: pg.Client,
+  world: PublishingWorld,
+  { kind, bytes }: { kind: 'image' | 'video'; bytes: Buffer },
 ): Promise<string> {
+  const mime = kind === 'video' ? 'video/mp4' : 'image/jpeg'
   const id = await seed(tdb.runtimeUrl, (s) =>
     s.media(world.organizationId, world.workspaceId, {
       uploadedBy: world.ownerId,
-      kind: 'image',
+      kind,
       status: 'processing',
     }),
   )
-  const bytes = await jpegOfSizeWithGps(1080, 1350)
-  const key = `org/${world.organizationId}/media/${id}/original.jpg`
-  await runtime.storage.put(key, bytes, { contentType: 'image/jpeg' })
-  await admin.query(
-    "update media set storage_key = $2, mime = 'image/jpeg', size_bytes = $3 where id = $1",
-    [id, key, bytes.length],
-  )
+  const key = `org/${world.organizationId}/media/${id}/original.${kind === 'video' ? 'mp4' : 'jpg'}`
+  await runtime.storage.put(key, bytes, { contentType: mime })
+  await admin.query('update media set storage_key = $2, mime = $3, size_bytes = $4 where id = $1', [
+    id,
+    key,
+    mime,
+    bytes.length,
+  ])
   // a wake-up takes the next file at its agency's turn: files of other tests may come first
   for (let turn = 0; turn < 10; turn += 1) {
     await mediaProcess(
