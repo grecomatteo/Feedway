@@ -1,7 +1,8 @@
 // Cloudflare Pages Function for /api/richiesta-demo (ADR 016); the logic is in
 // shared/demo-function.ts. Bindings of the Pages project (docs/runbooks/sito-pubblico.md §3):
 //   DEMO_MAILER service binding to the feedway-demo-mail Worker, which sends the email
-//   DEMO_LIMIT  KV namespace that counts the requests (shared/demo-limit.ts); without it, no limit
+//   DEMO_LIMIT  KV namespace that counts the requests (shared/demo-limit.ts) and keeps a copy of
+//               each for 30 days (shared/demo-copy.ts); without it, neither
 import {
   handleDemoCheck,
   handleDemoPost,

@@ -92,12 +92,14 @@ const PERMISSIONS = [
       Se compili il modulo, ci mandi il tuo nome, il nome dell’agenzia e l’email, e se vuoi il
       telefono, quanti clienti gestisci e un messaggio. Li usiamo solo per risponderti e organizzare
       la demo, su tua richiesta (art. 6.1.b del GDPR, misure precontrattuali). Nome, agenzia ed
-      email servono per risponderti: senza, non possiamo farlo. Il sito non li salva: arrivano per
-      email, attraverso Cloudflare, nella nostra casella (<LegalValue
+      email servono per risponderti: senza, non possiamo farlo. Arrivano per email, attraverso
+      Cloudflare, nella nostra casella (<LegalValue
         :value="LEGAL.mailboxProvider"
         fallback="un servizio di posta"
-      />) e ci restano al massimo 12 mesi dall’ultimo contatto, poi li cancelliamo. Non li usiamo
-      per newsletter o pubblicità e non li diamo ad altri.
+      />) e ci restano al massimo 12 mesi dall’ultimo contatto, poi li cancelliamo. Una copia della
+      richiesta resta per 30 giorni in uno spazio riservato su Cloudflare, nel caso l’email non
+      arrivi, poi si cancella da sola. Non li usiamo per newsletter o pubblicità e non li diamo ad
+      altri.
     </p>
 
     <h2 id="account">Chi usa Feedway</h2>
@@ -238,10 +240,10 @@ const PERMISSIONS = [
         <LegalValue :value="LEGAL.backupProvider" fallback="uno spazio di archiviazione" />;
       </li>
       <li>
-        Cloudflare, che ospita questo sito, consegna le richieste del modulo, inoltra le email
-        scritte agli indirizzi del nostro dominio e porta al server le richieste del pannello e
-        delle pagine condivise con i clienti, controllando chi entra nel pannello (Cloudflare
-        Access);
+        Cloudflare, che ospita questo sito, consegna le richieste del modulo e ne tiene la copia,
+        inoltra le email scritte agli indirizzi del nostro dominio e porta al server le richieste
+        del pannello e delle pagine condivise con i clienti, controllando chi entra nel pannello
+        (Cloudflare Access);
       </li>
       <li>
         la casella che riceve le richieste di demo e le email sulla privacy:
@@ -311,7 +313,10 @@ const PERMISSIONS = [
         Quando un’agenzia smette di usare Feedway, cancelliamo i suoi dati come previsto
         dall’accordo con lei.
       </li>
-      <li>Richieste di demo: al massimo 12 mesi dall’ultimo contatto.</li>
+      <li>
+        Richieste di demo: al massimo 12 mesi dall’ultimo contatto nella nostra casella, e 30 giorni
+        la copia su Cloudflare.
+      </li>
       <li>
         Copie di sicurezza: ogni notte una copia cifrata del database e dei file. Ne teniamo 7
         giornaliere, 4 settimanali e 3 mensili; un file tolto resta nella copia 30 giorni. Un dato
