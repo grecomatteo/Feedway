@@ -96,15 +96,20 @@ describe('handleDemoPost', () => {
   })
 
   // shared/demo-limit.ts lets a request go when KV fails: the form keeps working
-  it('still sends when the limit store fails', async () => {
+  it('still sends when the store fails, and logs nothing of the person', async () => {
+    const error = quiet()
     const store = {
       get: vi.fn(() => Promise.reject(new Error('kv down'))),
-      put: vi.fn(() => Promise.resolve()),
+      put: vi.fn(() => Promise.reject(new Error('kv down'))),
     }
     const m = mailer(answer('{"ok":true}'))
     const res = await handleDemoPost(post(fields), { DEMO_MAILER: m, DEMO_LIMIT: store }, now)
     expect(res.status).toBe(200)
     expect(m.calls).toHaveLength(1)
+    const logged = error.mock.calls.flat().join(' ')
+    expect(logged).toContain('copy of the request was not saved')
+    expect(logged).not.toMatch(/paola|aurora/i)
+    error.mockRestore()
   })
 
   it('keeps a copy for 30 days, even when the email does not go', async () => {
