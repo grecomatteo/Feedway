@@ -52,6 +52,16 @@ export interface ScenarioOptions {
    * `code` 2207077 (seen with the files' host down, 29/12/2026: Meta does not document it).
    */
   container_error: { code?: '2207026' | '2207077'; times?: number }
+  /**
+   * Instagram: a container for a video sent as bytes (`upload_type=resumable`) is refused with
+   * `code` (10, no permission): the case Meta documents for apps without Login for Business.
+   */
+  resumable_refused: { code?: 10 | 100; times?: number }
+  /**
+   * The connection of a video sent as bytes drops: `midway` (the default) nothing is kept, as
+   * real Meta did on 30/12/2026; `answer` the video arrived whole and only the answer is lost.
+   */
+  upload_interrupted: { at?: 'midway' | 'answer'; times?: number }
   /** Every container read or published from now is `EXPIRED`: `media_publish` answers -2/2207020. */
   container_expired: { times?: number }
   /**

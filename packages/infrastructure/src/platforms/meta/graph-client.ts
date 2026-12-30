@@ -1,7 +1,10 @@
 import { createHmac, randomBytes } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { join } from 'node:path'
-import type { Clock, Logger } from '@app/application'
+import { pipeline, Readable } from 'node:stream'
+import type { Clock, Logger, VideoBytes } from '@app/application'
 import type { MetaBusinessUsage, MetaUsage } from '@app/domain/platforms/meta'
 import { z } from 'zod'
 import { classifyMetaError, MetaError } from './errors.js'
@@ -75,6 +78,8 @@ export interface MetaContainerStatus {
   statusCode: 'EXPIRED' | 'ERROR' | 'FINISHED' | 'IN_PROGRESS' | 'PUBLISHED' | 'UNKNOWN'
   /** With `ERROR`, Meta's subcode as text; never shown, kept only as a code. */
   status: string | null
+  /** The bytes sent with `uploadVideo` all arrived; false when not asked, or not said. */
+  uploaded: boolean
 }
 
 /** A published Instagram media, with the fields of §9.5 and §9.6. */
@@ -219,17 +224,23 @@ export interface MetaGraphClient {
     igUserId: string,
     signal?: AbortSignal,
   ): Promise<MetaResult<MetaPublishingLimit>>
-  /** `POST /{ig}/media`: a container, not yet published. */
+  /**
+   * `POST /{ig}/media`: a container, not yet published. With `upload_type=resumable` Meta gives
+   * the address for the video's bytes (`uploadVideo`); null without it, or when it is not one of
+   * `rupload.facebook.com`.
+   */
   createInstagramContainer(
     credentials: MetaTokenCredentials,
     igUserId: string,
     params: Record<string, string>,
     signal: AbortSignal,
-  ): Promise<MetaResult<{ id: string }>>
+  ): Promise<MetaResult<{ id: string; uploadUri: string | null }>>
+  /** `upload`: the container takes a video's bytes, read how much of it arrived too. */
   getContainerStatus(
     credentials: MetaTokenCredentials,
     containerId: string,
     signal: AbortSignal,
+    opts?: { upload: boolean },
   ): Promise<MetaResult<MetaContainerStatus>>
   /** `POST /{ig}/media_publish`: never repeated by the client, a timeout is uncertain. */
   publishInstagramContainer(
@@ -296,6 +307,17 @@ export interface MetaGraphClient {
     edge: 'video_reels' | 'video_stories',
     signal: AbortSignal,
   ): Promise<MetaResult<{ videoId: string }>>
+  /**
+   * A video's bytes to `rupload.facebook.com` (ADR 030), always whole: at the address Instagram
+   * gave with the container, or to a Page's upload session. Streamed, never repeated by the
+   * client; `video` is always released, also when nothing was sent.
+   */
+  uploadVideo(
+    credentials: MetaTokenCredentials,
+    to: { uploadUri: string } | { videoId: string },
+    video: VideoBytes,
+    signal: AbortSignal,
+  ): Promise<MetaResult<{ success: boolean }>>
   /** The hosted upload on `rupload.facebook.com`: Meta downloads `fileUrl`. */
   uploadHostedVideo(
     credentials: MetaTokenCredentials,
@@ -446,6 +468,11 @@ export interface MetaGraphClientOptions {
    * 120 s by default, well below the step's 300 s.
    */
   fileTimeoutMs?: number
+  /**
+   * The whole sending of a video's bytes: 240 s by default, so that it ends within the step's
+   * 300 s. 300 MB fit at 10 Mbit/s; a slower network goes back to the video's address (ADR 030).
+   */
+  uploadTimeoutMs?: number
   /** First wait between attempts; grows and is randomized. */
   retryBaseDelayMs?: number
   /** META_RECORD_DIR: redacted answers for Task 13. Used only in `live`. */
@@ -716,6 +743,96 @@ const businessUsageSchema = z.record(
   ),
 )
 
+/** `rupload`'s own errors: `{"debug_info":{"type":"PartialRequestError",…}}`, not a Graph error. */
+const uploadErrorSchema = z.object({
+  debug_info: z.object({ type: z.string().regex(/^[A-Za-z]{1,64}$/) }),
+})
+
+/**
+ * A stored video as the body of a request. `close` releases the file also when the request never
+ * began to read it.
+ */
+function videoBody(video: VideoBytes) {
+  const source = video.body[Symbol.asyncIterator]()
+  let started = false
+  let closed = false
+  let readError: unknown = null
+  const next = async (): Promise<IteratorResult<Uint8Array, undefined>> => {
+    if (closed) return { done: true, value: undefined }
+    started = true
+    try {
+      const part = await source.next()
+      return part.done === true ? { done: true, value: undefined } : part
+    } catch (err) {
+      readError = err
+      throw err
+    }
+  }
+  const close = async () => {
+    if (closed) return
+    // a generator never started has nothing to clean up in its own eyes: the file stays open
+    if (!started) await next()
+    closed = true
+    await source.return?.()
+  }
+  const body: AsyncIterable<Uint8Array> = {
+    [Symbol.asyncIterator]: () => ({
+      next,
+      return: async () => {
+        await close()
+        return { done: true, value: undefined }
+      },
+    }),
+  }
+  return { body, close, readError: () => readError }
+}
+
+/**
+ * A POST whose body is a stream, for the bytes of a video. Not `fetch`: it keeps a copy of all
+ * it sends (for a redirect), so a reel of 300 MB would stay whole in the worker's memory
+ * (measured on Node 24, 30/12/2026). Redirects are not followed.
+ */
+function postStream(
+  url: URL,
+  headers: Record<string, string>,
+  body: AsyncIterable<Uint8Array>,
+  signal: AbortSignal,
+): Promise<{ status: number; headers: Headers; text: string }> {
+  return new Promise((resolve, reject) => {
+    // the reason tells a timeout from a worker that stops
+    const fail = (err: unknown) => {
+      reject((signal.aborted ? signal.reason : err) as Error)
+    }
+    let answered = false
+    const send = url.protocol === 'http:' ? httpRequest : httpsRequest
+    const req = send(url, { method: 'POST', headers, signal }, (res) => {
+      answered = true
+      const parts: Buffer[] = []
+      res.on('data', (part: Buffer) => parts.push(part))
+      res.on('error', fail)
+      res.on('end', () => {
+        // answered before the end of the video: nothing more to send
+        if (!req.writableFinished) req.destroy()
+        const answer = new Headers()
+        for (const [name, values] of Object.entries(res.headersDistinct))
+          for (const value of values ?? []) answer.append(name, value)
+        resolve({
+          status: res.statusCode ?? 0,
+          headers: answer,
+          text: Buffer.concat(parts).toString('utf8'),
+        })
+      })
+    })
+    req.on('error', (err) => {
+      if (!answered) fail(err)
+    })
+    pipeline(Readable.from(body, { objectMode: false }), req, (err) => {
+      // Meta may refuse before it has read everything: its answer counts, not the cut
+      if (err && !answered) fail(err)
+    })
+  })
+}
+
 function parseJson(text: string): unknown {
   try {
     return JSON.parse(text)
@@ -873,6 +990,10 @@ interface CallSpec {
    * publish): the longer timeout (`fileTimeoutMs`).
    */
   fetchesFile?: boolean
+  /** The bytes of a video as the whole body (`uploadVideo`), with its own timeout. */
+  video?: AsyncIterable<Uint8Array>
+  /** The whole address, when Meta gave it (checked by `uploadUriOf`): `path` is not used. */
+  address?: string
 }
 
 export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphClient {
@@ -883,6 +1004,7 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
   const uploadBase = `${opts.baseUrl ?? UPLOAD_HOST}/video-upload/${opts.version}`
   const timeoutMs = opts.timeoutMs ?? 10_000
   const fileTimeoutMs = opts.fileTimeoutMs ?? 120_000
+  const uploadTimeoutMs = opts.uploadTimeoutMs ?? 240_000
   const baseDelay = opts.retryBaseDelayMs ?? 500
   const recordDir = opts.mode === 'live' ? (opts.recordDir ?? null) : null
   const redact = createRecordingRedactor()
@@ -894,6 +1016,25 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
     .replaceAll(/[-:]|\.\d+/g, '')
   const session = `${startedAt}-${randomBytes(3).toString('hex')}`
   let recorded = 0
+
+  /**
+   * The address Meta gave for a video's bytes, if it is one of its upload host: the token goes
+   * there. Never built here: Meta answered with another version than the one called (30/12/2026).
+   */
+  function uploadUriOf(raw: string | undefined): string | null {
+    if (raw === undefined) return null
+    const origin = new URL(opts.baseUrl ?? UPLOAD_HOST).origin
+    const url = URL.canParse(raw) ? new URL(raw) : null
+    if (
+      url?.origin === origin &&
+      url.username === '' &&
+      url.password === '' &&
+      /^\/ig-api-upload\/v\d+\.\d+\/[0-9A-Za-z_-]{1,64}$/.test(url.pathname)
+    )
+      return `${origin}${url.pathname}`
+    opts.logger.warn({ metaCall: 'ig_user/media' }, 'the upload address is not one of Meta')
+    return null
+  }
 
   async function record(name: string, status: number, body: unknown): Promise<void> {
     if (recordDir === null) return
@@ -926,7 +1067,8 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
       : (() => {
           const id = `dry-run-${randomBytes(8).toString('hex')}`
           // every write's answer: an id, Facebook's video sessions and stories, a success
-          return { id, video_id: id, post_id: id, success: true }
+          const uri = `${opts.baseUrl ?? UPLOAD_HOST}/ig-api-upload/${opts.version}/${id}`
+          return { id, video_id: id, post_id: id, success: true, uri }
         })()
     opts.logger.info({ metaCall: spec.name, method }, 'meta call skipped (dry-run)')
     const parsed = schema.safeParse(body)
@@ -937,7 +1079,9 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
   async function attempt<T>(spec: CallSpec, schema: z.ZodType<T>): Promise<MetaResult<T>> {
     const skipped = dryRun(spec, schema)
     if (skipped !== null) return skipped
-    const url = new URL(`${spec.host === 'upload' ? uploadBase : graphBase}${spec.path}`)
+    const url = new URL(
+      spec.address ?? `${spec.host === 'upload' ? uploadBase : graphBase}${spec.path}`,
+    )
     const method = spec.method ?? 'GET'
     const form = spec.file === undefined ? new URLSearchParams() : new FormData()
     for (const [k, v] of Object.entries(spec.params ?? {}))
@@ -961,18 +1105,32 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
       )
     } else if (spec.appToken !== undefined) headers.authorization = `Bearer ${spec.appToken}`
 
-    let res: Response
+    let res: { status: number; headers: Headers }
     let text: string
     const started = opts.clock.now().getTime()
     try {
-      const timeout = AbortSignal.timeout(spec.fetchesFile === true ? fileTimeoutMs : timeoutMs)
-      res = await fetch(url, {
-        method,
-        headers,
-        ...(method === 'POST' && spec.host !== 'upload' && { body: form }),
-        signal: spec.signal === undefined ? timeout : AbortSignal.any([timeout, spec.signal]),
-      })
-      text = await res.text()
+      const timeout = AbortSignal.timeout(
+        spec.video !== undefined
+          ? uploadTimeoutMs
+          : spec.fetchesFile === true
+            ? fileTimeoutMs
+            : timeoutMs,
+      )
+      const signal = spec.signal === undefined ? timeout : AbortSignal.any([timeout, spec.signal])
+      if (spec.video !== undefined) {
+        const sent = await postStream(url, headers, spec.video, signal)
+        res = sent
+        text = sent.text
+      } else {
+        const answer = await fetch(url, {
+          method,
+          headers,
+          ...(method === 'POST' && spec.host !== 'upload' && { body: form }),
+          signal,
+        })
+        res = answer
+        text = await answer.text()
+      }
     } catch (err) {
       // stopped from outside (the worker shuts down): like a timeout, the request may have acted
       if (spec.signal?.aborted === true)
@@ -1007,7 +1165,14 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
         usage,
       })
     }
-    if (body === undefined || !res.ok) {
+    const ok = res.status >= 200 && res.status < 300
+    const uploadError = uploadErrorSchema.safeParse(body)
+    if (uploadError.success && !ok)
+      opts.logger.warn(
+        { metaCall: spec.name, uploadError: uploadError.data.debug_info.type },
+        'meta refused the upload',
+      )
+    if (body === undefined || !ok) {
       const unavailable = res.status === 429 || res.status >= 500
       throw new MetaError({
         kind: unavailable ? 'transient' : 'uncertain',
@@ -1289,7 +1454,7 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
     },
 
     async createInstagramContainer(credentials, igUserId, params, signal) {
-      return call(
+      const made = await call(
         {
           name: 'ig_user/media',
           method: 'POST',
@@ -1300,26 +1465,37 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
           credentials,
           signal,
         },
-        z.object({ id: objectId }),
+        z.object({ id: objectId, uri: z.string().optional() }),
       )
+      const uploadUri = params.upload_type === 'resumable' ? uploadUriOf(made.data.uri) : null
+      return { data: { id: made.data.id, uploadUri }, usage: made.usage }
     },
 
-    async getContainerStatus(credentials, containerId, signal) {
+    async getContainerStatus(credentials, containerId, signal, of) {
       const result = await call(
         {
           name: 'ig_container',
           path: `/${encodeURIComponent(containerId)}`,
-          params: { fields: 'status_code,status' },
+          params: { fields: `status_code,status${of?.upload === true ? ',video_status' : ''}` },
           credentials,
           signal,
         },
-        z.object({ status_code: z.string().optional(), status: z.string().optional() }),
+        z.object({
+          status_code: z.string().optional(),
+          status: z.string().optional(),
+          // only a help to read: another shape is never an error of the container
+          video_status: z
+            .object({ uploading_phase: z.object({ status: z.string() }) })
+            .optional()
+            .catch(undefined),
+        }),
       )
       const code = result.data.status_code
       return {
         data: {
           statusCode: CONTAINER_STATUSES.find((s) => s === code) ?? 'UNKNOWN',
           status: result.data.status ?? null,
+          uploaded: result.data.video_status?.uploading_phase.status === 'complete',
         },
         usage: result.usage,
       }
@@ -1468,6 +1644,55 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
         z.object({ video_id: objectId }),
       )
       return { data: { videoId: result.data.video_id }, usage: result.usage }
+    },
+
+    async uploadVideo(credentials, to, video, signal) {
+      const { body, close, readError } = videoBody(video)
+      const name = 'uploadUri' in to ? 'ig-api-upload' : 'video-upload/bytes'
+      const started = opts.clock.now().getTime()
+      try {
+        let address: string | null = null
+        if ('uploadUri' in to) {
+          address = uploadUriOf(to.uploadUri)
+          if (address === null) throw new Error('the upload address is not one of Meta')
+        }
+        const sent = await call(
+          {
+            name,
+            method: 'POST',
+            host: 'upload',
+            path: 'videoId' in to ? `/${encodeURIComponent(to.videoId)}` : '',
+            ...(address !== null && { address }),
+            headers: {
+              'content-type': 'application/octet-stream',
+              'content-length': String(video.size),
+              // nothing of an interrupted sending is kept: always from the start (30/12/2026)
+              offset: '0',
+              file_size: String(video.size),
+            },
+            video: body,
+            // a new sending is a step of its own: another one here would outlast the step
+            retry: false,
+            credentials,
+            signal,
+          },
+          z.object({ success: z.boolean() }),
+        )
+        opts.logger.info(
+          { metaCall: name, bytes: video.size, durationMs: opts.clock.now().getTime() - started },
+          'video sent to meta',
+        )
+        return sent
+      } catch (err) {
+        if (readError() !== null)
+          opts.logger.error({ metaCall: name, err: readError() }, 'the video could not be read')
+        throw err
+      } finally {
+        // not waited for: a storage that hangs must not hold the step
+        close().catch((err: unknown) => {
+          opts.logger.warn({ metaCall: name, err }, 'the video was not closed')
+        })
+      }
     },
 
     async uploadHostedVideo(credentials, videoId, fileUrl, signal) {

@@ -1,4 +1,12 @@
-import { downloads, metaTime, take, type GraphError, type PublishingAnswer } from './publishing.ts'
+import {
+  badUpload,
+  downloads,
+  metaTime,
+  take,
+  type GraphError,
+  type PublishingAnswer,
+  type ReceivedBytes,
+} from './publishing.ts'
 import type { ActiveScenario, ScenarioName } from './scenarios.ts'
 
 // The publishing calls of spec §8.5 for a Facebook Page (plan 07, Task 5). Written by hand from
@@ -57,10 +65,11 @@ export interface FacebookPublishing {
     params: URLSearchParams
     tokenSubject: string
   }): Promise<PublishingAnswer | null>
-  /** The hosted upload of `rupload.facebook.com` (`file_url` header). */
+  /** The upload of `rupload.facebook.com`: the bytes, or an address (`file_url` header). */
   upload(call: {
     videoId: string
     fileUrl: string | null
+    bytes: ReceivedBytes | null
     tokenSubject: string
   }): Promise<PublishingAnswer>
   reset(): void
@@ -446,10 +455,16 @@ export function createFacebookPublishing(deps: Deps): FacebookPublishing {
       if (item !== undefined) return { status: 200, body: { id, published: item.published } }
       return null
     },
-    async upload({ videoId, fileUrl, tokenSubject }) {
+    async upload({ videoId, fileUrl, bytes, tokenSubject }) {
       const video = videos.get(videoId)
       if (video === undefined || video.pageId !== tokenSubject || video.edge === 'videos')
         return notFound(videoId)
+      if (bytes !== null) {
+        const bad = badUpload(bytes)
+        if (bad !== null) return bad
+        video.uploaded = true
+        return { status: 200, body: { success: true } }
+      }
       if (fileUrl === null) return paramError('The file_url header is required')
       if (!(await fileDownloads(fileUrl)))
         return error(400, {

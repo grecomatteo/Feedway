@@ -386,6 +386,17 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Non verificato** su Meta vera: le foto scaricate da `pub.dominio`; `page/videos` di Facebook che risponde 389 senza aver creato nulla; il comportamento con `tailscale-public` fermo. Sono i passi della prossima guida (`handoff/tappa-12/`).
 - **Stato:** decisa la durata; il resto scelta provvisoria.
 
+### Video mandati direttamente a Meta
+
+- **Origine:** `ESITI-prova-0.21.4.md` di Matteo (30/12/2026), parte 4: un utente di sistema può mandare i video a Meta senza Funnel. Decisione tecnica in [ADR 030](adr/030-video-mandati-a-meta.md).
+- **Scelte provvisorie** (tecniche):
+  1. Prima i byte, l'indirizzo di Funnel di riserva dopo due invii non riusciti o un rifiuto. Alternativa: senza riserva, con Funnel solo per le foto.
+  2. Un invio ha 240 secondi: 300 MB chiedono almeno 10 Mbit/s in uscita, altrimenti il video passa da Funnel.
+  3. Il video di una Pagina non da reel (`page/videos`) resta su Funnel: lì la chiamata che manda il file è quella che pubblica, e un'interruzione lascerebbe un esito incerto. Alternativa: il caricamento a pezzi di quella chiamata.
+  4. 2207077 su un video mandato direttamente vale «file rifiutato» dopo 3 tentativi, senza le 24 ore.
+- **Non verificato** su Meta vera: invio completo di storia e video di carosello, un video grande, la pubblicazione, i byte sulle Pagine, un video davvero sbagliato. Sono i passi della prossima guida (`handoff/tappa-12/PASSI-prova-video-diretti.md`).
+- **Stato:** scelta provvisoria, da confermare con la prova.
+
 ### Post tolti da Instagram o Facebook dopo l'uscita
 
 - **Origine:** prova della 0.21.3, osservazione 3 di Matteo (29/12/2026): un post tolto a mano da una Pagina risultava «Con problema», in Attività «Facebook non ha pubblicato il post», e «Riprova» poteva ripubblicarlo.

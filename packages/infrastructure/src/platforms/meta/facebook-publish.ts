@@ -23,8 +23,11 @@ import {
   normalizeCaption,
   publishCallError,
   publishErrorOf,
+  sendVideo,
   stepUsage,
   tokenCredentials,
+  UPLOAD_START_WITHIN_MS,
+  UPLOAD_TRIES,
   withUnreachable,
   type MetaPublisherDeps,
   type PostReads,
@@ -62,6 +65,10 @@ const idsSchema = z.object({
   photos: z.array(metaId),
   /** The upload session of a reel or a video story. */
   video: z.object({ id: metaId, uploaded: z.boolean() }).nullable(),
+  /** The video goes by its address: Meta did not take its bytes (ADR 030). */
+  videoByUrl: z.boolean().optional(),
+  /** The sendings of its bytes that failed, up to `UPLOAD_TRIES`. */
+  uploadFailures: z.number().int().nonnegative().optional(),
   /** The published post, video or story. */
   postId: metaId.nullable(),
   /**
@@ -216,6 +223,7 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
     ids: FacebookIds,
   ): Promise<StepResult> {
     const shape = shapeOf(target, files, ids)
+    const startedAt = clock.now().getTime()
     let usage: MetaUsage = NO_USAGE
     const done = (): StepResult => ({
       outcome: 'done',
@@ -263,11 +271,52 @@ export function createFacebookPublisher(deps: MetaPublisherDeps): PlatformPublis
       ids.video = { id: started.data.videoId, uploaded: false }
       await ctx.saveIds(ids)
     }
+    if (!ids.video.uploaded && ids.videoByUrl !== true) {
+      const { id } = ids.video
+      const later = (): StepResult => ({
+        outcome: 'wait',
+        reason: 'processing',
+        metaIds: ids,
+        retryAt: clock.now(),
+        ...stepUsage(usage),
+      })
+      if (clock.now().getTime() - startedAt > UPLOAD_START_WITHIN_MS) return later()
+      const result = await sendVideo(clock, file, ctx.signal, (video) =>
+        client.uploadVideo(credentials, { videoId: id }, video, ctx.signal),
+      )
+      if (result.outcome === 'sent') {
+        ids.video.uploaded = true
+        await ctx.saveIds(ids)
+        return done()
+      }
+      // a new session for the next one: what this one holds of the video is not known, and an
+      // upload never finished is never a post
+      ids.video = null
+      ids.uploadFailures = (ids.uploadFailures ?? 0) + 1
+      if (result.outcome === 'failed' && ids.uploadFailures < UPLOAD_TRIES) {
+        await ctx.saveIds(ids)
+        throw result.error
+      }
+      ids.videoByUrl = true
+      await ctx.saveIds(ids)
+      return later()
+    }
     if (!ids.video.uploaded) {
       const video = ids.video
-      const sent = await before(() =>
-        client.uploadHostedVideo(credentials, video.id, file.url, ctx.signal),
-      )
+      let sent: Awaited<ReturnType<typeof client.uploadHostedVideo>>
+      try {
+        sent = await before(() =>
+          client.uploadHostedVideo(credentials, video.id, file.url, ctx.signal),
+        )
+      } catch (err) {
+        if (err instanceof PublishError && err.code === 'media_unreachable') {
+          // Meta does not reach the video: the next round tries its bytes again, once
+          ids.videoByUrl = false
+          ids.video = null
+          await ctx.saveIds(ids)
+        }
+        throw err
+      }
       usage = sent.usage
       if (!sent.data.success) throw new PublishError({ kind: 'transient', code: 'meta_error' })
       video.uploaded = true

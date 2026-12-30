@@ -76,7 +76,7 @@ Il 29/12/2026, tra le 15:21 e le 15:49, 2 dei 3 indirizzi pubblici di Funnel non
 - **Controllo:** il web prova ogni minuto tutti gli indirizzi di Funnel e avvisa l'amministratore della piattaforma (specifica §16.7).
 - **Senza dominio** non cambia nulla: un solo indirizzo, `PUBLIC_URL`.
 
-Scartate: scambiare gli indirizzi (Funnel prima, Cloudflare di riserva), perché ogni guasto di Funnel costerebbe un errore di Meta su ogni foto; un indirizzo di Funnel fissato in `/etc/hosts`, perché Meta usa il DNS pubblico; i video su uno storage a oggetti pubblico, che è un servizio e un costo in più. I video mandati direttamente a Meta, senza indirizzo pubblico, si valutano a parte.
+Scartate: scambiare gli indirizzi (Funnel prima, Cloudflare di riserva), perché ogni guasto di Funnel costerebbe un errore di Meta su ogni foto; un indirizzo di Funnel fissato in `/etc/hosts`, perché Meta usa il DNS pubblico; i video su uno storage a oggetti pubblico, che è un servizio e un costo in più. I video mandati direttamente a Meta, senza indirizzo pubblico, sono in [ADR 030](030-video-mandati-a-meta.md) (30/12): da allora Funnel per i video è la riserva.
 
 ## Alternative scartate
 - **Distinguere gli ingressi per `Host`:** l'intestazione la scrive chi chiama; un errore di regola nel tunnel o su Funnel esporrebbe il pannello. La porta la decide il compose.

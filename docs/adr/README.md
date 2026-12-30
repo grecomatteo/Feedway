@@ -33,3 +33,4 @@ Ogni decisione importante ha una scheda: contesto, decisione, alternative scarta
 | [027](027-token-degli-agenti-letti-da-apps-mcp.md) | `apps/mcp` controlla i token degli agenti leggendo le tabelle del plugin OAuth, senza client di servizio (completa ADR 026) | Accettata (Matteo, 2026-12-01) |
 | [028](028-backup-come-comando-dell-immagine.md) | Il backup come comando `backup` dell'immagine dell'app, con `pg_dump` come `postgres`, prova di ripristino e allarme dal web | Accettata |
 | [029](029-dominio.md) | Feedway sul dominio: tunnel di Cloudflare per sito, pagine pubbliche e pannello con Access, ingressi per porta, video per Meta su Funnel e foto dal tunnel | Accettata (Matteo, 2026-12-04) |
+| [030](030-video-mandati-a-meta.md) | I video si mandano a Meta dal worker, l'indirizzo pubblico resta di riserva (completa ADR 029) | Accettata |

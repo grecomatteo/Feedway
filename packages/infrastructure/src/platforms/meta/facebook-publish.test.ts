@@ -86,7 +86,18 @@ const image = (name = 'forno') => ({
   kind: 'image' as const,
   url: `${mock.url}/pictures/${name}.jpg`,
 })
-const video = () => ({ kind: 'video' as const, url: `${mock.url}/pictures/forno.jpg?v=1` })
+const VIDEO_SIZE = 3_000
+const video = () => ({
+  kind: 'video' as const,
+  url: `${mock.url}/pictures/forno.jpg?v=1`,
+  open: () =>
+    Promise.resolve({
+      size: VIDEO_SIZE,
+      body: (async function* () {
+        for (let i = 0; i < 3; i++) yield await Promise.resolve(new Uint8Array(VIDEO_SIZE / 3))
+      })(),
+    }),
+})
 const files = (items: PublishFiles['items']): PublishFiles => ({ items, cover: null })
 
 function ctx(signal: AbortSignal = new AbortController().signal): StepContext {
@@ -163,13 +174,17 @@ describe('every type reaches a confirmed post', () => {
     expect((await publisher.verify(ready, signal())).outcome).toBe('confirmed')
   })
 
-  test('reel: start, hosted upload, finish; the check waits for the processing', async () => {
+  test('reel: start, the bytes of the video, finish; the check waits for the processing', async () => {
     mock.scenario('video_processing', { reads: 1 })
     const t = target('reel')
     const { ready, out } = await goOut(t, files([video()]))
     expect(calls('POST', `/video-upload/${String(out.externalPostId)}`)).toEqual([
       expect.objectContaining({
-        params: expect.objectContaining({ file_url: video().url }) as object,
+        params: expect.objectContaining({
+          offset: '0',
+          file_size: String(VIDEO_SIZE),
+          bytes: String(VIDEO_SIZE),
+        }) as object,
       }),
     ])
     expect(calls('POST', `/${page}/video_reels`).map((c) => c.params)).toEqual([
@@ -236,26 +251,67 @@ describe('the Page token', () => {
 })
 
 describe('prepare', () => {
-  test('resumes where it stopped: a reel already started is not started again', async () => {
+  const uploads = () =>
+    mock
+      .calls()
+      .filter((c) => c.path.startsWith('/video-upload/'))
+      .map((c) => (c.params.file_url === undefined ? 'bytes' : 'address'))
+  const again = (t: PublishTarget) => ({ ...t, metaIds: saved.at(-1) ?? null })
+
+  test('a worker stopped before the sending: a reel already started is not started again', async () => {
     const t = target('reel')
-    mock.scenario('transient_error', { path: /^\/video-upload\//, times: 3 })
-    const err = await failure(publisher.prepare(t, files([video()]), ctx()))
-    expect(err.kind).toBe('transient')
-    const last = saved.at(-1)
-    expect(last).toMatchObject({ video: { uploaded: false } })
-    const again = await publisher.prepare({ ...t, metaIds: last ?? null }, files([video()]), ctx())
-    expect(again.outcome).toBe('done')
+    await publisher.prepare(t, files([video()]), ctx())
+    const started = saved.find((s) => s.video !== null)
+    expect(started).toMatchObject({ video: { uploaded: false } })
+    const resumed = await publisher.prepare(
+      { ...t, metaIds: started ?? null },
+      files([video()]),
+      ctx(),
+    )
+    expect(resumed.outcome).toBe('done')
     expect(calls('POST', `/${page}/video_reels`)).toHaveLength(1)
   })
 
+  test.each(['reel', 'story'] as const)(
+    '%s: a sending that failed is done again in a new session, then the video goes by its address (ADR 030)',
+    async (type) => {
+      const t = target(type)
+      mock.scenario('upload_interrupted', { times: 2 })
+      const err = await failure(publisher.prepare(t, files([video()]), ctx()))
+      expect([err.kind, err.code]).toEqual(['transient', 'meta_error'])
+      const waiting = await publisher.prepare(again(t), files([video()]), ctx())
+      expect(waiting).toMatchObject({ outcome: 'wait', retryAt: clock.now() })
+      const done = await publisher.prepare(again(t), files([video()]), ctx())
+      expect(done.outcome).toBe('done')
+      expect(uploads()).toEqual(['address'])
+      const edge = type === 'reel' ? 'video_reels' : 'video_stories'
+      expect(calls('POST', `/${page}/${edge}`)).toHaveLength(3)
+    },
+  )
+
+  test('bytes refused for good: the video goes by its address at once', async () => {
+    const t = target('reel')
+    mock.scenario('error', { path: /^\/video-upload\//, code: 10, times: 1 })
+    expect((await publisher.prepare(t, files([video()]), ctx())).outcome).toBe('wait')
+    expect((await publisher.prepare(again(t), files([video()]), ctx())).outcome).toBe('done')
+    expect(uploads()).toEqual(['bytes', 'address'])
+  })
+
   test('a video Meta cannot fetch is tried again, never «a wrong file» (D-131.2)', async () => {
-    mock.scenario('media_download_failed')
-    const err = await failure(publisher.prepare(target('reel'), files([video()]), ctx()))
+    const t = target('reel')
+    mock.scenario('error', { path: /^\/video-upload\//, code: 10, times: 1 })
+    mock.scenario('media_download_failed', { times: 1 })
+    await publisher.prepare(t, files([video()]), ctx())
+    const err = await failure(publisher.prepare(again(t), files([video()]), ctx()))
     expect(err).toMatchObject({
       kind: 'transient',
       code: 'media_unreachable',
       platformCode: '389',
+      unreachable: 'video',
     })
+    // the address does not work: the bytes are tried again
+    expect((await publisher.prepare(again(t), files([video()]), ctx())).outcome).toBe('done')
+    expect(uploads()).toEqual(['bytes', 'address', 'bytes'])
   })
 
   test('a photo Meta cannot fetch (324/2069019) is tried again, never «a wrong file»', async () => {

@@ -1,0 +1,43 @@
+# ADR 030 · I video si mandano a Meta, l'indirizzo pubblico resta di riserva
+
+| | |
+|---|---|
+| **Stato** | Accettata |
+| **Data** | 2026-12-30 |
+| **Specifica** | §8.5, §9.5, §16.1; completa ADR 029 («Aggiornamento del 29/12») |
+
+## Contesto
+Meta scaricava i video dei post da `/m/<token>.mp4`, un indirizzo pubblico. Per i video quell'indirizzo è uno solo, Tailscale Funnel: i termini del CDN di Cloudflare li escludono (ADR 029). Il 29/12/2026, con 2 dei 3 indirizzi di Funnel fermi, due post veri non sono usciti.
+
+Instagram e le Pagine accettano anche i byte del video, mandati da noi a `rupload.facebook.com`. La documentazione di Instagram lo riserva alle app con «Facebook Login for Business», Feedway usa un utente di sistema: andava provato. Matteo l'ha provato su Meta vera il 30/12/2026, con un profilo di prova e senza pubblicare:
+
+- un reel di 7,8 MB è arrivato fino a `FINISHED`;
+- per una storia e per un video di carosello è riuscita la creazione del contenitore; l'invio non è stato provato;
+- dopo un invio interrotto a metà Meta dichiara **0 byte ricevuti**: non si riprende, ma ricominciare da zero sullo stesso contenitore funziona (provato una volta, pochi secondi dopo);
+- la chiamata usa la `v25.0`, l'indirizzo che Meta restituisce è della `v27.0`.
+
+## Decisione
+Il worker manda a Meta i byte dei video. L'indirizzo pubblico (`video_url`, `file_url`) resta come riserva.
+
+- **Vale per** reel, storie video e video dei caroselli su Instagram; reel e storie video delle Pagine. Le foto e le copertine continuano a passare dall'indirizzo: Instagram non accetta i loro byte.
+- **Si usa l'`uri` che Meta restituisce**, mai uno costruito. Prima di mandarci il token si controlla che sia `https://rupload.facebook.com/ig-api-upload/…`.
+- **Mai tutto in memoria.** Il file si legge dallo storage e si manda a pezzi. L'invio usa `node:https` e non `fetch`: `fetch` di Node 24 conserva una copia di tutto ciò che ha mandato, quindi un reel di 300 MB occuperebbe 300 MB (misurato il 30/12; con `node:https` la memoria resta ferma). Un test lo controlla.
+- **240 secondi per invio**, dentro i 300 del passo del worker (`TARGET_STEP_EXPIRE_SECONDS`). Un invio parte solo nei primi 20 secondi del passo; gli altri video di un carosello aspettano un passo nuovo. Un file di 300 MB passa se la VPS manda almeno 10 Mbit/s.
+- **Se l'invio si interrompe** si riprova dopo un minuto, da zero. Prima si legge il contenitore: se Meta ha già il video, non si rimanda.
+- **Si passa all'indirizzo** dopo il secondo invio non riuscito, o subito se Meta rifiuta i byte o non dà un contenitore per riceverli. Il cambio non conta come tentativo. In un carosello, quando un video passa all'indirizzo ci passano tutti quelli non ancora mandati. Se poi anche l'indirizzo non risponde, il giro dopo ricomincia dai byte.
+- **Un errore dell'account** (token, limiti di frequenza, account bloccato) non fa cambiare strada: vale come per ogni altra chiamata.
+- **2207077 dopo un invio diretto** non può dire che Meta non ha raggiunto il file: vale `media_rejected`, con i 3 tentativi soliti e non con le 24 ore di `media_unreachable`. Fa eccezione un reel con la copertina, che Meta scarica ancora da un indirizzo.
+
+## Alternative scartate
+- **Riprendere l'invio da dove si è fermato (`offset`):** Meta ha dichiarato 0 byte ricevuti.
+- **Solo i byte, senza riserva:** l'invio diretto da un utente di sistema funziona ma la documentazione non lo promette. Se Meta lo togliesse, i video si fermerebbero.
+- **Prima l'indirizzo, poi i byte:** ogni guasto di Funnel costerebbe un errore di Meta e qualche minuto a ogni video.
+- **Uno storage a oggetti pubblico per i video:** un servizio e un costo in più, e Meta dovrebbe comunque scaricarli.
+- **Più pezzi per superare i 240 secondi:** senza ripresa non si può; un video troppo lento va all'indirizzo, che non ha quel limite.
+
+## Conseguenze
+- Con Funnel fermo un video esce lo stesso. Funnel serve ancora come riserva, per il video di una Pagina in formato non da reel (`page/videos`) e, senza dominio, per foto e pagine dei clienti.
+- La banda in uscita della VPS è la stessa: prima Meta scaricava lo stesso file.
+- I log dicono `video sent to meta` (dimensione e durata) o `meta refused the upload`.
+- **Non verificato su Meta vera:** l'invio completo di storia e video di carosello, un video grande, la pubblicazione di un video mandato così, i byte sulle Pagine, il codice che dà un video davvero sbagliato. Sono nella prossima prova.
+- Si riapre se Meta rifiuta i byte di un utente di sistema, o se `page/videos` si ferma per Funnel: accetta anche lui il file nella richiesta.
