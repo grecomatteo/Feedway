@@ -46,7 +46,7 @@ Quelle previste dalla versione 1.0, secondo la [specifica](docs/superpowers/spec
 
 | Area | Cosa fa |
 |---|---|
-| **Pubblicazione** | Foto, caroselli, reel e storie su Instagram e Pagine Facebook, con i collaboratori di Instagram. Controlli prima della pubblicazione, verifica dopo, tentativi senza doppioni. I video di reel, storie e caroselli li manda a Meta il server stesso, senza dipendere da un indirizzo pubblico. Un post tolto a mano da Instagram o Facebook risulta «Tolto», non un errore, e si può pubblicare di nuovo. |
+| **Pubblicazione** | Foto, caroselli, reel e storie su Instagram e Pagine Facebook, con i collaboratori di Instagram. Controlli prima della pubblicazione, verifica dopo, tentativi senza doppioni. I video di reel e storie, e quelli dei caroselli di Instagram, li manda a Meta il server stesso; l'indirizzo pubblico resta di riserva. Un post tolto a mano da Instagram o Facebook risulta «Tolto», non un errore, e si può pubblicare di nuovo. |
 | **Pianificazione** | Calendario mese, settimana ed elenco; trascinamento; fasce orarie; programmazione in blocco da file, CSV o Excel; «Duplica»; griglia di Instagram riordinabile; piano editoriale per cliente; bozze negli «Eliminati» per 30 giorni. |
 | **Media** | Upload a pezzi con ripresa, conversioni automatiche (HEIC, video HEVC), video convertiti a qualità costante come master per la ricodifica di Meta, libreria con cartelle e tag, più file da spostare o eliminare insieme e, se l'agenzia lo sceglie, una cartella per ogni post pubblicato. |
 | **Agenzia e team** | Più clienti e spazi di lavoro, ruoli e permessi, inviti, registro attività. Più agenzie isolate tra loro nello stesso database. |
