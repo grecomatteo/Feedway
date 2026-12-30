@@ -96,7 +96,7 @@ jobs:
       # nothing: it asks the function whether the binding and the Worker's settings are there
       - if: steps.secrets.outputs.ready == 'true'
         run: |
-          # the function keeps its answer for a minute (shared/demo-function.ts): 90 s covers it
+          # a new publication takes a while to reach every location: up to 90 s
           for _ in 1 2 3 4 5 6 7 8 9; do
             code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/api/richiesta-demo" || true)"
             [ "$code" = 200 ] && { echo "Modulo della demo: pronto."; exit 0; }
@@ -138,6 +138,7 @@ jobs:
             apps/site/functions
             apps/site/shared/demo-function.ts
             apps/site/shared/demo-mailer.ts
+            apps/site/shared/demo-copy.ts
             apps/site/shared/demo-request.ts
             apps/site/shared/demo-limit.ts
 

@@ -107,6 +107,37 @@ describe('handleDemoPost', () => {
     expect(m.calls).toHaveLength(1)
   })
 
+  it('keeps a copy for 30 days, even when the email does not go', async () => {
+    const error = quiet()
+    const puts: { key: string; value: string; ttl: number }[] = []
+    const store = {
+      get: () => Promise.resolve(null),
+      put: (key: string, value: string, options: { expirationTtl: number }) => {
+        puts.push({ key, value, ttl: options.expirationTtl })
+        return Promise.resolve()
+      },
+    }
+    const env = { DEMO_MAILER: mailer(answer('', 502)), DEMO_LIMIT: store }
+    expect((await handleDemoPost(post(fields), env, now)).status).toBe(502)
+    const copies = puts.filter((p) => p.key.startsWith('richiesta:'))
+    expect(copies).toHaveLength(1)
+    expect(copies[0]?.key).toContain(new Date(now).toISOString())
+    expect(copies[0]?.ttl).toBe(30 * 86_400)
+    expect(JSON.parse(copies[0]?.value ?? '')).toMatchObject({ email: 'paola@example.com' })
+    error.mockRestore()
+  })
+
+  it('keeps no copy of a bot or of a request over the limit', async () => {
+    const put = vi.fn(() => Promise.resolve())
+    const env = {
+      DEMO_MAILER: mailer(answer('{"ok":true}')),
+      DEMO_LIMIT: { get: () => Promise.resolve('50'), put },
+    }
+    expect((await handleDemoPost(post({ ...fields, website: 'x' }), env, now)).status).toBe(200)
+    expect((await handleDemoPost(post(fields), env, now)).status).toBe(429)
+    expect(put).not.toHaveBeenCalled()
+  })
+
   it('keeps 422 for missing fields and 200 for a bot, without calling the worker', async () => {
     const m = mailer(answer('{"ok":true}'))
     const env: DemoFunctionEnv = { DEMO_MAILER: m }
@@ -152,20 +183,28 @@ describe('handleDemoCheck', () => {
 
   it('asks the worker once a minute at most, whatever the query', async () => {
     const cache = memoryCache()
-    const m = mailer(answer('{"ready":false}', 503))
+    const m = mailer(answer('{"ready":true}'))
     const env: DemoFunctionEnv = { DEMO_MAILER: m }
-    expect((await handleDemoCheck(check(), env, cache)).status).toBe(503)
+    expect((await handleDemoCheck(check(), env, cache)).status).toBe(200)
     const again = await handleDemoCheck(
       new Request('https://feedway.it/api/richiesta-demo?x=1'),
       env,
       cache,
     )
-    expect(again.status).toBe(503)
+    expect(again.status).toBe(200)
     expect(again.headers.get('cache-control')).toBe('no-store')
     expect(m.calls).toHaveLength(1)
     expect(
       cache.entries.get('https://feedway.it/api/richiesta-demo')?.headers.get('cache-control'),
     ).toBe('public, max-age=60')
+  })
+
+  // test of 0.21.4: a kept «not ready» was still served after the publication that fixed it
+  it('does not keep a «not ready» answer', async () => {
+    const cache = memoryCache()
+    expect((await handleDemoCheck(check(), {}, cache)).status).toBe(503)
+    const env: DemoFunctionEnv = { DEMO_MAILER: mailer(answer('{"ready":true}')) }
+    expect((await handleDemoCheck(check(), env, cache)).status).toBe(200)
   })
 
   it('still answers when the cache fails', async () => {
