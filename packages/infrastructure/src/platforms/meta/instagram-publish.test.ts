@@ -309,12 +309,14 @@ describe('collaborators (D-125)', () => {
 
 describe('containers', () => {
   test('a container that fails processing fails the destination', async () => {
+    mock.scenario('resumable_refused')
     mock.scenario('container_error', { times: 1 })
     const err = await failure(publisher.prepare(target('reel'), files([video()]), ctx()))
     expect([err.kind, err.code]).toEqual(['permanent', 'media_rejected'])
   })
 
   test('«Riprova» after a refused file makes a new container, never reads the dead one (0.21.3, 2)', async () => {
+    mock.scenario('resumable_refused')
     const t = target('reel')
     mock.scenario('container_error', { times: 1 })
     await failure(publisher.prepare(t, files([video()]), ctx()))
@@ -322,10 +324,11 @@ describe('containers', () => {
     expect(ids).toMatchObject({ container: null })
     const again = await publisher.prepare({ ...t, metaIds: ids }, files([video()]), ctx())
     expect(again.outcome).toBe('done')
-    expect(posts(`/${ig}/media`)).toHaveLength(2)
+    expect(posts(`/${ig}/media`).filter((c) => c.params.video_url !== undefined)).toHaveLength(2)
   })
 
   test('in a carousel only the refused video is made again after «Riprova»', async () => {
+    mock.scenario('resumable_refused')
     const t = target('carousel')
     const post = files([image(), video()])
     mock.scenario('container_error', { times: 1 })
@@ -806,7 +809,13 @@ describe('videos sent as bytes, without a public address (ADR 030)', () => {
     expect(closed).toBe(1)
     clock.advance(60_000)
     const done = await publisher.prepare(again(t), files([video()]), ctx())
-    expect(done.outcome).not.toBe('expired')
+    // read a moment ago to know what had arrived: the next read is in a minute
+    expect(done).toMatchObject({
+      outcome: 'wait',
+      retryAt: new Date(clock.now().getTime() + 60_000),
+    })
+    clock.advance(60_000)
+    expect((await publisher.prepare(again(t), files([video()]), ctx())).outcome).toBe('done')
     expect(made()).toHaveLength(1)
     expect(sent().map((c) => c.params.offset)).toEqual(['0'])
   })
@@ -900,18 +909,90 @@ describe('videos sent as bytes, without a public address (ADR 030)', () => {
     expect(made().filter((p) => p.upload_type === 'resumable')).toHaveLength(2)
   })
 
-  test('2207077 on a video Meta received whole is the file, not the address', async () => {
-    mock.scenario('container_error', { code: '2207077', times: 1 })
+  test.each(['2207077', '2207026'] as const)(
+    'a container that fails (%s) with the bytes: the video goes by its address at once',
+    async (code) => {
+      mock.scenario('container_error', { code, times: 1 })
+      const t = target('reel')
+      const waiting = await publisher.prepare(t, files([video()]), ctx())
+      expect(waiting).toMatchObject({ outcome: 'wait', retryAt: clock.now() })
+      const done = await publisher.prepare(again(t), files([video()]), ctx())
+      expect(done.outcome).toBe('done')
+      expect(made().map((p) => p.upload_type)).toEqual(['resumable', undefined])
+    },
+  )
+
+  test('a video bad for both ways fails, and its bytes are not sent at every attempt', async () => {
+    mock.scenario('container_error', { code: '2207077' })
     const t = target('reel')
-    const err = await failure(publisher.prepare(t, files([video()]), ctx()))
-    expect(err).toMatchObject({
-      kind: 'transient',
-      code: 'media_rejected',
-      platformCode: '2207077',
-      maybeFile: false,
+    await publisher.prepare(t, files([video()]), ctx())
+    for (let i = 0; i < 3; i++) {
+      const err = await failure(publisher.prepare(again(t), files([video()]), ctx()))
+      // counted by the worker with the public host's state, as before
+      expect(err).toMatchObject({ code: 'media_unreachable', maybeFile: true })
+      clock.advance(60_000)
+    }
+    expect(sent()).toHaveLength(1)
+  })
+
+  test('a container that failed after an interrupted sending goes by its address too', async () => {
+    mock.scenario('upload_interrupted', { times: 1 })
+    const t = target('reel')
+    await failure(publisher.prepare(t, files([video()]), ctx()))
+    clock.advance(60_000)
+    mock.scenario('malformed', {
+      path: /^\/\d+$/,
+      times: 1,
+      body: '{"status_code":"ERROR","status":"Error: Media upload has failed"}',
     })
-    // tried again: the code is not documented
+    expect((await publisher.prepare(again(t), files([video()]), ctx())).outcome).toBe('wait')
     expect((await publisher.prepare(again(t), files([video()]), ctx())).outcome).toBe('done')
+    expect(made().map((p) => p.upload_type)).toEqual(['resumable', undefined])
+  })
+
+  test('a carousel whose videos each fail once: the second failure ends the bytes', async () => {
+    mock.scenario('upload_interrupted', { times: 1 })
+    const t = target('carousel')
+    const f = files([video(), video(), video()])
+    await failure(publisher.prepare(t, f, ctx()))
+    clock.advance(60_000)
+    let sending = 0
+    const next = files(
+      [0, 1, 2].map(() => ({
+        ...video(),
+        open: () => {
+          sending += 1
+          if (sending === 2) mock.scenario('upload_interrupted', { times: 1 })
+          return video().open()
+        },
+      })),
+    )
+    const waiting = await publisher.prepare(again(t), next, ctx())
+    expect(waiting).toMatchObject({ outcome: 'wait', retryAt: clock.now() })
+    clock.advance(60_000)
+    expect((await publisher.prepare(again(t), next, ctx())).outcome).toBe('done')
+    // the first one arrived: it is kept
+    expect(made().filter((p) => p.video_url !== undefined)).toHaveLength(2)
+  })
+
+  test('2207077 on a carousel whose files were all sent is not the address', async () => {
+    const t = target('carousel')
+    const f = files([video(), video()])
+    mock.scenario('container_in_progress', { reads: 1, all: true, times: 3 })
+    const ids = () => saved.at(-1) as { container: { id: string } | null } | undefined
+    for (let i = 0; i < 5 && (ids()?.container ?? null) === null; i++) {
+      await publisher.prepare(i === 0 ? t : again(t), f, ctx())
+      clock.advance(60_000)
+    }
+    const id = ids()?.container?.id
+    expect(id).toBeDefined()
+    mock.scenario('malformed', {
+      path: `/${id ?? ''}`,
+      times: 1,
+      body: '{"status_code":"ERROR","status":"Error: 2207077"}',
+    })
+    const err = await failure(publisher.prepare(again(t), f, ctx()))
+    expect(err).toMatchObject({ kind: 'transient', code: 'media_rejected', maybeFile: false })
   })
 
   test('with a cover Meta fetches, the same code may be the cover: its other address is tried', async () => {
@@ -919,6 +1000,12 @@ describe('videos sent as bytes, without a public address (ADR 030)', () => {
     const cover = { url: image().url, read: () => Promise.resolve(null) }
     const err = await failure(publisher.prepare(target('reel'), files([video()], cover), ctx()))
     expect(err).toMatchObject({ code: 'media_unreachable', unreachable: 'image', maybeFile: true })
+    // failed again with the cover from its other address: the video goes by its own
+    mock.scenario('container_error', { code: '2207077', times: 1 })
+    const t = target('reel')
+    expect((await publisher.prepare(again(t), files([video()], cover), ctx())).outcome).toBe('wait')
+    await publisher.prepare(again(t), files([video()], cover), ctx())
+    expect(made().at(-1)).toHaveProperty('video_url')
   })
 
   test('the copy gone from the storage fails the destination', async () => {

@@ -125,10 +125,10 @@ Il worker manda i video direttamente a `rupload.facebook.com` (ADR 030). Per ved
 ```
 
 - `video sent to meta`: arrivato, con i byte e la durata in millisecondi.
-- `meta refused the upload`: Meta non ha voluto i byte; il video passa dall'indirizzo di Funnel, da solo.
+- `meta refused the upload`: Meta non ha voluto i byte. Si riprova una volta dopo un minuto, poi il video passa dall'indirizzo di Funnel, da solo.
 - `the video could not be read`: il file non si legge dallo storage; guarda lo spazio e il disco della VPS.
 
-Un invio ha 240 secondi: con meno di 10 Mbit/s in uscita un video di 300 MB non ci sta, e dopo due tentativi passa dall'indirizzo.
+Un invio ha 240 secondi: con meno di 10 Mbit/s in uscita un video di 300 MB non ci sta (con tre video insieme ne servono 30), e dopo due tentativi passa dall'indirizzo.
 
 ### Gli indirizzi di Funnel
 

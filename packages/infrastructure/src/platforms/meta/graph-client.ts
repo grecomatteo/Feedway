@@ -473,6 +473,8 @@ export interface MetaGraphClientOptions {
    * 300 s. 300 MB fit at 10 Mbit/s; a slower network goes back to the video's address (ADR 030).
    */
   uploadTimeoutMs?: number
+  /** Without a byte of the video sent for this long the sending ends: 30 s by default. */
+  uploadIdleMs?: number
   /** First wait between attempts; grows and is randomized. */
   retryBaseDelayMs?: number
   /** META_RECORD_DIR: redacted answers for Task 13. Used only in `live`. */
@@ -787,16 +789,21 @@ function videoBody(video: VideoBytes) {
   return { body, close, readError: () => readError }
 }
 
+/** Meta's answers to an upload are a few hundred bytes. */
+const UPLOAD_ANSWER_MAX_BYTES = 1024 * 1024
+
 /**
  * A POST whose body is a stream, for the bytes of a video. Not `fetch`: it keeps a copy of all
  * it sends (for a redirect), so a reel of 300 MB would stay whole in the worker's memory
- * (measured on Node 24, 30/12/2026). Redirects are not followed.
+ * (measured on Node 24, 30/12/2026). Redirects are not followed. `idleMs` without a byte sent
+ * ends it: the storage or Meta hangs, and the worker has few places for preparations.
  */
 function postStream(
   url: URL,
   headers: Record<string, string>,
   body: AsyncIterable<Uint8Array>,
   signal: AbortSignal,
+  idleMs: number,
 ): Promise<{ status: number; headers: Headers; text: string }> {
   return new Promise((resolve, reject) => {
     // the reason tells a timeout from a worker that stops
@@ -808,7 +815,12 @@ function postStream(
     const req = send(url, { method: 'POST', headers, signal }, (res) => {
       answered = true
       const parts: Buffer[] = []
-      res.on('data', (part: Buffer) => parts.push(part))
+      let size = 0
+      res.on('data', (part: Buffer) => {
+        size += part.length
+        if (size > UPLOAD_ANSWER_MAX_BYTES) res.destroy(new Error('the answer is too long'))
+        else parts.push(part)
+      })
       res.on('error', fail)
       res.on('end', () => {
         // answered before the end of the video: nothing more to send
@@ -826,6 +838,11 @@ function postStream(
     req.on('error', (err) => {
       if (!answered) fail(err)
     })
+    req.setTimeout(idleMs, () => {
+      req.destroy(new DOMException('nothing was sent for too long', 'TimeoutError'))
+    })
+    // all sent: Meta may take its time to answer
+    req.on('finish', () => req.setTimeout(0))
     pipeline(Readable.from(body, { objectMode: false }), req, (err) => {
       // Meta may refuse before it has read everything: its answer counts, not the cut
       if (err && !answered) fail(err)
@@ -1005,6 +1022,7 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
   const timeoutMs = opts.timeoutMs ?? 10_000
   const fileTimeoutMs = opts.fileTimeoutMs ?? 120_000
   const uploadTimeoutMs = opts.uploadTimeoutMs ?? 240_000
+  const uploadIdleMs = opts.uploadIdleMs ?? 30_000
   const baseDelay = opts.retryBaseDelayMs ?? 500
   const recordDir = opts.mode === 'live' ? (opts.recordDir ?? null) : null
   const redact = createRecordingRedactor()
@@ -1118,7 +1136,7 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
       )
       const signal = spec.signal === undefined ? timeout : AbortSignal.any([timeout, spec.signal])
       if (spec.video !== undefined) {
-        const sent = await postStream(url, headers, spec.video, signal)
+        const sent = await postStream(url, headers, spec.video, signal, uploadIdleMs)
         res = sent
         text = sent.text
       } else {
@@ -1688,6 +1706,8 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
           opts.logger.error({ metaCall: name, err: readError() }, 'the video could not be read')
         throw err
       } finally {
+        // a read still pending holds the iterator: the stream itself lets the file go
+        if (video.body instanceof Readable) video.body.destroy()
         // not waited for: a storage that hangs must not hold the step
         close().catch((err: unknown) => {
           opts.logger.warn({ metaCall: name, err }, 'the video was not closed')

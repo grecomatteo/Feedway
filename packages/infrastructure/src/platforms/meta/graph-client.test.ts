@@ -571,7 +571,90 @@ describe('the bytes of a video (ADR 030)', () => {
     await expect.poll(() => state.closed).toBe(true)
   })
 
-  test('Meta answers an error of its own: uncertain, its type in the log, never sent again', async () => {
+  test.each(['Meta', 'the storage'])(
+    '%s hangs: the sending ends early, the file is let go',
+    async (who) => {
+      // a server that never reads, or one that would
+      const deaf = createServer((req) => (who === 'Meta' ? req.pause() : req.resume()))
+      await new Promise<void>((resolve) => deaf.listen(0, '127.0.0.1', resolve))
+      const base = `http://127.0.0.1:${String((deaf.address() as AddressInfo).port)}`
+      const quick = createMetaGraphClient({
+        mode: 'mock',
+        version: 'v25.0',
+        baseUrl: base,
+        clock: fixedClock(new Date('2026-11-09T12:00:00Z')),
+        logger: memoryLogger(),
+        uploadIdleMs: 100,
+      })
+      const body =
+        who === 'Meta'
+          ? Readable.from(
+              (function* () {
+                for (let i = 0; i < 100; i++) yield new Uint8Array(1024 * 1024)
+              })(),
+            )
+          : new Readable({ read: () => undefined })
+      try {
+        const err = await failure(
+          quick.uploadVideo(
+            systemUser,
+            { uploadUri: (await uploadUri()).replace(mock.url, base) },
+            { body, size: 100 * 1024 * 1024 },
+            signal(),
+          ),
+        )
+        expect([err.kind, err.reason]).toEqual(['uncertain', 'timeout'])
+        await expect.poll(() => body.destroyed).toBe(true)
+      } finally {
+        deaf.closeAllConnections()
+        deaf.close()
+      }
+    },
+  )
+
+  test('an answer without end is cut: it never fills the memory', async () => {
+    mock.scenario('malformed', { path: /^\/ig-api-upload\//, body: 'x'.repeat(3 * 1024 * 1024) })
+    const uri = await uploadUri()
+    const err = await failure(
+      client.uploadVideo(systemUser, { uploadUri: uri }, stored(2).video, signal()),
+    )
+    expect([err.kind, err.reason]).toEqual(['uncertain', 'meta_unavailable'])
+  })
+
+  test('Meta refuses with an error of its own: its type in the log, not its text', async () => {
+    const refusing = createServer((req, res) => {
+      req.resume()
+      res.statusCode = 400
+      res.end('{"debug_info":{"type":"ProcessingFailedError","message":"about 17900"}}')
+    })
+    await new Promise<void>((resolve) => refusing.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${String((refusing.address() as AddressInfo).port)}`
+    const other = createMetaGraphClient({
+      mode: 'mock',
+      version: 'v25.0',
+      baseUrl: base,
+      clock: fixedClock(new Date('2026-11-09T12:00:00Z')),
+      logger: memoryLogger(),
+    })
+    try {
+      const err = await failure(
+        other.uploadVideo(
+          systemUser,
+          { uploadUri: (await uploadUri()).replace(mock.url, base) },
+          stored(2).video,
+          signal(),
+        ),
+      )
+      expect(err.kind).toBe('uncertain')
+    } finally {
+      refusing.close()
+    }
+    expect(lines.join('\n')).toContain('meta refused the upload')
+    expect(lines.join('\n')).toContain('ProcessingFailedError')
+    expect(lines.join('\n')).not.toContain('about 17900')
+  })
+
+  test('an answer that is not Meta’s: uncertain, never sent again', async () => {
     const uri = await uploadUri()
     const { video } = stored(2)
     await client.uploadVideo(systemUser, { uploadUri: uri }, video, signal())

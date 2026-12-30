@@ -391,9 +391,9 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Origine:** `ESITI-prova-0.21.4.md` di Matteo (30/12/2026), parte 4: un utente di sistema può mandare i video a Meta senza Funnel. Decisione tecnica in [ADR 030](adr/030-video-mandati-a-meta.md).
 - **Scelte provvisorie** (tecniche):
   1. Prima i byte, l'indirizzo di Funnel di riserva dopo due invii non riusciti o un rifiuto. Alternativa: senza riserva, con Funnel solo per le foto.
-  2. Un invio ha 240 secondi: 300 MB chiedono almeno 10 Mbit/s in uscita, altrimenti il video passa da Funnel.
+  2. Un invio ha 240 secondi: 300 MB chiedono almeno 10 Mbit/s in uscita (30 con tre video insieme), altrimenti il video passa da Funnel.
   3. Il video di una Pagina non da reel (`page/videos`) resta su Funnel: lì la chiamata che manda il file è quella che pubblica, e un'interruzione lascerebbe un esito incerto. Alternativa: il caricamento a pezzi di quella chiamata.
-  4. 2207077 su un video mandato direttamente vale «file rifiutato» dopo 3 tentativi, senza le 24 ore.
+  4. Un video è rifiutato solo dopo aver provato tutte e due le strade: i byte e l'indirizzo.
 - **Non verificato** su Meta vera: invio completo di storia e video di carosello, un video grande, la pubblicazione, i byte sulle Pagine, un video davvero sbagliato. Sono i passi della prossima guida (`handoff/tappa-12/PASSI-prova-video-diretti.md`).
 - **Stato:** scelta provvisoria, da confermare con la prova.
 
