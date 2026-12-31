@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The upload link's page on the public entry (plan 10 Task M5, spec agenti e MCP §6.3): the
 // person opens it from the chat, on the phone at 390 px too, picks photos and sees each one
@@ -21,6 +22,7 @@ test.beforeEach(async ({ baseURL, page }) => {
 })
 
 async function axe(page: Page) {
+  await settled(page)
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze()
