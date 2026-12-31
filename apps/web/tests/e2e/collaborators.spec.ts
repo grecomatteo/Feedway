@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // Instagram's collaborators in the panel (plan 09 Scelta 13, Task 15, D-125): «Invita in
 // collaborazione» in the editor, the invitation in the preview, and each invitation on the
@@ -17,8 +18,10 @@ test.beforeEach(async ({ baseURL, page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 const shot = (page: Page, name: string, isMobile: boolean) =>
   shots

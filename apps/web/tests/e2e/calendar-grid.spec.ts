@@ -5,6 +5,7 @@ import { META_MOCK } from '@app/meta-mock'
 import { libraryFile } from './support/media.ts'
 import { connectedAgency, headers, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // Instagram's grid (plan 09 Task 12, Scelta 10): the fourth view of the client's calendar, the
 // scheduled posts of the next 30 days above the 9 out of the fake Graph API, whose pictures pass
@@ -19,8 +20,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 /** `days` from today, as the API takes a day and a time in the agency's zone */
 const inDays = (days: number, time: string) => ({

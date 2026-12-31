@@ -9,6 +9,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -17,8 +18,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 /**
  * The logo once it has loaded, the 64 px file: in the client selector's square on a computer
@@ -75,6 +78,7 @@ test('the Owner uploads the logo and sees it in the sidebar, whole', async ({
   // never cropped: no crop area, the preview shows it whole
   await expect(dialog.getByRole('slider')).toHaveCount(0)
   await expect(dialog.getByTestId('logo-preview-large')).toBeVisible()
+  await settled(page)
   const dialogAxe = await new AxeBuilder({ page })
     .include('[role="dialog"]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])

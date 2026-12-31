@@ -11,6 +11,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { connectedAgency } from './support/meta.ts'
+import { settled } from './support/settled.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -19,8 +20,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 async function confirmWithPassword(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Conferma che sei tu' })

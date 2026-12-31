@@ -11,6 +11,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { agencyBotFor } from './support/telegram.ts'
+import { settled } from './support/settled.ts'
 
 // The Telegram bots (plan 08 Task 7): the agency's own in Impostazioni → Integrazioni → Telegram,
 // the platform's in Piattaforma → Integrazioni. The token is tried with the fake Bot API and
@@ -23,8 +24,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 const shots = process.env.E2E_SCREENSHOTS
 const shot = (page: Page, name: string, isMobile: boolean) =>

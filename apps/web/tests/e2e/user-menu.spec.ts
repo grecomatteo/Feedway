@@ -11,6 +11,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { openUserMenu } from './support/menu.ts'
+import { settled } from './support/settled.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -19,8 +20,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 test('the user menu: who is signed in, the theme, and «Impostazioni» with the sidebar', async ({
   page,

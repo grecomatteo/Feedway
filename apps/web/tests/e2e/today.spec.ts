@@ -5,6 +5,7 @@ import { DESIGN_NOW, romeInstant } from './support/design-sample.ts'
 import { libraryFile } from './support/media.ts'
 import { connectedAgency, newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // «Oggi» (Task R3, screens 02 and 03): what needs a hand, what goes out this week, the drafts to
 // finish and the clients worked on last, with the browser stopped on Thursday 19 November 2026
@@ -18,8 +19,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await page.clock.setFixedTime(DESIGN_NOW)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 async function send(page: Page, path: string, data: unknown) {
   const res = await page.request.post(path, {

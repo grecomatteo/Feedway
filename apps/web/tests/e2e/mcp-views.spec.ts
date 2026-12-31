@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { settled } from './support/settled.ts'
 
 // The previews of Feedway inside a chat (plan 10 Task M11): the page `apps/mcp` serves as a
 // `ui://` resource, hosted here by a page that plays the chat of MCP Apps (handshake, the tool's
@@ -20,8 +21,10 @@ test.use({
   },
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 const shot = (page: Page, name: string) =>
   shots

@@ -10,6 +10,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The measures of the new direction (D-81, base.css of the exploration), read from the computed
 // styles of the pages already redrawn: controls 36 on a computer and 44 on a phone, rows 52 / 60,
@@ -179,8 +180,10 @@ const oranges = (page: Page) =>
   })
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 test.beforeEach(async ({ baseURL, page }) => {
   test.skip(!baseURL || !process.env.E2E_DATABASE_URL, 'e2e server not available')

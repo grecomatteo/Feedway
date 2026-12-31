@@ -6,5 +6,6 @@
 10055	IGNORE	style-src 'unsafe-inline': Vue and Nuxt UI write style attributes; scripts stay nonce and strict-dynamic only.
 10063	IGNORE	Permissions-Policy on scripts and styles: the header applies to documents only, and the pages have it (nuxt-security).
 10096	IGNORE	Numbers in the bundled scripts that look like Unix times: constants of the libraries, nothing about the server.
+10109	IGNORE	Informational: a page with a script and no links looks like an app to ZAP; since 21/12 it reports the public entry's /share/ «not found» page. Nothing to fix.
 10111	IGNORE	Informational: ZAP recognised the sign-in form; the form is sent with POST (10024 stays on to catch a GET).
 10202	IGNORE	The panel's forms are sent by its script to /api, guarded by the Origin check, the x-app-request header and SameSite cookies; a native POST to a page changes nothing.

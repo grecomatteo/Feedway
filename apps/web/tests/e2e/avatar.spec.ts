@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { imageFixture } from '@app/infrastructure/testing'
 import { newMember, signIn } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -47,6 +48,7 @@ test('photo chosen from file, cropped with keyboard, shown in the header', async
   await dialog.getByRole('button', { name: 'Rimpicciolisci' }).click()
   await expect(area).toHaveAttribute('aria-valuenow', '400')
 
+  await settled(page)
   const axe = await new AxeBuilder({ page })
     .include('[role="dialog"]')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])

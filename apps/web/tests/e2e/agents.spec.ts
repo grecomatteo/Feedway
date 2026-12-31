@@ -10,6 +10,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // «Collega un agente» and «Agenti collegati» (plan 10 Task M2): the chat's request arrives through
 // the public entry, the person answers on the panel, the connection shows in the settings.
@@ -23,8 +24,10 @@ test.beforeEach(({ baseURL }) => {
   )
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 /** A picture for the review, only when asked (E2E_SCREENSHOTS), named after the project. */
 const shot = (page: Page, name: string) =>

@@ -10,6 +10,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { expectTime, writeTime } from './support/time-field.ts'
+import { settled } from './support/settled.ts'
 
 // Labels, templates, account groups and notes (plan 06 Task 7, spec §11.7; design E8, E8c, E1):
 // a Manager sets them up in «Impostazioni dei contenuti», an Editor uses them in the editor and
@@ -22,8 +23,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 const accountId = async (org: string, name: string, platform: string) =>
   (

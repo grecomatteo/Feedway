@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
 import { assignAccount, connectedAgency, newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The editor's preview (plan 06 Task 6, spec §11.3; design E4): a tab for each way the post
 // goes out, the text of the platform, the choices applied, the zones a reel or a story leaves
@@ -16,8 +17,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const preview = (page: Page) => page.locator('aside [data-preview]')
 const tab = (page: Page, name: string) =>
   preview(page).getByRole('group', { name: 'Come esce' }).getByRole('button', { name })

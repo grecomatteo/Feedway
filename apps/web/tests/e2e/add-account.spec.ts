@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { META_MOCK } from '@app/meta-mock'
 import { assignAccount, connectedAgency, metaApp, newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -11,8 +12,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 test('add account: the system user token, then the accounts to import', async ({ page }) => {
   const owner = await newPerson('Olga Aggiunge', 'owner')

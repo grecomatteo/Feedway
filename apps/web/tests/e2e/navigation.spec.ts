@@ -9,6 +9,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The agency's shell (D-81, Task R2 of the redesign; spec §11.11): the sidebar with «Nuovo post»,
 // the bar at the bottom Oggi · Calendario · + · Clienti · Tu, the «Tu» menu with the person's
@@ -21,8 +22,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Navigazione principale' })
 const youMenu = (page: Page) => page.getByRole('menu', { name: 'Il tuo account' })
 

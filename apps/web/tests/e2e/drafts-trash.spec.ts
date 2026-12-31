@@ -3,6 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { overlaysClosed } from './support/overlays.ts'
+import { settled } from './support/settled.ts'
 
 // «Eliminati» of a client (plan 09 Task 14, Scelta 12): «Elimina» from the bin of a draft with no
 // question and «Annulla» in the notice, three drafts chosen and deleted together, the warning of
@@ -16,8 +17,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 /** A picture for the review, only when asked (E2E_SCREENSHOTS), named after the project. */
 const shot = (page: Page, name: string) =>

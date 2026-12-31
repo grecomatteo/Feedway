@@ -9,6 +9,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { agencyBotFor } from './support/telegram.ts'
+import { settled } from './support/settled.ts'
 
 // «Collega Telegram» in Profilo e preferenze (plan 08 Task 7). The worker does not run here: the
 // test joins the chat itself, as `telegram.poll` does after «Avvia».
@@ -26,6 +27,7 @@ async function axe(page: Page) {
   await page.evaluate(() => {
     window.scrollTo(0, 0)
   })
+  await settled(page)
   return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
 }
 

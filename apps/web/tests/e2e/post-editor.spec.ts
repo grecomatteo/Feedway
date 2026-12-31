@@ -13,6 +13,7 @@ import {
 } from './support/people.ts'
 import { expectTime, writeTime } from './support/time-field.ts'
 import { overlaysClosed } from './support/overlays.ts'
+import { settled } from './support/settled.ts'
 
 // The editor of a post (plan 06 Task 5, spec §11.2, §11.9; brief F02; design E1–E6): the type
 // that follows the files until the person chooses, the files in their order, the text per
@@ -26,8 +27,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 /** A picture for the review, only when asked (E2E_SCREENSHOTS), named after the project. */
 const shot = (page: Page, name: string) =>

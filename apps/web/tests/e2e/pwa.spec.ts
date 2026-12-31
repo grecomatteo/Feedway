@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { devices, expect, test, type Page } from '@playwright/test'
 import { newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { openUserMenu } from './support/menu.ts'
+import { settled } from './support/settled.ts'
 
 // the other files block the service worker (playwright.config.ts): here it is under test
 test.use({ baseURL: process.env.E2E_BASE_URL, serviceWorkers: 'allow' })
@@ -11,8 +12,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 /** Waits until the service worker controls the page and has filled its cache. */
 async function waitForWorker(page: Page) {

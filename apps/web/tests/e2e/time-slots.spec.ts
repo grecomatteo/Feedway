@@ -10,6 +10,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { expectTime } from './support/time-field.ts'
+import { settled } from './support/settled.ts'
 
 // «Fasce orarie» in the client's content settings and «Prossima fascia libera» in the editor
 // (plan 09 Task 9, spec §11.6): a Manager adds times and copies Monday on Tuesday–Friday, an
@@ -22,8 +23,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 test('a Manager sets the usual times; an Editor takes the next free one', async ({
   page,

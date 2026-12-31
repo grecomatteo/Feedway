@@ -4,6 +4,7 @@ import { DESIGN_NOW, romeInstant } from './support/design-sample.ts'
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { expectTime, writeTime } from './support/time-field.ts'
+import { settled } from './support/settled.ts'
 
 // Moving a post in the calendar (plan 09 Task 4, P7): dragged onto another day on a computer,
 // «Sposta…» from the card's menu everywhere, «Annulla» that puts it back. The browser stops on
@@ -17,8 +18,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await page.clock.setFixedTime(DESIGN_NOW)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const ready = (page: Page) => expect(page.locator('[data-ready]').first()).toBeVisible()
 const cell = (page: Page, date: string) =>
   page.locator(`[data-calendar-month] [data-day="${date}"]`)
