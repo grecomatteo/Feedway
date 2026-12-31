@@ -52,4 +52,6 @@ Fissate da `packages/infrastructure/src/auth/contract/better-auth-contract.int.t
 
 **Better Auth 1.7.28 (30/11/2026, tappa 10):** `pnpm test:auth-contract` verde senza modifiche; le righe della tabella restano vere. Da questa versione il plugin delle passkey chiede al browser la verifica dell'utente (PIN, volto o impronta) come `required` anche all'accesso e la controlla da sé: una passkey senza verifica è rifiutata con 400 `AUTHENTICATION_FAILED` prima del nostro `afterVerification` (prima: 401 `USER_VERIFICATION_REQUIRED`), sempre senza aprire una sessione. Il pannello mostra quindi «La passkey non è stata riconosciuta.» invece di «Conferma la passkey con il PIN, il volto o l'impronta»; con un autenticatore che rispetta la richiesta il caso non si presenta. Il nostro controllo resta come rete di sicurezza; `sessions.int.test.ts` fissa il nuovo codice.
 
+**Better Auth 1.7.32 (31/12/2026):** `pnpm test:auth-contract` e tutti i test d'integrazione di `auth` verdi senza modifiche; le righe della tabella restano vere. Nessun cambio di schema.
+
 Moduli nativi: `@node-rs/argon2` arriva con il pacchetto di piattaforma, senza script di installazione (il Dockerfile usa `--ignore-scripts`); il job `image` della CI carica `@node-rs/argon2` dentro le immagini amd64 e arm64 (sotto QEMU) e calcola un hash.

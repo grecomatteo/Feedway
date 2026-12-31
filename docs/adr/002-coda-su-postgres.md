@@ -19,3 +19,4 @@ Coda **pg-boss 12** sullo stesso Postgres, schema `pgboss`. Chiavi di unicità p
 - Un lavoro può nascere nella stessa transazione che modifica i dati (niente lavori orfani).
 - Il backup del database include anche la coda.
 - Con carichi molto più alti si valuterà una coda dedicata; l'interfaccia `JobQueue` lo permette.
+- **Versioni di pg-boss e ritorno indietro (31/12/2026):** una versione minore può cambiare lo schema della coda. Fino alla 12.40.0 pg-boss si ferma su uno schema più nuovo del suo («database requires migrations»), quindi `update.sh --rollback` lascerebbe fermi web e worker; dalla 12.41.0 parte lo stesso (emette solo un evento `warning`, che non registriamo). La 12.42.0 porta lo schema da 48 a 49: si adotta solo dopo che un rilascio con la 12.41.0 è installato sulla VPS. Provato con le tre versioni su Postgres 18.

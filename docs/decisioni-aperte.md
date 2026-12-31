@@ -423,3 +423,11 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
 - **Verificato** su Meta vera (30–31/12/2026): una foto tolta da Instagram e dalla Pagina diventa «Tolto» da sola.
 - **Non verificato** su Meta vera: un post archiviato su Instagram e un reel tolto da Facebook. Sono passi della prossima guida (`handoff/tappa-12/`).
 - **Stato:** scelta provvisoria.
+
+## Dipendenze (31/12/2026)
+
+### pg-boss fermo alla 12.41.0 per un rilascio
+
+- **Origine:** aggiornamenti minori di Renovate (#466).
+- **Scelta provvisoria** (tecnica): 12.41.0 invece della 12.43.0, perché dalla 12.42.0 cambia lo schema della coda e la 12.40.0 installata oggi non ripartirebbe dopo `update.sh --rollback` ([ADR 002](adr/002-coda-su-postgres.md)). Renovate propone pg-boss in una PR a parte.
+- **Stato:** la voce si toglie con la PR che porta pg-boss oltre la 12.41.0, dopo che la VPS ha installato un rilascio con la 12.41.0.

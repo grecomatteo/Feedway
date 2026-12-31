@@ -466,9 +466,9 @@ describe('listAuditLog', () => {
       { limit: -1 },
     ]
     for (const filter of bad)
-      await expect(
-        listAuditLog(deps(), owner, filter as Parameters<typeof listAuditLog>[2]),
-      ).rejects.toMatchObject({ code: 'VALIDATION' })
+      await expect(listAuditLog(deps(), owner, filter)).rejects.toMatchObject({
+        code: 'VALIDATION',
+      })
     await expect(
       listAuditLog(deps(), owner, { workspaceId: 42 } as unknown as { workspaceId: string }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
