@@ -480,9 +480,9 @@ describe('suspension and limits', () => {
     await setOrganizationLimits(deps, platformAdmin, orgId, { posts_per_day: 10 })
     expect((await organizationRow(orgId))?.limits).toEqual({ posts_per_day: 10 })
     for (const bad of [{ users: -1 }, { users: 1.5 }, { seats: 3 }]) {
-      await expect(
-        setOrganizationLimits(deps, platformAdmin, orgId, bad as Record<string, number>),
-      ).rejects.toMatchObject({ code: 'VALIDATION' })
+      await expect(setOrganizationLimits(deps, platformAdmin, orgId, bad)).rejects.toMatchObject({
+        code: 'VALIDATION',
+      })
     }
     await expect(setOrganizationLimits(deps, notAdmin, orgId, {})).rejects.toMatchObject({
       code: 'FORBIDDEN',

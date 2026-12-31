@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-ARG NODE_IMAGE=node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm CI=true
 ENV PATH=$PNPM_HOME:$PATH
 # same pnpm as `packageManager` in package.json (Renovate keeps both in step)
-RUN npm install --global pnpm@12.23.0
+RUN npm install --global pnpm@12.31.0
 WORKDIR /repo
 
 # 1) download every dependency from the lockfile only: cached until the lockfile changes

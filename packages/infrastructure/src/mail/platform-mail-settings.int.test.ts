@@ -291,7 +291,7 @@ test('invalid settings are refused before anything is stored', async () => {
     settings({ port: 465, security: 'starttls' }),
   ])
     await expect(
-      replacePlatformMailSettings(deps, SYSTEM_PLATFORM_ACTOR, bad as never),
+      replacePlatformMailSettings(deps, SYSTEM_PLATFORM_ACTOR, bad),
     ).rejects.toMatchObject({ code: 'VALIDATION' })
   expect(await getPlatformMailSettings(deps, actor)).toEqual(before)
 })

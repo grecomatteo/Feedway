@@ -38,6 +38,14 @@
       "prBodyNotes": [
         "Prima di unire: `pnpm test:auth-contract` verde e sezione \"Verifiche della tappa 2\" di ADR 012 ancora vera."
       ]
+    },
+    {
+      "description": "pg-boss da solo: una versione può cambiare lo schema della coda, e `update.sh --rollback` funziona solo se la versione installata prima lo accetta (ADR 002)",
+      "matchPackageNames": ["pg-boss"],
+      "groupName": "pg-boss",
+      "prBodyNotes": [
+        "Prima di unire: confrontare `pgboss.schema` nel `package.json` delle due versioni. Se cambia, la versione già installata sulla VPS deve essere almeno la 12.41.0, che parte anche su uno schema più nuovo: la 12.40.0 si ferma e il ritorno indietro non riesce."
+      ]
     }
   ],
   "customManagers": [
