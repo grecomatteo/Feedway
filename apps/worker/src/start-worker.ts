@@ -77,11 +77,22 @@ export interface WorkerDeps {
 /** Docker kills the worker after 45 seconds (`stop_grace_period`). */
 const STOP_TIMEOUT_MS = 30_000
 /**
- * A job still running this long after the stop began is interrupted: a video's sending may take
- * 240 seconds. The rest of `STOP_TIMEOUT_MS` is for it to write its outcome and queue its next
- * step: at the timeout pg-boss interrupts it anyway, but closes the queue at the same moment.
+ * A publishing step still running this long after the stop began is interrupted: a video's
+ * sending may take 240 seconds. The rest of `STOP_TIMEOUT_MS` is for it to write its outcome and
+ * queue its next step: at the timeout pg-boss interrupts it anyway, but closes the queue at the
+ * same moment.
  */
 const INTERRUPT_AFTER_MS = 25_000
+/**
+ * The steps that write an interruption as an outcome of their own. Another job could take it for
+ * an answer of Meta and end as done: pg-boss fails those at the timeout, so they run again.
+ */
+const INTERRUPTED_FIRST: ReadonlySet<QueueName> = new Set([
+  'target.prepare',
+  'target.publish',
+  'target.reconcile',
+  'target.verify',
+])
 /** Every day at 03:30, Italian time (spec §15.7). */
 export const RETENTION_CRON = '30 3 * * *'
 export const RETENTION_TZ = 'Europe/Rome'
@@ -139,7 +150,7 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
   // on stop, a conversion is interrupted at once: it gives its attempt back and is retried by
   // the next worker, instead of being killed by Docker halfway (revisione tappa 4, P2)
   const stopping = new AbortController()
-  // the other jobs have some seconds to finish first
+  // the publishing's steps have some seconds to finish first
   const interrupting = new AbortController()
   const stopTimes = deps.stopTimes ?? {
     interruptAfterMs: INTERRUPT_AFTER_MS,
@@ -224,12 +235,14 @@ export async function startWorker(deps: WorkerDeps): Promise<{ stop(): Promise<v
       name,
       (job) =>
         handler(
-          {
-            ...job,
-            signal: job.signal
-              ? AbortSignal.any([job.signal, interrupting.signal])
-              : interrupting.signal,
-          },
+          INTERRUPTED_FIRST.has(name)
+            ? {
+                ...job,
+                signal: job.signal
+                  ? AbortSignal.any([job.signal, interrupting.signal])
+                  : interrupting.signal,
+              }
+            : job,
           handlerDeps,
         ),
       concurrency === undefined ? undefined : { concurrency },

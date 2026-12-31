@@ -10,7 +10,7 @@ import { createAvatarProcessor, createLogger, createPgBossQueue } from '@app/inf
 import { startTestDatabase } from '@app/infrastructure/testing'
 import type { TestDatabase } from '@app/infrastructure/testing'
 import { startWorker } from './start-worker.js'
-import type { JobHandler, WorkerDeps } from './start-worker.js'
+import type { WorkerDeps } from './start-worker.js'
 import { NO_PUBLISHING } from '../tests/no-publishing.js'
 
 // Handlers under test here never open a transaction.
@@ -122,10 +122,7 @@ afterAll(async () => {
   await tdb.stop()
 })
 
-async function worker(
-  onSelftest: JobHandler<'system.selftest'>,
-  stopTimes?: WorkerDeps['stopTimes'],
-) {
+async function worker(onSelftest: (job: { id: string }) => Promise<void>) {
   const queue = await createPgBossQueue({ url: tdb.runtimeUrl, logger, role: 'consumer' })
   const started = await startWorker({
     queue,
@@ -135,7 +132,6 @@ async function worker(
     heartbeatEveryMs: 1000,
     queues: ['system.selftest' satisfies QueueName],
     handlers: { 'system.selftest': onSelftest },
-    ...(stopTimes && { stopTimes }),
   })
   // simulates a crash: no waiting for running handlers
   const kill = () => queue.stop({ graceful: false, timeoutMs: 0 })
@@ -157,29 +153,57 @@ test('stop waits for the running job to finish', async () => {
 }, 60_000)
 
 // prova 0.21.5: «Database not opened» at the restart of the worker in the middle of a sending
-test('a job longer than the stop is interrupted while the queue still takes its next step', async () => {
-  let started = false
+test('a publishing step longer than the stop is interrupted while the queue still takes its next one', async () => {
   let queued: string | null | Error = null
-  const w = await worker(
-    async (job, d) => {
-      started = true
-      await new Promise<void>((resolve) => {
-        job.signal?.addEventListener('abort', () => {
-          resolve()
-        })
+  const started = new Set<string>()
+  const interrupted: string[] = []
+  const untilAborted = (name: string, signal: AbortSignal | undefined) =>
+    new Promise<void>((resolve) => {
+      started.add(name)
+      signal?.addEventListener('abort', () => {
+        interrupted.push(name)
+        resolve()
       })
-      // its outcome written on the database first, as a step of the publishing does
-      await sleep(100)
-      queued = await d.queue
-        .send('notify.dispatch', {})
-        .catch((err: unknown) => (err instanceof Error ? err : new Error(String(err))))
+    })
+  const queue = await createPgBossQueue({ url: tdb.runtimeUrl, logger, role: 'consumer' })
+  const w = await startWorker({
+    queue,
+    logger,
+    services,
+    heartbeatPath: join(mkdtempSync(join(tmpdir(), 'w-')), 'heartbeat'),
+    heartbeatEveryMs: 1000,
+    queues: ['target.prepare', 'system.selftest'],
+    handlers: {
+      'target.prepare': async (job, d) => {
+        await untilAborted('target.prepare', job.signal)
+        // its outcome written on the database first
+        await sleep(100)
+        queued = await d.queue
+          .send('notify.dispatch', {})
+          .catch((err: unknown) => (err instanceof Error ? err : new Error(String(err))))
+      },
+      // any other job is only interrupted at the end, as failed: the next worker runs it again
+      'system.selftest': async (job) => {
+        await untilAborted('system.selftest', job.signal)
+      },
     },
-    { interruptAfterMs: 300, timeoutMs: 5000 },
-  )
+    stopTimes: { interruptAfterMs: 300, timeoutMs: 3000 },
+  })
   await producer.send('system.selftest', { requestedAt: 't' })
-  await waitFor(() => started, 20_000)
+  await producer.send('target.prepare', { organizationId: 'o', targetId: 't', generation: 1 })
+  await waitFor(() => started.size === 2, 20_000)
   await w.stop()
   expect(queued).toEqual(expect.any(String))
+  expect(interrupted).toEqual(['target.prepare', 'system.selftest'])
+  const admin = new pg.Client({ connectionString: tdb.adminUrl })
+  await admin.connect()
+  const { rows } = await admin.query<{ name: string; state: string }>(
+    `select name, state from pgboss.job where name in ('target.prepare', 'system.selftest')
+      and state <> 'completed'`,
+  )
+  await admin.query(`delete from pgboss.job where state <> 'completed'`)
+  await admin.end()
+  expect(rows).toEqual([{ name: 'system.selftest', state: 'retry' }])
 }, 60_000)
 
 test('job interrupted by a hard stop is picked up again', async () => {

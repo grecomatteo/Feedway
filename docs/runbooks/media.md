@@ -149,7 +149,7 @@ Le copie le fa il worker, una conversione alla volta per agenzia (`MEDIA_CONVERS
 
 Cosa succede da solo:
 
-- **Riavvio del worker** (`./scripts/compose.sh restart worker`, un aggiornamento, un guasto): il worker interrompe la conversione in corso, si ferma entro 45 secondi e, quando riparte, riprende i file rimasti in elaborazione. La copia si rifà da capo. Un altro lavoro, per esempio l'invio di un video a Meta, ha 25 secondi per finire; poi si interrompe, salva a che punto è e riprende dopo il riavvio.
+- **Riavvio del worker** (`./scripts/compose.sh restart worker`, un aggiornamento, un guasto): il worker interrompe la conversione in corso, si ferma entro 45 secondi e, quando riparte, riprende i file rimasti in elaborazione. La copia si rifà da capo. L'invio di un video a Meta ha 25 secondi per finire; poi si interrompe, e dopo il riavvio Feedway guarda se il video è arrivato e, se manca, lo rimanda.
 - **Lavoro perso dalla coda**: ogni 10 minuti la pulizia rimette in coda i file in elaborazione senza cambiamenti da più di 15 minuti.
 
 Quindi un file fermo da meno di mezz'ora di solito si sblocca da sé. Se resta fermo:
