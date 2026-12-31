@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
+import { classicScrollbar } from './support/scrollbar.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 
 // The client's «Statistiche» (plan 12b, S3 and S4): the numbers of a profile with their charts
@@ -143,7 +144,14 @@ async function client(page: Page, opts: { data: boolean }) {
     await history(organizationId, fb.id, 'facebook')
     await posts(organizationId, ig.id)
   }
-  return { url: `/${org}/spazi/${ws.slug}/statistiche`, org, workspaceId: ws.id, ig, fb }
+  return {
+    url: `/${org}/spazi/${ws.slug}/statistiche`,
+    org,
+    organizationId,
+    workspaceId: ws.id,
+    ig,
+    fb,
+  }
 }
 
 async function checked(page: Page, isMobile: boolean) {
@@ -151,6 +159,51 @@ async function checked(page: Page, isMobile: boolean) {
   const width = await page.evaluate(() => document.documentElement.scrollWidth)
   expect(width).toBeLessThanOrEqual(isMobile ? 412 : 1440)
 }
+
+// 0.21.5 trial, 5.A.6: at 1024 px the name's column shrank to nothing, and two Instagram
+// profiles could not be told apart
+test('«Per profilo» on a laptop: the names have room and no number leaves its column', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'computer widths only')
+  const { url, organizationId, ig, fb } = await client(page, { data: true })
+  await adminQuery('update social_accounts set username = $2 where id = $1', [
+    ig.id,
+    'forno.luce.bologna',
+  ])
+  // the widest real numbers: a big Page and posts with stories
+  await adminQuery(
+    `update account_stats_daily set followers = 1240000 + followers
+      where organization_id = $1 and social_account_id = $2`,
+    [organizationId, fb.id],
+  )
+  for (const width of [1024, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(url)
+    await expect(page.locator('[data-ready]')).toBeAttached()
+    const table = page.getByRole('table', { name: 'Per profilo' })
+    await expect(table.locator('[data-insights-profile-row]')).toHaveCount(2)
+    await classicScrollbar(page)
+    if (width === 1024) await shot(page, 'statistiche-tutti-1024', false)
+    const name = table.getByRole('button', { name: '@forno.luce.bologna' })
+    expect(
+      await name.evaluate((el) => el.clientWidth),
+      `the name has room at ${String(width)}`,
+    ).toBeGreaterThanOrEqual(120)
+    expect(
+      await name.locator('b').evaluate((el) => el.scrollHeight - el.clientHeight),
+      `the name is whole at ${String(width)}`,
+    ).toBeLessThanOrEqual(1)
+    const outside = await table
+      .getByRole('columnheader')
+      .or(table.getByRole('cell'))
+      .evaluateAll((cells) =>
+        cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent),
+      )
+    expect(outside, `cells wider than their column at ${String(width)}`).toEqual([])
+  }
+})
 
 test('a profile: numbers, charts and the best posts; «Tutti»: a row a profile', async ({
   page,

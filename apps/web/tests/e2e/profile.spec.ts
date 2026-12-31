@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { adminQuery, E2E_PASSWORD, newMember, newPerson, signIn } from './support/people.ts'
 import { openUserMenu } from './support/menu.ts'
+import { classicScrollbar } from './support/scrollbar.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -177,6 +178,26 @@ test('after a light or dark choice, «Automatico» in the preferences sticks', a
   )
   await page.waitForTimeout(1000)
   expect(await theme()).toBe('system')
+})
+
+// 0.21.5 trial, 5.A.6: at 1024 px, beside the settings' column, «Automatico» was cut on the right
+test('on a laptop the three choices of «Tema» are all in view', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'computer widths only')
+  await signIn(page.request, await newMember())
+  for (const width of [1024, 1100, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/account')
+    await expect(page.locator('[data-ready]')).toBeAttached()
+    await classicScrollbar(page)
+    const theme = page.getByRole('group', { name: 'Tema' })
+    await expect(theme.getByRole('button', { name: 'Automatico' })).toBeVisible()
+    if (width === 1024 && process.env.E2E_SCREENSHOTS)
+      await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/impostazioni-1024.png` })
+    expect(
+      await theme.evaluate((el) => el.scrollWidth - el.clientWidth),
+      `«Tema» cut at ${String(width)}`,
+    ).toBeLessThanOrEqual(0)
+  }
 })
 
 test('a wrong nickname gets its error next to the field', async ({ page }) => {

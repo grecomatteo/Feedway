@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * A row of a settings group (D-81): the label on the left, 200 wide, the value and its action on
- * the right; on a phone the value goes under the label. `inline` keeps the action at the end of
- * the row on every size (a switch, «Cambia», «Gestisci»), with `hint` under the label («Cambiata
- * il 3 ottobre»). `below` takes a line under both, across the row (the hours of a switch).
+ * the right; on a phone the value goes under the label. A label without a `hint` shrinks down to
+ * 104 where the value would have less than 300 (a 1024 px laptop, beside the settings' column).
+ * `inline` keeps the action at the end of the row on every size (a switch, «Cambia», «Gestisci»),
+ * with `hint` under the label («Cambiata il 3 ottobre»). `below` takes a line under both, across
+ * the row (the hours of a switch).
  */
 withDefaults(
   defineProps<{
@@ -24,7 +26,9 @@ withDefaults(
     :class="[
       inline
         ? 'grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3'
-        : 'grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1',
+        : $props.hint || $slots.hint
+          ? 'grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1'
+          : 'grid-cols-[clamp(104px,100%-324px,200px)_minmax(0,1fr)] max-md:grid-cols-1',
       $slots.below ? 'gap-y-3' : '',
     ]"
     data-settings-row

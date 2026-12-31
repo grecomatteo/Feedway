@@ -106,6 +106,8 @@ const one = computed<InsightsAccount | null>(() =>
 )
 const nameOf = (a: Pick<InsightsAccount, 'platform' | 'name' | 'username'>) =>
   a.platform === 'instagram' && a.username ? `@${a.username}` : a.name
+/** A long username goes on a second line after a «.» or a «_», not in the middle of a word. */
+const nameParts = (a: InsightsAccount) => nameOf(a).split(/(?<=[._])/)
 const iconOf = (p: 'instagram' | 'facebook') =>
   p === 'instagram' ? 'i-lucide-instagram' : 'i-lucide-facebook'
 const profiles = computed(() => [
@@ -773,11 +775,12 @@ const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
         </p>
       </section>
 
-      <!-- per profile, only with «Tutti» -->
+      <!-- per profile, only with «Tutti»: beside the side bar of a 1024 px laptop the numbers give
+           up their room first, and the name goes on a second line instead of ending in «…» -->
       <section v-if="!one && accounts.length > 1" :aria-label="t('insights.perProfile')">
         <SectionHead :title="t('insights.perProfile')" />
         <ListSurface
-          columns="minmax(0,1fr) 120px 120px 120px 110px 130px"
+          columns="minmax(160px,1fr) minmax(88px,120px) minmax(88px,120px) minmax(72px,120px) minmax(72px,110px) minmax(88px,130px)"
           :head="[
             t('insights.profileHead'),
             t('insights.tiles.followers'),
@@ -801,9 +804,9 @@ const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
                 @click="whoModel = a.id"
               >
                 <UIcon :name="iconOf(a.platform)" class="size-4 shrink-0" aria-hidden="true" /><b
-                  class="truncate font-semibold"
-                  >{{ nameOf(a) }}</b
-                >
+                  class="line-clamp-2 font-semibold wrap-anywhere"
+                  ><template v-for="(part, n) in nameParts(a)" :key="n">{{ part }}<wbr /></template
+                ></b>
               </button>
             </span>
             <template v-if="a.status !== 'permission_missing'">
