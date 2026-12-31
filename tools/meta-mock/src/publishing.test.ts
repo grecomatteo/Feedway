@@ -304,6 +304,20 @@ test('bytes that do not add up are refused, and an interrupted upload starts aga
   expect((await sendBytes(uri, 1000)).status).toBe(200)
 })
 
+test('an upload answered with an error, though the video is there: at once, later or never', async () => {
+  const states = async (arrives: 'now' | 'later' | 'never') => {
+    const { id, uri } = await resumable()
+    mock.scenario('upload_processing_failed', { arrives, times: 1 })
+    const answered = await sendBytes(uri, 1000)
+    expect(answered.status).toBe(400)
+    expect(answered.body).toMatchObject({ debug_info: { type: 'ProcessingFailedError' } })
+    return [(await stateOf(id)).status_code, (await stateOf(id)).status_code]
+  }
+  expect(await states('now')).toEqual(['FINISHED', 'FINISHED'])
+  expect(await states('later')).toEqual(['IN_PROGRESS', 'FINISHED'])
+  expect(await states('never')).toEqual(['IN_PROGRESS', 'IN_PROGRESS'])
+})
+
 test('an app that may not send bytes is refused when it makes the container', async () => {
   mock.scenario('resumable_refused')
   const made = await call('POST', `/${ig}/media`, {

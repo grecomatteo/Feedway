@@ -9,6 +9,7 @@ import type { MetaBusinessUsage, MetaUsage } from '@app/domain/platforms/meta'
 import { z } from 'zod'
 import { classifyMetaError, MetaError } from './errors.js'
 import { createRecordingRedactor } from './recording.js'
+import { scrubSecrets } from '../../logging/scrub.js'
 
 // The only place that builds Meta addresses (ADR 019, spec §8.6). Facts: docs/platforms/meta.md.
 
@@ -747,8 +748,37 @@ const businessUsageSchema = z.record(
 
 /** `rupload`'s own errors: `{"debug_info":{"type":"PartialRequestError",…}}`, not a Graph error. */
 const uploadErrorSchema = z.object({
-  debug_info: z.object({ type: z.string().regex(/^[A-Za-z]{1,64}$/) }),
+  debug_info: z.object({
+    type: z.string().regex(/^[A-Za-z]{1,64}$/),
+    retriable: z.boolean().nullable().catch(null).default(null),
+    message: z.string().nullable().catch(null).default(null),
+  }),
 })
+
+/**
+ * Seen 3 times out of 4 with a video of 114 MB (30/12/2026), at least once with the file there
+ * all the same. Meta's guide shows it only for a refused user, and does not say what it leaves:
+ * the container says whether the video arrived.
+ */
+const PROCESSING_FAILED = 'ProcessingFailedError'
+
+/**
+ * Why `rupload` refused, for the log: its text without addresses, emails, tokens and ids. Kept:
+ * plain words, short numbers and Instagram's own subcodes (2207xxx).
+ */
+function uploadReasonOf(message: string | null): string | null {
+  if (message === null) return null
+  return scrubSecrets(message.slice(0, 2000))
+    .replaceAll(/\bhttps?:\/\/[^\s"']+/gi, '[…]')
+    .replaceAll(/[^\s"'<>]+@[^\s"'<>]+/g, '[…]')
+    .replaceAll(/[\w./+=~%-]*\d[\w./+=~%-]*/g, (word) =>
+      /^(2207\d{3}|\d{1,4}(\.\d{1,2})?[A-Za-z%]{0,3}\.?)$/.test(word) ? word : '[…]',
+    )
+    .replaceAll(/[\w/+=~%-]{25,}/g, '[…]')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200)
+}
 
 /**
  * A stored video as the body of a request. `close` releases the file also when the request never
@@ -1185,16 +1215,29 @@ export function createMetaGraphClient(opts: MetaGraphClientOptions): MetaGraphCl
     }
     const ok = res.status >= 200 && res.status < 300
     const uploadError = uploadErrorSchema.safeParse(body)
-    if (uploadError.success && !ok)
+    let processingFailed = false
+    if (uploadError.success && !ok) {
+      const { type, retriable, message } = uploadError.data.debug_info
+      processingFailed = type === PROCESSING_FAILED
       opts.logger.warn(
-        { metaCall: spec.name, uploadError: uploadError.data.debug_info.type },
+        {
+          metaCall: spec.name,
+          uploadError: type,
+          retriable,
+          uploadReason: uploadReasonOf(message),
+        },
         'meta refused the upload',
       )
+    }
     if (body === undefined || !ok) {
       const unavailable = res.status === 429 || res.status >= 500
       throw new MetaError({
         kind: unavailable ? 'transient' : 'uncertain',
-        reason: unavailable ? 'meta_unavailable' : 'invalid_response',
+        reason: processingFailed
+          ? 'upload_processing_failed'
+          : unavailable
+            ? 'meta_unavailable'
+            : 'invalid_response',
         status: res.status,
         retryAfterSeconds,
         usage,

@@ -62,6 +62,12 @@ export interface ScenarioOptions {
    * real Meta did on 30/12/2026; `answer` the video arrived whole and only the answer is lost.
    */
   upload_interrupted: { at?: 'midway' | 'answer'; times?: number }
+  /**
+   * Instagram: the bytes all sent are answered with `ProcessingFailedError`, as real Meta did 3
+   * times out of 4 with 114 MB (30/12/2026). The video may be there all the same: `now` (the
+   * default), `later` (from the second read of its container) or `never`.
+   */
+  upload_processing_failed: { arrives?: 'now' | 'later' | 'never'; times?: number }
   /** Every container read or published from now is `EXPIRED`: `media_publish` answers -2/2207020. */
   container_expired: { times?: number }
   /**

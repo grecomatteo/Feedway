@@ -145,3 +145,19 @@ test.each(['instagram', 'facebook'] as const)(
   },
   60_000,
 )
+
+// prova 0.21.5: a large video answered with `ProcessingFailedError`, and then there without a
+// second sending
+test('instagram: refused while Meta had the whole video, the reel is ready without a failed attempt', async () => {
+  const { world, at, target, copyBytes } = await scheduledReel('instagram')
+  const from = mock.calls().length
+  mock.scenario('upload_processing_failed', { times: 1 })
+  await step(world, await target(), new Date(at.getTime() - 15 * MINUTE), down)
+  expect(await target()).toMatchObject({ status: 'ready', last_error_code: null })
+  expect(uploads(from)).toEqual([copyBytes])
+  const { rows } = await admin.query<{ outcome: string }>(
+    'select outcome from target_attempts where target_id = $1',
+    [(await target()).id],
+  )
+  expect(rows.map((r) => r.outcome)).toEqual(['done'])
+}, 60_000)

@@ -125,7 +125,7 @@ Il worker manda i video direttamente a `rupload.facebook.com` (ADR 030). Per ved
 ```
 
 - `video sent to meta`: arrivato, con i byte e la durata in millisecondi.
-- `meta refused the upload`: Meta non ha voluto i byte. Si riprova una volta dopo un minuto, poi il video passa dall'indirizzo di Funnel, da solo.
+- `meta refused the upload`: Meta ha risposto con un errore. `uploadError` è il tipo, `uploadReason` il motivo scritto da Meta (senza id, token e indirizzi), `retriable` se secondo Meta si può riprovare. Con `ProcessingFailedError` su Instagram il video può essere arrivato lo stesso: Feedway guarda il contenitore, subito e dopo un minuto, e rimanda solo se non c'è. Dopo due invii non riusciti il video passa dall'indirizzo di Funnel, da solo.
 - `the video could not be read`: il file non si legge dallo storage; guarda lo spazio e il disco della VPS.
 
 Un invio ha 240 secondi: con meno di 10 Mbit/s in uscita un video di 300 MB non ci sta (con tre video insieme ne servono 30), e dopo due tentativi passa dall'indirizzo.
@@ -149,7 +149,7 @@ Le copie le fa il worker, una conversione alla volta per agenzia (`MEDIA_CONVERS
 
 Cosa succede da solo:
 
-- **Riavvio del worker** (`./scripts/compose.sh restart worker`, un aggiornamento, un guasto): il worker interrompe la conversione in corso, si ferma entro 45 secondi e, quando riparte, riprende i file rimasti in elaborazione. La copia si rifà da capo.
+- **Riavvio del worker** (`./scripts/compose.sh restart worker`, un aggiornamento, un guasto): il worker interrompe la conversione in corso, si ferma entro 45 secondi e, quando riparte, riprende i file rimasti in elaborazione. La copia si rifà da capo. L'invio di un video a Meta ha 25 secondi per finire; poi si interrompe, e dopo il riavvio Feedway guarda se il video è arrivato e, se manca, lo rimanda.
 - **Lavoro perso dalla coda**: ogni 10 minuti la pulizia rimette in coda i file in elaborazione senza cambiamenti da più di 15 minuti.
 
 Quindi un file fermo da meno di mezz'ora di solito si sblocca da sé. Se resta fermo:

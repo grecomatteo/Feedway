@@ -20,6 +20,7 @@ export type MetaErrorReason =
   | 'media_rejected'
   | 'media_unreachable'
   | 'container_expired'
+  | 'upload_processing_failed'
   | 'quota_exhausted'
   | 'account_restricted'
   | 'aborted'
@@ -42,6 +43,7 @@ const MESSAGES: Record<MetaErrorReason, string> = {
   media_rejected: 'Meta could not read the media',
   media_unreachable: 'Meta could not download the media',
   container_expired: 'The prepared media is no longer there: it must be created again',
+  upload_processing_failed: 'Meta could not process the upload, but it may have the file',
   quota_exhausted: 'The account has no posts left in its publishing window',
   account_restricted: 'The account is restricted or must be confirmed on the platform',
   aborted: 'The call was stopped before Meta answered',

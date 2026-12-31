@@ -35,7 +35,7 @@ interface Container {
   expired: boolean
   published: boolean
   /** a video sent as bytes (`upload_type=resumable`): how much of it arrived; null: by address */
-  upload: { size: number | null } | null
+  upload: { size: number | null; arriving?: { size: number; reads: number } } | null
 }
 
 /** The bytes sent to `rupload.facebook.com`, as the server read them. */
@@ -432,6 +432,10 @@ export function createPublishing(deps: Deps): Publishing {
       if (method !== 'GET' || edge !== undefined) return null
       const container = containers.get(id)
       if (container !== undefined) {
+        const arriving = container.upload?.arriving
+        // `upload_processing_failed` with `later`: there from the second read
+        if (container.upload && arriving && ++arriving.reads > 1)
+          container.upload.size = arriving.size
         const status = statusOf(container)
         if (status === 'IN_PROGRESS' && container.upload?.size !== null) container.pendingReads -= 1
         return {
@@ -469,6 +473,23 @@ export function createPublishing(deps: Deps): Publishing {
         return paramError(`(#100) Invalid container for an upload: ${containerId}`)
       const bad = badUpload(bytes)
       if (bad !== null) return bad
+      const refused = deps.scenarios('upload_processing_failed').find((s) => s.remaining > 0)
+      if (refused !== undefined) {
+        refused.remaining -= 1
+        const arrives = refused.opts.arrives ?? 'now'
+        if (arrives === 'now') container.upload.size = bytes.fileSize
+        if (arrives === 'later') container.upload.arriving = { size: bytes.fileSize, reads: 0 }
+        return {
+          status: 400,
+          body: {
+            debug_info: {
+              retriable: false,
+              type: 'ProcessingFailedError',
+              message: '{"success":false,"error":{"message":"processing failed"}}',
+            },
+          },
+        }
+      }
       container.upload.size = bytes.fileSize
       return { status: 200, body: { success: true, message: 'Upload Successful.' } }
     },

@@ -286,7 +286,8 @@ function saverOf(deps: PublishingWorkerDeps, call: Call) {
         return true
       },
     )
-    if (!saved) deps.logger.warn({ targetId: call.record.id }, 'ids of an old round not saved')
+    // expected when the post is changed meanwhile: the new round has its own ids
+    if (!saved) deps.logger.info({ targetId: call.record.id }, 'ids of an old round not saved')
   }
 }
 
