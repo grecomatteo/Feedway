@@ -44,7 +44,9 @@ overrides:
   # Security advisories of 27/11 on transitive dependencies (Nuxt modules, ESLint, testcontainers).
   '@nuxt/schema@>=3.5.0 <4.6.4': 4.7.0
   'minimatch@>=7.0.0 <11.0.1': 11.0.9
-  'glob@>=9.0.0 <14.0.2': 14.0.6
+  # glob: the range also covers the ^14.0.6 of @vercel/nft (GHSA-w4g8-mp59-hhc3, seen 31/12). Only
+  # the build and testcontainers use it.
+  'glob@>=9.0.0 <15.0.14': 15.0.14
   # Advisory of 28/12 on es-toolkit (GHSA-mc5p-3gj7-h877), pulled in by @commitlint/cli.
   'es-toolkit@>=1.26.0 <1.53.1': 1.53.1
   # Advisory of 01/12 (GHSA-ghv9-86vm-4v8m, Windows batch files): ESLint, the MCP SDK, tsx and others.
