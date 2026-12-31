@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { adminQuery, newMember, newPerson, signIn, signInWithTotp } from './support/people.ts'
 import { openUserMenu } from './support/menu.ts'
+import { settled } from './support/settled.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -9,8 +10,10 @@ test.beforeEach(({ baseURL }) => {
   test.skip(!baseURL || !process.env.E2E_DATABASE_URL, 'e2e server not available')
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 const settingsNav = (page: Page) => page.getByRole('navigation', { name: 'Impostazioni' })
 const group = (page: Page, name: string) => settingsNav(page).getByRole('list', { name })

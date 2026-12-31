@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { connectedAgency } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The statistics' permissions (plan 12b, Task S1): optional like the cover's. Integrazioni → Meta
 // says the statistics cannot be collected until the system user's token has them, and the first
@@ -15,8 +16,10 @@ test.beforeEach(async ({ baseURL, page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 const shot = (page: Page, name: string, isMobile: boolean) =>
   shots

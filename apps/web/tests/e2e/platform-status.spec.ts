@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { oneAtATime } from './support/platform.ts'
+import { settled } from './support/settled.ts'
 
 // Piattaforma → Stato (plan 11 Task 5, board 20): Worker, Backup, Spazio su disco, Pulizia dei
 // media. Nothing of the night runs here: the beats, the backup's runs and the clean-up's are
@@ -15,8 +16,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 const shots = process.env.E2E_SCREENSHOTS
 /** One picture per project: computer or phone, light or dark. */

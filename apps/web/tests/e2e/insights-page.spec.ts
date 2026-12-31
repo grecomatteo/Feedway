@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { classicScrollbar } from './support/scrollbar.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The client's «Statistiche» (plan 12b, S3 and S4): the numbers of a profile with their charts
 // and best posts, «Tutti» with a row a profile, the numbers still arriving, the export dialog;
@@ -17,8 +18,10 @@ test.beforeEach(async ({ baseURL, page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 const shot = (page: Page, name: string, isMobile: boolean) =>
   shots
@@ -232,9 +235,7 @@ test('a profile: numbers, charts and the best posts; «Tutti»: a row a profile'
   await expect(dialog).toBeVisible()
   await expect(page.locator('[data-insights-csv]')).toBeVisible()
   // the dialog's opening, ended: its colours are measured as they stay
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
-  )
+  await settled(page)
   await checked(page, isMobile)
   await shot(page, 'statistiche-esporta', isMobile)
 })

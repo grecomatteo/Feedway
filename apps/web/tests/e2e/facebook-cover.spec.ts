@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The cover of a reel on Facebook in the panel (plan 08 Task 11, D-120.9): Integrazioni → Meta
 // says which permissions to add, the outcome says when the cover did not go up, and shows it on
@@ -18,8 +19,10 @@ test.beforeEach(async ({ baseURL, page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 const shot = (page: Page, name: string, isMobile: boolean) =>
   shots

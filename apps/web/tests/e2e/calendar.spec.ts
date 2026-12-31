@@ -12,6 +12,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The calendar (plan 09 Task 3, screen 07): the month and the week of every client or of one,
 // the filters in the address, the day in a sheet, the Viewer. The browser stops on Thursday 19
@@ -25,13 +26,12 @@ test.beforeEach(async ({ baseURL, page }) => {
   await page.clock.setFixedTime(DESIGN_NOW)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 const ready = (page: Page) => expect(page.locator('[data-ready]').first()).toBeVisible()
-/** axe reads the colours of a window still fading in as too faint */
-const settled = (dialog: Locator) =>
-  dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
 const day = (page: Page, date: string) => page.locator(`[data-day="${date}"]`)
 
 async function send(page: Page, path: string, data: unknown) {
@@ -172,7 +172,7 @@ test('the month and the week of every client, with the address that keeps them',
     const sheet = page.getByRole('dialog', { name: 'Oggi, giovedì 19 novembre 2026' })
     await expect(sheet.locator('[data-post]')).toHaveCount(3)
     await expect(sheet.locator('[data-plan]')).toHaveCount(1)
-    await settled(sheet)
+    await settled(page)
     expect((await axe(page)).violations).toEqual([])
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
@@ -365,7 +365,7 @@ test('the filters go into the address and narrow the read', async ({ page }) => 
 
   // the states in «Filtri»: «Da pubblicare», with «Togli i filtri» in the sheet
   await open.click()
-  await settled(dialog)
+  await settled(page)
   const states = dialog.locator('[data-filter="quick"]')
   await expect(states.locator('label')).toHaveText([
     'Tutti',
@@ -397,11 +397,11 @@ test('the filters go into the address and narrow the read', async ({ page }) => 
 
   // a client in «Filtri»
   await open.click()
-  await settled(dialog)
+  await settled(page)
   await dialog.getByRole('checkbox', { name: 'Forno Prova' }).click()
   await expect(page).toHaveURL(new RegExp(`cliente=${forno.id}`))
   await expect(cards).toHaveCount(3)
-  await settled(dialog)
+  await settled(page)
   expect((await axe(page)).violations).toEqual([])
   await dialog.getByRole('button', { name: 'Fatto' }).click()
   await expect(open).toHaveAccessibleName('Filtri, 1 attivo')
@@ -468,7 +468,7 @@ test('«Da preparare», «Oggi» and «Questa settimana», and the filters of on
   // … and «Filtri» says it is on, so it can be taken off
   await expect(open).toHaveAccessibleName('Filtri, 1 attivo')
   await open.click()
-  await settled(dialog)
+  await settled(page)
   await expect(dialog.getByRole('radio', { name: 'Da preparare' })).toBeChecked()
   expect((await axe(page)).violations).toEqual([])
   await dialog.getByRole('radio', { name: 'Tutti' }).click()
@@ -506,7 +506,7 @@ test('«Da preparare», «Oggi» and «Questa settimana», and the filters of on
 
   // «Filtri» in «Tutti i clienti»: profiles, authors and labels once one client is chosen
   await open.click()
-  await settled(dialog)
+  await settled(page)
   await expect(dialog.locator('[data-filters-hint]')).toHaveText(
     'Scegli un solo cliente per filtrare anche per profilo, autore ed etichetta.',
   )
@@ -517,7 +517,7 @@ test('«Da preparare», «Oggi» and «Questa settimana», and the filters of on
   await expect(dialog.locator('[data-filter="labelIds"] [data-filter-none]')).toHaveText(
     'Nessuna etichetta in questo cliente. Si creano nelle Impostazioni dei contenuti.',
   )
-  await settled(dialog)
+  await settled(page)
   expect((await axe(page)).violations).toEqual([])
 })
 

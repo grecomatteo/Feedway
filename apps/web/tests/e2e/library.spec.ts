@@ -8,6 +8,7 @@ import { libraryFile } from './support/media.ts'
 import { addPerson, adminQuery, newPerson, ownAddress, signIn } from './support/people.ts'
 import { storedZip } from './support/zip.ts'
 import { overlaysClosed } from './support/overlays.ts'
+import { settled } from './support/settled.ts'
 
 // The library (plan 04 Task 12, spec §11.8): «Libreria» in the sidebar from Editor up, the files of
 // the chosen client with folders and tags, move with «Sposta in…» and by dragging, the video
@@ -20,8 +21,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const grid = (page: Page) => page.getByRole('list', { name: 'Libreria' })
 const tile = (page: Page, name: string) =>

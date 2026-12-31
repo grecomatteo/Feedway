@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The page of the outcome as the editor's preview (plan 08 Task 10, D-120 request 1): each
 // account's version, a carousel paged with the arrows, a reel from its cover, a story, and the
@@ -20,8 +21,10 @@ test.beforeEach(async ({ baseURL, page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 const fixture = (name: string) => readFile(new URL(`./fixtures/${name}`, import.meta.url))
 

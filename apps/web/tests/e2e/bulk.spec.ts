@@ -5,6 +5,7 @@ import { runBulkImportJobs, runMediaProcessJobs } from './support/jobs.ts'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { expectTime } from './support/time-field.ts'
+import { settled } from './support/settled.ts'
 
 // «In blocco» (spec §11.6, plan 09 Task 10, P5): five files become five rows, two of them a
 // carousel, the account for all, the days from the client's usual times; «Programma» makes the
@@ -17,8 +18,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 /** A picture for the review, only when asked (E2E_SCREENSHOTS), named after the project. */
 const shot = (page: Page, name: string) =>
@@ -298,6 +301,8 @@ test('no row with a day: «Salva 2 bozze», and the summary says the drafts were
   await expect(button).toHaveText('Salva 2 bozze')
   await expect(button).not.toHaveAttribute('aria-disabled', 'true', { timeout: 20_000 })
   await button.click()
+  // the import exists only once the summary shows: before that the job finds nothing to do
+  await expect(page.locator('[data-bulk-summary]')).toBeVisible()
   await runBulkImportJobs(orgId)
   await expect(page.locator('[data-bulk-summary][data-status="done"]')).toBeVisible({
     timeout: 15_000,

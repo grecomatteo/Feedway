@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { newWorkspace } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { expectTime } from './support/time-field.ts'
+import { settled } from './support/settled.ts'
 
 // «In blocco» and «Duplica» from the calendar (plan 09 Task 10): the client's calendar leads to
 // the table, and a card's menu copies its post on other days, as the post's page does.
@@ -14,8 +15,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const shots = process.env.E2E_SCREENSHOTS
 /** A picture for the review, only when asked (E2E_SCREENSHOTS), named after the project. */
 const shot = (page: Page, name: string) =>

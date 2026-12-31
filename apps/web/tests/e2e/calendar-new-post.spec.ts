@@ -5,6 +5,7 @@ import { newWorkspace, send } from './support/meta.ts'
 import { newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { expectTime } from './support/time-field.ts'
 import { overlaysClosed } from './support/overlays.ts'
+import { settled } from './support/settled.ts'
 
 // The «+» of a day and «Libreria» of the calendar (plan 09 Task 4, Scelte 4 and 5): the «+»
 // opens a new post of that day, with the client's first free slot of the day or its usual time,
@@ -20,9 +21,7 @@ test.beforeEach(async ({ baseURL, page }) => {
 })
 
 async function axe(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
-  )
+  await settled(page)
   return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
 }
 

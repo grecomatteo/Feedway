@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
 import { overlaysClosed } from './support/overlays.ts'
+import { settled } from './support/settled.ts'
 
 // The bell, the notification centre and the person's choices (plan 08 Task 6, screen 05):
 // the latest from the bell, every one on their page, the channels in «Profilo e preferenze».
@@ -14,8 +15,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 /** A notification as the dispatcher writes it, with its panel and email deliveries. */
 async function notify(organizationId: string, userId: string, minutesAgo: number) {

@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { libraryFile } from './support/media.ts'
 import { newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The client's page on the public entry (plan 10 Task 5, spec §11.10, ADR 024): the month as a
 // grid on a computer and a list of days on a phone, a post on its own page with its video, the
@@ -20,6 +21,7 @@ test.beforeEach(async ({ baseURL, page }) => {
 })
 
 async function axe(page: Page) {
+  await settled(page)
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
     .analyze()

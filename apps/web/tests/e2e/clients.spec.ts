@@ -9,6 +9,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // «Clienti» of the new direction (screen 14, redesign R4, spec §14.7): the clients with their
 // profiles, next post and posts planned, the state of the link in colour only where someone has to act,
@@ -21,8 +22,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 /** The list of the clients: a table, whose head a phone hides. */
 const clients = (page: Page) => page.getByRole('table', { name: 'Clienti' })

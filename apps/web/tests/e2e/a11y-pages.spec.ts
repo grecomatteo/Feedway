@@ -15,6 +15,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // Every page of the panel under axe (plan 11, Task 10; RNF-07, WCAG 2.2 AA): each file of
 // app/pages has its address here and is opened with the sample agency of the design references,
@@ -214,6 +215,7 @@ interface Found {
 }
 
 async function audit(page: Page, name: string): Promise<Found[]> {
+  await settled(page)
   const result = await new AxeBuilder({ page }).withTags(TAGS).analyze()
   // the order of the headings and one h1 per page: axe files them as good practice, not WCAG,
   // but they are how a reader moves through a page (pre-1.0 review, accessibility 4)

@@ -10,6 +10,7 @@ import {
   signIn,
   signInWithTotp,
 } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The client's page (plan 04 Task 6a, spec §14.7): head, tabs, Panoramica with the profiles and
 // who works in it, «Togli dal cliente» and «Sostituisci profilo» for Owner and Admin. The
@@ -22,8 +23,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const clients = (page: Page) =>
   page.getByRole('table', { name: 'Clienti' }).or(page.getByRole('list', { name: 'Clienti' }))
 /** The profiles of the Panoramica: a table on a computer, rows on a phone. */

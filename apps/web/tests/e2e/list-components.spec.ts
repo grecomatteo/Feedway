@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { newMember, signIn } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 /** The shared components of the «unione» style on their trial page (plan 04, Task 5a). */
 test.use({ baseURL: process.env.E2E_BASE_URL })
@@ -12,8 +13,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await expect(page.locator('[data-ready]')).toHaveCount(1)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const tableSection = (page: Page) => page.getByRole('region', { name: 'Tabella' })

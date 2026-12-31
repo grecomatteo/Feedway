@@ -10,6 +10,7 @@ import {
   signInWithTotp,
 } from './support/people.ts'
 import { expectTime } from './support/time-field.ts'
+import { settled } from './support/settled.ts'
 
 // «Piano editoriale» (plan 09 Task 7, spec §11.12): from «Tutti i clienti» the page asks for the
 // client; a month is planned in a row with Enter; a content moves by dragging (with «Annulla»)
@@ -27,9 +28,7 @@ test.beforeEach(async ({ baseURL, page }) => {
 
 /** Axe once the windows have finished coming in: half-faded colours are not the page's. */
 async function axe(page: Page) {
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
-  )
+  await settled(page)
   return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
 }
 

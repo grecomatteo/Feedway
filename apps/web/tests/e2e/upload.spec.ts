@@ -6,6 +6,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 import { seed } from '@app/infrastructure/testing'
 import { runMediaProcessJobs } from './support/jobs.ts'
 import { addPerson, newPerson, ownAddress, signIn } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // Uploading from the panel (plan 04 Task 13, spec §11.1, §14.2): «Carica file», drop and paste,
 // pieces with their sha-256 counted in a Web Worker, a bar per file, pause, resume and cancel,
@@ -30,8 +31,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   })
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const row = (page: Page, name: string) => page.locator(`[data-upload="${name}"]`)
 const announcer = (page: Page) => page.locator('[data-upload-announcer]')
 const input = (page: Page) => page.locator('[data-upload-input]')

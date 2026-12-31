@@ -5,6 +5,7 @@ import { DESIGN_NOW, romeInstant } from './support/design-sample.ts'
 import { libraryFile } from './support/media.ts'
 import { assignAccount, connectedAgency, newWorkspace, send } from './support/meta.ts'
 import { adminQuery, newPerson, ownAddress, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // The agents' icon (spec agenti e MCP §6.4, plan 10 Task M6): a post an agent scheduled shows it in
 // the calendar, in its page and in its activity, and so does its row in the Registro attività.
@@ -20,8 +21,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await page.clock.setFixedTime(DESIGN_NOW)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const ready = (page: Page) => expect(page.locator('[data-ready]').first()).toBeVisible()
 const shots = process.env.E2E_SCREENSHOTS
 /** Only the icon is seen: no room for words beside it */

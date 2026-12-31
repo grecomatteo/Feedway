@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { seed } from '@app/infrastructure/testing'
 import { runMediaProcessJobs } from './support/jobs.ts'
 import { addPerson, newPerson, ownAddress, signIn, E2E_PASSWORD } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // «Condividi verso Feedway» (plan 10, Task 9): Android posts the shared files to /condividi, the
 // service worker keeps them and opens the page, which uploads them into the client's library.
@@ -24,8 +25,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   })
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 /** What Android's share sheet does: a POST of the files to the manifest's `share_target`. */
 async function shareFromGallery(page: Page, files: string[]) {

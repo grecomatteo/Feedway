@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { connectedAgency, newWorkspace } from './support/meta.ts'
 import { addPerson, newPerson, ownAddress, signIn, signInWithTotp } from './support/people.ts'
+import { settled } from './support/settled.ts'
 
 // Clients born from their profiles (plan 04 Task 5c, spec §14.7): «Abbina ai clienti» after a
 // connection, «Nuovo cliente» from a profile, «Sistemali» and the «Annulla» of «Crea N clienti».
@@ -13,8 +14,10 @@ test.beforeEach(async ({ baseURL, page }) => {
   await ownAddress(page)
 })
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024
 const clients = (page: Page) => page.getByRole('table', { name: 'Clienti' })
 const proposals = (page: Page) =>

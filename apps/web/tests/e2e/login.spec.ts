@@ -15,6 +15,7 @@ import {
   signInFromPage,
 } from './support/people.ts'
 import { overlaysClosed } from './support/overlays.ts'
+import { settled } from './support/settled.ts'
 
 test.use({ baseURL: process.env.E2E_BASE_URL })
 
@@ -26,8 +27,10 @@ test.beforeEach(async ({ baseURL, page }) => {
 // low entropy on purpose: a made-up value, not a secret for the leak scanner
 const NEW_PASSWORD = 'tramonto-fiume-scala-violino'
 
-const axe = (page: Page) =>
-  new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+async function axe(page: Page) {
+  await settled(page)
+  return new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+}
 
 const skipPasskeyOffer = async (page: Page) => {
   const notNow = page.getByRole('button', { name: 'Non ora' })
