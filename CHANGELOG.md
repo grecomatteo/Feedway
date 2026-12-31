@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.6](https://github.com/grecomatteo/Feedway/compare/v0.21.5...v0.21.6) (2026-12-31)
+
+
+### Correzioni
+
+* **publishing:** un video che Meta rifiuta ma ha ricevuto va avanti senza perdere un tentativo, con il motivo nei log ([171cdd8](https://github.com/grecomatteo/Feedway/commit/171cdd8dacb666297f0dba769ad2bf5b110f204e))
+* **ui:** nomi dei profili e scelta del tema leggibili a 1024 pixel ([#522](https://github.com/grecomatteo/Feedway/issues/522)) ([38d5213](https://github.com/grecomatteo/Feedway/commit/38d5213d6750d56b062d9d3d8753ad45935bc971))
+* **worker:** al riavvio il passo di pubblicazione interrotto si salva prima che la coda si chiuda ([171cdd8](https://github.com/grecomatteo/Feedway/commit/171cdd8dacb666297f0dba769ad2bf5b110f204e))
+
 ## [0.21.5](https://github.com/grecomatteo/Feedway/compare/v0.21.4...v0.21.5) (2026-12-30)
 
 
