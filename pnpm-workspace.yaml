@@ -43,7 +43,7 @@ overrides:
   'listhen>node-forge': 1.5.0
   # Security advisories of 27/11 on transitive dependencies (Nuxt modules, ESLint, testcontainers).
   '@nuxt/schema@>=3.5.0 <4.6.4': 4.7.0
-  'minimatch@>=7.0.0 <11.0.1': 11.0.9
+  'minimatch@>=7.0.0 <11.0.1': 11.0.25
   # glob: the range also covers the ^14.0.6 of @vercel/nft (GHSA-w4g8-mp59-hhc3, seen 31/12). Only
   # the build and testcontainers use it.
   'glob@>=9.0.0 <15.0.14': 15.0.14

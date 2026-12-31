@@ -192,7 +192,7 @@ overrides:
   seroval@>=1.5.5 <1.6.11: 1.8.2
   listhen>node-forge: 1.5.0
   '@nuxt/schema@>=3.5.0 <4.6.4': 4.7.0
-  minimatch@>=7.0.0 <11.0.1: 11.0.9
+  minimatch@>=7.0.0 <11.0.1: 11.0.25
   glob@>=9.0.0 <15.0.14: 15.0.14
   es-toolkit@>=1.26.0 <1.53.1: 1.53.1
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
@@ -5494,6 +5494,10 @@ packages:
   mimic-fn@4.0.0:
     resolution: {integrity: sha512-vqiC06CuhBTUdZH+RYl8sFrL096vA45Ok5ISO6sE/Mr1jRbGH4Csnhi8f3wKVl7x8mO4Au7Ir9D3Oyv1VYMFJw==}
     engines: {node: '>=12'}
+
+  minimatch@11.0.25:
+    resolution: {integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==}
+    engines: {node: 20 || >=22}
 
   minimatch@11.0.31:
     resolution: {integrity: sha512-0VVQGntbs5RFfnaw6ANgBB/l2Vxwxah4TK+yhXnTkpSpnQiBksd+msHqiZj3qhn3iTwZpFWTXZPfnOQCMTtcfA==}
@@ -12513,6 +12517,11 @@ snapshots:
   mimic-fn@4.0.0:
     optional: true
 
+  minimatch@11.0.25:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.14
+      brace-expansion: 5.1.6
+
   minimatch@11.0.31:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.14
@@ -13389,7 +13398,7 @@ snapshots:
 
   readdir-glob@3.0.0:
     dependencies:
-      minimatch: 11.0.9
+      minimatch: 11.0.25
 
   readdirp@5.1.1: {}
 
