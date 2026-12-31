@@ -621,11 +621,12 @@ describe('the bytes of a video (ADR 030)', () => {
     expect([err.kind, err.reason]).toEqual(['uncertain', 'meta_unavailable'])
   })
 
-  test('Meta refuses with an error of its own: its type in the log, not its text', async () => {
+  /** What the client throws and logs when `rupload` answers 400 with this `debug_info`. */
+  async function refusedWith(debugInfo: unknown) {
     const refusing = createServer((req, res) => {
       req.resume()
       res.statusCode = 400
-      res.end('{"debug_info":{"type":"ProcessingFailedError","message":"about 17900"}}')
+      res.end(JSON.stringify({ debug_info: debugInfo }))
     })
     await new Promise<void>((resolve) => refusing.listen(0, '127.0.0.1', resolve))
     const base = `http://127.0.0.1:${String((refusing.address() as AddressInfo).port)}`
@@ -645,13 +646,58 @@ describe('the bytes of a video (ADR 030)', () => {
           signal(),
         ),
       )
-      expect(err.kind).toBe('uncertain')
+      const line = lines.find((l) => l.includes('meta refused the upload')) ?? '{}'
+      return { err, logged: (JSON.parse(line) as { obj: Record<string, unknown> }).obj }
     } finally {
       refusing.close()
     }
-    expect(lines.join('\n')).toContain('meta refused the upload')
-    expect(lines.join('\n')).toContain('ProcessingFailedError')
-    expect(lines.join('\n')).not.toContain('about 17900')
+  }
+
+  test('Meta refuses with an error of its own: the log says why, without ids, tokens, addresses', async () => {
+    const { err, logged } = await refusedWith({
+      type: 'ProcessingFailedError',
+      retriable: true,
+      message:
+        'Timed out (2207053) after 45 s for 17900000000000001, file aB3dE5gH7jK9mN1pQ3sT5v, ' +
+        'token EAABsbCS1iHg, forno@example.com, https://rupload.facebook.com/x?access_token=abc',
+    })
+    expect([err.kind, err.reason]).toEqual(['uncertain', 'upload_processing_failed'])
+    expect(logged).toMatchObject({
+      uploadError: 'ProcessingFailedError',
+      retriable: true,
+      uploadReason: 'Timed out (2207053) after 45 s for […], file […], token […], […] […]',
+    })
+  })
+
+  test('the reason of Meta’s own example, a JSON inside the text, stays readable', async () => {
+    const message = '{"success":false,"error":{"message":"unauthorized user request"}}'
+    const { logged } = await refusedWith({
+      type: 'ProcessingFailedError',
+      retriable: false,
+      message,
+    })
+    expect(logged).toMatchObject({ retriable: false, uploadReason: message })
+  })
+
+  test('a reason that is long, missing or not a text never breaks the call', async () => {
+    const long = await refusedWith({
+      type: 'PartialRequestError',
+      message: 'too short '.repeat(99),
+    })
+    expect(long.err.reason).toBe('invalid_response')
+    expect(String(long.logged.uploadReason).length).toBeLessThanOrEqual(200)
+    lines.length = 0
+    const odd = await refusedWith({
+      type: 'ProcessingFailedError',
+      message: { a: 1 },
+      retriable: 'x',
+    })
+    expect(odd.err.reason).toBe('upload_processing_failed')
+    expect(odd.logged).toMatchObject({
+      uploadError: 'ProcessingFailedError',
+      retriable: null,
+      uploadReason: null,
+    })
   })
 
   test('an answer that is not Meta’s: uncertain, never sent again', async () => {

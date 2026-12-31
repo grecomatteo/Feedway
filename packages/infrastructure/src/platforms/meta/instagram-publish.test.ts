@@ -830,6 +830,52 @@ describe('videos sent as bytes, without a public address (ADR 030)', () => {
     expect(sent()).toHaveLength(1)
   })
 
+  test('refused while Meta had the whole video: it goes on, without a failure', async () => {
+    mock.scenario('upload_processing_failed', { times: 1 })
+    const done = await publisher.prepare(target('reel'), files([video()]), ctx())
+    expect(done.outcome).toBe('done')
+    expect(sent()).toHaveLength(1)
+    expect(saved.at(-1)).not.toHaveProperty('uploadFailures')
+  })
+
+  test('refused, and the video there only a minute later: a wait, not a failure', async () => {
+    mock.scenario('upload_processing_failed', { arrives: 'later', times: 1 })
+    const t = target('reel')
+    expect(await publisher.prepare(t, files([video()]), ctx())).toMatchObject({
+      outcome: 'wait',
+      reason: 'processing',
+      retryAt: new Date(clock.now().getTime() + 60_000),
+    })
+    clock.advance(60_000)
+    expect((await publisher.prepare(again(t), files([video()]), ctx())).outcome).toBe('done')
+    expect(sent()).toHaveLength(1)
+    expect(saved.at(-1)).not.toHaveProperty('uploadFailures')
+  })
+
+  test('refused and never there: sent once more, then by its address', async () => {
+    mock.scenario('upload_processing_failed', { arrives: 'never' })
+    const t = target('reel')
+    const seen: string[] = []
+    for (let i = 0; i < 6 && seen.at(-1) !== 'done'; i++) {
+      seen.push((await publisher.prepare(i === 0 ? t : again(t), files([video()]), ctx())).outcome)
+      clock.advance(60_000)
+    }
+    expect(seen).toEqual(['wait', 'wait', 'wait', 'done'])
+    expect(sent()).toHaveLength(2)
+    expect(made().map((p) => p.upload_type)).toEqual(['resumable', undefined])
+  })
+
+  test('the first video of a carousel refused but there: the others are still sent', async () => {
+    mock.scenario('upload_processing_failed', { times: 1 })
+    const t = target('carousel')
+    const f = files([video(), video()])
+    await publisher.prepare(t, f, ctx())
+    clock.advance(60_000)
+    expect((await publisher.prepare(again(t), f, ctx())).outcome).toBe('done')
+    expect(sent()).toHaveLength(2)
+    expect(made().filter((p) => p.video_url !== undefined)).toHaveLength(0)
+  })
+
   test.each(['reel', 'carousel'] as const)(
     '%s: the sending failed twice, the video goes by its address in a new step at once',
     async (type) => {

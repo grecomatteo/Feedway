@@ -59,9 +59,17 @@ const containerSchema = z.object({
   failed: z.boolean().optional(),
   /**
    * A video sent as bytes (ADR 030); missing: Meta fetches it from its address. `tried`: a
-   * sending began, so Meta is asked first how much it has; `sent`: it has it all.
+   * sending began, so Meta is asked first how much it has; `sent`: it has it all; `unsure`: Meta
+   * could not process it but may have it, so it counts as failed only once the container says no.
    */
-  upload: z.object({ uri: z.string(), tried: z.boolean(), sent: z.boolean() }).optional(),
+  upload: z
+    .object({
+      uri: z.string(),
+      tried: z.boolean(),
+      sent: z.boolean(),
+      unsure: z.boolean().optional(),
+    })
+    .optional(),
 })
 type Container = z.infer<typeof containerSchema>
 
@@ -436,6 +444,13 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
       await ctx.saveIds(ids)
       return container.finished
     }
+    /** Its bytes do not go: another container, which fetches the video from its address. */
+    const giveUp = async (container: Container) => {
+      // the old one expires by itself
+      if (container === ids.container) ids.container = null
+      await byAddress()
+      return waitUntil(clock.now())
+    }
     /**
      * The bytes of a video to its container; null: Meta has them, or fetches the video itself.
      * Otherwise the step ends here, and a new one goes on.
@@ -452,6 +467,12 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
         if ((await finish(container)) || container.upload?.sent === true) return null
         // read less than a minute ago: not known, and never sent over what may be there
         if (ids.checkedAt[container.id] === before) return wait(container.id)
+        if (upload.unsure === true) {
+          delete upload.unsure
+          ids.uploadFailures = (ids.uploadFailures ?? 0) + 1
+          if (ids.uploadFailures >= UPLOAD_TRIES) return giveUp(container)
+          await ctx.saveIds(ids)
+        }
       }
       if (clock.now().getTime() - startedAt > UPLOAD_START_WITHIN_MS) return waitUntil(clock.now())
       upload.tried = true
@@ -464,15 +485,18 @@ export function createInstagramPublisher(deps: MetaPublisherDeps): PlatformPubli
         await ctx.saveIds(ids)
         return null
       }
+      if (result.outcome === 'failed' && result.mayBeThere) {
+        upload.unsure = true
+        await ctx.saveIds(ids)
+        if ((await finish(container)) || container.upload?.sent === true) return null
+        return wait(container.id)
+      }
       ids.uploadFailures = (ids.uploadFailures ?? 0) + 1
       if (result.outcome === 'failed' && ids.uploadFailures < UPLOAD_TRIES) {
         await ctx.saveIds(ids)
         throw result.error
       }
-      // the container expires by itself: another one, which fetches the video from its address
-      if (container === ids.container) ids.container = null
-      await byAddress()
-      return waitUntil(clock.now())
+      return giveUp(container)
     }
 
     if (target.type === 'carousel') {

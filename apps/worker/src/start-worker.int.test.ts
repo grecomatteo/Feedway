@@ -10,7 +10,7 @@ import { createAvatarProcessor, createLogger, createPgBossQueue } from '@app/inf
 import { startTestDatabase } from '@app/infrastructure/testing'
 import type { TestDatabase } from '@app/infrastructure/testing'
 import { startWorker } from './start-worker.js'
-import type { WorkerDeps } from './start-worker.js'
+import type { JobHandler, WorkerDeps } from './start-worker.js'
 import { NO_PUBLISHING } from '../tests/no-publishing.js'
 
 // Handlers under test here never open a transaction.
@@ -122,7 +122,10 @@ afterAll(async () => {
   await tdb.stop()
 })
 
-async function worker(onSelftest: (job: { id: string }) => Promise<void>) {
+async function worker(
+  onSelftest: JobHandler<'system.selftest'>,
+  stopTimes?: WorkerDeps['stopTimes'],
+) {
   const queue = await createPgBossQueue({ url: tdb.runtimeUrl, logger, role: 'consumer' })
   const started = await startWorker({
     queue,
@@ -132,6 +135,7 @@ async function worker(onSelftest: (job: { id: string }) => Promise<void>) {
     heartbeatEveryMs: 1000,
     queues: ['system.selftest' satisfies QueueName],
     handlers: { 'system.selftest': onSelftest },
+    ...(stopTimes && { stopTimes }),
   })
   // simulates a crash: no waiting for running handlers
   const kill = () => queue.stop({ graceful: false, timeoutMs: 0 })
@@ -150,6 +154,32 @@ test('stop waits for the running job to finish', async () => {
   await waitFor(() => started, 20_000)
   await w.stop()
   expect(finished).toBe(true)
+}, 60_000)
+
+// prova 0.21.5: «Database not opened» at the restart of the worker in the middle of a sending
+test('a job longer than the stop is interrupted while the queue still takes its next step', async () => {
+  let started = false
+  let queued: string | null | Error = null
+  const w = await worker(
+    async (job, d) => {
+      started = true
+      await new Promise<void>((resolve) => {
+        job.signal?.addEventListener('abort', () => {
+          resolve()
+        })
+      })
+      // its outcome written on the database first, as a step of the publishing does
+      await sleep(100)
+      queued = await d.queue
+        .send('notify.dispatch', {})
+        .catch((err: unknown) => (err instanceof Error ? err : new Error(String(err))))
+    },
+    { interruptAfterMs: 300, timeoutMs: 5000 },
+  )
+  await producer.send('system.selftest', { requestedAt: 't' })
+  await waitFor(() => started, 20_000)
+  await w.stop()
+  expect(queued).toEqual(expect.any(String))
 }, 60_000)
 
 test('job interrupted by a hard stop is picked up again', async () => {

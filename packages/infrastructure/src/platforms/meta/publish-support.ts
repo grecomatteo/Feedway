@@ -190,7 +190,7 @@ const NOT_THE_UPLOAD: ReadonlySet<PublishErrorCode> = new Set([
 
 /**
  * Sends a video's bytes. `sent`; `failed`: the sending itself did not work, with the error to
- * try it again; `refused`: Meta does not take this video's bytes, so again is no use. Any other
+ * try it again (`mayBeThere`: Meta could not process it, but may have the file); `refused`: Meta does not take this video's bytes, so again is no use. Any other
  * error, and a worker that stops, leave as they are.
  */
 export async function sendVideo(
@@ -198,19 +198,34 @@ export async function sendVideo(
   file: PublishFile & { kind: 'video' },
   signal: AbortSignal,
   send: (video: VideoBytes) => Promise<MetaResult<{ success: boolean }>>,
-): Promise<{ outcome: 'sent' } | { outcome: 'failed' | 'refused'; error: PublishError }> {
+): Promise<
+  { outcome: 'sent' } | { outcome: 'failed' | 'refused'; error: PublishError; mayBeThere: boolean }
+> {
   const video = await file.open()
   // the copy is gone from the storage: its address would not give it either
   if (video === null) throw new PublishError({ kind: 'permanent', code: 'file_wont_publish' })
+  let mayBeThere = false
   try {
-    // what it may have left on Meta is never a post
-    const { data } = await classified(clock, () => send(video), { uncertainAs: 'transient' })
+    const { data } = await classified(
+      clock,
+      () =>
+        send(video).catch((err: unknown) => {
+          mayBeThere = err instanceof MetaError && err.reason === 'upload_processing_failed'
+          throw err
+        }),
+      // what it may have left on Meta is never a post
+      { uncertainAs: 'transient' },
+    )
     if (data.success) return { outcome: 'sent' }
-    return { outcome: 'failed', error: new PublishError({ kind: 'transient', code: 'meta_error' }) }
+    return {
+      outcome: 'failed',
+      error: new PublishError({ kind: 'transient', code: 'meta_error' }),
+      mayBeThere,
+    }
   } catch (error) {
     if (!(error instanceof PublishError) || signal.aborted || NOT_THE_UPLOAD.has(error.code))
       throw error
-    return { outcome: error.kind === 'permanent' ? 'refused' : 'failed', error }
+    return { outcome: error.kind === 'permanent' ? 'refused' : 'failed', error, mayBeThere }
   }
 }
 

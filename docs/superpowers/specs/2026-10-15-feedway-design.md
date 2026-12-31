@@ -520,7 +520,7 @@ I segreti sono cifrati nel database (AES-256-GCM) con la chiave dati dell'organi
 | Storia foto | foto non pubblicata → `POST /{page}/photo_stories` |
 | Storia video | flusso a sessione su `/{page}/video_stories` |
 
-**Invio del video** (ADR 030, 30/12/2026): il worker manda a Meta i byte del file, senza indirizzo pubblico e senza tenerlo tutto in memoria. Un invio interrotto si ripete una volta dopo un minuto, da zero; dopo il secondo che non riesce, o se Meta rifiuta i byte o mette in errore il contenitore, il video passa dal suo indirizzo (`video_url` o `file_url`, §16.1) senza contare un tentativo. Le foto, le copertine e il video di una Pagina in formato non da reel passano sempre dall'indirizzo.
+**Invio del video** (ADR 030, 30/12/2026): il worker manda a Meta i byte del file, senza indirizzo pubblico e senza tenerlo tutto in memoria. Un invio interrotto si ripete una volta dopo un minuto, da zero, se il contenitore dice che il video non è arrivato; anche un `ProcessingFailedError` di Instagram conta come non riuscito solo dopo quella lettura; dopo il secondo che non riesce, o se Meta rifiuta i byte o mette in errore il contenitore, il video passa dal suo indirizzo (`video_url` o `file_url`, §16.1) senza contare un tentativo. Le foto, le copertine e il video di una Pagina in formato non da reel passano sempre dall'indirizzo.
 
 Ogni passo salva gli ID ricevuti prima del successivo, così si riprende dal punto esatto.
 

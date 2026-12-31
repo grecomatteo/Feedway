@@ -395,8 +395,10 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   2. Un invio ha 240 secondi: 300 MB chiedono almeno 10 Mbit/s in uscita (30 con tre video insieme), altrimenti il video passa da Funnel.
   3. Il video di una Pagina non da reel (`page/videos`) resta su Funnel: lì la chiamata che manda il file è quella che pubblica, e un'interruzione lascerebbe un esito incerto. Alternativa: il caricamento a pezzi di quella chiamata.
   4. Un video è rifiutato solo dopo aver provato tutte e due le strade: i byte e l'indirizzo.
-- **Non verificato** su Meta vera: invio completo di storia e video di carosello, un video grande, la pubblicazione, i byte sulle Pagine, un video davvero sbagliato. Sono i passi della prossima guida (`handoff/tappa-12/PASSI-prova-video-diretti.md`).
-- **Stato:** scelta provvisoria, da confermare con la prova.
+  5. **Video grande rifiutato** (prova della 0.21.5, 30/12: 114 MB, 3 rifiuti su 4 con `ProcessingFailedError`, post uscito comunque una volta sola): la causa **non è nota**. Ora il motivo di Meta finisce nei log e, prima di contare un invio non riuscito, Feedway guarda se il video è arrivato, subito e dopo un minuto. Alternativa, quando si saprà il motivo: mandare i video grandi dall'indirizzo di Funnel fin dall'inizio.
+- **Verificato** su Meta vera (prova della 0.21.5): storia e carosello completi, pubblicazione, reel e storia sulle Pagine, invio interrotto dal riavvio, video grande con i rifiuti del punto 5.
+- **Non verificato** su Meta vera: un video davvero sbagliato; il motivo dei rifiuti del punto 5. Nella prossima prova: rifare la 2.6 tre volte e leggere `uploadReason` nei log.
+- **Stato:** scelta provvisoria, confermata dalla prova tranne il punto 5.
 
 ### Post tolti da Instagram o Facebook dopo l'uscita
 
@@ -411,5 +413,6 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   6. Dopo un codice 10, se l'account non ha nessun altro post da leggere, Feedway non può distinguere il post tolto dal permesso mancante: non dice «Tolto».
   7. Per account con più di 50 post in 30 giorni si leggono da soli al massimo 10 dei più vecchi a ogni giro, i più recenti per primi: gli altri restano «Pubblicato».
   8. «Pubblica di nuovo» non conta nel limite di post al giorno dell'agenzia, come «Riprova»: il limite segue il giorno programmato.
-- **Non verificato** su Meta vera: la risposta di Instagram per un post tolto o archiviato, e quella di Facebook per un reel tolto. Sono passi della prossima guida (`handoff/tappa-12/`).
+- **Verificato** su Meta vera (30–31/12/2026): una foto tolta da Instagram e dalla Pagina diventa «Tolto» da sola.
+- **Non verificato** su Meta vera: un post archiviato su Instagram e un reel tolto da Facebook. Sono passi della prossima guida (`handoff/tappa-12/`).
 - **Stato:** scelta provvisoria.
