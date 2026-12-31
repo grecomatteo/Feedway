@@ -318,6 +318,13 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   - **Link «Chiedi file» dopo una caduta di rete** (osservazione 5): la pagina riprende dall'inizio del pezzo da 16 MiB che stava andando (il server tiene solo i pezzi interi), e lo prova il test e2e «a piece lost on the way is sent again». Il ritorno a 0% visto nella prova **non si riproduce**: può essere una caduta durante il primo pezzo. Opzioni: (a) pezzi più piccoli (4–8 MiB), che perdono meno a ogni caduta ma fanno più richieste; (b) lasciare così. **Proposta: (b)** finché non si rivede, annotando la percentuale prima e dopo la caduta.
 - **Stato:** fatti 1–4; le due aperte con proposta.
 
+## Controlli lenti con un video grande in più schede (prova 0.21.5)
+
+- **Origine:** `handoff/tappa-12/ESITI-prova-0.21.5.md`, punto 5 di «Da guardare nel progetto» (30/12/2026). Con il video da 270 MB aperto in più schede dello stesso browser, «Controllo in corso…» è rimasto per più di 15 secondi. Il server aveva risposto in 151 ms: la risposta arrivava tardi perché le anteprime del video occupavano la connessione. Con una scheda sola va bene.
+- **Opzioni:** (a) lasciare così; (b) far scaricare meno all'anteprima (copia più leggera, o ferma finché la scheda non è in primo piano).
+- **Proposta: (a)**, priorità bassa: capita solo con più schede sullo stesso video, e nessun post ne risente. Si passa a (b) se succede con una scheda sola.
+- **Stato:** aperta, scelta provvisoria (a).
+
 ## Editor e tastiera dell'iPhone (prova 0.21.0)
 
 ### Punti 1, 3, 7, 10, 11, 12 e 13 della prova 0.21.0
