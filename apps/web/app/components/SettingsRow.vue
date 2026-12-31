@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * A row of a settings group (D-81): the label on the left, 200 wide, the value and its action on
- * the right; on a phone the value goes under the label. A label without a `hint` shrinks down to
- * 104 where the value would have less than 300 (a 1024 px laptop, beside the settings' column).
+ * the right; on a phone the value goes under the label. The labels shrink down to 104
+ * where the values would have less than 300 (a 1024 px laptop, beside the settings' column), but
+ * `SettingsGroup` keeps the 200 on all its rows when one has a `hint`: the values stay in line.
  * `inline` keeps the action at the end of the row on every size (a switch, «Cambia», «Gestisci»),
  * with `hint` under the label («Cambiata il 3 ottobre»). `below` takes a line under both, across
  * the row (the hours of a switch).
@@ -26,12 +27,11 @@ withDefaults(
     :class="[
       inline
         ? 'grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3'
-        : $props.hint || $slots.hint
-          ? 'grid-cols-[200px_minmax(0,1fr)] max-md:grid-cols-1'
-          : 'grid-cols-[clamp(104px,100%-324px,200px)_minmax(0,1fr)] max-md:grid-cols-1',
+        : 'grid-cols-[var(--settings-label,clamp(104px,100%-324px,200px))_minmax(0,1fr)] max-md:grid-cols-1',
       $slots.below ? 'gap-y-3' : '',
     ]"
     data-settings-row
+    :data-settings-hinted="!inline && ($props.hint || $slots.hint) ? '' : undefined"
   >
     <div class="min-w-0">
       <component :is="$props.for ? 'label' : 'span'" :for="$props.for" class="block font-medium">

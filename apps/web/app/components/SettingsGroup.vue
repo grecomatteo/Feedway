@@ -18,7 +18,11 @@ const id = useId()
 </script>
 
 <template>
-  <section :aria-labelledby="id" data-settings-group>
+  <section
+    :aria-labelledby="id"
+    class="has-[[data-settings-hinted]]:[--settings-label:200px]"
+    data-settings-group
+  >
     <div class="mb-2.5">
       <!-- what belongs beside the title goes under it when a phone has no room for both -->
       <div class="flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-1.5">

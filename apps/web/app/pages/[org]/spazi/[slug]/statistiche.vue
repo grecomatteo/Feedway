@@ -106,7 +106,8 @@ const one = computed<InsightsAccount | null>(() =>
 )
 const nameOf = (a: Pick<InsightsAccount, 'platform' | 'name' | 'username'>) =>
   a.platform === 'instagram' && a.username ? `@${a.username}` : a.name
-/** A long username goes on a second line after a «.» or a «_», not in the middle of a word. */
+/** A long username goes on a second line after a «.» or a «_», not in the middle of a word
+ * (the button takes the whole name: a `<wbr>` reads as a space). */
 const nameParts = (a: InsightsAccount) => nameOf(a).split(/(?<=[._])/)
 const iconOf = (p: 'instagram' | 'facebook') =>
   p === 'instagram' ? 'i-lucide-instagram' : 'i-lucide-facebook'
@@ -780,7 +781,7 @@ const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
       <section v-if="!one && accounts.length > 1" :aria-label="t('insights.perProfile')">
         <SectionHead :title="t('insights.perProfile')" />
         <ListSurface
-          columns="minmax(160px,1fr) minmax(88px,120px) minmax(88px,120px) minmax(72px,120px) minmax(72px,110px) minmax(88px,130px)"
+          columns="minmax(156px,1fr) minmax(88px,120px) minmax(88px,120px) minmax(72px,120px) minmax(72px,110px) minmax(88px,130px)"
           :head="[
             t('insights.profileHead'),
             t('insights.tiles.followers'),
@@ -801,6 +802,7 @@ const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
               <button
                 type="button"
                 class="flex min-w-0 max-w-full items-center gap-2.5 text-start underline-offset-3 hover:underline"
+                :aria-label="nameOf(a)"
                 @click="whoModel = a.id"
               >
                 <UIcon :name="iconOf(a.platform)" class="size-4 shrink-0" aria-hidden="true" /><b

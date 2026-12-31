@@ -187,6 +187,7 @@ test('«Per profilo» on a laptop: the names have room and no number leaves its 
     await classicScrollbar(page)
     if (width === 1024) await shot(page, 'statistiche-tutti-1024', false)
     const name = table.getByRole('button', { name: '@forno.luce.bologna' })
+    await expect(name).toHaveAttribute('aria-label', '@forno.luce.bologna')
     expect(
       await name.evaluate((el) => el.clientWidth),
       `the name has room at ${String(width)}`,
