@@ -35,7 +35,7 @@ test('add account: the system user token, then the accounts to import', async ({
   await page.getByRole('button', { name: "Collega l'utente di sistema" }).click()
   const dialog = page.getByRole('dialog', { name: "Collega l'utente di sistema" })
   await dialog.getByLabel("Token dell'utente di sistema").fill(META_MOCK.tokens.systemUser)
-  await dialog.getByRole('button', { name: 'Verifica e salva' }).click()
+  await dialog.getByRole('button', { name: 'Salva', exact: true }).click()
 
   // what the system user sees is proposed as clients, one per profile (spec §14.7)
   const proposals = page

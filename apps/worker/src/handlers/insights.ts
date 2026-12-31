@@ -1,8 +1,10 @@
 import {
+  checkPostsStillThere,
   collectAccountInsights,
   collectPostInsights,
   runInsightsCollect,
   runInsightsScan,
+  type InsightsAccountOutcome,
   type InsightsJobDeps,
 } from '@app/application'
 import type { JobHandler, JobHandlerDeps } from '../job-handler.js'
@@ -33,12 +35,37 @@ export const insightsScan: JobHandler<'insights.scan'> = async (job, deps) => {
   if (report.queued > 0) deps.logger.debug({ jobId: job.id, ...report }, 'insights scan')
 }
 
+/**
+ * After a round, whether the account's posts are still there (§9.6): also without the permission
+ * for the statistics, not when the account or its token did not work, or Meta asked to wait.
+ */
+const looksForPosts = (result: InsightsAccountOutcome) =>
+  result.outcome === 'permission_missing' ||
+  (result.outcome === 'read' &&
+    result.status !== 'waiting' &&
+    result.status !== 'rate_limited' &&
+    result.status !== 'rejected')
+
 export const insightsAccount: JobHandler<'insights.account'> = async (job, deps) => {
   const result = await collectAccountInsights(jobDeps(deps), job.data, job.signal)
   deps.logger.info(
     { accountId: job.data.accountId, mode: job.data.mode, ...result },
     'account insights',
   )
+  if (job.data.mode !== 'round' || !looksForPosts(result)) return
+  const { organizationId, accountId } = job.data
+  const signal = job.signal === undefined ? {} : { signal: job.signal }
+  try {
+    const { publishers } = deps.publishing
+    const look = await checkPostsStillThere(
+      { ...deps, publishers },
+      { organizationId, accountId, ...signal },
+    )
+    if (look.outcome !== 'skipped') deps.logger.info({ accountId, ...look }, 'posts still there')
+  } catch (error) {
+    // the next round looks again: the statistics just read are not read twice for it
+    deps.logger.error({ err: error, accountId }, 'posts look failed')
+  }
 }
 
 export const insightsPost: JobHandler<'insights.post'> = async (job, deps) => {

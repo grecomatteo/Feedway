@@ -6,7 +6,7 @@
  *
  * KV is eventually consistent (about a minute between locations): the counts are a brake on a
  * flood, not an exact limit. Only sends that passed the other checks are counted, so the daily
- * cap also bounds the writes (2 a request) far below KV's free 1,000 a day.
+ * cap also bounds the writes (3 a request, with the copy of shared/demo-copy.ts) far below KV's free 1,000 a day.
  */
 
 /** Requests from one address in an hour. */

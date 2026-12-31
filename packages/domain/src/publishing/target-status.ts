@@ -13,6 +13,8 @@ export const TARGET_STATUSES = [
   'verifying',
   'confirmed',
   'problem',
+  /** it was out, and it is no longer on the platform: somebody, or Meta, took it off */
+  'removed',
   'failed',
   'paused',
   'cancelled',
@@ -34,6 +36,13 @@ export type TargetStep = (typeof TARGET_STEPS)[number]
  */
 export const ATTEMPT_OUTCOMES = ['done', 'wait', 'transient', 'permanent', 'uncertain'] as const
 export type AttemptOutcome = (typeof ATTEMPT_OUTCOMES)[number]
+
+/**
+ * Which of Feedway's addresses a step gave Meta for the pictures (`target_attempts.image_host`):
+ * `pages`, PUBLIC_URL through the Cloudflare tunnel, or `media`, MEDIA_URL on Funnel (ADR 029).
+ */
+export const IMAGE_HOSTS = ['pages', 'media'] as const
+export type ImageHost = (typeof IMAGE_HOSTS)[number]
 
 /**
  * The key a person's «Annulla» leaves in `post_targets.verification` (review M1 of R13): a save

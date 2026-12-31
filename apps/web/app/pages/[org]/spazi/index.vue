@@ -16,7 +16,7 @@ const { call, failure } = useApi()
 const { data, status, error, refresh } = useWorkspaces()
 // «Prossimo post» and «In programma», from the read «Oggi» shares (D-88.7)
 const now = new Date()
-const { data: activity, refresh: refreshActivity } = useClientActivity(now)
+const { data: activity, status: activityStatus, refresh: refreshActivity } = useClientActivity(now)
 // the menus and the dialogs work once Vue runs the page
 const ready = useHydrated()
 
@@ -52,8 +52,16 @@ const stateOf = (w: WorkspaceView): { tone: StatusTone; label: string } | null =
   if (postState?.tone === 'danger') return postState
   const link = linkOf(w)
   if (link !== 'ok') return { tone: TONE[link], label: t(`workspaces.link.${link}`) }
+  // an account Meta no longer gives is not among the profiles: read from the agenda's issues, as
+  // the client selector does (prova 0.21.0, 2)
+  if (w.archivedAt === null && unreachable(w))
+    return { tone: 'warning', label: t('workspaces.link.inactive') }
   return postState
 }
+const unreachable = (w: WorkspaceView) =>
+  (issues.data.value?.items ?? []).some(
+    (i) => i.workspaceId === w.id && i.kind === 'profile' && i.link === 'inactive',
+  )
 
 // ---- profiles: the first two accounts, the Instagram ones first, then «+N» for the others
 const PROFILES_SHOWN = 2
@@ -102,18 +110,24 @@ const visible = computed(() => {
   )
 })
 
+/** «Collegato» and «—» all down a column say nothing: it is there when a client has a problem. */
+const showState = computed(() => visible.value.some((w) => stateOf(w) !== null))
 const head = computed(() => [
   t('workspaces.column.client'),
   t('workspaces.column.profiles'),
   t('workspaces.column.next'),
-  t('workspaces.column.link'),
+  ...(showState.value ? [t('workspaces.column.link')] : []),
   { label: t('workspaces.column.actions'), hidden: true as const },
 ])
 /** the tools' line, with «Nuovo cliente» on a computer */
 const tools = computed(() => status.value === 'success' && all.value.length > 0)
 /** «Prossimo post» says how many are planned too («oggi, 12:00 · 3 in programma»): one column
  *  less, and the room goes to the profiles, which are how a client is recognised. */
-const COLUMNS = 'minmax(0, 1.3fr) minmax(0, 2fr) 200px 150px 30px'
+const columns = computed(() =>
+  showState.value
+    ? 'minmax(0, 1.2fr) minmax(0, 1.8fr) 17.5rem 150px 30px'
+    : 'minmax(0, 1.2fr) minmax(0, 1.8fr) 17.5rem 30px',
+)
 const pageOf = (w: WorkspaceView) => org.to(`/spazi/${w.slug}`)
 /** «Ricollega» only for whoever manages the connections, only where it is the thing to do. */
 const canReconnect = (w: WorkspaceView) =>
@@ -330,8 +344,8 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
     </template>
 
     <div>
-      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
       <Toolbar v-if="tools">
         <SegmentedFilter v-model="filter" :label="$t('workspaces.show')" :options="options" />
@@ -379,95 +393,111 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
           {{ $t('workspaces.new') }}
         </UButton>
       </EmptyState>
-      <p
+      <EmptyState
         v-else-if="visible.length === 0"
-        class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
         data-clients-none
-      >
-        {{
+        :title="
           query.trim()
             ? $t('workspaces.noMatch', { q: query.trim() })
             : filter === 'archived'
               ? $t('workspaces.noArchived')
               : $t('workspaces.empty')
-        }}
-      </p>
-      <ListSurface
-        v-else
-        class="max-xl:[&>[data-list-head]]:sr-only"
-        :columns="COLUMNS"
-        :head="head"
-        :label="$t('workspaces.title')"
-      >
-        <ListRow
-          v-for="w in visible"
-          :key="w.id"
-          class="max-xl:grid-cols-[minmax(0,1fr)_auto_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
-          :data-client="w.slug"
+        "
+      />
+      <template v-else>
+        <LoadFailed
+          v-if="activityStatus === 'error'"
+          :text="$t('workspaces.activityError')"
+          class="mb-3"
+          @retry="refreshActivity()"
+        />
+        <ListSurface
+          class="max-xl:[&>[data-list-head]]:sr-only"
+          :columns="columns"
+          :head="head"
+          :label="$t('workspaces.title')"
         >
-          <span role="cell" class="flex min-w-0 items-center gap-3">
-            <Avatar :name="w.name" :src="w.photoUrl" />
-            <span class="min-w-0">
-              <NuxtLink
-                :to="pageOf(w)"
-                class="block truncate font-semibold underline-offset-3 hover:underline"
-                >{{ w.name }}</NuxtLink
-              >
-              <span class="block truncate text-detail text-(--app-text-muted) xl:hidden">{{
-                nextOf(w)
-                  ? $t('workspaces.nextShort', { when: nextOf(w) })
-                  : $t('workspaces.nothingPlanned')
-              }}</span>
-            </span>
-          </span>
-          <span role="cell" class="flex min-w-0 items-center gap-x-3.5 max-xl:hidden">
-            <template v-if="shownAccounts(w).length > 0">
-              <PlatformIcons
-                v-for="a in shownAccounts(w)"
-                :key="a.id"
-                :platforms="platformOf(a)"
-                :label="handleOf(a)"
-                class="min-w-0"
-              />
-              <span v-if="moreAccounts(w) > 0" class="text-(--app-text-muted) tabular-nums">
-                <span aria-hidden="true">{{
-                  $t('workspaces.moreProfiles', { n: moreAccounts(w) })
-                }}</span>
-                <span class="sr-only">{{
-                  $t('workspaces.moreProfilesLabel', { n: moreAccounts(w) }, moreAccounts(w))
-                }}</span>
-              </span>
-            </template>
-            <span v-else class="text-(--app-text-muted)">{{ $t('workspaces.noProfile') }}</span>
-          </span>
-          <span role="cell" class="min-w-0 truncate max-xl:hidden">
-            <template v-if="nextOf(w)">
-              {{ nextOf(w) }}<span class="text-(--app-text-muted)"> · {{ plannedOf(w) }}</span>
-            </template>
-            <span v-else class="text-(--app-text-muted)">—</span>
-          </span>
-          <!-- phone: the state goes under the name, in the same row, so it never cuts «Prossimo» (UX
-               review 11/12) -->
-          <span
-            role="cell"
-            class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11"
-            :class="stateOf(w) ? '' : 'max-md:hidden'"
+          <ListRow
+            v-for="w in visible"
+            :key="w.id"
+            class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
+            :class="
+              showState
+                ? 'max-xl:grid-cols-[minmax(0,1fr)_auto_auto]'
+                : 'max-xl:grid-cols-[minmax(0,1fr)_auto]'
+            "
+            :data-client="w.slug"
           >
-            <StatusDot v-if="stateOf(w)" :tone="stateOf(w)!.tone" :label="stateOf(w)!.label" />
-            <!-- a column always empty looked broken (D-102.6): «Collegato» quiet, only on a computer -->
-            <StatusDot
-              v-else-if="(w.profiles ?? []).length > 0"
-              :label="$t('client.linked')"
-              class="max-md:hidden"
-              data-linked
-            />
-            <span v-else class="text-(--app-text-muted) max-md:hidden">—</span>
-          </span>
-          <span role="cell" class="flex justify-end max-md:row-span-2 xl:-me-2">
-            <RowActions :name="w.name" :items="actions(w)" />
-          </span>
-        </ListRow>
-      </ListSurface>
+            <span role="cell" class="flex min-w-0 items-center gap-3">
+              <Avatar :name="w.name" :src="w.photoUrl" />
+              <span class="min-w-0">
+                <NuxtLink
+                  :to="pageOf(w)"
+                  class="block truncate font-semibold underline-offset-3 hover:underline"
+                  >{{ w.name }}</NuxtLink
+                >
+                <!-- «Nessun post in programma» only once the posts are read -->
+                <span
+                  v-if="activity"
+                  class="block truncate text-detail text-(--app-text-muted) xl:hidden"
+                  >{{
+                    nextOf(w)
+                      ? $t('workspaces.nextShort', { when: nextOf(w) })
+                      : $t('workspaces.nothingPlanned')
+                  }}</span
+                >
+                <span
+                  v-else-if="activityStatus !== 'error'"
+                  class="skeleton mt-1 block h-3 w-32 rounded xl:hidden"
+                  aria-hidden="true"
+                />
+              </span>
+            </span>
+            <span role="cell" class="flex min-w-0 items-center gap-x-3.5 max-xl:hidden">
+              <template v-if="shownAccounts(w).length > 0">
+                <PlatformIcons
+                  v-for="a in shownAccounts(w)"
+                  :key="a.id"
+                  :platforms="platformOf(a)"
+                  :label="handleOf(a)"
+                  class="min-w-0"
+                />
+                <span v-if="moreAccounts(w) > 0" class="text-(--app-text-muted) tabular-nums">
+                  <span aria-hidden="true">{{
+                    $t('workspaces.moreProfiles', { n: moreAccounts(w) })
+                  }}</span>
+                  <span class="sr-only">{{
+                    $t('workspaces.moreProfilesLabel', { n: moreAccounts(w) }, moreAccounts(w))
+                  }}</span>
+                </span>
+              </template>
+              <span v-else class="text-(--app-text-muted)">{{ $t('workspaces.noProfile') }}</span>
+            </span>
+            <span role="cell" class="min-w-0 truncate max-xl:hidden">
+              <template v-if="nextOf(w)"> {{ nextOf(w) }} · {{ plannedOf(w) }} </template>
+              <span v-else-if="activity" class="text-(--app-text-muted)">—</span>
+              <span
+                v-else-if="activityStatus !== 'error'"
+                class="skeleton block h-3 w-40 rounded"
+                aria-hidden="true"
+              />
+            </span>
+            <!-- phone: the state goes under the name, in the same row, so it never cuts «Prossimo» (UX
+               review 11/12) -->
+            <span
+              v-if="showState"
+              role="cell"
+              class="min-w-0 max-md:col-start-1 max-md:row-start-2 max-md:ps-11"
+              :class="stateOf(w) ? '' : 'max-md:hidden'"
+            >
+              <StatusDot v-if="stateOf(w)" :tone="stateOf(w)!.tone" :label="stateOf(w)!.label" />
+            </span>
+            <span role="cell" class="flex justify-end max-md:row-span-2 xl:-me-2">
+              <RowActions :name="w.name" :items="actions(w)" />
+            </span>
+          </ListRow>
+        </ListSurface>
+      </template>
 
       <p
         v-if="orphans.length > 0"
@@ -502,7 +532,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
     <div
       v-if="lastImport"
       role="status"
-      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-[10px] bg-(--app-text) px-4 py-2 text-sm text-(--app-bg) max-md:bottom-[76px] max-md:w-[calc(100%-2rem)]"
+      class="fixed bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-card bg-(--app-text) px-4 py-2 text-body text-(--app-bg) max-md:bottom-[calc(76px+var(--safe-bottom))] max-md:w-[calc(100%-2rem)]"
     >
       <span class="flex-1">{{
         lastImport.created > 0
@@ -514,7 +544,7 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
             )
       }}</span>
       <UButton
-        class="min-h-control font-semibold text-(--app-bg) underline underline-offset-3"
+        class="font-semibold text-(--app-bg)"
         color="neutral"
         variant="link"
         :loading="undoing"
@@ -535,19 +565,17 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
             name="rename"
             :error="renameProblem ?? undefined"
           >
-            <UInput v-model="newName" class="w-full" size="xl" autofocus />
+            <UInput v-model="newName" class="w-full" autofocus />
           </UFormField>
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="rename-client" class="min-h-control">
-            {{ $t('account.save') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="renaming = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="renaming = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="rename-client">
+          {{ $t('account.save') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -557,19 +585,12 @@ function actions(w: WorkspaceView): DropdownMenuItem[][] {
       :description="archiveText"
     >
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            class="min-h-control"
-            color="error"
-            :loading="scheduledCount === null"
-            @click="archive"
-          >
-            {{ $t('workspaces.archive') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="archiving = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="archiving = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton color="error" :loading="scheduledCount === null" @click="archive">
+          {{ $t('workspaces.archive') }}
+        </UButton>
       </template>
     </UModal>
   </PageShell>

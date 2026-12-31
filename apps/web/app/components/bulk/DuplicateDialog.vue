@@ -112,7 +112,7 @@ const names = computed(() => dates.value.map(dayName))
     v-model:open="open"
     :title="$t('bulk.duplicate.title')"
     :description="result ? undefined : $t('bulk.duplicate.text')"
-    :ui="{ content: 'max-w-[36rem]' }"
+    :ui="{ content: 'md:w-[36rem]' }"
   >
     <template #body>
       <BulkSummary
@@ -169,38 +169,36 @@ const names = computed(() => dates.value.map(dayName))
             $t('bulk.duplicate.twice')
           }}</span>
         </div>
-        <p v-if="problem" role="alert" class="text-(--app-danger)">
+        <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">
           {{ $t('bulk.duplicate.failed', { message: problem }) }}
         </p>
       </fieldset>
     </template>
     <template #footer>
-      <div class="flex w-full flex-wrap justify-end gap-2">
-        <UButton color="neutral" variant="outline" @click="open = false">
-          {{ $t('bulk.duplicate.cancel') }}
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('bulk.duplicate.cancel') }}
+      </UButton>
+      <template v-if="!result">
+        <UButton
+          :color="mayPublish ? 'neutral' : 'primary'"
+          :variant="mayPublish ? 'outline' : 'solid'"
+          :loading="busy === 'drafts'"
+          :disabled="twice"
+          data-duplicate-drafts
+          @click="duplicate(false)"
+        >
+          {{ $t('bulk.duplicate.asDrafts') }} · {{ $t('bulk.duplicate.count', dates.length) }}
         </UButton>
-        <template v-if="!result">
-          <UButton
-            :color="mayPublish ? 'neutral' : 'primary'"
-            :variant="mayPublish ? 'outline' : 'solid'"
-            :loading="busy === 'drafts'"
-            :disabled="twice"
-            data-duplicate-drafts
-            @click="duplicate(false)"
-          >
-            {{ $t('bulk.duplicate.asDrafts') }} · {{ $t('bulk.duplicate.count', dates.length) }}
-          </UButton>
-          <UButton
-            v-if="mayPublish"
-            :loading="busy === 'schedule'"
-            :disabled="twice"
-            data-duplicate-schedule
-            @click="duplicate(true)"
-          >
-            {{ $t('bulk.duplicate.andSchedule') }}
-          </UButton>
-        </template>
-      </div>
+        <UButton
+          v-if="mayPublish"
+          :loading="busy === 'schedule'"
+          :disabled="twice"
+          data-duplicate-schedule
+          @click="duplicate(true)"
+        >
+          {{ $t('bulk.duplicate.andSchedule') }}
+        </UButton>
+      </template>
     </template>
   </UModal>
 </template>

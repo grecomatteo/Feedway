@@ -2,11 +2,13 @@ import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import {
   SYSTEM_PLATFORM_ACTOR,
+  createMediaHostWatch,
   dispatchNotifications,
   getPlatformStatus,
   requestBackup,
   watchDisk,
   type DiskWatchDeps,
+  type MediaHostAddress,
 } from '@app/application'
 import type { DiskUsage } from '@app/domain'
 import { createAdvisoryLock, type Runtime } from '@app/infrastructure'
@@ -126,6 +128,55 @@ test('two webs at once write one alarm', async () => {
     ['low', 'same'],
   ]).toContainEqual(reports.map((r) => r.outcome).sort())
   expect(await diskAlarms()).toEqual(['system.disk_low'])
+})
+
+test('some addresses of the files silent for 3 minutes are told once, then once all back', async () => {
+  const addresses = (...up: boolean[]): MediaHostAddress[] =>
+    up.map((ok, i) => ({ address: `192.0.2.${String(i + 1)}`, ok }))
+  let now: MediaHostAddress[] | null = addresses(true, true, true)
+  const watchOf = () =>
+    createMediaHostWatch({
+      uow: runtime.uow,
+      clock: testClock(),
+      lock: createAdvisoryLock(runtime.pool),
+      logger: runtime.logger,
+      probe: { measure: () => Promise.resolve(now) },
+    })
+  const watch = watchOf()
+  const rounds = async (n: number, run = watch) => {
+    const outcomes: string[] = []
+    for (let i = 0; i < n; i += 1) outcomes.push((await run()).outcome)
+    return outcomes
+  }
+  expect(await rounds(4)).toEqual(['same', 'same', 'same', 'same'])
+  // a restart of two minutes is no outage
+  now = addresses(false, false, false)
+  expect(await rounds(2)).toEqual(['same', 'same'])
+  now = addresses(true, true, true)
+  expect(await rounds(1)).toEqual(['same'])
+  now = addresses(false, false, true)
+  expect(await rounds(2)).toEqual(['same', 'same'])
+  // a round that measured nothing says nothing, and does not start the count again
+  now = null
+  expect(await rounds(1)).toEqual(['unmeasured'])
+  now = addresses(false, true, true)
+  expect(await rounds(2)).toEqual(['down', 'same'])
+  // a web started again does not tell it twice
+  expect(await rounds(4, watchOf())).toEqual(['same', 'same', 'same', 'same'])
+  now = addresses(true, true, true)
+  expect(await rounds(4)).toEqual(['same', 'same', 'up', 'same'])
+  // the name that leads nowhere is an outage too
+  now = []
+  expect(await rounds(3)).toEqual(['same', 'same', 'down'])
+  const { rows } = await admin.query<{ type: string; failing: number; total: number }>(
+    `select type, (payload->>'failing')::int as failing, (payload->>'total')::int as total
+       from outbox_events where type like 'system.media_host_%' order by created_at, id`,
+  )
+  expect(rows).toEqual([
+    { type: 'system.media_host_down', failing: 1, total: 3 },
+    { type: 'system.media_host_up', failing: 0, total: 3 },
+    { type: 'system.media_host_down', failing: 0, total: 0 },
+  ])
 })
 
 test('the alarm reaches the platform admin', async () => {

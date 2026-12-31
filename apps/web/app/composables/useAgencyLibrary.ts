@@ -27,6 +27,8 @@ export function useAgencyLibrary(initial: { workspaceId: string | null }) {
   const files = ref<LibraryFile[]>([])
   const next = ref<string | null>(null)
   const counts = ref({ image: 0, video: 0 })
+  /** read at least once: before, the counts are not known, and «0» would be false */
+  const read = ref(false)
   const status = ref<'pending' | 'success' | 'error'>('pending')
   const loadingMore = ref(false)
 
@@ -56,6 +58,7 @@ export function useAgencyLibrary(initial: { workspaceId: string | null }) {
       files.value = page.items
       next.value = page.next
       counts.value = page.counts
+      read.value = true
       status.value = 'success'
     } catch {
       if (mine === asked) status.value = 'error'
@@ -139,6 +142,7 @@ export function useAgencyLibrary(initial: { workspaceId: string | null }) {
     files,
     next,
     counts,
+    read,
     status,
     loadingMore,
     load,

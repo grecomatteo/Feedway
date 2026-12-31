@@ -5,7 +5,7 @@ import type { LibraryLayout } from '~/composables/useLibraryView'
 
 /**
  * A file in the library (screen 19): in the grid a square that never changes size while the image
- * arrives, the name on one line, the client and the size, the post that uses it after a blue dot, a video's
+ * arrives, the name on one line, the client and the size, the post that uses it after a grey dot, a video's
  * length on the picture; in the list (prova 0.10.0, E-1) a row with a small thumbnail, the whole
  * name, weight and date. A file not ready says why, a failed one in red. The whole tile opens the
  * detail; it can be dragged onto a folder, and «⋯» moves or deletes it without dragging.
@@ -122,7 +122,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
 </script>
 
 <template>
-  <!-- the grid of screen 19: the picture, the name on one line, client and size, the use in blue -->
+  <!-- the grid of screen 19: the picture, the name on one line, client and size, the use after a grey dot -->
   <li
     v-if="layout === 'grid'"
     class="group relative min-w-0"
@@ -140,10 +140,10 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
     "
   >
     <div
-      class="relative aspect-square overflow-hidden rounded-lg outline-1 -outline-offset-1 outline-(--app-img-outline) transition-shadow group-focus-within:ring-2 group-focus-within:ring-(--app-focus) group-hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
+      class="relative aspect-square overflow-hidden rounded-control outline-1 -outline-offset-1 outline-(--app-img-outline) transition-shadow group-focus-within:ring-2 group-focus-within:ring-(--app-focus) group-hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
       :class="[
         file.status === 'failed'
-          ? 'bg-(--app-danger-soft) text-(--app-danger)'
+          ? 'bg-(--app-surface-sunken) text-(--app-danger)'
           : 'bg-(--app-surface-sunken) text-(--app-text-muted)',
         selected ? 'ring-2 ring-(--app-text) ring-offset-2 ring-offset-(--app-bg)' : '',
       ]"
@@ -170,7 +170,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
       </span>
       <span
         v-if="file.kind === 'video' && file.status === 'ready' && file.durationMs !== null"
-        class="absolute bottom-1.5 left-1.5 flex h-5 items-center gap-1 rounded-md bg-[rgb(20_20_20/0.72)] px-1.5 text-xs text-white tabular-nums"
+        class="absolute bottom-1.5 left-1.5 flex h-5 items-center gap-1 rounded-thumb bg-[rgb(20_20_20/0.72)] px-1.5 text-caption text-white tabular-nums"
       >
         <UIcon name="i-lucide-clapperboard" class="size-3" />
         {{ formatDuration(file.durationMs) }}
@@ -181,7 +181,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
            tooltip and for the screen reader -->
       <button
         type="button"
-        class="truncate text-left text-[0.8125rem] leading-[1.125rem] font-medium select-none after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
+        class="truncate text-left text-detail leading-[1.125rem] font-semibold select-none after:absolute after:inset-0 after:rounded-control focus-visible:outline-none"
         :title="file.originalName"
         :tabindex="selecting ? -1 : undefined"
         :aria-hidden="selecting || undefined"
@@ -191,7 +191,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
           file.originalName
         }}
       </button>
-      <span class="truncate text-xs text-(--app-text-muted) max-md:hidden" data-meta>
+      <span class="truncate text-caption text-(--app-text-muted) max-md:hidden" data-meta>
         <template v-if="state"
           >{{ state.label }}<template v-if="percent !== null"> · {{ percent }}%</template></template
         >
@@ -199,16 +199,16 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
       </span>
       <span
         v-if="state && state.tone === 'danger'"
-        class="truncate text-xs text-(--app-danger) md:hidden"
+        class="truncate text-caption text-(--app-danger) md:hidden"
         >{{ state.label }}</span
       >
       <!-- the use is a fact, not a link: neutral text after a small dot (revisione 1.0) -->
       <span
         v-if="used"
-        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-(--app-text-muted)"
+        class="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-(--app-text-muted)"
         data-used-in
       >
-        <span class="size-1.5 shrink-0 rounded-full bg-(--app-info)" aria-hidden="true" />
+        <span class="size-1.5 shrink-0 rounded-full bg-(--app-neutral-dot)" aria-hidden="true" />
         <span class="truncate max-md:hidden">{{ used }}</span>
         <span class="truncate md:hidden" aria-hidden="true">{{ usedShort }}</span>
         <span class="sr-only md:hidden">{{ used }}</span>
@@ -217,7 +217,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
     <!-- the box that chooses the file: at the pointer or the keyboard, always while choosing -->
     <div
       v-if="selectable"
-      class="absolute top-1 left-1 z-10 flex size-11 items-center justify-center rounded-lg transition-opacity"
+      class="absolute top-1 left-1 z-10 flex size-11 items-center justify-center rounded-control transition-opacity"
       :class="
         selecting || selected
           ? ''
@@ -236,14 +236,14 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
          every action -->
     <div
       v-if="!selecting"
-      class="absolute top-1 right-1 z-10 rounded-lg bg-(--app-surface)/90 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden"
+      class="absolute top-1 right-1 z-10 rounded-control bg-(--app-surface)/90 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden"
     >
       <RowActions :name="file.originalName" :items="actions" />
     </div>
   </li>
   <li
     v-else
-    class="group relative flex min-w-0 items-center gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) p-2 transition-shadow focus-within:ring-2 focus-within:ring-(--app-focus) hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
+    class="group relative flex min-w-0 items-center gap-3 rounded-card border border-(--app-border) bg-(--app-surface) p-2 transition-shadow focus-within:ring-2 focus-within:ring-(--app-focus) hover:shadow-[0_2px_8px_rgb(36_35_33/0.12)]"
     :class="selected ? 'ring-2 ring-(--app-text)' : ''"
     draggable="true"
     :data-media-id="file.id"
@@ -270,10 +270,10 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
       />
     </span>
     <div
-      class="relative size-14 shrink-0 overflow-hidden rounded-lg"
+      class="relative size-14 shrink-0 overflow-hidden rounded-control"
       :class="
         file.status === 'failed'
-          ? 'bg-(--app-danger-soft) text-(--app-danger)'
+          ? 'bg-(--app-surface-sunken) text-(--app-danger)'
           : 'bg-(--app-surface-sunken) text-(--app-text-muted)'
       "
       aria-hidden="true"
@@ -302,7 +302,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
       <div class="min-w-0 flex-1 px-0.5">
         <button
           type="button"
-          class="line-clamp-2 w-full text-left text-sm font-semibold select-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+          class="line-clamp-2 w-full text-left text-body font-semibold select-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
           :title="file.originalName"
           :tabindex="selecting ? -1 : undefined"
           :aria-hidden="selecting || undefined"
@@ -313,7 +313,7 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
           }}
         </button>
         <p
-          class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-[0.8125rem] text-(--app-text-muted)"
+          class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-detail text-(--app-text-muted)"
         >
           <StatusDot v-if="state?.tone === 'danger'" :tone="state.tone" :label="state.label" />
           <span v-else-if="state" class="truncate"
@@ -322,7 +322,10 @@ const pickLabel = computed(() => t('library.selection.pick', { name: props.file.
           <span v-else class="truncate">{{ detail }}</span>
           <span class="truncate">{{ meta ? `${meta} · ` : '' }}{{ facts }}</span>
           <span v-if="used" class="flex min-w-0 items-center gap-1.5" data-used-in>
-            <span class="size-1.5 shrink-0 rounded-full bg-(--app-info)" aria-hidden="true" />
+            <span
+              class="size-1.5 shrink-0 rounded-full bg-(--app-neutral-dot)"
+              aria-hidden="true"
+            />
             <span class="truncate">{{ used }}</span>
           </span>
         </p>

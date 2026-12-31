@@ -113,6 +113,7 @@ test('a Page token answer and a Facebook post leave nothing real', () => {
     redact({
       video_id: '7400000000000001',
       upload_url: 'https://rupload.facebook.com/video-upload/v25.0/7400000000000001',
+      uri: 'https://rupload.facebook.com/ig-api-upload/v27.0/7400000000000001?sig=SECRET',
     }),
   ])
   for (const kept of [

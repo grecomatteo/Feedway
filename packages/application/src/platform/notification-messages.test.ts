@@ -17,7 +17,8 @@ const ctx = {
   timeZone: 'Europe/Rome',
 }
 const event = (
-  type: 'system.disk_low' | 'system.worker_down' | 'system.backup_failed',
+  type:
+    'system.disk_low' | 'system.worker_down' | 'system.backup_failed' | 'system.media_host_down',
   payload = {},
 ) => ({
   eventId: 'e',
@@ -77,4 +78,24 @@ test('the backup alarm says why, as the row of the status page does', async () =
     line('platformStatus.backup.reason.unexpected'),
     line('notify.kinds.system_backup_failed.missing'),
   ])
+})
+
+test('the alarm of the files says whether some or all the addresses are silent', async () => {
+  const kind = platformKind({
+    type: 'system.media_host_down',
+    level: 'critical',
+    recipients: ['platform_admins'],
+    defaultChannels: ['panel'],
+  })
+  const m = await kind.message(ctx, [
+    event('system.media_host_down', { failing: 2, total: 3 }),
+    event('system.media_host_down', { failing: 3, total: 3 }),
+    // the name leads nowhere
+    event('system.media_host_down', { failing: 0, total: 0 }),
+  ])
+  const line = (key: string, failing: string, total: string) =>
+    `notify.kinds.system_media_host_down.line${JSON.stringify({
+      reason: `notify.kinds.system_media_host_down.${key}${JSON.stringify({ failing, total })}`,
+    })}`
+  expect(m?.lines).toEqual([line('some', '2', '3'), line('all', '3', '3'), line('all', '0', '0')])
 })

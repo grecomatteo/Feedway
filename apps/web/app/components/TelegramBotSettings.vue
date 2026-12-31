@@ -30,9 +30,14 @@ const bot = computed(() => data.value?.bot ?? null)
 
 const state = computed(() => {
   const b = bot.value
-  if (!b) return { tone: 'neutral' as const, label: t(`telegramBot.none.${props.scope}`) }
+  // who only reads has it as the one line of the group
+  if (!b)
+    return props.editable
+      ? { tone: 'neutral' as const, label: t(`telegramBot.none.${props.scope}`) }
+      : null
   if (b.rejectedAt) return { tone: 'danger' as const, label: t('telegramBot.rejected') }
-  return { tone: 'success' as const, label: t('telegramBot.active') }
+  // the expected state is not written (DESIGN.md «Stati»)
+  return null
 })
 
 const form = reactive({
@@ -93,16 +98,17 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
     <!-- the page is already «Bot Telegram»: the agency's group says whose bot it is (review 1/12) -->
     <SettingsGroup
       :title="scope === 'agency' ? $t('telegramBot.agencyTitle') : $t('telegramBot.title')"
+      :description="data && !bot ? $t(`telegramBot.explain.${scope}`) : null"
+      :bare="!data"
     >
       <template #aside>
-        <p v-if="saved" role="status" class="text-detail text-(--app-success)">
+        <p v-if="saved" role="status" class="text-detail text-(--app-text-muted)">
           {{ $t(`telegramBot.${saved}`) }}
         </p>
         <StatusDot
-          v-if="data"
+          v-if="data && state"
           :tone="state.tone"
           :label="state.label"
-          class="text-detail"
           data-testid="telegram-bot-state"
         />
       </template>
@@ -135,7 +141,7 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
               </UButton>
               <UButton
                 color="error"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 data-testid="telegram-bot-remove"
                 @click="removal.open = true"
@@ -147,14 +153,12 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
           <p
             v-if="bot.rejectedAt"
             role="alert"
-            class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
+            class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-danger)"
           >
             {{ $t('telegramBot.rejectedAt', { when: formatDate(bot.rejectedAt, { time: true }) }) }}
           </p>
         </template>
-        <div v-else-if="!editable" class="p-4">
-          <p class="text-(--app-text-muted)">{{ $t(`telegramBot.explain.${scope}`) }}</p>
-        </div>
+        <p v-else-if="!editable" class="px-4 py-3">{{ $t('telegramBot.none.agency') }}</p>
 
         <form
           v-if="showForm"
@@ -163,12 +167,9 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
           novalidate
           @submit.prevent="save"
         >
-          <p v-if="!bot" class="text-detail text-(--app-text-muted)">
-            {{ $t(`telegramBot.explain.${scope}`) }}
-          </p>
           <UFormField
             :label="$t('telegramBot.tokenField')"
-            :help="$t('telegramBot.tokenHelp')"
+            :description="$t('telegramBot.tokenHelp')"
             name="telegram-token"
             required
             :error="tokenError"
@@ -182,21 +183,16 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
               data-testid="telegram-bot-token"
             />
           </UFormField>
-          <p v-if="formError" role="alert" class="text-(--app-danger)">{{ formError }}</p>
           <div class="flex flex-wrap items-center gap-3">
-            <UButton
-              type="submit"
-              class="min-h-control"
-              :loading="form.sending"
-              :disabled="form.token.trim() === ''"
-            >
-              {{ $t('telegramBot.save') }}
-            </UButton>
+            <SaveRow
+              :dirty="form.token.trim() !== ''"
+              :sending="form.sending"
+              :problem="formError"
+            />
             <UButton
               v-if="bot"
               color="neutral"
               variant="ghost"
-              class="min-h-control"
               @click="Object.assign(form, { open: false, token: '', failure: null })"
             >
               {{ $t('telegramBot.cancel') }}
@@ -219,26 +215,18 @@ const guideSteps = ['open', 'newbot', 'copy', 'paste'] as const
       v-model:open="removal.open"
       :title="$t(`telegramBot.remove.${scope}`)"
       :description="$t(`telegramBot.removeExplain.${scope}`)"
-      :close="false"
-      :ui="DIALOG_UI"
     >
       <template #body>
         <!-- the explanation is the dialog's description: said once -->
-        <p v-if="removal.problem" role="alert" class="text-(--app-danger)">
+        <p v-if="removal.problem" role="alert" class="text-detail text-(--app-danger)">
           {{ removal.problem }}
         </p>
       </template>
       <template #footer>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="neutral"
-          variant="outline"
-          @click="removal.open = false"
-        >
+        <UButton color="neutral" variant="ghost" @click="removal.open = false">
           {{ $t('telegramBot.cancel') }}
         </UButton>
         <UButton
-          class="max-md:flex-1 max-md:justify-center"
           color="error"
           :loading="removal.sending"
           data-testid="telegram-bot-remove-confirm"

@@ -65,7 +65,7 @@ async function remove(index: number) {
       <li
         v-for="(tag, i) in modelValue"
         :key="tag"
-        class="group inline-flex h-6 max-w-full items-center gap-1 rounded-[6px] border border-(--app-border-strong) bg-(--app-surface) px-2 text-[0.8125rem]"
+        class="group inline-flex h-6 max-w-full items-center gap-1 rounded-thumb border border-(--app-border-strong) bg-(--app-surface) px-2 text-detail"
       >
         <span class="truncate">{{ tag }}</span>
         <button
@@ -93,7 +93,7 @@ async function remove(index: number) {
         :maxlength="maxLength"
         :aria-label="t('library.detail.newTag')"
         :placeholder="t('library.detail.newTag')"
-        class="h-7.5 w-36 rounded-control border border-(--app-border-strong) bg-(--app-surface) px-2 text-[0.8125rem] outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus)"
+        class="h-7.5 w-36 rounded-control border border-(--app-border-strong) bg-(--app-surface) px-2 text-detail outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus)"
         @keydown.enter.prevent="add()"
         @keydown.esc.stop.prevent="close()"
         @blur="leave"
@@ -109,10 +109,10 @@ async function remove(index: number) {
         :aria-label="t('library.detail.addTagLong')"
         :disabled="full"
         :aria-describedby="full ? fullId : undefined"
-        class="h-7.5 px-2.5 text-[0.8125rem] font-medium"
+        class="h-7.5 px-2.5 text-detail font-medium"
         @click="open"
       />
-      <span v-if="full" :id="fullId" class="text-[0.8125rem] text-(--app-text-muted)">
+      <span v-if="full" :id="fullId" class="text-detail text-(--app-text-muted)">
         {{ t('library.detail.tagsFull', { n: max }) }}
       </span>
     </template>

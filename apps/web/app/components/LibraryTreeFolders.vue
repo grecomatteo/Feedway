@@ -28,7 +28,7 @@ const hasInside = (id: string) => props.folders.some((f) => f.parentId === id)
       >
         <UIcon name="i-lucide-folder" class="size-4 shrink-0" aria-hidden="true" />
         <span class="min-w-0 flex-1 truncate">{{ f.name }}</span>
-        <span class="text-xs tabular-nums">
+        <span class="text-caption tabular-nums">
           <span aria-hidden="true">{{ f.fileCount }}</span>
           <span class="sr-only">{{
             $t('library.folders.files', { n: f.fileCount }, f.fileCount)

@@ -119,7 +119,7 @@ test('a month planned in a row, moved, prepared and given back', async ({ page, 
   await title.fill('Gli orari delle feste')
   await title.press('Enter')
   await expect(form.locator('[data-plan-added]')).toContainText('Gli orari delle feste')
-  await form.getByRole('button', { name: 'Chiudi' }).click()
+  await form.getByRole('button', { name: 'Chiudi' }).last().click()
   await expect(cardsOf(page, isMobile)).toHaveCount(3)
   await expect(page.locator('[data-plan-counts]')).toHaveText('3 contenuti')
   await expect(dayOf(page, isMobile, next.day(10)).locator('[data-plan-item]')).toHaveCount(3)
@@ -251,6 +251,16 @@ test('«Prepara» ticks the accounts of a client with one profile, as «Nuovo po
   await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/post/[0-9a-f-]{36}$`))
   const second = postIdOf()
   await expect.poll(() => destinationsOf(second), { timeout: 10_000 }).toBe(accounts.length)
+
+  // from the calendar, the «⋯» of its card: the calendar does not plan, it prepares (§11.12,
+  // controllo B 29/12); «Apri nel piano» beside it
+  await plan('Grissini')
+  await page.goto(`/${org}/spazi/${client.slug}/calendario?vista=elenco&da=${next.day(1)}`)
+  await page.getByRole('button', { name: 'Azioni per Grissini' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Apri nel piano' })).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Prepara questo contenuto' }).click()
+  await expect(page).toHaveURL(new RegExp(`/spazi/${client.slug}/post/[0-9a-f-]{36}$`))
+  await expect(page.getByText('Grissini').first()).toBeVisible()
 })
 
 test('a prepared draft: named after the plan, deleted from the plan, or removed with its content', async ({

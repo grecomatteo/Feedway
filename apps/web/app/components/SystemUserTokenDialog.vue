@@ -67,10 +67,10 @@ async function confirm() {
 <template>
   <UModal v-model:open="open" :title="title" :description="$t('metaToken.explain')">
     <template #body>
-      <form class="space-y-4" novalidate @submit.prevent="confirm">
+      <form id="system-user-token" class="space-y-4" novalidate @submit.prevent="confirm">
         <UFormField
           :label="$t('metaToken.token')"
-          :help="$t('metaToken.tokenHelp')"
+          :description="$t('metaToken.tokenHelp')"
           name="system-user-token"
           required
           :error="problem ?? undefined"
@@ -81,13 +81,12 @@ async function confirm() {
             autocomplete="off"
             spellcheck="false"
             class="w-full"
-            size="xl"
           />
         </UFormField>
         <div v-if="missing" role="alert" class="space-y-2">
-          <p class="text-(--app-danger)">{{ $t('metaToken.permissionsMissing') }}</p>
+          <p class="text-detail text-(--app-danger)">{{ $t('metaToken.permissionsMissing') }}</p>
           <ul class="space-y-1" :aria-label="$t('metaToken.permissions')">
-            <li v-for="p in missing" :key="p.name" class="flex items-center gap-2 text-sm">
+            <li v-for="p in missing" :key="p.name" class="flex items-center gap-2 text-body">
               <UIcon
                 :name="p.granted ? 'i-lucide-circle-check' : 'i-lucide-circle-x'"
                 :class="p.granted ? 'text-(--app-success)' : 'text-(--app-danger)'"
@@ -100,20 +99,20 @@ async function confirm() {
             </li>
           </ul>
         </div>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            type="submit"
-            class="min-h-control"
-            :loading="sending"
-            :disabled="token.trim() === ''"
-          >
-            {{ $t('metaToken.confirm') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="open = false">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
       </form>
+    </template>
+    <template #footer>
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('security.cancel') }}
+      </UButton>
+      <UButton
+        type="submit"
+        form="system-user-token"
+        :loading="sending"
+        :disabled="token.trim() === ''"
+      >
+        {{ $t('metaToken.confirm') }}
+      </UButton>
     </template>
   </UModal>
 </template>

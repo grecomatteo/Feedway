@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PostResponse } from '@app/contracts'
 import { markPrepared } from '~/composables/usePostEditor'
-import { editorKeyOf } from '~/utils/post-editor'
+import { editorKeyOf, openingNewPost } from '~/utils/post-editor'
 import { parseNewPostQuery } from '~/utils/new-post-address'
 
 /**
@@ -17,6 +17,12 @@ definePageMeta({
   editor: true,
   key: (route) =>
     `post-${String(route.params['slug'])}-${editorKeyOf(String(route.params['postId']))}`,
+  // «Nuovo post» from another page of this tab, also from the draft or the outcome of a post just
+  // made here. Not the first page: its key is the one the server drew
+  middleware: (to, from) => {
+    if (import.meta.server || from.matched.length === 0) return
+    if (to.params['postId'] === 'nuovo' && to.path !== from.path) openingNewPost()
+  },
 })
 
 const route = useRoute()
@@ -74,6 +80,8 @@ const outcomePage = usePostOutcomePage()
 function showOutcome(post: PostResponse) {
   outcome.value = post
   outcomePage.value = true
+  // the outcome takes the editor's place: from its top, not where the editor was scrolled to
+  if (import.meta.client) window.scrollTo({ top: 0 })
   // «Pubblica subito» from a new post: the address becomes the post's
   if (route.params['postId'] !== post.id)
     void navigateTo(
@@ -120,6 +128,11 @@ const back = computed(() => {
     : calendar
 })
 const profileList = computed(() => profiles.data.value?.items ?? [])
+// a new post where the person writes none: the page says so, never an editor that saves nothing
+const mayWrite = computed(
+  () =>
+    client.value !== null && client.value.archivedAt === null && client.value.myRole !== 'viewer',
+)
 </script>
 
 <template>
@@ -132,15 +145,32 @@ const profileList = computed(() => profiles.data.value?.items ?? [])
       v-else-if="prepareProblem"
       class="mx-auto flex max-w-[42.5rem] flex-col gap-3 px-gutter pt-page-top"
     >
-      <p role="alert" class="rounded-card border-2 border-(--app-danger) px-4 py-3">
-        {{ $t('posts.plan.prepareFailed', { message: prepareProblem }) }}
-      </p>
-      <div class="flex flex-wrap items-center gap-3">
-        <UButton color="neutral" variant="outline" data-prepare-retry @click="prepareFromPlan">
+      <PageProblem :title="$t('posts.plan.prepareFailed')" :detail="prepareProblem">
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          data-prepare-retry
+          @click="prepareFromPlan"
+        >
           {{ $t('posts.plan.retry') }}
         </UButton>
+      </PageProblem>
+      <p>
         <NuxtLink :to="planPage" class="underline">{{ $t('posts.plan.backToPlan') }}</NuxtLink>
-      </div>
+      </p>
+    </div>
+    <div
+      v-else-if="client && route.params['postId'] === 'nuovo' && !outcome && !mayWrite"
+      class="mx-auto max-w-[42.5rem] px-gutter pt-page-top"
+    >
+      <PageMissing
+        :title="$t('posts.editor.newTitle')"
+        :text="$t('posts.editor.notAllowed')"
+        :detail="$t('posts.editor.notAllowedText')"
+        :to="back"
+        :action="$t('bulk.toCalendar')"
+      />
     </div>
     <PostOutcome
       v-else-if="client && outcome"
@@ -148,8 +178,10 @@ const profileList = computed(() => profiles.data.value?.items ?? [])
       :client="client"
       :post="outcome"
       :profiles="profileList"
+      :profiles-status="profiles.status.value"
       :back="back"
       @edit="edit"
+      @retry-profiles="profiles.refresh()"
     />
     <PostEditorForm
       v-else-if="client"
@@ -162,6 +194,8 @@ const profileList = computed(() => profiles.data.value?.items ?? [])
       :profiles-loading="profiles.status.value === 'pending' || profiles.status.value === 'idle'"
       :back="back"
       :editing="editingId !== null"
+      :profiles-failed="profiles.status.value === 'error'"
+      @retry-profiles="profiles.refresh()"
       @outcome="outcomeAgain"
     />
     <div v-else class="px-gutter pt-page-top"><ListSkeleton /></div>

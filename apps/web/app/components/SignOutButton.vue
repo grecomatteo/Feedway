@@ -20,7 +20,6 @@ async function signOut() {
 <template>
   <div class="flex flex-col gap-1">
     <UButton
-      class="min-h-control"
       color="neutral"
       variant="ghost"
       icon="i-lucide-log-out"
@@ -29,7 +28,7 @@ async function signOut() {
     >
       {{ $t('nav.signOut') }}
     </UButton>
-    <p v-if="failed" role="alert" class="text-sm text-(--app-danger)">
+    <p v-if="failed" role="alert" class="text-detail text-(--app-danger)">
       {{ $t('nav.signOutFailed') }}
     </p>
   </div>

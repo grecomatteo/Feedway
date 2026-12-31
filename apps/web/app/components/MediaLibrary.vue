@@ -127,9 +127,6 @@ async function attempt(action: () => Promise<unknown>) {
   }
 }
 
-const emit = defineEmits<{ usage: [bytes: number] }>()
-watch(lib.usedBytes, (b) => emit('usage', b), { immediate: true })
-
 // ---- filters
 const kindOptions = computed(() => [
   { value: 'all' as const, label: t('library.kind.all') },
@@ -325,6 +322,7 @@ async function confirmDelete() {
   try {
     await lib.remove(file)
     if (selected.value?.id === file.id) selected.value = null
+    uploader.value?.forgetMedia(file.id)
     say(t('library.deleted', { name: file.originalName }))
   } catch (e) {
     const f = failure(e)
@@ -406,6 +404,12 @@ const deleteManyOpen = computed({
 })
 const deletable = computed(() => (deletingMany.value ?? []).filter((f) => !f.deleteBlockedBy))
 const deleteKept = computed(() => (deletingMany.value?.length ?? 0) - deletable.value.length)
+/** What the window «Eliminare N file?» says: nothing can go, or what deleting does. */
+const deleteManyText = computed(() =>
+  deletable.value.length === 0
+    ? t('library.selection.deleteNone')
+    : t('library.selection.deleteText'),
+)
 function startDeleteMany() {
   if (picked.value.length > 0) deletingMany.value = picked.value
 }
@@ -632,6 +636,7 @@ const uploader = ref<{
   choose: () => void
   add: (files: readonly File[]) => void
   limitsText: string
+  forgetMedia: (id: string) => void
 } | null>(null)
 const uploadFolder = computed(() =>
   filter.folder && filter.folder !== 'none' ? filter.folder : null,
@@ -749,11 +754,11 @@ defineExpose({
     >
       <!-- in view however long the library is -->
       <div
-        class="sticky top-[35vh] mx-auto flex w-fit max-w-full flex-col items-center gap-2 rounded-xl border border-(--app-border) bg-(--app-surface) px-6 py-5 text-center shadow-lg"
+        class="sticky top-[35vh] mx-auto flex w-fit max-w-full flex-col items-center gap-2 rounded-card border border-(--app-border) bg-(--app-surface) px-6 py-5 text-center shadow-lg"
       >
         <UIcon name="i-lucide-upload" class="size-7 text-(--app-brand)" aria-hidden="true" />
-        <p class="text-lg font-semibold">{{ $t('upload.dropHere') }}</p>
-        <p class="text-sm text-(--app-text-muted)">{{ uploader?.limitsText }}</p>
+        <p class="font-semibold">{{ $t('upload.dropHere') }}</p>
+        <p class="text-detail text-(--app-text-muted)">{{ uploader?.limitsText }}</p>
       </div>
     </div>
     <!-- folders: on a computer a column, on a phone a menu above the grid -->
@@ -761,7 +766,7 @@ defineExpose({
       <NuxtLink
         v-if="clients"
         :to="allClients"
-        class="mb-3 flex h-9 items-center gap-2 rounded-control px-2.5 text-sm font-medium text-(--app-text-muted) hover:bg-(--app-nav-hover) hover:text-(--app-text)"
+        class="mb-3 flex h-9 items-center gap-2 rounded-control px-2.5 text-body font-medium text-(--app-text-muted) hover:bg-(--app-nav-hover) hover:text-(--app-text)"
         data-all-clients
       >
         <UIcon name="i-lucide-arrow-left" class="size-4 shrink-0" aria-hidden="true" />
@@ -774,10 +779,9 @@ defineExpose({
         <UButton
           v-if="!readOnly"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           size="sm"
           icon="i-lucide-folder-plus"
-          class="min-h-8 font-medium pointer-coarse:min-h-11"
           data-new-folder
           @click="startCreate(null)"
         >
@@ -832,7 +836,7 @@ defineExpose({
             />
             <span class="min-w-0 flex-1 truncate">{{ f.name }}</span>
             <!-- the «⋯» takes the count's place on hover (on touch it has its own) -->
-            <span class="text-xs text-(--app-text-muted) tabular-nums">
+            <span class="text-caption text-(--app-text-muted) tabular-nums">
               <span
                 aria-hidden="true"
                 :class="
@@ -863,7 +867,11 @@ defineExpose({
         </li>
       </ul>
       <!-- the client's space, quiet under its folders (on a phone the page says it) -->
-      <p class="mt-4 px-2.5 text-caption text-(--app-text-muted)" data-library-usage>
+      <p
+        v-if="lib.read.value"
+        class="mt-4 px-2.5 text-caption text-(--app-text-muted)"
+        data-library-usage
+      >
         {{ $t('library.usageOf', { used: formatBytes(lib.usedBytes.value) }) }}
       </p>
     </nav>
@@ -878,7 +886,7 @@ defineExpose({
           :aria-label="$t('library.clientFilter')"
           color="neutral"
           variant="outline"
-          class="w-full font-medium md:hidden"
+          class="w-full md:hidden"
           data-client-filter
         />
         <div class="flex w-full gap-2 md:hidden">
@@ -886,8 +894,7 @@ defineExpose({
             v-model="folderValue"
             :items="folderItems"
             :aria-label="$t('library.folders.choose')"
-            class="min-w-0 flex-1 text-sm"
-            size="xl"
+            class="min-w-0 flex-1 text-body"
             icon="i-lucide-folder"
             :ui="{ leadingIcon: 'size-[1.125rem]' }"
           />
@@ -896,7 +903,7 @@ defineExpose({
             color="neutral"
             variant="outline"
             icon="i-lucide-folder-plus"
-            class="min-h-11 shrink-0 font-medium"
+            class="shrink-0"
             data-new-folder
             @click="startCreate(current?.id ?? null)"
           >
@@ -923,8 +930,8 @@ defineExpose({
           <UButton
             v-if="!readOnly && files.length > 0 && !selecting"
             color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3 max-md:hidden"
+            variant="outline"
+            class="max-md:hidden"
             data-library-select
             @click="selecting = true"
             >{{ $t('library.selection.start') }}</UButton
@@ -940,7 +947,7 @@ defineExpose({
               variant="outline"
               icon="i-lucide-upload"
               trailing-icon="i-lucide-chevron-down"
-              class="shrink-0 font-medium"
+              class="shrink-0"
               data-upload-menu
             >
               {{ $t('upload.menu') }}
@@ -949,9 +956,9 @@ defineExpose({
         </div>
       </div>
 
-      <div v-if="current" class="mb-3 flex min-h-11 items-center gap-2">
-        <UIcon name="i-lucide-folder-open" class="size-5 shrink-0" aria-hidden="true" />
-        <h2 class="min-w-0 truncate text-lg font-semibold">{{ current.name }}</h2>
+      <div v-if="current" class="mb-3 flex min-h-control items-center gap-2">
+        <UIcon name="i-lucide-folder-open" class="size-4 shrink-0" aria-hidden="true" />
+        <h2 class="min-w-0 truncate font-semibold">{{ current.name }}</h2>
         <RowActions
           v-if="!readOnly"
           :name="current.name"
@@ -963,7 +970,7 @@ defineExpose({
         <li v-for="sub in subfoldersOf(current.id)" :key="sub.id">
           <button
             type="button"
-            class="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--app-border) bg-(--app-surface) px-3 text-sm hover:bg-(--app-surface-sunken)"
+            class="flex min-h-control items-center gap-2 rounded-control border border-(--app-border) bg-(--app-surface) px-3 text-body hover:bg-(--app-surface-sunken)"
             :class="dropOn === sub.id ? 'ring-2 ring-(--app-brand)' : ''"
             @click="filter.folder = sub.id"
             @dragover="dragOver($event, sub.id)"
@@ -989,6 +996,7 @@ defineExpose({
         :workspace="workspace"
         :folder-id="uploadFolder"
         @changed="lib.load()"
+        @remove="startDelete"
       />
       <template v-if="!readOnly">
         <LibraryAskFiles ref="askFiles" :workspace="workspace" :folder-id="uploadFolder" />
@@ -1020,40 +1028,24 @@ defineExpose({
         />
       </template>
 
-      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
-      <ul
+      <TileSkeleton
         v-if="status === 'pending' && files.length === 0"
-        :aria-label="$t('library.loading')"
-        aria-busy="true"
-        class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5"
-      >
-        <li
-          v-for="n in 8"
-          :key="n"
-          class="rounded-xl border border-(--app-border) bg-(--app-surface) p-2"
-        >
-          <div class="skeleton aspect-square rounded-lg" />
-          <div class="skeleton mt-2 h-4 w-3/4 rounded" />
-          <div class="skeleton mt-1.5 h-3 w-1/3 rounded" />
-        </li>
-      </ul>
+        :label="$t('library.loading')"
+      />
       <LoadFailed
         v-else-if="status === 'error'"
         :text="$t('library.loadError')"
         @retry="lib.load()"
       />
       <template v-else-if="files.length === 0">
-        <div
-          v-if="filtering"
-          class="flex min-h-row flex-wrap items-center gap-3 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3 text-(--app-text-muted)"
-        >
-          <span class="flex-1">{{ $t('library.noMatch') }}</span>
-          <UButton class="min-h-control" color="neutral" variant="outline" @click="clearFilters">
+        <EmptyState v-if="filtering" :title="$t('library.noMatch')" icon="i-lucide-images">
+          <UButton color="neutral" variant="outline" @click="clearFilters">
             {{ $t('library.clearFilters') }}
           </UButton>
-        </div>
+        </EmptyState>
         <EmptyState
           v-else-if="current"
           :title="$t('library.emptyFolder')"
@@ -1063,20 +1055,21 @@ defineExpose({
         <EmptyState
           v-else
           :title="$t('library.empty')"
-          :text="$t('library.emptyText')"
+          :text="readOnly ? undefined : $t('library.emptyText')"
           icon="i-lucide-images"
         />
       </template>
       <template v-else>
-        <!-- on a phone the row of tools is full: «Seleziona» above the files -->
-        <div
-          v-if="!readOnly && files.length > 0 && !selecting"
-          class="-mt-2 mb-2 flex justify-end md:hidden"
-        >
+        <!-- on a phone the row of tools is full: «Seleziona» on the line of the client's space -->
+        <div v-if="!selecting" class="-mt-2 mb-2 flex items-center justify-between gap-3 md:hidden">
+          <p class="text-detail text-(--app-text-muted)" data-library-usage-phone>
+            {{ $t('library.usageOf', { used: formatBytes(lib.usedBytes.value) }) }}
+          </p>
           <UButton
+            v-if="!readOnly"
             color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
+            variant="outline"
+            size="sm"
             data-library-select
             @click="selecting = true"
             >{{ $t('library.selection.start') }}</UButton
@@ -1115,7 +1108,6 @@ defineExpose({
         </ul>
         <div v-if="lib.next.value" class="mt-5 flex justify-center">
           <UButton
-            class="min-h-control"
             color="neutral"
             variant="outline"
             :loading="lib.loadingMore.value"
@@ -1141,6 +1133,8 @@ defineExpose({
       @retry="retry"
     />
 
+    <!-- the windows: «Annulla» first, the main action at the end,
+         a sheet from the bottom on a phone (DESIGN.md, windows; control 29/12) -->
     <UModal
       v-model:open="moveOpen"
       :title="$t('library.moveTitle', { name: moving?.originalName ?? '' })"
@@ -1148,19 +1142,17 @@ defineExpose({
       <template #body>
         <form id="move-file" novalidate @submit.prevent="confirmMove">
           <UFormField :label="$t('library.folders.choose')" name="move-target">
-            <USelect v-model="moveTarget" :items="moveItems" class="w-full" size="xl" />
+            <USelect v-model="moveTarget" :items="moveItems" class="w-full" />
           </UFormField>
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="move-file" class="min-h-control">
-            {{ $t('library.move') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="moving = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="moving = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="move-file">
+          {{ $t('library.move') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1173,19 +1165,17 @@ defineExpose({
       <template #body>
         <form id="move-files" novalidate @submit.prevent="confirmMoveMany">
           <UFormField :label="$t('library.folders.choose')" name="move-files-target">
-            <USelect v-model="moveTarget" :items="moveItems" class="w-full" size="xl" />
+            <USelect v-model="moveTarget" :items="moveItems" class="w-full" />
           </UFormField>
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="move-files" class="min-h-control">
-            {{ $t('library.move') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="movingMany = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="movingMany = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="move-files">
+          {{ $t('library.move') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1198,37 +1188,25 @@ defineExpose({
           deletable.length || (deletingMany?.length ?? 0),
         )
       "
-      :description="
-        deletable.length === 0
-          ? $t('library.selection.deleteNone')
-          : $t('library.selection.deleteText')
-      "
+      :description="deleteManyText"
     >
-      <template v-if="deletable.length > 0 && deleteKept > 0" #body>
-        <p class="text-sm text-(--app-text-muted)" data-delete-kept>
+      <template #body>
+        <p v-if="deletable.length > 0 && deleteKept > 0" class="text-(--app-text)" data-delete-kept>
           {{ $t('library.selection.deleteKept', { n: deleteKept }, deleteKept) }}
         </p>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            v-if="deletable.length > 0"
-            class="min-h-control"
-            color="error"
-            data-confirm-delete-many
-            @click="confirmDeleteMany"
-          >
-            {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
-          </UButton>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="ghost"
-            @click="deletingMany = null"
-          >
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="deletingMany = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          v-if="deletable.length > 0"
+          color="error"
+          data-confirm-delete-many
+          @click="confirmDeleteMany"
+        >
+          {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1238,14 +1216,12 @@ defineExpose({
       :description="$t('library.deleteText')"
     >
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton class="min-h-control" color="error" @click="confirmDelete">
-            {{ $t('library.delete') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="deleting = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="deleting = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton color="error" @click="confirmDelete">
+          {{ $t('library.delete') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1257,19 +1233,17 @@ defineExpose({
             name="folder-name"
             :error="nameProblem ?? undefined"
           >
-            <UInput v-model="folderName" class="w-full" size="xl" maxlength="80" autofocus />
+            <UInput v-model="folderName" class="w-full" maxlength="80" autofocus />
           </UFormField>
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton type="submit" form="folder-name" class="min-h-control">
-            {{ naming?.mode === 'rename' ? $t('account.save') : $t('library.folders.create') }}
-          </UButton>
-          <UButton class="min-h-control" color="neutral" variant="ghost" @click="naming = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="naming = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton type="submit" form="folder-name">
+          {{ naming?.mode === 'rename' ? $t('account.save') : $t('library.folders.create') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1278,34 +1252,22 @@ defineExpose({
       :title="$t('library.folders.moveTitle', { name: movingFolder?.name ?? '' })"
     >
       <template #body>
-        <p v-if="folderTargets.length === 0" class="text-sm text-(--app-text-muted)">
+        <p v-if="folderTargets.length === 0" class="text-detail text-(--app-text-muted)">
           {{ $t('library.folders.moveNowhere') }}
         </p>
         <form v-else id="move-folder" novalidate @submit.prevent="confirmMoveFolder">
           <UFormField :label="$t('library.folders.moveTarget')" name="move-folder-target">
-            <USelect v-model="folderTarget" :items="folderTargets" class="w-full" size="xl" />
+            <USelect v-model="folderTarget" :items="folderTargets" class="w-full" />
           </UFormField>
         </form>
       </template>
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton
-            v-if="folderTargets.length > 0"
-            type="submit"
-            form="move-folder"
-            class="min-h-control"
-          >
-            {{ $t('library.move') }}
-          </UButton>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="ghost"
-            @click="movingFolder = null"
-          >
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="movingFolder = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton v-if="folderTargets.length > 0" type="submit" form="move-folder">
+          {{ $t('library.move') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -1315,19 +1277,12 @@ defineExpose({
       :description="removingDescription"
     >
       <template #footer>
-        <div class="flex flex-wrap gap-3">
-          <UButton class="min-h-control" color="error" @click="confirmRemoveFolder">
-            {{ removingFull ? $t('library.folders.deleteAll') : $t('library.folders.delete') }}
-          </UButton>
-          <UButton
-            class="min-h-control"
-            color="neutral"
-            variant="ghost"
-            @click="removingFolder = null"
-          >
-            {{ $t('security.cancel') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="removingFolder = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton color="error" @click="confirmRemoveFolder">
+          {{ removingFull ? $t('library.folders.deleteAll') : $t('library.folders.delete') }}
+        </UButton>
       </template>
     </UModal>
   </div>

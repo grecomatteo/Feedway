@@ -81,7 +81,7 @@ test('a Manager sets up labels, a template and a group; an Editor uses them and 
   await o.goto(`/${org}/spazi/${client.slug}/contenuti`)
   await settingsRead
   await expect(o.getByRole('group', { name: 'I nuovi post partono da' })).toBeVisible()
-  await expect(o.getByText(/ora di Roma|fuso/)).toHaveCount(0)
+  await expect(o.getByText(/ora di Roma|fuso/i)).toHaveCount(0)
   await octx.close()
   // from London the same Owner is told the times are Rome's
   const lctx = await browser.newContext({
@@ -92,7 +92,7 @@ test('a Manager sets up labels, a template and a group; an Editor uses them and 
   const l = await lctx.newPage()
   await ownAddress(l)
   await l.goto(`/${org}/spazi/${client.slug}/contenuti`)
-  await expect(l.getByText(/ora di Roma/)).toBeVisible()
+  await expect(l.getByText(/ora di Roma/i)).toBeVisible()
   await lctx.close()
 
   // ---- the Manager, in the client's content settings (from Rome: the agency's zone is unknown
@@ -113,7 +113,7 @@ test('a Manager sets up labels, a template and a group; an Editor uses them and 
   await expect(m).toHaveURL(/\/contenuti$/)
   await expect(m.getByText('Ancora nessuna etichetta')).toBeVisible()
   // a Manager cannot read the agency's settings: no zone is named, rather than a wrong one
-  await expect(m.getByText(/nel fuso dell'agenzia/)).toBeVisible()
+  await expect(m.getByText(/Nel fuso dell'agenzia/)).toBeVisible()
   expect((await axe(m)).violations).toEqual([])
 
   // the time is written (review 1/12, 24), saved as soon as it is whole

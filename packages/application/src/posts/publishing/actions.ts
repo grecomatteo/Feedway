@@ -121,7 +121,12 @@ async function touchPost(tx: Tx, scope: PostScope, post: PostRecord, userId: str
 async function audit(
   tx: Tx,
   actor: OrgActor,
-  action: 'post.retried' | 'post.verified_manually' | 'post.target_cancelled' | 'post.resumed',
+  action:
+    | 'post.retried'
+    | 'post.republished'
+    | 'post.verified_manually'
+    | 'post.target_cancelled'
+    | 'post.resumed',
   post: PostRecord,
   data: Record<string, string>,
   request: RequestContext,
@@ -230,6 +235,41 @@ export function retryTarget(
       request,
     )
     return [job]
+  })
+}
+
+/**
+ * «Pubblica di nuovo» (§9.6): a post taken off goes out again as a new one, only because a person
+ * asked. Nothing of the old one stays on the destination; its statistics stay where they are.
+ */
+export function republishTarget(
+  deps: Pick<PostsDeps, 'uow' | 'clock' | 'queue' | 'logger'>,
+  actor: OrgActor,
+  input: Input,
+  request: RequestContext,
+): Promise<PostDto> {
+  return onPost(deps, actor, input, async (tx, current, post) => {
+    if (!mayRetry(current, post)) throw forbidden()
+    const target = await lockedTarget(tx, post, input.accountId)
+    if (target.status !== 'removed')
+      throw wrongTargetState('Si pubblica di nuovo solo un post tolto dalla piattaforma')
+    const now = deps.clock.now()
+    const generation = await movePanel(tx, target, 'scheduled', {
+      metaIds: null,
+      externalPostId: null,
+      permalink: null,
+      publishedAt: null,
+      verifiedAt: null,
+      removedAt: null,
+      collaborators: null,
+      attempts: 0,
+      nextAttemptAt: now,
+      lastErrorCode: null,
+      lastErrorMessage: null,
+      verification: retryMark(now),
+    })
+    await audit(tx, current, 'post.republished', post, { accountId: target.accountId }, request)
+    return [stepJob(target, 'target.prepare', generation, now)]
   })
 }
 

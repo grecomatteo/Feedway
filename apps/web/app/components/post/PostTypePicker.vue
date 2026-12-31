@@ -46,13 +46,11 @@ const someOff = computed(() => options.value.some((o) => !o.enabled))
         {{ $t(`posts.type.${o.type}`) }}
       </button>
     </div>
-    <p
+    <NoteLine
       v-if="hint && someOff"
       id="post-type-why"
-      class="mt-2 flex items-center gap-1.5 text-detail text-(--app-text-muted)"
-    >
-      <UIcon name="i-lucide-info" class="size-4 shrink-0" aria-hidden="true" />
-      <span>{{ $t(`posts.type.hint.${hint.key}`, { n: hint.n }) }}</span>
-    </p>
+      class="mt-2"
+      :text="$t(`posts.type.hint.${hint.key}`, { n: hint.n })"
+    />
   </PostEditorRow>
 </template>

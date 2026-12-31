@@ -69,7 +69,7 @@ const brokenCount = computed(
 // the first setup, for the Owner: done, it leaves the menus and stays here as one row (n. 28)
 const setup = useFirstSetup()
 
-/** The state beside «Meta»: works, refused, a token to replace, still to try, or not set up. */
+/** The state beside «Meta»: refused, a token to replace, still to try, or not set up. */
 const state = computed(() => {
   const i = integration.value
   if (!i) return { tone: 'neutral' as const, label: t('metaIntegration.notConfigured') }
@@ -79,8 +79,9 @@ const state = computed(() => {
       tone: 'warning' as const,
       label: t('metaIntegration.reconnectCount', { n: brokenCount.value }, brokenCount.value),
     }
-  if (i.verifiedAt) return { tone: 'success' as const, label: t('metaIntegration.verified') }
-  return { tone: 'neutral' as const, label: t('metaIntegration.notVerified') }
+  if (!i.verifiedAt) return { tone: 'neutral' as const, label: t('metaIntegration.notVerified') }
+  // the expected state is not written (DESIGN.md «Stati»)
+  return null
 })
 /** The app's form opens in a window once the app exists (screen 25: «Sostituisci»). */
 const editing = ref(false)
@@ -93,6 +94,7 @@ function appSaved() {
   saved.value = true
   editing.value = false
 }
+const appForm = useTemplateRef('appForm')
 watch(editing, (open) => {
   if (open) saved.value = false
 })
@@ -130,11 +132,11 @@ async function setLive(value: boolean) {
 </script>
 
 <template>
-  <SettingsShell wide :data-ready="aboveReady || undefined">
+  <SettingsShell :data-ready="aboveReady || undefined">
     <div class="-mb-4">
       <NuxtLink
         :to="{ path: org.to('/impostazioni/integrazioni'), query: context }"
-        class="mb-2 inline-flex items-center gap-1.5 text-detail text-(--app-text-muted) hover:text-(--app-text)"
+        class="mb-2 inline-flex items-center gap-1.5 text-detail text-(--app-text-muted) hover:text-(--app-text) max-lg:hidden"
       >
         <UIcon name="i-lucide-arrow-left" class="size-3.5" aria-hidden="true" />
         {{ $t('integrations.back') }}
@@ -144,7 +146,7 @@ async function setLive(value: boolean) {
           {{ $t('metaIntegration.title') }}
         </h2>
         <StatusDot
-          v-if="data"
+          v-if="data && state"
           :tone="state.tone"
           :label="state.label"
           class="ms-2 text-(--app-text)"
@@ -163,34 +165,6 @@ async function setLive(value: boolean) {
       </div>
     </div>
 
-    <SettingsGroup
-      v-if="setup.step.value === 6"
-      :title="$t('firstSetup.group')"
-      data-first-setup-done
-    >
-      <div class="flex min-h-row items-center gap-3 px-4 py-2.5">
-        <UIcon
-          name="i-lucide-circle-check"
-          class="size-4 shrink-0 text-(--app-success)"
-          aria-hidden="true"
-        />
-        <p class="min-w-0 flex-1">
-          <span class="font-medium">{{ $t('firstSetup.done.title') }}</span>
-          <span class="text-(--app-text-muted)"> · {{ $t('firstSetup.done.steps') }}</span>
-        </p>
-        <UButton
-          :to="org.to('/configurazione')"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          trailing-icon="i-lucide-chevron-right"
-          :aria-label="$t('firstSetup.done.review')"
-        >
-          {{ $t('firstSetup.done.reviewShort') }}
-        </UButton>
-      </div>
-    </SettingsGroup>
-
     <component
       :is="org.may.value.manageAccounts ? MetaConnections : 'div'"
       v-bind="
@@ -199,46 +173,35 @@ async function setLive(value: boolean) {
           : { class: 'contents' }
       "
     >
+      <template #top="slot: { cover: boolean; insights: boolean; replaceToken: () => void }">
+        <MetaReminders
+          :items="reminders?.items ?? []"
+          :app-id="integration?.appId ?? null"
+          :cover="slot.cover"
+          :insights="slot.insights"
+          @replace-token="slot.replaceToken()"
+        />
+      </template>
       <!-- a plain div (no connections to manage) calls the slot without props -->
       <template
         #default="slot: { coverMissing?: string[]; insightsMissing?: string[] } | undefined"
       >
-        <MetaReminders :items="reminders?.items ?? []" :app-id="integration?.appId ?? null" />
-
-        <SettingsGroup :title="$t('metaIntegration.app')">
+        <SettingsGroup
+          :title="$t('metaIntegration.app')"
+          :description="data && !integration ? $t('metaIntegration.explain') : null"
+          :bare="!data || (!integration && !editable)"
+        >
           <template #aside>
-            <p v-if="saved" role="status" class="text-detail text-(--app-success)">
+            <p v-if="saved" role="status" class="text-detail text-(--app-text-muted)">
               {{ $t('metaIntegration.saved') }}
             </p>
           </template>
-          <div
-            v-if="!data && !error && (status === 'pending' || status === 'idle')"
-            role="status"
-            class="px-4 py-3"
-          >
-            {{ $t('account.loading') }}
-          </div>
-          <div
-            v-else-if="error"
-            role="alert"
-            class="flex min-h-row flex-wrap items-center gap-3 px-4 py-3"
-          >
-            <UIcon
-              name="i-lucide-circle-alert"
-              class="size-4 shrink-0 text-(--app-danger)"
-              aria-hidden="true"
-            />
-            <p class="min-w-0 flex-1">{{ $t('metaIntegration.loadError') }}</p>
-            <UButton color="neutral" variant="outline" size="sm" @click="() => refresh()">
-              {{ $t('account.retry') }}
-            </UButton>
-          </div>
-          <template v-else-if="integration">
+          <template v-if="integration">
             <SettingsRow :label="$t('metaIntegration.appIdRow')">
               <span class="tabular-nums">{{ integration.appId }}</span>
             </SettingsRow>
             <SettingsRow :label="$t('metaIntegration.secret')">
-              <span class="text-(--app-text-muted)">{{
+              <span>{{
                 $t('metaIntegration.secretSaved', { when: formatDate(integration.updatedAt) })
               }}</span>
               <UButton
@@ -268,16 +231,15 @@ async function setLive(value: boolean) {
                 data-testid="meta-app-live"
                 @update:model-value="setLive"
               />
-              <StatusDot
-                :tone="appLive ? 'success' : 'neutral'"
-                :label="$t(appLive ? 'metaIntegration.isLive' : 'metaIntegration.inDevelopment')"
-                data-testid="meta-app-development"
-              />
+              <!-- the switch says it by itself to who can move it -->
+              <span v-else data-testid="meta-app-development">{{
+                $t(appLive ? 'metaIntegration.isLive' : 'metaIntegration.inDevelopment')
+              }}</span>
             </SettingsRow>
             <p
               v-if="live.problem"
               role="alert"
-              class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
+              class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-danger)"
             >
               {{ live.problem }}
             </p>
@@ -287,21 +249,10 @@ async function setLive(value: boolean) {
             >
               {{ formatDate(integration.dataUseCheckupDueOn) }}
             </SettingsRow>
-            <p
-              v-if="integration.rejectedAt"
-              role="alert"
-              class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
-            >
-              {{
-                $t('metaIntegration.rejectedAt', {
-                  when: formatDate(integration.rejectedAt, { time: true }),
-                })
-              }}
-            </p>
             <!-- the language of developers, out of the way (review 1/12, n. 15) -->
             <details class="group/tech border-t border-(--app-border)" data-meta-technical>
               <summary
-                class="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) focus-visible:ring-inset [&::-webkit-details-marker]:hidden"
+                class="flex min-h-control cursor-pointer list-none flex-wrap items-center gap-x-2 px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-(--app-focus) focus-visible:ring-inset [&::-webkit-details-marker]:hidden"
               >
                 <UIcon
                   name="i-lucide-chevron-right"
@@ -315,11 +266,13 @@ async function setLive(value: boolean) {
               </summary>
               <dl class="grid gap-3 px-4 pt-1 pb-4 ps-10 text-detail">
                 <div v-if="integration.businessId">
-                  <dt class="text-(--app-text-muted)">{{ $t('metaIntegration.businessId') }}</dt>
+                  <dt class="text-detail text-(--app-text-muted)">
+                    {{ $t('metaIntegration.technical.businessId') }}
+                  </dt>
                   <dd class="tabular-nums">{{ integration.businessId }}</dd>
                 </div>
                 <div>
-                  <dt class="text-(--app-text-muted)">
+                  <dt class="text-detail text-(--app-text-muted)">
                     {{ $t('metaIntegration.technical.permissions') }}
                   </dt>
                   <dd class="flex flex-wrap gap-x-3 gap-y-1">
@@ -327,7 +280,7 @@ async function setLive(value: boolean) {
                   </dd>
                 </div>
                 <div v-if="(slot?.coverMissing ?? []).length > 0" data-cover-missing>
-                  <dt class="text-(--app-text-muted)">
+                  <dt class="text-detail text-(--app-text-muted)">
                     {{ $t('metaIntegration.technical.coverMissing') }}
                   </dt>
                   <dd class="flex flex-wrap gap-x-3 gap-y-1">
@@ -335,7 +288,7 @@ async function setLive(value: boolean) {
                   </dd>
                 </div>
                 <div v-if="(slot?.insightsMissing ?? []).length > 0" data-insights-missing>
-                  <dt class="text-(--app-text-muted)">
+                  <dt class="text-detail text-(--app-text-muted)">
                     {{ $t('metaIntegration.technical.insightsMissing') }}
                   </dt>
                   <dd class="flex flex-wrap gap-x-3 gap-y-1">
@@ -343,7 +296,7 @@ async function setLive(value: boolean) {
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-(--app-text-muted)">
+                  <dt class="text-detail text-(--app-text-muted)">
                     {{ $t('metaIntegration.technical.notes') }}
                   </dt>
                   <dd>
@@ -354,23 +307,32 @@ async function setLive(value: boolean) {
               </dl>
             </details>
           </template>
-          <div v-else class="space-y-4 p-4">
-            <p class="text-detail text-(--app-text-muted)">{{ $t('metaIntegration.explain') }}</p>
-            <EmptyState
-              v-if="!editable"
-              icon="i-lucide-plug"
-              :title="$t('metaIntegration.emptyTitle')"
-              :text="$t('metaIntegration.emptyAdmin')"
-            />
-            <MetaAppForm
-              v-else
-              :integration="null"
-              :editable="editable"
-              :with-reauth="withReauth"
-              @update:integration="integrationSaved"
-              @saved="appSaved"
-            />
-          </div>
+          <LoadFailed
+            v-else-if="error"
+            :text="$t('metaIntegration.loadError')"
+            @retry="() => refresh()"
+          />
+          <ListSkeleton
+            v-else-if="!data"
+            :label="$t('account.loading')"
+            :rows="3"
+            :action="false"
+          />
+          <EmptyState
+            v-else-if="!editable"
+            icon="i-lucide-plug"
+            :title="$t('metaIntegration.emptyTitle')"
+            :text="$t('metaIntegration.emptyAdmin')"
+          />
+          <MetaAppForm
+            v-else
+            class="p-4"
+            :integration="null"
+            :editable="editable"
+            :with-reauth="withReauth"
+            @update:integration="integrationSaved"
+            @saved="appSaved"
+          />
         </SettingsGroup>
 
         <SettingsGroup
@@ -383,35 +345,60 @@ async function setLive(value: boolean) {
                 {{ $t(`metaIntegration.guide.${step}`) }}
               </li>
             </ol>
-            <p class="rounded-md bg-(--app-surface-sunken) p-3">
-              {{ $t('metaIntegration.guide.pagePermissions') }}
-            </p>
+            <NoteLine :text="$t('metaIntegration.guide.pagePermissions')" />
           </div>
         </SettingsGroup>
       </template>
     </component>
 
+    <SettingsGroup
+      v-if="setup.step.value === 6"
+      :title="$t('firstSetup.group')"
+      data-first-setup-done
+    >
+      <div class="flex min-h-row items-center gap-3 px-4 py-2.5">
+        <UIcon
+          name="i-lucide-circle-check"
+          class="size-4 shrink-0 text-(--app-text-muted)"
+          aria-hidden="true"
+        />
+        <p class="min-w-0 flex-1">
+          <span class="block font-semibold">{{ $t('firstSetup.done.title') }}</span>
+          <span class="block text-detail text-(--app-text-muted)">{{
+            $t('firstSetup.done.steps')
+          }}</span>
+        </p>
+        <UButton
+          :to="org.to('/configurazione')"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          trailing-icon="i-lucide-chevron-right"
+          :aria-label="$t('firstSetup.done.review')"
+        >
+          {{ $t('firstSetup.done.reviewShort') }}
+        </UButton>
+      </div>
+    </SettingsGroup>
+
     <UModal
       v-model:open="editing"
       :title="$t('metaIntegration.edit')"
       :description="$t('metaIntegration.explain')"
-      :close="false"
-      :ui="DIALOG_UI"
     >
       <template #body>
         <div class="grid gap-4">
-          <p class="text-detail text-(--app-text-muted)">
-            {{ $t('metaIntegration.explain') }}
-            <template v-if="integration">
-              {{ $t('metaIntegration.updatedAt', { when: formatRelative(integration.updatedAt) }) }}
-              <template v-if="integration.verifiedAt">{{
-                $t('metaIntegration.verifiedAt', {
-                  when: formatDate(integration.verifiedAt, { time: true }),
-                })
-              }}</template>
-            </template>
+          <p v-if="integration" class="text-detail text-(--app-text-muted)">
+            {{ $t('metaIntegration.updatedAt', { when: formatRelative(integration.updatedAt) }) }}
+            <template v-if="integration.verifiedAt">{{
+              $t('metaIntegration.verifiedAt', {
+                when: formatDate(integration.verifiedAt, { time: true }),
+              })
+            }}</template>
           </p>
           <MetaAppForm
+            ref="appForm"
+            bare
             :integration="integration"
             :editable="editable"
             :with-reauth="withReauth"
@@ -421,13 +408,20 @@ async function setLive(value: boolean) {
         </div>
       </template>
       <template #footer>
+        <UButton color="neutral" variant="ghost" @click="editing = false">
+          {{ $t('security.cancel') }}
+        </UButton>
         <UButton
-          class="max-md:flex-1 max-md:justify-center"
           color="neutral"
           variant="outline"
-          @click="editing = false"
+          :loading="appForm?.testing"
+          :disabled="!integration || appForm?.saving"
+          @click="appForm?.runTest()"
         >
-          {{ $t('accountDeletion.close') }}
+          {{ $t('metaIntegration.test') }}
+        </UButton>
+        <UButton type="submit" form="meta-app" :loading="appForm?.saving">
+          {{ $t('metaIntegration.save') }}
         </UButton>
       </template>
     </UModal>

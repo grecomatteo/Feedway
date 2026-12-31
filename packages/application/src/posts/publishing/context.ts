@@ -1,15 +1,21 @@
 import {
+  DELAY_TOLD_MINUTES,
   LATEST_START_MINUTES,
   MAX_LATENESS_MINUTES,
   PUBLISH_ERROR_CODES,
+  UNREACHABLE_LATENESS_MINUTES,
   can,
   canMoveTarget,
+  isTooLate,
+  isTooLateUnreachable,
+  nextUnreachableAt,
   publishedCaption,
   roundIds,
   slowDownUntil,
   type OrgActor,
   type Platform,
   type PlatformRules,
+  type PostType,
   type PublishErrorCode,
   type RuleReport,
   type TargetStatus,
@@ -17,11 +23,13 @@ import {
 import { isUuid } from '../../identity/index.js'
 import type { ConnectionTokens } from '../../ports/connection-tokens.js'
 import type { Clock } from '../../ports/clock.js'
+import type { MediaHostProbe } from '../../ports/media-host-probe.js'
 import type { IdGenerator } from '../../ports/id-generator.js'
 import type { Storage } from '../../ports/storage.js'
 import type { JobQueue, TargetJobData } from '../../ports/job-queue.js'
 import type { Logger } from '../../ports/logger.js'
 import type { ConnectionCredentials, PlatformConnectors } from '../../ports/platform-connector.js'
+import { PublishError } from '../../ports/platform-publisher.js'
 import type {
   PlatformLoad,
   PlatformPublisher,
@@ -34,7 +42,14 @@ import type { PublishingTargetRecord, TargetStepPatch } from '../../ports/publis
 import type { PublishingHistory } from '../../ports/publishing-history.js'
 import type { Tx } from '../../ports/tx.js'
 import type { UnitOfWork } from '../../ports/unit-of-work.js'
-import { retriedAtOf } from './retry-mark.js'
+import {
+  delayToldOf,
+  filesHeldOf,
+  maybeFileOf,
+  onOtherHost,
+  retriedAtOf,
+  withFilesHeld,
+} from './retry-mark.js'
 
 // What the jobs of the publishing share (plan 07 Task 7): who published, the way to the
 // platform, the moves of a destination with their events. Every step reads its destination
@@ -50,8 +65,18 @@ export interface PublishingWorkerDeps {
   connectionTokens: ConnectionTokens
   platformRules: ReadonlyMap<Platform, PlatformRules>
   publishingHistory: PublishingHistory
-  /** PUBLIC_URL: where Meta downloads the copies (`/m/*`); null: the public host is off. */
+  /**
+   * Where Meta downloads the copies (`/m/*`): MEDIA_URL, or PUBLIC_URL without a domain; null: the
+   * public host is off.
+   */
   publicUrl: URL | null
+  /**
+   * With a domain (ADR 029): the address of the pictures, PUBLIC_URL through the tunnel, with
+   * `publicUrl` behind it when Meta cannot reach them. null: the pictures are on `publicUrl` only.
+   */
+  imagesUrl: URL | null
+  /** The addresses of `publicUrl`, asked after an error that may be the file; null: not measured. */
+  mediaHostProbe: MediaHostProbe | null
   ids: IdGenerator
   newPublicToken: () => string
   /** Where the copies are: a cover is read from here when the platform takes its bytes. */
@@ -268,6 +293,52 @@ export async function failTarget(
   return { outcome: 'moved', to: 'failed', code }
 }
 
+/** A story leaves the account by itself after a day: missing from then on, it was not taken off. */
+export const storyOver = (
+  type: PostType,
+  target: Pick<PublishingTargetRecord, 'publishedAt'>,
+  now: Date,
+) =>
+  type === 'story' &&
+  target.publishedAt !== null &&
+  target.publishedAt <= plusMinutes(now, -23 * 60)
+
+/**
+ * `removed` (§9.6): it was out, and the account works without it. Nobody's error, and Meta does
+ * not say who took it off: a light notice, and the activity's line. It is never published again
+ * by itself.
+ */
+export async function removeTarget(
+  tx: Tx,
+  target: PublishingTargetRecord,
+  now: Date,
+): Promise<StepLog> {
+  await moveTarget(tx, target, 'removed', {
+    nextAttemptAt: null,
+    lastErrorCode: null,
+    verification: { outcome: 'removed' },
+    missingAt: null,
+    removedAt: now,
+  })
+  await tx.outbox.record({
+    organizationId: target.organizationId,
+    type: 'post.target_removed',
+    payload: eventOf(target, null),
+  })
+  await tx.audit.record({
+    organizationId: target.organizationId,
+    actorId: null,
+    source: 'system',
+    action: 'post.target_removed',
+    entity: 'post',
+    entityId: target.postId,
+    workspaceId: target.workspaceId,
+    ip: null,
+    data: { accountId: target.accountId },
+  })
+  return { outcome: 'moved', to: 'removed' }
+}
+
 /**
  * `paused` (plan 07 «Pausa»): the person who scheduled may no longer publish, or the agency is
  * suspended, which hears of nothing (no event).
@@ -319,18 +390,176 @@ export async function cancelArchived(tx: Tx, target: PublishingTargetRecord): Pr
 
 /**
  * D-118: the moment past which nothing of a publication goes on, but a file being processed;
- * a wait or a new attempt set after it fails at once instead of waiting for nothing.
+ * a wait or a new attempt set after it fails at once instead of waiting for nothing. A
+ * destination its files held (`filesHeld`) has the whole day of `UNREACHABLE_LATENESS_MINUTES`.
  */
 export const lateLimitOf = (
   scheduledAt: Date,
   target: Pick<PublishingTargetRecord, 'verification'>,
-): Date => plusMinutes(latestOf(scheduledAt, retriedAtOf(target)), MAX_LATENESS_MINUTES)
+): Date =>
+  plusMinutes(
+    latestOf(scheduledAt, retriedAtOf(target)),
+    filesHeldOf(target) ? UNREACHABLE_LATENESS_MINUTES : MAX_LATENESS_MINUTES,
+  )
 
 /** R4: the moment past which nothing of the first publication starts any more. */
 export const latestStartOf = (
   scheduledAt: Date,
   target: Pick<PublishingTargetRecord, 'verification'>,
 ): Date => plusMinutes(latestOf(scheduledAt, retriedAtOf(target)), LATEST_START_MINUTES)
+
+/**
+ * The destination is late because Meta could not reach its files: it goes on past the other
+ * limits, until it is out or the day is over (Matteo, 29/12/2026: the post goes out as soon as
+ * it can). A step its worker missed by more than 15 minutes is another delay (D-77 b): after a
+ * restored backup the post may be out already, and going on would publish it twice.
+ */
+export const heldByFiles = (
+  target: Pick<PublishingTargetRecord, 'verification' | 'nextAttemptAt'>,
+  startAt: Date,
+  now: Date,
+): boolean =>
+  filesHeldOf(target) &&
+  !isTooLateUnreachable(startAt, now) &&
+  target.nextAttemptAt !== null &&
+  !isTooLate(target.nextAttemptAt, now)
+
+/**
+ * The number of the attempt that just failed for another reason. The rounds on files Meta could
+ * not reach are not limited by a number, so they leave the other errors their three attempts.
+ */
+export const attemptNumberOf = (
+  before: Pick<PublishingTargetRecord, 'attempts' | 'lastErrorCode'>,
+  /** the error of now: a Page's video has only the usual attempts for its files too */
+  code: string,
+): number =>
+  before.lastErrorCode === 'media_unreachable' && code !== 'media_unreachable'
+    ? 1
+    : before.attempts + 1
+
+/**
+ * After a call Meta refused because it could not reach a file: at once on the other address of
+ * the pictures when there is one (never for a video, which has only one: the pictures of its
+ * carousel stay where they work), then rounds of both. Nothing of the post exists on the
+ * platform after such an answer, so trying again never doubles it. `tell`: the post is getting
+ * late, and nobody was told. null: the day is over.
+ */
+export function afterUnreachable(
+  target: Pick<PublishingTargetRecord, 'attempts' | 'verification'>,
+  files: { otherHost: boolean },
+  /** the kind of file Meta could not fetch; null when it did not say */
+  unreachable: PublishError['unreachable'],
+  scheduledAt: Date,
+  now: Date,
+  /** not before the platform serves the account again (§8.6) */
+  notBefore: Date,
+): {
+  patch: Pick<TargetStepPatch, 'attempts' | 'verification'> & { nextAttemptAt: Date }
+  tell: boolean
+} | null {
+  const startAt = latestOf(scheduledAt, retriedAtOf(target))
+  const other = changesAddress(target, files, unreachable)
+  const attempts = target.attempts + 1
+  const at = other ? notBefore : latestOf(nextUnreachableAt(now, attempts), notBefore)
+  if (isTooLateUnreachable(startAt, at)) return null
+  const tell =
+    !delayToldOf(target) && at.getTime() > plusMinutes(startAt, DELAY_TOLD_MINUTES).getTime()
+  return {
+    patch: {
+      ...(other ? {} : { attempts }),
+      nextAttemptAt: at,
+      verification: withFilesHeld(target, { otherHost: other, told: tell }),
+    },
+    tell,
+  }
+}
+
+/** The next step gives Meta the other address of the pictures, at once and without counting. */
+const changesAddress = (
+  target: Pick<PublishingTargetRecord, 'verification'>,
+  files: { otherHost: boolean },
+  unreachable: PublishError['unreachable'],
+): boolean => files.otherHost && unreachable !== 'video' && !onOtherHost(target)
+
+/** So many errors that may be the file's, with the host answering, and the file is the cause. */
+const MAYBE_FILE_LIMIT = 3
+
+/** The files' host now, after an error that may also be the file's; null: nothing to know. */
+export async function mediaHostNow(
+  deps: Pick<PublishingWorkerDeps, 'mediaHostProbe' | 'logger'>,
+  result: unknown,
+): Promise<'answers' | 'down' | 'unknown' | null> {
+  if (!(result instanceof PublishError) || !result.maybeFile) return null
+  // nobody measures this host: the usual attempts, then the error is believed
+  if (deps.mediaHostProbe === null) return 'answers'
+  try {
+    const found = await deps.mediaHostProbe.measure()
+    if (found === null) return 'unknown'
+    return found.length > 0 && found.every((a) => a.ok) ? 'answers' : 'down'
+  } catch (error) {
+    deps.logger.warn({ err: error }, "the files' host could not be measured")
+    return 'unknown'
+  }
+}
+
+/** The count of those errors after this one; the file is refused at `MAYBE_FILE_LIMIT`. */
+export function countMaybeFile(
+  target: Pick<PublishingTargetRecord, 'verification'>,
+  files: { otherHost: boolean },
+  unreachable: PublishError['unreachable'],
+  host: 'answers' | 'down' | 'unknown',
+): { count: number; refused: boolean } {
+  const before = maybeFileOf(target)
+  // a round on two addresses counts once
+  const same = host === 'unknown' || changesAddress(target, files, unreachable)
+  const count = host === 'down' ? 0 : same ? before : before + 1
+  return { count, refused: count >= MAYBE_FILE_LIMIT }
+}
+
+/** The step tried again after `afterUnreachable`, with the word to the people when it is late. */
+export async function retryUnreachable(
+  tx: Tx,
+  target: PublishingTargetRecord,
+  call: { otherHost: boolean; scheduledAt: Date },
+  result: PublishError,
+  step: 'prepare' | 'publish',
+  now: Date,
+): Promise<{ log: StepLog; jobs: StepJob[] }> {
+  const slow = await slowDownOf(tx, target, step, now)
+  const again = afterUnreachable(
+    target,
+    call,
+    result.unreachable,
+    call.scheduledAt,
+    now,
+    latestOf(now, result.retryAt, slow),
+  )
+  if (again === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
+  const generation = await moveTarget(tx, target, 'retrying', {
+    step,
+    ...again.patch,
+    claimedUntil: null,
+    lastErrorCode: result.code,
+  })
+  if (again.tell)
+    await tx.outbox.record({
+      organizationId: target.organizationId,
+      type: 'post.target_delayed',
+      payload: { ...eventOf(target, null), reason: 'files_delayed' },
+    })
+  return {
+    log: { outcome: 'moved', to: 'retrying', code: result.code },
+    jobs: [
+      {
+        name: `target.${step}`,
+        organizationId: target.organizationId,
+        targetId: target.id,
+        generation,
+        startAfter: again.patch.nextAttemptAt,
+      },
+    ],
+  }
+}
 
 const KNOWN_CODES = new Set<string>(PUBLISH_ERROR_CODES)
 
@@ -496,6 +725,8 @@ export async function confirmTarget(
     verification: fields.verification,
     nextAttemptAt: null,
     lastErrorCode: null,
+    missingAt: null,
+    removedAt: null,
   }
   if (fields.by === 'panel') {
     if (!canMoveTarget(target.status, 'confirmed', 'panel'))

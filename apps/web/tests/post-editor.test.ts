@@ -18,6 +18,7 @@ import {
   typedCollaborators,
   MAX_SAVED_COLLABORATORS,
   type DraftBody,
+  whenToCheck,
 } from '../app/utils/post-editor.ts'
 
 const photo = { kind: 'image' as const }
@@ -614,5 +615,50 @@ describe('a post just begun is not in red (review 1/12, 22)', () => {
   test('any other block stays a fault', () => {
     expect(quietGaps(['scheduled_in_past', 'account_unhealthy'], false)).toEqual([])
     expect(quietGaps(['scheduled_in_past', 'no_media'], false)).toEqual(['no_media'])
+  })
+})
+
+// A post sent with «Pubblica subito», or whose time came while a video was being prepared, and
+// opened again while it is prepared (prova 0.21.0, 1): its own time has gone by, but the save
+// sends it at once, as the server does (`saveScheduled`). The checks said «Data già passata».
+describe('the time the checks are asked for', () => {
+  const now = new Date('2026-12-28T19:30:00Z')
+  const saved = {
+    when: { localDate: '2026-12-28', localTime: '20:25' },
+    scheduledAt: '2026-12-28T19:25:30Z',
+  }
+
+  test('a scheduled post at its own time, gone a little while ago: checked as going now', () => {
+    expect(whenToCheck({ mode: 'at', when: saved.when, saved, now })).toEqual({ mode: 'now' })
+  })
+
+  test('another time chosen: checked at that time, so a past one is still said', () => {
+    const when = { localDate: '2026-12-28', localTime: '20:10' }
+    expect(whenToCheck({ mode: 'at', when, saved, now })).toEqual({ mode: 'at', ...when })
+  })
+
+  test('too late for Meta (more than 15 minutes): the past time is said, the save refuses it', () => {
+    const later = new Date('2026-12-28T19:41:00Z')
+    expect(whenToCheck({ mode: 'at', when: saved.when, saved, now: later })).toEqual({
+      mode: 'at',
+      ...saved.when,
+    })
+  })
+
+  test('a draft, or a time still to come: as chosen', () => {
+    expect(whenToCheck({ mode: 'at', when: saved.when, saved: null, now })).toEqual({
+      mode: 'at',
+      ...saved.when,
+    })
+    const early = new Date('2026-12-28T19:00:00Z')
+    expect(whenToCheck({ mode: 'at', when: saved.when, saved, now: early })).toEqual({
+      mode: 'at',
+      ...saved.when,
+    })
+  })
+
+  test('«Pubblica subito», or no time yet: now', () => {
+    expect(whenToCheck({ mode: 'now', when: saved.when, saved, now })).toEqual({ mode: 'now' })
+    expect(whenToCheck({ mode: 'at', when: null, saved: null, now })).toEqual({ mode: 'now' })
   })
 })

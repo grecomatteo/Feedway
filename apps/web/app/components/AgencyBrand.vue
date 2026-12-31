@@ -71,6 +71,16 @@ const customProblem = computed(() => {
 })
 
 const state = reactive({ sending: false, problem: null as string | null, done: false })
+/** «Salva» waits for a change, as the other groups of Generali. */
+const dirty = computed(
+  () =>
+    data.value !== null &&
+    data.value !== undefined &&
+    (form.color !== data.value.color ||
+      form.footer !== (data.value.emailFooter ?? '') ||
+      // a colour still being typed (even a wrong one: «Salva» then says why)
+      (form.custom.trim() !== '' && customHex.value !== data.value.color)),
+)
 async function save() {
   // a colour the server would refuse is said where it is typed, not sent
   if (customProblem.value) return
@@ -111,10 +121,7 @@ const footerLines = computed(() => form.footer.trim())
 </script>
 
 <template>
-  <SettingsGroup :title="$t('brand.title')">
-    <template #aside>
-      <p class="w-full text-detail text-(--app-text-muted) sm:w-auto">{{ $t('brand.where') }}</p>
-    </template>
+  <SettingsGroup :title="$t('brand.title')" :description="$t('brand.where')">
     <SettingsRow v-if="canEdit && org.organization.value" :label="$t('logo.label')" inline>
       <AvatarUploader
         compact
@@ -131,15 +138,19 @@ const footerLines = computed(() => form.footer.trim())
       <AgencyLogo :name="org.organization.value.name" :src="smallLogo" size="lg" />
     </SettingsRow>
 
-    <div v-if="status === 'pending' || status === 'idle'" class="px-4 py-3" role="status">
-      {{ $t('account.loading') }}
-    </div>
-    <div v-else-if="error" role="alert" class="space-y-3 px-4 py-3">
-      <p class="text-(--app-danger)">{{ $t('account.loadError') }}</p>
-      <UButton color="neutral" variant="outline" @click="() => refresh()">
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
+    <ListSkeleton
+      v-if="status === 'pending' || status === 'idle'"
+      :label="$t('account.loading')"
+      :rows="2"
+      :action="false"
+      class="[&>ul]:rounded-none [&>ul]:border-0 [&>ul]:border-t"
+    />
+    <LoadFailed
+      v-else-if="error"
+      :text="$t('brand.loadError')"
+      class="rounded-none border-0 border-t bg-transparent!"
+      @retry="() => refresh()"
+    />
     <form v-else-if="data" :id="formId" novalidate data-brand-form @submit.prevent="save">
       <SettingsRow :label="$t('brand.color')">
         <fieldset class="min-w-0 space-y-3" :disabled="!canEdit">
@@ -178,7 +189,7 @@ const footerLines = computed(() => form.footer.trim())
           <UFormField
             name="primaryColor"
             :label="$t('brand.custom')"
-            :help="customProblem ? undefined : $t('brand.customHelp')"
+            :description="$t('brand.customHelp')"
             :error="customProblem"
             class="max-w-[360px]"
           >
@@ -205,17 +216,17 @@ const footerLines = computed(() => form.footer.trim())
       </SettingsRow>
 
       <SettingsRow :label="$t('brand.footer')" :hint="$t('brand.footerHint')" for="brand-footer">
-        <UFormField name="emailFooter" class="w-full" :help="$t('brand.footerHelp')">
+        <UFormField name="emailFooter" class="w-full">
           <UTextarea
             autocomplete="off"
             id="brand-footer"
+            name="search"
             v-model="form.footer"
             class="w-full"
             :rows="3"
             :maxlength="300"
             autoresize
             :disabled="!canEdit"
-            :ui="{ base: 'bg-(--app-surface)' }"
           />
         </UFormField>
       </SettingsRow>
@@ -223,7 +234,7 @@ const footerLines = computed(() => form.footer.trim())
       <SettingsRow :label="$t('brand.preview')">
         <!-- always light, as the email and a printed page; the colour is the one being chosen -->
         <div class="grid w-full gap-3 sm:grid-cols-2" data-brand-preview>
-          <figure class="min-w-0 overflow-hidden rounded-[10px] border border-(--app-border)">
+          <figure class="min-w-0 overflow-hidden rounded-card border border-(--app-border)">
             <div
               class="flex items-center gap-2.5 px-3 py-2.5"
               :style="{ background: form.color, color: onColor ?? '#242321' }"
@@ -232,14 +243,14 @@ const footerLines = computed(() => form.footer.trim())
                 v-if="smallLogo"
                 :src="smallLogo"
                 alt=""
-                class="size-8 shrink-0 rounded-md bg-white object-contain p-0.5"
+                class="size-8 shrink-0 rounded-thumb bg-white object-contain p-0.5"
               />
-              <span class="min-w-0 truncate text-sm font-semibold">{{ agencyName }}</span>
+              <span class="min-w-0 truncate text-body font-semibold">{{ agencyName }}</span>
             </div>
             <div class="space-y-1.5 bg-white px-3 py-3 text-[#242321]">
-              <p class="text-xs text-[#5F5B55]">{{ $t('brand.sampleClient') }}</p>
+              <p class="text-caption text-[#5F5B55]">{{ $t('brand.sampleClient') }}</p>
               <p class="font-semibold">{{ $t('brand.sampleMonth') }}</p>
-              <p class="rounded-md border border-[#E3DFD7] px-2 py-1.5 text-xs">
+              <p class="rounded-thumb border border-[#E3DFD7] px-2 py-1.5 text-caption">
                 {{ $t('brand.samplePost') }}
               </p>
             </div>
@@ -247,20 +258,20 @@ const footerLines = computed(() => form.footer.trim())
               {{ $t('brand.previewLink') }}
             </figcaption>
           </figure>
-          <figure class="min-w-0 overflow-hidden rounded-[10px] border border-(--app-border)">
+          <figure class="min-w-0 overflow-hidden rounded-card border border-(--app-border)">
             <div class="h-1.5" :style="{ background: form.color }" />
             <div class="space-y-2.5 bg-white px-3 py-3 text-[#242321]">
               <img
                 v-if="smallLogo"
                 :src="smallLogo"
                 alt=""
-                class="size-8 rounded-md object-contain"
+                class="size-8 rounded-thumb object-contain"
               />
-              <p v-else class="text-sm font-semibold">{{ agencyName }}</p>
+              <p v-else class="text-body font-semibold">{{ agencyName }}</p>
               <p class="font-semibold">{{ $t('brand.sampleTitle') }}</p>
               <span
                 data-accent
-                class="inline-block rounded-md border-2 border-[#242321] px-3 py-1 text-xs font-semibold"
+                class="inline-block rounded-thumb border-2 border-[#242321] px-3 py-1 text-caption font-semibold"
                 :style="{ background: form.color, color: onColor ?? '#242321' }"
                 >{{ $t('brand.sampleButton') }}</span
               >
@@ -279,23 +290,16 @@ const footerLines = computed(() => form.footer.trim())
         </div>
       </SettingsRow>
     </form>
-    <template v-if="data && (canEdit || state.done || state.problem)" #footer>
+    <template v-if="data && canEdit" #footer>
       <!-- «Solo l'Owner può cambiarle» is said once, at the top of Generali (review 1/12, n. 18) -->
-      <div class="flex flex-wrap items-center gap-3">
-        <UButton
-          v-if="canEdit"
-          type="submit"
-          :form="formId"
-          color="neutral"
-          variant="outline"
-          :loading="state.sending"
-          >{{ $t('brand.save') }}</UButton
-        >
-        <p v-if="state.done" role="status" class="text-(--app-success)">
-          {{ $t('brand.saved') }}
-        </p>
-        <p v-if="state.problem" role="alert" class="text-(--app-danger)">{{ state.problem }}</p>
-      </div>
+      <SaveRow
+        v-if="canEdit"
+        :form="formId"
+        :dirty="dirty"
+        :sending="state.sending"
+        :done="state.done"
+        :problem="state.problem"
+      />
     </template>
   </SettingsGroup>
 </template>

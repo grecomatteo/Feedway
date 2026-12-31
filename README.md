@@ -46,7 +46,7 @@ Quelle previste dalla versione 1.0, secondo la [specifica](docs/superpowers/spec
 
 | Area | Cosa fa |
 |---|---|
-| **Pubblicazione** | Foto, caroselli, reel e storie su Instagram e Pagine Facebook, con i collaboratori di Instagram. Controlli prima della pubblicazione, verifica dopo, tentativi senza doppioni. |
+| **Pubblicazione** | Foto, caroselli, reel e storie su Instagram e Pagine Facebook, con i collaboratori di Instagram. Controlli prima della pubblicazione, verifica dopo, tentativi senza doppioni. I video di reel e storie, e quelli dei caroselli di Instagram, li manda a Meta il server stesso; l'indirizzo pubblico resta di riserva. Un post tolto a mano da Instagram o Facebook risulta «Tolto», non un errore, e si può pubblicare di nuovo. |
 | **Pianificazione** | Calendario mese, settimana ed elenco; trascinamento; fasce orarie; programmazione in blocco da file, CSV o Excel; «Duplica»; griglia di Instagram riordinabile; piano editoriale per cliente; bozze negli «Eliminati» per 30 giorni. |
 | **Media** | Upload a pezzi con ripresa, conversioni automatiche (HEIC, video HEVC), video convertiti a qualità costante come master per la ricodifica di Meta, libreria con cartelle e tag, più file da spostare o eliminare insieme e, se l'agenzia lo sceglie, una cartella per ogni post pubblicato. |
 | **Agenzia e team** | Più clienti e spazi di lavoro, ruoli e permessi, inviti, registro attività. Più agenzie isolate tra loro nello stesso database. |
@@ -74,7 +74,7 @@ Dopo la 1.0 Feedway diventa l'hub dell'agenzia: clienti e CRM, portale del clien
 ## Stato del progetto
 
 > [!NOTE]
-> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.21.0** (tappa 12: le correzioni della prova della 0.20.0, tra cui un profilo tornato su Meta che si riattiva dal pannello, numeri per i clienti più chiari, anteprime dei link anche su Facebook e la tastiera dell'iPhone senza l'indirizzo; è l'ultima prova prima della 1.0).
+> Feedway è in sviluppo e non è ancora pronto per l'uso con clienti reali. La 1.0 si costruisce in **12 tappe**, ognuna installabile e provabile sulla VPS. L'ultima versione è la **0.21.5** (tappa 12: i video vanno a Meta direttamente dal server, con l'indirizzo pubblico di riserva, e i post tolti da Instagram o Facebook si riconoscono; prima, nella 0.21.4, il post che si riprova da solo finché esce, al massimo per 24 ore).
 
 | Tappa | Contenuto | Stato |
 |---|---|---|
@@ -191,7 +191,7 @@ git checkout vX.Y.Z            # l'ultima versione con tag, mai main
 Lo script genera chiavi e password, avvia i container e stampa l'indirizzo del pannello e il link di primo accesso dell'Owner. Gli aggiornamenti eseguono prima la migrazione e tornano indietro con un comando:
 
 ```bash
-./scripts/update.sh v0.21.0    # o senza argomenti per l'ultima release
+./scripts/update.sh v0.21.5    # o senza argomenti per l'ultima release
 ./scripts/update.sh --rollback
 ```
 

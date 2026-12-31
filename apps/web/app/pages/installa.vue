@@ -25,7 +25,7 @@ const groups = computed(() => [
   <div class="space-y-6">
     <div class="space-y-2 text-center">
       <h1>{{ $t('app.install.title') }}</h1>
-      <p class="text-(--app-text-muted)">{{ $t('app.install.intro') }}</p>
+      <p class="text-detail text-(--app-text-muted)">{{ $t('app.install.intro') }}</p>
     </div>
     <section v-for="group in groups" :key="group.title" class="space-y-2">
       <h2 class="font-semibold">{{ group.title }}</h2>
@@ -34,7 +34,7 @@ const groups = computed(() => [
       </ol>
     </section>
     <p class="text-detail text-(--app-text-muted)">{{ $t('app.install.iphoneNoShare') }}</p>
-    <UButton to="/" block class="min-h-control" color="neutral" variant="outline">
+    <UButton to="/" block color="neutral" variant="outline">
       {{ $t('app.install.back') }}
     </UButton>
   </div>

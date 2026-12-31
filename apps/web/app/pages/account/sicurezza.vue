@@ -57,6 +57,12 @@ const { open: reauthOpen, withReauth, done: reauthDone } = useReauth()
 const passwordOpen = ref(false)
 const passkeysOpen = ref(false)
 const totpOpen = ref(false)
+/** the row that opened the window: the app itself, or its recovery codes */
+const totpFor = ref<'app' | 'codes'>('app')
+function openTotp(what: 'app' | 'codes') {
+  totpFor.value = what
+  totpOpen.value = true
+}
 const totpOff = ref(false)
 watch(passwordOpen, (open) => {
   if (!open) return
@@ -106,6 +112,15 @@ async function changePassword() {
 
 /** Passkeys only, or no way in yet: the first password needs no current one. */
 const firstPassword = computed(() => me.value?.hasPassword === false)
+/** What the window «Cambia password» says under its title. */
+const passwordText = computed(() =>
+  [
+    firstPassword.value ? t('security.password.firstExplain') : null,
+    me.value?.emailNotices ? t('security.password.notice') : t('security.password.noticeOff'),
+  ]
+    .filter(Boolean)
+    .join(' '),
+)
 async function setFirstPassword() {
   Object.assign(passwordState, { sending: true, problem: null, field: '', done: false })
   try {
@@ -148,6 +163,17 @@ const totpSecret = computed(() => {
 /** Secret and codes stay in the page only while they are on screen. */
 function resetTotp() {
   Object.assign(totp, { step: 'idle', uri: '', code: '', backupCodes: [], password: '' })
+  codesCopied.value = false
+}
+/** «Copia i codici»: one per line, for a password manager or a note. */
+const codesCopied = ref(false)
+async function copyCodes() {
+  try {
+    await navigator.clipboard.writeText(totp.backupCodes.join('\n'))
+    codesCopied.value = true
+  } catch {
+    // no clipboard (an old browser, a denied permission): the codes stay on screen to copy by hand
+  }
 }
 onBeforeUnmount(resetTotp)
 async function totpAction(action: () => Promise<void>) {
@@ -210,28 +236,23 @@ const regenerateCodes = () =>
 
 <template>
   <SettingsShell :data-ready="factors ? true : undefined">
-    <p v-if="!factors && !error" role="status">
-      {{ $t('account.loading') }}
-    </p>
-    <div v-else-if="error" role="alert" class="space-y-3">
-      <p class="flex items-center gap-2 text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-        {{ signedOut ? $t('account.signedOut') : $t('account.loadError') }}
-      </p>
-      <UButton v-if="!signedOut" color="neutral" variant="outline" @click="() => refresh()">
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
+    <ListSkeleton v-if="!factors && !error" :label="$t('account.loading')" />
+    <LoadFailed
+      v-else-if="error"
+      :text="signedOut ? $t('account.signedOut') : $t('security.loadError')"
+      :retry="!signedOut"
+      @retry="() => refresh()"
+    />
 
     <template v-else-if="factors">
-      <!-- a notice is a dot, not a box (review 1/12) -->
-      <p v-if="onlyPasskey" class="flex items-start gap-2.5" data-only-passkey>
-        <span
-          class="mt-[7px] size-2 shrink-0 rounded-full bg-(--app-warning-dot) ring-3 ring-(--app-warning-soft)"
-          aria-hidden="true"
-        />
-        <span>{{ $t('security.onlyPasskey') }}</span>
-      </p>
+      <PageProblem
+        v-if="onlyPasskey"
+        quiet
+        tone="warning"
+        :title="$t('security.onlyPasskey.title')"
+        :detail="$t('security.onlyPasskey.detail')"
+        data-only-passkey
+      />
 
       <SettingsGroup :title="$t('security.groups.access')">
         <template #aside>
@@ -275,15 +296,9 @@ const regenerateCodes = () =>
         </template>
         <SettingsRow
           :label="$t('security.totp.title')"
-          :hint="factors.totpEnabled ? null : $t('security.totp.off')"
+          :hint="factors.totpEnabled ? $t('security.totp.on') : $t('security.totp.off')"
           inline
         >
-          <StatusDot
-            v-if="factors.totpEnabled"
-            tone="success"
-            :label="$t('security.totp.on')"
-            class="text-(--app-text) max-md:hidden"
-          />
           <UButton
             color="neutral"
             variant="outline"
@@ -291,7 +306,7 @@ const regenerateCodes = () =>
             :aria-label="
               factors.totpEnabled ? $t('security.totp.manage') : $t('security.totp.turnOnLabel')
             "
-            @click="totpOpen = true"
+            @click="openTotp('app')"
           >
             {{ factors.totpEnabled ? $t('security.manage') : $t('security.totp.turnOn') }}
           </UButton>
@@ -302,23 +317,21 @@ const regenerateCodes = () =>
           :hint="$t('security.totp.codesHint')"
           inline
         >
-          <UButton color="neutral" variant="outline" size="sm" @click="totpOpen = true">
+          <UButton color="neutral" variant="outline" size="sm" @click="openTotp('codes')">
             {{ $t('security.totp.newCodes') }}
           </UButton>
         </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup :title="$t('security.groups.account')">
-        <AccountDeletionPanel row :me="me ?? null" />
+        <AccountDeletionPanel :me="me ?? null" />
       </SettingsGroup>
 
       <!-- password: the first one, or a new one -->
       <UModal
         v-model:open="passwordOpen"
         :title="firstPassword ? $t('security.password.setSubmit') : $t('security.password.submit')"
-        :description="$t('security.password.nextHelp')"
-        :close="false"
-        :ui="DIALOG_UI"
+        :description="passwordText"
       >
         <template #body>
           <form
@@ -327,12 +340,6 @@ const regenerateCodes = () =>
             novalidate
             @submit.prevent="firstPassword ? setFirstPassword() : changePassword()"
           >
-            <p v-if="me" class="text-detail text-(--app-text-muted)">
-              <template v-if="firstPassword">{{ $t('security.password.firstExplain') }} </template>
-              {{
-                me.emailNotices ? $t('security.password.notice') : $t('security.password.noticeOff')
-              }}
-            </p>
             <UFormField
               v-if="!firstPassword"
               :label="$t('security.password.current')"
@@ -351,7 +358,7 @@ const regenerateCodes = () =>
             </UFormField>
             <UFormField
               :label="$t('security.password.next')"
-              :help="$t('security.password.nextHelp')"
+              :description="$t('security.password.nextHelp')"
               name="new-password"
               required
               :error="
@@ -365,23 +372,15 @@ const regenerateCodes = () =>
                 class="w-full"
               />
             </UFormField>
+            <!-- the same meter as the activation and the reset -->
+            <PasswordStrength :password="passwordForm.next" />
           </form>
         </template>
         <template #footer>
-          <UButton
-            class="max-md:flex-1 max-md:justify-center"
-            color="neutral"
-            variant="outline"
-            @click="passwordOpen = false"
-          >
+          <UButton color="neutral" variant="ghost" @click="passwordOpen = false">
             {{ $t('security.cancel') }}
           </UButton>
-          <UButton
-            type="submit"
-            form="password-form"
-            class="max-md:flex-1 max-md:justify-center"
-            :loading="passwordState.sending"
-          >
+          <UButton type="submit" form="password-form" :loading="passwordState.sending">
             {{ firstPassword ? $t('security.password.setSubmit') : $t('security.password.submit') }}
           </UButton>
         </template>
@@ -392,12 +391,9 @@ const regenerateCodes = () =>
         v-model:open="passkeysOpen"
         :title="$t('security.passkeys.title')"
         :description="$t('security.passkeys.explain')"
-        :close="false"
-        :ui="DIALOG_UI"
       >
         <template #body>
           <PasskeyList
-            bare
             :passkeys="factors.passkeys"
             :last-factor="lastFactor"
             :with-reauth="withReauth"
@@ -405,12 +401,7 @@ const regenerateCodes = () =>
           />
         </template>
         <template #footer>
-          <UButton
-            class="max-md:flex-1 max-md:justify-center"
-            color="neutral"
-            variant="outline"
-            @click="passkeysOpen = false"
-          >
+          <UButton color="neutral" variant="outline" @click="passkeysOpen = false">
             {{ $t('accountDeletion.close') }}
           </UButton>
         </template>
@@ -419,15 +410,13 @@ const regenerateCodes = () =>
       <!-- the authenticator app: turn it on, new codes, turn it off -->
       <UModal
         v-model:open="totpOpen"
-        :title="$t('security.totp.title')"
-        :description="$t('security.totp.explain')"
-        :close="false"
-        :ui="DIALOG_UI"
+        :title="totpFor === 'codes' ? $t('security.totp.regenerate') : $t('security.totp.title')"
+        :description="
+          totpFor === 'codes' ? $t('security.totp.newCodesExplain') : $t('security.totp.explain')
+        "
       >
         <template #body>
           <div class="grid gap-4" data-totp>
-            <p class="text-detail text-(--app-text-muted)">{{ $t('security.totp.explain') }}</p>
-
             <div v-if="totp.step === 'scan'" class="space-y-4">
               <p>{{ $t('security.totp.scan') }}</p>
               <TotpQrCode :link="totpLink" />
@@ -437,7 +426,7 @@ const regenerateCodes = () =>
               <UButton v-if="totpLink" :to="totpLink" external color="neutral" variant="outline">
                 {{ $t('security.totp.openApp') }}
               </UButton>
-              <form class="space-y-4" novalidate @submit.prevent="verifyTotp">
+              <form id="totp-verify" class="space-y-4" novalidate @submit.prevent="verifyTotp">
                 <UFormField
                   :label="$t('security.totp.code')"
                   name="totp-code"
@@ -451,14 +440,6 @@ const regenerateCodes = () =>
                     class="w-full"
                   />
                 </UFormField>
-                <div class="flex flex-wrap gap-2">
-                  <UButton type="submit" :loading="totp.sending">
-                    {{ $t('security.totp.verify') }}
-                  </UButton>
-                  <UButton color="neutral" variant="outline" @click="resetTotp">
-                    {{ $t('security.cancel') }}
-                  </UButton>
-                </div>
               </form>
             </div>
 
@@ -471,24 +452,37 @@ const regenerateCodes = () =>
               >
                 <li v-for="code in totp.backupCodes" :key="code">{{ code }}</li>
               </ul>
-              <UButton color="neutral" variant="outline" @click="totpOpen = false">
-                {{ $t('security.totp.codesSaved') }}
+              <UButton
+                color="neutral"
+                variant="outline"
+                :icon="codesCopied ? 'i-lucide-check' : 'i-lucide-copy'"
+                @click="copyCodes"
+              >
+                {{ codesCopied ? $t('security.totp.codesCopied') : $t('security.totp.copyCodes') }}
               </UButton>
             </div>
 
-            <form v-else class="space-y-4" novalidate @submit.prevent>
+            <form
+              v-else
+              id="totp-start"
+              class="space-y-4"
+              novalidate
+              @submit.prevent="
+                totpFor === 'codes' ? regenerateCodes() : factors.totpEnabled || startTotp()
+              "
+            >
               <!-- with passkeys only there is no password to confirm -->
               <p
                 v-if="me?.hasPassword === false && totp.problem"
                 role="alert"
-                class="text-(--app-danger)"
+                class="text-detail text-(--app-danger)"
               >
                 {{ totp.problem }}
               </p>
               <UFormField
                 v-else-if="me?.hasPassword !== false"
                 :label="$t('security.password.current')"
-                :help="$t('security.totp.passwordHelp')"
+                :description="$t('security.totp.passwordHelp')"
                 name="totp-password"
                 :error="totp.problem ?? undefined"
               >
@@ -499,32 +493,8 @@ const regenerateCodes = () =>
                   class="w-full"
                 />
               </UFormField>
-              <div class="flex flex-wrap gap-2">
-                <UButton v-if="!factors.totpEnabled" :loading="totp.sending" @click="startTotp">
-                  {{ $t('security.totp.enable') }}
-                </UButton>
-                <template v-else>
-                  <UButton
-                    color="neutral"
-                    variant="outline"
-                    :loading="totp.sending"
-                    @click="regenerateCodes"
-                  >
-                    {{ $t('security.totp.regenerate') }}
-                  </UButton>
-                  <UButton
-                    color="error"
-                    variant="outline"
-                    :disabled="lastFactor"
-                    :aria-describedby="lastFactor ? 'last-factor-totp' : undefined"
-                    @click="disableTotp"
-                  >
-                    {{ $t('security.totp.disable') }}
-                  </UButton>
-                </template>
-              </div>
               <p
-                v-if="factors.totpEnabled && lastFactor"
+                v-if="totpFor === 'app' && factors.totpEnabled && lastFactor"
                 id="last-factor-totp"
                 class="text-detail text-(--app-text-muted)"
               >
@@ -533,15 +503,49 @@ const regenerateCodes = () =>
             </form>
           </div>
         </template>
+        <!-- one row of actions for each step, at the bottom: never «Annulla» and «Chiudi» together -->
         <template #footer>
-          <UButton
-            class="max-md:flex-1 max-md:justify-center"
-            color="neutral"
-            variant="outline"
-            @click="totpOpen = false"
-          >
-            {{ $t('accountDeletion.close') }}
+          <template v-if="totp.step === 'scan'">
+            <UButton color="neutral" variant="ghost" @click="totpOpen = false">
+              {{ $t('security.cancel') }}
+            </UButton>
+            <UButton type="submit" form="totp-verify" :loading="totp.sending">
+              {{ $t('security.totp.verify') }}
+            </UButton>
+          </template>
+          <UButton v-else-if="totp.step === 'codes'" @click="totpOpen = false">
+            {{ $t('security.totp.codesSaved') }}
           </UButton>
+          <template v-else-if="totpFor === 'codes'">
+            <UButton color="neutral" variant="ghost" @click="totpOpen = false">
+              {{ $t('security.cancel') }}
+            </UButton>
+            <UButton type="submit" form="totp-start" :loading="totp.sending">
+              {{ $t('security.totp.createCodes') }}
+            </UButton>
+          </template>
+          <template v-else-if="!factors.totpEnabled">
+            <UButton color="neutral" variant="ghost" @click="totpOpen = false">
+              {{ $t('security.cancel') }}
+            </UButton>
+            <UButton type="submit" form="totp-start" :loading="totp.sending">
+              {{ $t('security.totp.enable') }}
+            </UButton>
+          </template>
+          <template v-else>
+            <UButton color="neutral" variant="ghost" @click="totpOpen = false">
+              {{ $t('security.cancel') }}
+            </UButton>
+            <UButton
+              color="error"
+              :loading="totp.sending"
+              :disabled="lastFactor"
+              :aria-describedby="lastFactor ? 'last-factor-totp' : undefined"
+              @click="disableTotp"
+            >
+              {{ $t('security.totp.disable') }}
+            </UButton>
+          </template>
         </template>
       </UModal>
 

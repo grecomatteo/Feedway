@@ -44,16 +44,16 @@ Il nome di agenzia e file nelle cartelle è un id: per sapere a quale file corri
 
 ## Cos'è
 
-Meta scarica foto e video da un indirizzo pubblico, senza accesso. Per questo Feedway ha un secondo indirizzo, diverso da quello del pannello (§16.1, ADR 005):
+Meta scarica le foto da un indirizzo pubblico, senza accesso. I video di reel, storie e caroselli li manda il worker (ADR 030) e l'indirizzo è la riserva. Per questo Feedway ha un secondo indirizzo, diverso da quello del pannello (§16.1, ADR 005):
 
 - su `PUBLIC_URL` rispondono solo: `/m/<token>.jpg` e `/m/<token>.mp4` (le copie da pubblicare), `/robots.txt`, le pagine del cliente `/share/*` (tappa 10), le pagine di caricamento `/carica/*`, il server MCP `/mcp` con i suoi metadati `/.well-known/oauth-protected-resource[/mcp]`, e il server di autorizzazione degli agenti (`/api/auth/oauth2/{authorize,token,register,revoke}` e `/.well-known/oauth-authorization-server[/api/auth]`). Il servizio `mcp` è descritto in [agenti e MCP](agenti-mcp.md);
 - il pannello resta raggiungibile solo dalla rete Tailscale e non risponde a `/m/`;
 - i token sono di 32 caratteri casuali: non si indovinano e non si ricavano dal file;
-- un file cancellato sparisce subito da `/m/`. Una CDN davanti può tenerlo al più un'ora.
+- un file cancellato sparisce subito da `/m/`. Una CDN davanti può tenerlo al più un'ora (Cloudflare no: dal tunnel le foto escono con `no-store`).
 
 Nella fase iniziale l'host pubblico è un **secondo nodo Tailscale** (`tailscale-public`, di solito `feedway-media`), aperto a internet con **Tailscale Funnel**. Il nodo inoltra alla porta 3001 del web, che serve solo l'host pubblico, i percorsi `/m/`, `/share/`, `/carica/`, `/robots.txt`, `/api/auth/oauth2/` e `/.well-known/oauth-authorization-server`; manda `/mcp` e `/.well-known/oauth-protected-resource` al servizio `mcp` (porta 3100). L'elenco è in `docker/tailscale-public/serve.json`.
 
-**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) Funnel serve solo `/m/` e `/robots.txt` (`serve-media.json`, il suo indirizzo è `MEDIA_URL`): le pagine dei clienti, i link di caricamento e le chat passano da `pub.dominio` con il tunnel di Cloudflare. I link di caricamento mandano i file oltre 16 MiB a pezzi, perché Cloudflare rifiuta le richieste sopra 100 MB.
+**Con il dominio** (ADR 029, runbook [dominio](dominio.md)) Funnel serve solo `/m/` e `/robots.txt` (`serve-media.json`, il suo indirizzo è `MEDIA_URL`). Meta scarica da lì i video che il worker non è riuscito a mandare, e quelli di una Pagina in formato non da reel; foto e copertine (`/m/*.jpg`) le scarica da `pub.dominio`, e da Funnel quando `pub.dominio` non risponde. Le pagine dei clienti, i link di caricamento e le chat passano da `pub.dominio` con il tunnel di Cloudflare. I link di caricamento mandano i file oltre 16 MiB a pezzi, perché Cloudflare rifiuta le richieste sopra 100 MB.
 
 ## Accenderlo
 
@@ -116,13 +116,40 @@ Stampa gli ultimi 10 file pronti, di tutte le agenzie, con data, nome e indirizz
 - Nel log del web le richieste dell'host pubblico hanno `"entry":"public"` e il percorso `/m/…`, senza token.
 - **503 con `Retry-After: 5`** su un indirizzo `/m/` ben formato: l'host pubblico ha già 3 letture in corso (una raffica di richieste, o un database lento che le tiene occupate) e chiede di riprovare; Meta riprova da sola. Un errore del database o del file dà invece **500**, con una riga `public request failed` nel log del web: in quel caso guarda `./scripts/compose.sh ps` e il log di `postgres`. Un indirizzo malformato o un file cancellato danno 404, subito.
 
+### I video mandati a Meta
+
+Il worker manda i video direttamente a `rupload.facebook.com` (ADR 030). Per vedere come è andata, dalla VPS:
+
+```bash
+./scripts/compose.sh logs --since 1h worker | grep -E "video sent to meta|meta refused the upload|the video could not be read"
+```
+
+- `video sent to meta`: arrivato, con i byte e la durata in millisecondi.
+- `meta refused the upload`: Meta ha risposto con un errore. `uploadError` è il tipo, `uploadReason` il motivo scritto da Meta (senza id, token e indirizzi), `retriable` se secondo Meta si può riprovare. Con `ProcessingFailedError` su Instagram il video può essere arrivato lo stesso: Feedway guarda il contenitore, subito e dopo un minuto, e rimanda solo se non c'è. Dopo due invii non riusciti il video passa dall'indirizzo di Funnel, da solo.
+- `the video could not be read`: il file non si legge dallo storage; guarda lo spazio e il disco della VPS.
+
+Un invio ha 240 secondi: con meno di 10 Mbit/s in uscita un video di 300 MB non ci sta (con tre video insieme ne servono 30), e dopo due tentativi passa dall'indirizzo.
+
+### Gli indirizzi di Funnel
+
+Il nome `*.ts.net` di Funnel porta a più indirizzi, che sono server di Tailscale: se uno è fermo, a Meta va male una volta sì e una no. Il web li prova tutti ogni minuto e avvisa dopo 3 minuti. A mano, dal PC o dalla VPS:
+
+```bash
+H=feedway-media.<rete>.ts.net
+for ip in $(dig +short A "$H" @1.1.1.1); do
+  printf '%s ' "$ip"; curl -s -o /dev/null -m 8 -w '%{http_code}\n' --resolve "$H:443:$ip" "https://$H/robots.txt"
+done
+```
+
+Ogni riga deve finire con `200`; `000` vuol dire che quell'indirizzo non risponde. **Non fissare un indirizzo in `/etc/hosts`:** Meta usa il DNS pubblico, non quello della VPS. Da dove Meta doveva prendere le foto di un tentativo lo dice `target_attempts.image_host` (`pages`: `pub.dominio`; `media`: Funnel): conta sulle righe con `error_code = 'media_unreachable'`, le altre possono non aver chiesto nessuna foto.
+
 ## Un file fermo in «In preparazione»
 
 Le copie le fa il worker, una conversione alla volta per agenzia (`MEDIA_CONVERSIONS_PER_ORG`). Un video lungo può impiegare qualche minuto: non è un guasto.
 
 Cosa succede da solo:
 
-- **Riavvio del worker** (`./scripts/compose.sh restart worker`, un aggiornamento, un guasto): il worker interrompe la conversione in corso, si ferma entro 45 secondi e, quando riparte, riprende i file rimasti in elaborazione. La copia si rifà da capo.
+- **Riavvio del worker** (`./scripts/compose.sh restart worker`, un aggiornamento, un guasto): il worker interrompe la conversione in corso, si ferma entro 45 secondi e, quando riparte, riprende i file rimasti in elaborazione. La copia si rifà da capo. L'invio di un video a Meta ha 25 secondi per finire; poi si interrompe, e dopo il riavvio Feedway guarda se il video è arrivato e, se manca, lo rimanda.
 - **Lavoro perso dalla coda**: ogni 10 minuti la pulizia rimette in coda i file in elaborazione senza cambiamenti da più di 15 minuti.
 
 Quindi un file fermo da meno di mezz'ora di solito si sblocca da sé. Se resta fermo:

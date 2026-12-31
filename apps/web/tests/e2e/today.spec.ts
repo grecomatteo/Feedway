@@ -214,7 +214,7 @@ test('an account Meta no longer gives: «Riattiva» in Oggi, and said on its cli
     })
 
   await page.goto(`/${org}/spazi/${osteria.slug}`)
-  const note = page.locator('[data-inactive-account]')
+  const note = page.locator('[data-issue="profile"]')
   await expect(note).toContainText('Osteria Prova non è più raggiungibile su Meta')
   await expect(note.getByRole('link', { name: 'Riattiva Osteria Prova' })).toBeVisible()
   if (process.env.E2E_SCREENSHOTS)
@@ -222,6 +222,16 @@ test('an account Meta no longer gives: «Riattiva» in Oggi, and said on its cli
       path: `${process.env.E2E_SCREENSHOTS}/${test.info().project.name}-cliente-inattivo.png`,
     })
   expect((await axe(page)).violations).toEqual([])
+
+  // «Clienti» says it too, as the selector does (prova 0.21.0, 2)
+  await page.goto(`/${org}/spazi`)
+  await expect(page.locator('[data-ready]')).toHaveCount(1)
+  const client = page
+    .getByRole('table', { name: 'Clienti' })
+    .getByRole('row')
+    .filter({ has: page.getByRole('link', { name: 'Osteria Prova', exact: true }) })
+  await expect(client.getByText('Non raggiungibile')).toBeVisible()
+  await expect(client.locator('[data-tone="warning"]')).toHaveCount(1)
 })
 
 test('nothing to fix and nothing going out: one calm line each', async ({ page }) => {
@@ -234,7 +244,8 @@ test('nothing to fix and nothing going out: one calm line each', async ({ page }
   await expect(section(page, 'Da sistemare')).toHaveCount(0)
   const empty = page.locator('[data-today-empty]')
   await expect(empty).toContainText('Niente in programma oggi e domani.')
-  await expect(empty.getByRole('link', { name: 'Nuovo post' })).toBeVisible()
+  // one «Nuovo post», in the head of the page
+  await expect(empty.getByRole('link')).toHaveCount(0)
   await expect(section(page, 'Bozze da finire')).toHaveCount(0)
   expect((await axe(page)).violations).toEqual([])
 })
@@ -249,7 +260,7 @@ test('a read that fails says so, and «Riprova» reads again', async ({ page }) 
   })
   await page.goto(`/${owner.organizationSlug}`)
   const out = section(page, 'In uscita')
-  await expect(out.getByRole('alert')).toHaveText(/Non siamo riusciti a leggere i post in uscita/)
+  await expect(out.getByRole('alert')).toHaveText(/Non siamo riusciti a caricare i post in uscita/)
   // the same row as every other failed read: the red sign and «Riprova» (D, state 1)
   await expect(out.locator('[data-load-failed]')).toBeVisible()
   // the strip does not claim the days are free when it could not read them
@@ -299,7 +310,7 @@ test('a failed read of what to fix says so, and «Riprova» reads again', async 
   const failed = page.locator('[data-today-issues-failed]')
   await expect(failed).toHaveRole('alert')
   await expect(failed).toHaveAttribute('data-load-failed')
-  await expect(failed).toContainText('Non siamo riusciti a leggere cosa c’è da sistemare.')
+  await expect(failed).toContainText('Non siamo riusciti a caricare cosa c’è da sistemare.')
   await expect(page.locator('[data-today-calm]')).toHaveCount(0)
   failing = false
   await failed.getByRole('button', { name: 'Riprova' }).click()

@@ -154,6 +154,37 @@ test('«Pubblica subito»: the question with the accounts, then the outcome; one
   ).toBeVisible()
 })
 
+test('«Pubblica subito» from a new post, then «Nuovo post» from its outcome: an empty editor', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name.startsWith('mobile'), 'the sidebar of the computer')
+  const { org, client } = await clientWithPhoto(page)
+  const newPost = page.getByRole('link', { name: 'Nuovo post', exact: true })
+  const caption = page.getByRole('textbox', { name: 'Testo comune' })
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await page.getByRole('button', { name: 'Dalla libreria' }).click()
+  const library = page.getByRole('dialog', { name: 'Scegli dalla libreria' })
+  await library.getByRole('button', { name: 'pane.jpg' }).click()
+  await library.getByRole('button', { name: /^Aggiungi/ }).click()
+  await caption.fill('La focaccia del martedì')
+  // the draft is made and the address becomes its own: the same editor
+  await expect(page).toHaveURL(/\/post\/(?!nuovo)[^/?]+$/)
+  await page.locator('[data-when-mode="now"]').click()
+  const button = page.locator('[data-schedule]')
+  await expect(button).toBeEnabled({ timeout: 15_000 })
+  await button.click()
+  await page
+    .getByRole('dialog', { name: 'Pubblicare adesso?' })
+    .locator('[data-publish-now-confirm]')
+    .click()
+  await expect(page.locator('[data-outcome-title]')).toHaveText('La focaccia del martedì')
+  // the outcome has the sidebar: «Nuovo post» leaves it for an empty editor
+  await newPost.click()
+  await expect(page.locator('[data-outcome-title]')).toHaveCount(0)
+  await expect(caption).toHaveValue('')
+  await expect(page).toHaveURL(new RegExp(`/post/nuovo`))
+})
+
 test('a post in pause: a Manager resumes it, a Publisher is told to ask', async ({
   page,
   browser,
@@ -261,6 +292,10 @@ test('after «Pubblica subito», while the reel is prepared: «Modifica», and t
   await page.locator('[data-outcome-edit]').click()
   const text = page.getByRole('textbox', { name: 'Testo comune' })
   await expect(text).toHaveValue('Focaccia appena sfornata')
+  // its time has gone by, but the save sends it at once: no «Data già passata», no account
+  // «Bloccato» (prova 0.21.0, 1)
+  await expect(page.locator('[data-checks] [data-destination]').first()).toBeVisible()
+  await expect(page.locator('[data-outcome="scheduled_in_past"]')).toHaveCount(0)
   await text.fill('Focaccia appena sfornata, con il rosmarino')
   await page.getByRole('button', { name: 'Salva modifiche' }).first().click()
   await expect(page.locator('[data-toast]')).toContainText('Modifiche salvate')
@@ -272,6 +307,33 @@ test('after «Pubblica subito», while the reel is prepared: «Modifica», and t
         )[0]?.caption,
     )
     .toBe('Focaccia appena sfornata, con il rosmarino')
+})
+
+test('on a phone, «Pubblica subito» opens the outcome from its top, not where the editor was', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'the phone; the computer above')
+  const { org, client } = await clientWithPhoto(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/nuovo`)
+  await page.locator('[data-add-file]').click()
+  await page.getByRole('menuitem', { name: 'Dalla libreria' }).click()
+  const library = page.getByRole('dialog', { name: 'Scegli dalla libreria' })
+  await library.getByRole('button', { name: 'pane.jpg' }).click()
+  await library.getByRole('button', { name: /^Aggiungi/ }).click()
+  await page.getByRole('textbox', { name: 'Testo comune' }).fill('La focaccia del giovedì')
+  await page.locator('[data-when-mode="now"]').click()
+  // «Quando» is down the page: the editor is scrolled to reach it
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  const button = page.locator('[data-schedule]')
+  await expect(button).toBeEnabled({ timeout: 15_000 })
+  await button.click()
+  await page
+    .getByRole('dialog', { name: 'Pubblicare adesso?' })
+    .locator('[data-publish-now-confirm]')
+    .click()
+  await expect(page.locator('[data-outcome-title]')).toHaveText('La focaccia del giovedì')
+  await expect(page.locator('[data-outcome-title]')).toBeInViewport()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
 })
 
 test('on a phone: the outcome under the post, with the bar at the bottom', async ({ page }) => {
@@ -290,6 +352,27 @@ test('on a phone: the outcome under the post, with the bar at the bottom', async
   expect(width).toBeLessThanOrEqual(390)
   expect((await axe(page)).violations).toEqual([])
   if (shots) await page.screenshot({ path: `${shots}/13-esito-telefono.png`, fullPage: true })
+})
+
+test('profiles that cannot be read: the outcome keeps its states and never says an account is gone', async ({
+  page,
+}) => {
+  const { org, client, ig, fb, photo } = await clientWithPhoto(page)
+  const id = await publishedNow(page, org, client.id, photo, [ig, fb])
+  let broken = true
+  await page.route(/\/workspaces\/[^/]+\/profiles(\?|$)/, async (route) => {
+    if (broken) await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+    else await route.fallback()
+  })
+  await page.goto(`/${org}/spazi/${client.slug}/post/${id}`)
+  const failed = page.locator('[data-outcome-profiles-failed]')
+  await expect(failed).toContainText('Non siamo riusciti a caricare i profili del cliente.')
+  await expect(page.locator('[data-outcome-row]')).toHaveCount(2)
+  await expect(page.getByText('Account non più collegato')).toHaveCount(0)
+  broken = false
+  await failed.getByRole('button', { name: 'Riprova' }).click()
+  await expect(failed).toHaveCount(0)
+  await expect(page.locator(`[data-outcome-row="${fb}"]`)).toContainText('Forno Luce')
 })
 
 test('where people already look: «Oggi», the selector, «Clienti» and the library (Scelte 5 and 8)', async ({
@@ -358,6 +441,18 @@ test('where people already look: «Oggi», the selector, «Clienti» and the lib
     await page.screenshot({ path: `${shots}/04-selettore${isMobile ? '-telefono' : ''}.png` })
   await page.keyboard.press('Escape')
 
+  // the client's overview says it too, without its own name (controllo generale, 29/12)
+  await page.goto(`/${org}/spazi/${client.slug}`)
+  const own = page.locator('[data-client-issues]')
+  await expect(own.locator('[data-issue="post"]')).toHaveCount(1)
+  await expect(own).toContainText(/Foto (delle |dell’|del ).+ non uscita su Facebook/)
+  await expect(own.locator('[data-issue="post"]')).toContainText(
+    /^[^·]*un file non va bene per Facebook/,
+  )
+  expect((await axe(page)).violations).toEqual([])
+  await page.goto(`/${org}/spazi/${bruna.slug}`)
+  await expect(page.locator('[data-client-issues]')).toContainText('in pausa')
+
   // «Clienti»: the column «Collegamento» (screen 14)
   await page.goto(`/${org}/spazi`)
   const fornoRow = page.getByRole('row', { name: /Forno Luce/ })
@@ -380,4 +475,90 @@ test('where people already look: «Oggi», the selector, «Clienti» and the lib
   )
   if (shots)
     await page.screenshot({ path: `${shots}/19-libreria${isMobile ? '-telefono' : ''}.png` })
+})
+
+test('taken off Facebook after it came out: grey, its numbers stay, and «Pubblica di nuovo» asks first', async ({
+  page,
+}, testInfo) => {
+  const { org, client, ig, fb, photo } = await clientWithPhoto(page)
+  const postId = await publishedNow(page, org, client.id, photo, [ig, fb])
+  await worker(postId, ig, 'confirmed', { permalink: 'https://www.instagram.com/p/AbC123/' })
+  await worker(postId, fb, 'problem', { permalink: 'https://www.facebook.com/42_1' })
+  await postIs(postId, 'problem')
+  await adminQuery(
+    `update post_targets set verification = '{"outcome":"problem","reason":"still_processing"}',
+       external_post_id = '42_1', published_at = now() - interval '26 hours'
+     where post_id = $1 and account_id = $2`,
+    [postId, fb],
+  )
+  await adminQuery(
+    `insert into post_stats (id, organization_id, social_account_id, external_media_id,
+                             post_target_id, media_type, published_at, metrics, fetched_at)
+     select gen_random_uuid(), organization_id, account_id, '42_1', id, 'image', published_at,
+            '{"post_media_view":320,"post_total_media_view_unique":240,"reactions":18,"comments":4,"shares":2,"post_clicks":11}', now() - interval '6 hours'
+     from post_targets where post_id = $1 and account_id = $2`,
+    [postId, fb],
+  )
+  const path = `/${org}/spazi/${client.slug}/post/${postId}`
+  const row = page.locator(`[data-outcome-row="${fb}"]`)
+  const shot = (name: string) => `${shots ?? ''}/${name}-${testInfo.project.name}.png`
+  if (shots) {
+    await page.goto(path)
+    await expect(row).toContainText('Con problema')
+    await page.screenshot({ path: shot('tolto-prima'), fullPage: true })
+  }
+
+  // what the worker writes once the post is missing twice
+  await worker(postId, fb, 'removed', { permalink: 'https://www.facebook.com/42_1' })
+  await postIs(postId, 'published')
+  await adminQuery(
+    `update post_targets set removed_at = now(), published_at = now() - interval '26 hours'
+     where post_id = $1 and account_id = $2`,
+    [postId, fb],
+  )
+  await adminQuery(
+    `insert into audit_log (id, organization_id, workspace_id, source, action, entity, entity_id, data)
+     select gen_random_uuid(), organization_id, workspace_id, 'system', 'post.target_removed',
+            'post', id, $2::jsonb from posts where id = $1`,
+    [postId, JSON.stringify({ accountId: fb })],
+  )
+  await page.goto(path)
+  await expect(page.locator('[data-outcome-state]')).toHaveText('Pubblicato')
+  await expect(row).toContainText('Tolto da Facebook')
+  await expect(row.locator('[data-outcome-reason]')).toContainText('non dice chi')
+  await expect(row.getByRole('link')).toHaveCount(0)
+  await expect(row.locator('[data-outcome-retry]')).toHaveCount(0)
+  await expect(page.locator('[data-outcome-activity]')).toContainText(
+    'Il post è stato tolto da Facebook',
+  )
+  await expect(page.locator('[data-insights-stopped]')).toContainText('Ferme a questa lettura')
+  expect((await axe(page)).violations).toEqual([])
+  if (shots) await page.screenshot({ path: shot('tolto-dopo'), fullPage: true })
+
+  await row.locator('[data-outcome-republish]').click()
+  const dialog = page.getByRole('dialog', { name: /^Pubblicare di nuovo su/ })
+  await expect(dialog).toContainText('un post nuovo')
+  // axe reads the colours once the window has faded in
+  await dialog.evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)),
+  )
+  expect((await axe(page)).violations).toEqual([])
+  if (shots) await page.screenshot({ path: shot('pubblica-di-nuovo') })
+  await dialog.locator('[data-outcome-republish-confirm]').click()
+  await expect(row).toContainText('In attesa')
+  await expect(page.locator('[data-outcome-activity]')).toContainText(
+    'ha chiesto di pubblicarlo di nuovo',
+  )
+  // the numbers of the old one are still there
+  await expect(page.locator('[data-insights-stopped]')).toHaveCount(1)
+
+  // off every account: it stays in the calendar, in grey
+  await worker(postId, ig, 'removed')
+  await worker(postId, fb, 'removed')
+  await postIs(postId, 'removed')
+  await page.goto(`/${org}/calendario`)
+  await expect(
+    page.getByRole('link', { name: /Focaccia appena sfornata.*Tolto/ }).first(),
+  ).toBeVisible()
+  if (shots) await page.screenshot({ path: shot('tolto-calendario') })
 })

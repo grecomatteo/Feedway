@@ -92,8 +92,6 @@ async function submit() {
     v-model:open="open"
     :title="$t('users.invite.title')"
     :description="$t('users.invite.explain')"
-    :close="false"
-    :ui="DIALOG_UI"
     data-invite
   >
     <template #body>
@@ -103,13 +101,7 @@ async function submit() {
           name="invite-email"
           :error="field === 'email' ? (problem ?? undefined) : undefined"
         >
-          <UInput
-            v-model="email"
-            type="email"
-            autocomplete="off"
-            class="w-full"
-            :ui="{ base: 'bg-(--app-surface)' }"
-          />
+          <UInput v-model="email" type="email" autocomplete="off" class="w-full" />
         </UFormField>
         <fieldset class="grid min-w-0 gap-1.5">
           <legend class="mb-1.5 font-medium">{{ $t('users.invite.role') }}</legend>
@@ -117,7 +109,7 @@ async function submit() {
             <label
               v-for="r in roles"
               :key="r.value"
-              class="flex min-h-11 cursor-pointer items-center gap-3 border-t border-(--app-border) px-3 py-1.5 first:border-t-0"
+              class="flex min-h-control cursor-pointer items-center gap-3 border-t border-(--app-border) px-3 py-1.5 first:border-t-0"
             >
               <input
                 v-model="role"
@@ -130,11 +122,15 @@ async function submit() {
                 aria-hidden="true"
                 class="size-[18px] shrink-0 rounded-full border-[1.5px] border-(--app-field-border) bg-(--app-surface) peer-checked:border-[5.5px] peer-checked:border-(--app-text) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--app-focus)"
               />
-              <span class="shrink-0">{{ r.label }}</span>
-              <span class="flex-1" />
-              <span class="min-w-0 text-left text-detail text-(--app-text-muted)">{{
-                r.description
-              }}</span>
+              <!-- on a phone the description goes under the role: beside it, it wraps ragged -->
+              <span
+                class="flex min-w-0 flex-1 items-center gap-3 max-md:flex-col max-md:items-start max-md:gap-0"
+              >
+                <span class="shrink-0">{{ r.label }}</span>
+                <span class="min-w-0 text-detail text-(--app-text-muted) md:ms-auto">{{
+                  r.description
+                }}</span>
+              </span>
             </label>
           </div>
         </fieldset>
@@ -152,7 +148,7 @@ async function submit() {
             <span
               v-for="c in picked"
               :key="c.id"
-              class="inline-flex h-6 items-center gap-1.5 rounded-[6px] border border-(--app-border-strong) bg-(--app-surface) pr-2 pl-1 text-detail"
+              class="inline-flex h-6 items-center gap-1.5 rounded-thumb border border-(--app-border-strong) bg-(--app-surface) pr-2 pl-1 text-detail"
               data-invite-client
             >
               <Avatar :name="c.name" :src="c.photoUrl" :size="18" />
@@ -161,7 +157,7 @@ async function submit() {
             <UDropdownMenu :items="menu" :content="{ align: 'start' }">
               <UButton
                 color="neutral"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 icon="i-lucide-plus"
                 :aria-label="$t('users.invite.addClient')"
@@ -170,28 +166,24 @@ async function submit() {
               </UButton>
             </UDropdownMenu>
           </div>
+          <p
+            v-if="clients.length > 0 && chosen.length === 0"
+            class="text-detail text-(--app-text-muted)"
+            data-invite-no-client
+          >
+            {{ $t('users.invite.noClientChosen') }}
+          </p>
         </div>
-        <p v-if="problem && field !== 'email'" role="alert" class="text-(--app-danger)">
+        <p v-if="problem && field !== 'email'" role="alert" class="text-detail text-(--app-danger)">
           {{ problem }}
         </p>
       </form>
     </template>
     <template #footer>
-      <UButton
-        class="max-md:flex-1 max-md:justify-center"
-        color="neutral"
-        variant="outline"
-        @click="open = false"
-      >
+      <UButton color="neutral" variant="ghost" @click="open = false">
         {{ $t('security.cancel') }}
       </UButton>
-      <UButton
-        type="submit"
-        form="invite"
-        icon="i-lucide-mail"
-        class="max-md:flex-1 max-md:justify-center"
-        :loading="sending"
-      >
+      <UButton type="submit" form="invite" :loading="sending">
         {{ $t('users.invite.send') }}
       </UButton>
     </template>

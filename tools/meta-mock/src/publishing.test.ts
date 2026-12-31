@@ -244,3 +244,85 @@ test('collaborators are refused on stories, carousel items, beyond 3, and by the
   const without = await call('POST', `/${ig}/media`, { image_url: picture() })
   expect(without.status).toBe(200)
 })
+
+// A video sent as bytes (`upload_type=resumable`), as real Meta answered on 30/12/2026.
+
+async function sendBytes(uri: string, size: number, offset = 0, fileSize = size) {
+  const url = new URL(uri)
+  url.searchParams.set(
+    'appsecret_proof',
+    createHmac('sha256', META_MOCK.app.secret).update(token).digest('hex'),
+  )
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      authorization: `OAuth ${token}`,
+      offset: String(offset),
+      file_size: String(fileSize),
+    },
+    body: new Uint8Array(size),
+  })
+  return { status: res.status, body: (await res.json()) as Record<string, unknown> }
+}
+
+const resumable = async () => {
+  const made = await call('POST', `/${ig}/media`, {
+    media_type: 'REELS',
+    upload_type: 'resumable',
+  })
+  return made.body as { id: string; uri: string }
+}
+
+const stateOf = async (id: string) =>
+  (await call('GET', `/${id}`, { fields: 'status_code,video_status' })).body
+
+test('a video sent as bytes: its address, the upload, then FINISHED', async () => {
+  const { id, uri } = await resumable()
+  expect(uri).toBe(`${mock.url}/ig-api-upload/v27.0/${id}`)
+  expect(await stateOf(id)).toMatchObject({
+    status_code: 'IN_PROGRESS',
+    video_status: { uploading_phase: { status: 'in_progress', bytes_transferred: 0 } },
+  })
+  expect((await sendBytes(uri, 1000)).body).toMatchObject({ success: true })
+  expect(await stateOf(id)).toMatchObject({
+    status_code: 'FINISHED',
+    video_status: { uploading_phase: { status: 'complete', bytes_transferred: 1000 } },
+  })
+})
+
+test('bytes that do not add up are refused, and an interrupted upload starts again from 0', async () => {
+  const { id, uri } = await resumable()
+  mock.scenario('upload_interrupted', { times: 1 })
+  await expect(sendBytes(uri, 1000)).rejects.toThrow()
+  expect(await stateOf(id)).toMatchObject({ status_code: 'IN_PROGRESS' })
+  expect((await sendBytes(uri, 500, 500, 1000)).body).toMatchObject({
+    debug_info: { type: 'OffsetInvalidError' },
+  })
+  expect((await sendBytes(uri, 500, 0, 1000)).body).toMatchObject({
+    debug_info: { type: 'PartialRequestError' },
+  })
+  expect((await sendBytes(uri, 1000)).status).toBe(200)
+})
+
+test('an upload answered with an error, though the video is there: at once, later or never', async () => {
+  const states = async (arrives: 'now' | 'later' | 'never') => {
+    const { id, uri } = await resumable()
+    mock.scenario('upload_processing_failed', { arrives, times: 1 })
+    const answered = await sendBytes(uri, 1000)
+    expect(answered.status).toBe(400)
+    expect(answered.body).toMatchObject({ debug_info: { type: 'ProcessingFailedError' } })
+    return [(await stateOf(id)).status_code, (await stateOf(id)).status_code]
+  }
+  expect(await states('now')).toEqual(['FINISHED', 'FINISHED'])
+  expect(await states('later')).toEqual(['IN_PROGRESS', 'FINISHED'])
+  expect(await states('never')).toEqual(['IN_PROGRESS', 'IN_PROGRESS'])
+})
+
+test('an app that may not send bytes is refused when it makes the container', async () => {
+  mock.scenario('resumable_refused')
+  const made = await call('POST', `/${ig}/media`, {
+    media_type: 'STORIES',
+    upload_type: 'resumable',
+  })
+  expect(made.body.error?.code).toBe(10)
+})

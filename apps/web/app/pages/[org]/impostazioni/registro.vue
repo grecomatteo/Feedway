@@ -128,7 +128,7 @@ const head = computed(() => [
 </script>
 
 <template>
-  <SettingsShell wide :data-ready="loaded || undefined">
+  <SettingsShell :data-ready="loaded || undefined">
     <div>
       <Toolbar>
         <SegmentedFilter v-model="kind" :label="$t('audit.show')" :options="kinds" />
@@ -141,45 +141,34 @@ const head = computed(() => [
         :rows="5"
       />
       <LoadFailed v-else-if="problem && !loaded" :text="problem" @retry="load()" />
-      <p
+      <EmptyState
         v-else-if="shown.length === 0"
-        class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-      >
-        {{ items.length === 0 ? $t('audit.empty') : $t('audit.noMatch') }}
-      </p>
+        :title="items.length === 0 ? $t('audit.empty') : $t('audit.noMatch')"
+      />
       <!-- under 1280 px (a phone, or a computer with the side bars) one line per entry: four
            columns there squeeze «Cosa» to a word per line (prova 0.16.0, nota 13) -->
-      <div v-else class="grid gap-5">
+      <template v-else>
         <!-- the days are h3 under this heading: the titles go in order (h1, h2, h3) -->
         <h2 class="sr-only">{{ $t('audit.byDay') }}</h2>
-        <section
-          v-for="(group, g) in days"
-          :key="group.day"
-          :aria-label="dayTitle(group.day)"
-          data-audit-day
+        <ListSurface
+          columns="48px 140px minmax(0,1fr) 140px"
+          :head="head"
+          :label="$t('audit.title')"
+          class="max-xl:[&>[data-list-head]]:sr-only"
         >
-          <h3 class="mb-2 text-detail font-semibold text-(--app-text-muted)">
-            {{ dayTitle(group.day) }}
-          </h3>
-          <ListSurface
-            columns="120px 150px minmax(0,1fr) 150px"
-            :head="head"
-            :label="`${$t('audit.title')} · ${dayTitle(group.day)}`"
-            :class="
-              g === 0 ? 'max-xl:[&>[data-list-head]]:sr-only' : '[&>[data-list-head]]:sr-only'
-            "
-          >
+          <template v-for="group in days" :key="group.day">
+            <ListBand data-audit-day>{{ dayTitle(group.day) }}</ListBand>
             <ListRow
               v-for="item in group.items"
               :key="item.id"
               class="max-xl:grid-cols-1 max-xl:py-2.5"
               data-audit-row
             >
-              <span role="cell" class="text-(--app-text-muted) max-xl:hidden">
+              <span role="cell" class="tabular-nums max-xl:hidden">
                 <time :datetime="item.createdAt">{{ formatTime(item.createdAt) }}</time>
               </span>
               <span role="cell" class="flex min-w-0 items-center gap-1.5 max-xl:hidden">
-                <span class="truncate font-medium">{{ item.authorName }}</span>
+                <span class="truncate font-semibold">{{ item.authorName }}</span>
                 <AgentMark v-if="viaOf(item)" :via="viaOf(item) ?? ''" />
               </span>
               <span role="cell" class="min-w-0">
@@ -198,16 +187,21 @@ const head = computed(() => [
                   }}<template v-if="clientOf(item)"> · {{ clientOf(item) }}</template></span
                 >
               </span>
-              <span role="cell" class="truncate text-(--app-text-muted) max-xl:hidden">{{
-                clientOf(item) ?? '—'
-              }}</span>
+              <span
+                role="cell"
+                class="truncate max-xl:hidden"
+                :class="clientOf(item) ? '' : 'text-(--app-text-muted)'"
+                >{{ clientOf(item) ?? '—' }}</span
+              >
             </ListRow>
-          </ListSurface>
-        </section>
-      </div>
+          </template>
+        </ListSurface>
+      </template>
       <!-- outside the list: a filter that finds nothing among the rows loaded can find older ones -->
       <template v-if="loaded">
-        <p v-if="problem" role="alert" class="mt-3 text-(--app-danger)">{{ problem }}</p>
+        <p v-if="problem" role="alert" class="mt-3 text-detail text-(--app-danger)">
+          {{ problem }}
+        </p>
         <div v-if="cursor" class="mt-3">
           <UButton color="neutral" variant="outline" :loading="loading" @click="load(true)">
             {{ $t('audit.more') }}

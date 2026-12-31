@@ -6,7 +6,7 @@
  * strip), what was left half done («Bozze da finire») and the clients worked on last. With a
  * client in the selector the page is about that client only.
  */
-import type { AgendaIssue, AgendaPost, DraftToFinish } from '@app/contracts'
+import type { AgendaPost, DraftToFinish } from '@app/contracts'
 import { localDateOf } from '@app/domain'
 import type { StatusTone } from '~/components/StatusDot.vue'
 
@@ -16,11 +16,8 @@ definePageMeta({ layout: 'agency' })
 if (import.meta.server) await useWorkspaces()
 
 const org = useOrganization()
-const { t, te } = useI18n()
-const { call, failure } = useApi()
-const toast = useToast()
+const { t } = useI18n()
 const { workspace, visible } = useActiveContext()
-const newPost = useNewPost()
 // the Owner sees where the first setup stopped (spec §8.1), until an account is imported
 const setup = useFirstSetup()
 useHead({ title: () => t('today.title') })
@@ -61,53 +58,6 @@ const textOf = (p: Parameters<typeof postTitle>[0]) => postTitle(p, t)
 
 // ---- Da sistemare
 const issues = computed(() => issuesOf(issuesRead.data.value?.items ?? [], workspaceId.value))
-const issueKey = (i: AgendaIssue) =>
-  i.kind === 'profile'
-    ? `${i.workspaceId}-${i.profileKey}`
-    : i.kind === 'post'
-      ? i.postId
-      : i.mediaId
-const issueTitle = (i: AgendaIssue) =>
-  i.kind === 'post'
-    ? postIssueTitle(i, t, now.value)
-    : i.kind === 'profile'
-      ? t(`today.issues.profile.${i.link}`, { name: i.name })
-      : t('today.issues.media', { name: i.name })
-/** The icon of a row: a post not out red, the rest amber (screen 02). */
-const issueIcon = (i: AgendaIssue) => {
-  if (i.kind === 'profile') return { name: 'i-lucide-unplug', tone: 'warning' }
-  if (i.kind === 'media') return { name: 'i-lucide-triangle-alert', tone: 'warning' }
-  const tone = postIssueTone(i.status)
-  if (tone === 'danger') return { name: 'i-lucide-circle-x', tone }
-  return { name: i.status === 'paused' ? 'i-lucide-circle-pause' : 'i-lucide-triangle-alert', tone }
-}
-const issueDetail = (i: AgendaIssue) => {
-  const client = clientName(i.workspaceId)
-  if (i.kind === 'post') return `${client} · ${postIssueReason(i, t, te)}`
-  if (i.kind === 'media')
-    return `${client} · ${formatRelative(i.failedAt, { sentence: true, now: now.value, timeZone: zone.value })}`
-  const where = t(`today.issues.where.${i.platform}`)
-  return `${client} · ${t('today.issues.scheduled', { n: i.scheduled, where }, i.scheduled)}`
-}
-const retrying = ref<string | null>(null)
-async function retry(i: AgendaIssue & { kind: 'media' }) {
-  retrying.value = i.mediaId
-  try {
-    await call(
-      'POST',
-      org.api(
-        `/workspaces/${encodeURIComponent(i.workspaceId)}/media/${encodeURIComponent(i.mediaId)}/retry`,
-      ),
-    )
-    toast.add({ title: t('today.issues.retried', { name: i.name }), color: 'success' })
-    await issuesRead.refresh()
-  } catch (error) {
-    toast.add({ title: failure(error).message, color: 'error' })
-  } finally {
-    retrying.value = null
-  }
-}
-
 // ---- In uscita: the seven days from today in a strip, then today and tomorrow or the day picked
 const weekday = (day: Date) => formatWeekday(day, zone.value) // «lun»
 const posts = computed(() => agenda.data.value?.items ?? [])
@@ -197,6 +147,21 @@ const recent = computed(() =>
   (clients.data.value?.items ?? []).filter((c) => clientOf(c.workspaceId) !== null).slice(0, 4),
 )
 
+// «Bozze da finire» and «Clienti recenti» are not there when they have nothing: a read that failed
+// is said, or it would look like nothing to do
+const sideFailed = computed(() => {
+  const noDrafts = Boolean(drafts.error.value)
+  const noClients = Boolean(clients.error.value) && workspaceId.value === null
+  if (noDrafts && noClients) return 'both'
+  return noDrafts ? 'drafts' : noClients ? 'clients' : null
+})
+async function retrySide() {
+  await Promise.all([
+    ...(drafts.error.value ? [drafts.refresh()] : []),
+    ...(clients.error.value ? [clients.refresh()] : []),
+  ])
+}
+
 const skeletonRows = [0, 1, 2]
 // the skeleton only before the first answer: a read again (the browser's zone or clock after the
 // page the server drew) keeps the rows until the new ones arrive
@@ -257,84 +222,7 @@ const ready = computed(
       <!-- Da sistemare: a row for each problem; nothing to fix is one calm line (screen 03) -->
       <section v-if="issues.length > 0" :aria-label="$t('today.issues.title')" data-today-issues>
         <SectionHead :title="$t('today.issues.title')" :count="issues.length" />
-        <ListSurface columns="20px minmax(0, 1fr) auto" :label="$t('today.issues.title')">
-          <ListRow
-            v-for="i in issues"
-            :key="issueKey(i)"
-            class="max-md:py-2.5"
-            :style="{ columnGap: '12px' }"
-            :data-issue="i.kind"
-          >
-            <UIcon
-              :name="issueIcon(i).name"
-              class="size-[18px]"
-              :class="
-                issueIcon(i).tone === 'danger' ? 'text-(--app-danger)' : 'text-(--app-warning-dot)'
-              "
-              :data-tone="issueIcon(i).tone"
-              aria-hidden="true"
-            />
-            <span class="min-w-0">
-              <span class="block font-medium">{{ issueTitle(i) }}</span>
-              <span
-                class="block truncate text-detail text-(--app-text-muted) max-md:whitespace-normal"
-                >{{ issueDetail(i) }}</span
-              >
-            </span>
-            <UButton
-              v-if="i.kind === 'post'"
-              :to="postPage(i.workspaceId, i.postId)"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :aria-label="$t('today.issues.post.openOf', { title: issueTitle(i) })"
-              >{{ $t('today.issues.post.open') }}</UButton
-            >
-            <template v-else-if="i.kind === 'profile'">
-              <UButton
-                v-if="org.may.value.manageAccounts"
-                :to="org.to('/impostazioni/integrazioni/meta')"
-                color="neutral"
-                variant="outline"
-                size="sm"
-                :aria-label="
-                  i.link === 'inactive'
-                    ? $t('today.issues.reactivateOf', { name: i.name })
-                    : $t('today.issues.reconnectOf', { name: i.name })
-                "
-                >{{
-                  i.link === 'inactive' ? $t('today.issues.reactivate') : $t('workspaces.reconnect')
-                }}</UButton
-              >
-              <UButton
-                v-else
-                :to="clientPage(i.workspaceId)"
-                color="neutral"
-                variant="outline"
-                size="sm"
-                >{{ $t('today.issues.openClient') }}</UButton
-              >
-            </template>
-            <UButton
-              v-else-if="i.retryable"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :loading="retrying === i.mediaId"
-              :aria-label="$t('today.issues.retryOf', { name: i.name })"
-              @click="retry(i)"
-              >{{ $t('today.issues.retry') }}</UButton
-            >
-            <UButton
-              v-else
-              :to="clientPage(i.workspaceId, '/libreria')"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              >{{ $t('today.issues.openLibrary') }}</UButton
-            >
-          </ListRow>
-        </ListSurface>
+        <IssueRows :issues="issues" :now="now" :zone="zone" @changed="issuesRead.refresh()" />
       </section>
       <LoadFailed
         v-else-if="issuesRead.error.value"
@@ -344,14 +232,10 @@ const ready = computed(
       />
       <p
         v-else-if="issuesRead.data.value"
-        class="flex items-center gap-2 text-(--app-text-muted)"
+        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
         data-today-calm
       >
-        <UIcon
-          name="i-lucide-circle-check"
-          class="size-4 text-(--app-success)"
-          aria-hidden="true"
-        />
+        <UIcon name="i-lucide-circle-check" class="size-4" aria-hidden="true" />
         {{ $t('today.issues.none') }}
       </p>
 
@@ -445,56 +329,32 @@ const ready = computed(
                   <USkeleton class="h-4 flex-1" />
                 </div>
               </div>
-              <!-- the row of LoadFailed, inside the surface of «In uscita» (D, state 1) -->
-              <div
+              <!-- inside the surface of «In uscita» (D, state 1) -->
+              <LoadFailed
                 v-else-if="agenda.error.value"
-                role="alert"
-                class="flex min-h-row items-center gap-3 px-4"
-                data-load-failed
-              >
-                <UIcon
-                  name="i-lucide-circle-alert"
-                  class="size-4 shrink-0 text-(--app-danger)"
-                  aria-hidden="true"
-                />
-                <span class="min-w-0 flex-1">{{ $t('today.out.failed') }}</span>
-                <UButton color="neutral" variant="outline" size="sm" @click="agenda.refresh()">{{
-                  $t('account.retry')
-                }}</UButton>
-              </div>
+                :text="$t('today.out.failed')"
+                class="rounded-none border-0 bg-transparent!"
+                @retry="agenda.refresh()"
+              />
               <div
                 v-else-if="nothingListed"
-                class="flex min-h-row items-center justify-between gap-3 px-4"
+                class="flex min-h-row items-center px-4"
                 data-today-empty
               >
-                <span class="text-(--app-text-muted)">{{
+                <span class="text-detail text-(--app-text-muted)">{{
                   picked ? $t('today.out.emptyDay') : $t('today.out.empty')
                 }}</span>
-                <UButton
-                  v-if="newPost.allowed.value"
-                  :to="newPost.link.value"
-                  color="neutral"
-                  variant="outline"
-                  icon="i-lucide-plus"
-                  class="shrink-0"
-                  >{{ $t('client.newPost') }}</UButton
-                >
               </div>
               <template v-else>
-                <section
-                  v-for="(g, gi) in groups"
-                  :key="g.key"
-                  :aria-label="g.label"
-                  :class="gi > 0 ? 'mt-1.5 border-t border-(--app-border)' : ''"
-                  data-day-group
-                >
-                  <h3 class="px-4 pt-3.5 pb-1.5 text-caption font-medium text-(--app-text-muted)">
-                    {{ g.label }}
-                  </h3>
-                  <p v-if="g.posts.length === 0" class="px-4 pb-3 text-(--app-text-muted)">
+                <section v-for="g in groups" :key="g.key" :aria-label="g.label" data-day-group>
+                  <ListBand>{{ g.label }}</ListBand>
+                  <p
+                    v-if="g.posts.length === 0"
+                    class="flex min-h-row items-center border-t border-(--app-border) px-4 text-detail text-(--app-text-muted)"
+                  >
                     {{ $t('today.out.none') }}
                   </p>
-                  <ul v-else>
+                  <ul v-else class="divide-y divide-(--app-border) border-t border-(--app-border)">
                     <li
                       v-for="p in g.posts"
                       :key="p.id"
@@ -502,7 +362,7 @@ const ready = computed(
                       :class="rowColumns"
                       :data-post="p.id"
                     >
-                      <span class="font-semibold tabular-nums">{{ timeOf(p) }}</span>
+                      <span class="tabular-nums">{{ timeOf(p) }}</span>
                       <span
                         class="flex size-10 items-center justify-center overflow-hidden rounded-thumb bg-(--app-surface-sunken) text-(--app-text-muted) outline outline-1 -outline-offset-1 outline-(--app-img-outline)"
                       >
@@ -522,7 +382,7 @@ const ready = computed(
                       <span class="min-w-0">
                         <NuxtLink
                           :to="postPage(p.workspaceId, p.id)"
-                          class="block truncate font-medium underline-offset-3 hover:underline"
+                          class="block truncate font-semibold underline-offset-3 hover:underline"
                           >{{ textOf(p) }}</NuxtLink
                         >
                         <!-- a narrow row: the client under the title, as on a phone -->
@@ -538,7 +398,7 @@ const ready = computed(
                           />
                         </span>
                       </span>
-                      <span class="hidden truncate text-(--app-text-muted) @min-[46rem]:block">{{
+                      <span class="hidden truncate @min-[46rem]:block">{{
                         clientName(p.workspaceId)
                       }}</span>
                       <!-- in a span: the icons' own `inline-flex` would win over `hidden` -->
@@ -561,6 +421,13 @@ const ready = computed(
           </section>
 
           <div class="flex min-w-0 flex-col gap-7">
+            <!-- one row for the two reads of this side, so a failure is not said twice -->
+            <LoadFailed
+              v-if="sideFailed"
+              :text="$t(`today.side.${sideFailed}`)"
+              data-today-side-failed
+              @retry="retrySide()"
+            />
             <!-- Bozze da finire -->
             <section
               v-if="draftItems.length > 0"
@@ -595,7 +462,7 @@ const ready = computed(
                     <span class="min-w-0">
                       <NuxtLink
                         :to="postPage(d.workspaceId, d.id)"
-                        class="block truncate font-medium underline-offset-3 hover:underline"
+                        class="block truncate font-semibold underline-offset-3 hover:underline"
                         >{{ textOf(d) }}</NuxtLink
                       >
                       <span
@@ -631,7 +498,7 @@ const ready = computed(
                     />
                     <NuxtLink
                       :to="clientPage(c.workspaceId)"
-                      class="truncate font-medium underline-offset-3 hover:underline"
+                      class="truncate font-semibold underline-offset-3 hover:underline"
                       >{{ clientName(c.workspaceId) }}</NuxtLink
                     >
                   </span>

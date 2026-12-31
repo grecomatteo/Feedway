@@ -13,7 +13,7 @@ const qr = computed(() => (props.link ? qrPath(props.link) : null))
     role="img"
     :aria-label="$t('security.totp.qrLabel')"
     :viewBox="`0 0 ${qr.size} ${qr.size}`"
-    class="size-48 rounded-md bg-white"
+    class="size-48 rounded-thumb bg-white"
     shape-rendering="crispEdges"
   >
     <path :d="qr.d" fill="#000" />

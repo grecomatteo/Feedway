@@ -19,7 +19,7 @@ const { t } = useI18n()
 const { failure } = useApi()
 const org = useOrganization()
 const lib = useAgencyLibrary({ workspaceId: null })
-const { filter, files, counts, status } = lib
+const { filter, files, counts, read, status } = lib
 const { view, columns } = useLibraryView()
 // the medium size keeps the agency's own grid of screen 19 (four columns at 1440): the menu of
 // the view makes it smaller or larger (revisione 1.0, 14: «le miniature restano come oggi»)
@@ -35,10 +35,18 @@ const kindOptions = computed(() => [
   {
     value: 'all' as const,
     label: t('library.all'),
-    count: counts.value.image + counts.value.video,
+    ...(read.value ? { count: counts.value.image + counts.value.video } : {}),
   },
-  { value: 'image' as const, label: t('library.photos'), count: counts.value.image },
-  { value: 'video' as const, label: t('library.videos'), count: counts.value.video },
+  {
+    value: 'image' as const,
+    label: t('library.photos'),
+    ...(read.value ? { count: counts.value.image } : {}),
+  },
+  {
+    value: 'video' as const,
+    label: t('library.videos'),
+    ...(read.value ? { count: counts.value.video } : {}),
+  },
 ])
 const clientItems = computed(() => [
   { value: 'all', label: t('library.allClients') },
@@ -145,6 +153,7 @@ async function confirmDelete() {
   try {
     await lib.remove(file)
     if (selected.value?.id === file.id) selected.value = null
+    uploader.value?.forgetMedia(file.id)
     say(t('library.deleted', { name: file.originalName }))
   } catch (e) {
     const f = failure(e)
@@ -178,6 +187,12 @@ const deleteManyOpen = computed({
 })
 const deletable = computed(() => (deletingMany.value ?? []).filter((f) => !f.deleteBlockedBy))
 const deleteKept = computed(() => (deletingMany.value?.length ?? 0) - deletable.value.length)
+/** What the window «Eliminare N file?» says: nothing can go, or what deleting does. */
+const deleteManyText = computed(() =>
+  deletable.value.length === 0
+    ? t('library.selection.deleteNone')
+    : t('library.selection.deleteText'),
+)
 function startDeleteMany() {
   if (picked.value.length > 0) deletingMany.value = picked.value
 }
@@ -227,7 +242,7 @@ function fileActions(file: LibraryFile): DropdownMenuItem[][] {
 
 // ---- «Carica»: into the client of the filter, else the person chooses one
 const uploadClient = ref<WorkspaceView | null>(null)
-const uploader = ref<{ choose: () => void } | null>(null)
+const uploader = ref<{ choose: () => void; forgetMedia: (id: string) => void } | null>(null)
 async function uploadInto(client: WorkspaceView) {
   uploadClient.value = client
   await nextTick()
@@ -276,11 +291,11 @@ function clearFilters() {
           :aria-label="$t('library.clientFilter')"
           color="neutral"
           variant="outline"
-          class="w-full font-medium md:hidden"
+          class="w-full md:hidden"
           data-client-filter
         />
         <div class="flex min-w-0 items-center gap-2 max-md:w-full md:contents">
-          <SearchField v-model="filter.q" :label="$t('library.searchAll')" />
+          <SearchField v-model="filter.q" :label="$t('library.searchAll')" class="md:max-w-44!" />
           <LibraryFilters
             :groups="filterGroups"
             :count="filter.use === 'all' ? 0 : 1"
@@ -292,8 +307,8 @@ function clearFilters() {
         <UButton
           v-if="files.length > 0 && !selecting"
           color="neutral"
-          variant="link"
-          class="px-0 underline underline-offset-3 max-md:hidden"
+          variant="outline"
+          class="max-md:hidden"
           data-library-select
           @click="selecting = true"
           >{{ $t('library.selection.start') }}</UButton
@@ -332,15 +347,15 @@ function clearFilters() {
         :workspace="uploadClient"
         :folder-id="null"
         @changed="lib.load()"
+        @remove="startDelete"
       />
 
-      <p v-if="done" role="status" class="mb-3 text-sm text-(--app-success)">{{ done }}</p>
-      <p v-if="problem" role="alert" class="mb-3 text-sm text-(--app-danger)">{{ problem }}</p>
+      <p v-if="done" role="status" class="mb-3 text-detail text-(--app-text-muted)">{{ done }}</p>
+      <p v-if="problem" role="alert" class="mb-3 text-detail text-(--app-danger)">{{ problem }}</p>
 
-      <ListSkeleton
+      <TileSkeleton
         v-if="status === 'pending' && files.length === 0"
         :label="$t('library.loading')"
-        :rows="3"
       />
       <LoadFailed
         v-else-if="status === 'error'"
@@ -361,17 +376,6 @@ function clearFilters() {
         />
       </EmptyState>
       <template v-else>
-        <!-- on a phone the row of tools is full: «Seleziona» above the files -->
-        <div v-if="files.length > 0 && !selecting" class="-mt-2 mb-2 flex justify-end md:hidden">
-          <UButton
-            color="neutral"
-            variant="link"
-            class="px-0 underline underline-offset-3"
-            data-library-select
-            @click="selecting = true"
-            >{{ $t('library.selection.start') }}</UButton
-          >
-        </div>
         <LibrarySelectionBar
           v-if="selecting"
           :count="picked.length"
@@ -381,18 +385,31 @@ function clearFilters() {
           @done="selection.stop()"
         />
         <section
-          v-for="g in groups"
+          v-for="(g, i) in groups"
           :key="g.key"
           :aria-labelledby="`library-day-${g.key}`"
           class="mb-5"
         >
-          <h2
-            :id="`library-day-${g.key}`"
-            class="mb-2.5 text-xs font-medium text-(--app-text-muted)"
-            data-library-day
-          >
-            {{ g.label }}
-          </h2>
+          <div class="mb-2.5 flex items-center justify-between gap-3">
+            <h2
+              :id="`library-day-${g.key}`"
+              class="text-caption font-medium text-(--app-text-muted)"
+              data-library-day
+            >
+              {{ g.label }}
+            </h2>
+            <!-- on a phone the row of tools is full: «Seleziona» on the first line of the files -->
+            <UButton
+              v-if="i === 0 && !selecting"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              class="md:hidden"
+              data-library-select
+              @click="selecting = true"
+              >{{ $t('library.selection.start') }}</UButton
+            >
+          </div>
           <ul
             :aria-labelledby="`library-day-${g.key}`"
             :class="
@@ -445,6 +462,7 @@ function clearFilters() {
       @retry="retry"
     />
 
+    <!-- the windows of the redesign, as in the client's library (control 29/12) -->
     <UModal
       v-model:open="deleteManyOpen"
       :title="
@@ -454,32 +472,25 @@ function clearFilters() {
           deletable.length || (deletingMany?.length ?? 0),
         )
       "
-      :description="
-        deletable.length === 0
-          ? $t('library.selection.deleteNone')
-          : $t('library.selection.deleteText')
-      "
+      :description="deleteManyText"
     >
-      <template v-if="deletable.length > 0 && deleteKept > 0" #body>
-        <p class="text-sm text-(--app-text-muted)" data-delete-kept>
+      <template #body>
+        <p v-if="deletable.length > 0 && deleteKept > 0" class="text-(--app-text)" data-delete-kept>
           {{ $t('library.selection.deleteKept', { n: deleteKept }, deleteKept) }}
         </p>
       </template>
       <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton color="neutral" variant="ghost" @click="deletingMany = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-          <UButton
-            v-if="deletable.length > 0"
-            class="min-h-control"
-            color="error"
-            data-confirm-delete-many
-            @click="confirmDeleteMany"
-          >
-            {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="deletingMany = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton
+          v-if="deletable.length > 0"
+          color="error"
+          data-confirm-delete-many
+          @click="confirmDeleteMany"
+        >
+          {{ $t('library.selection.deleteAction', { n: deletable.length }) }}
+        </UButton>
       </template>
     </UModal>
 
@@ -489,14 +500,12 @@ function clearFilters() {
       :description="$t('library.deleteText')"
     >
       <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton color="neutral" variant="ghost" @click="deleting = null">
-            {{ $t('security.cancel') }}
-          </UButton>
-          <UButton class="min-h-control" color="error" @click="confirmDelete">
-            {{ $t('library.delete') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="deleting = null">
+          {{ $t('security.cancel') }}
+        </UButton>
+        <UButton color="error" @click="confirmDelete">
+          {{ $t('library.delete') }}
+        </UButton>
       </template>
     </UModal>
   </div>

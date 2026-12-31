@@ -1,6 +1,6 @@
 /**
  * The «Richiedi una demo» form (ADR 016): the checks shared by the page and the Cloudflare function,
- * and the email the function sends. Nothing here is stored.
+ * and the email the function sends. This file stores nothing.
  */
 
 /** A person needs at least this long to fill the form; a faster send is a bot. */

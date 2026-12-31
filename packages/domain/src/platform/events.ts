@@ -9,4 +9,7 @@ export const PLATFORM_EVENT_TYPES = [
   /** the disk past 90%, and back under 85% (plan 11 P8), written by the web's minute watch */
   'system.disk_low',
   'system.disk_ok',
+  /** some public addresses of Funnel silent, and all of them back (ADR 029), by the same watch */
+  'system.media_host_down',
+  'system.media_host_up',
 ] as const

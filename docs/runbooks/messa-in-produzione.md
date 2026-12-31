@@ -28,9 +28,9 @@ I comandi si lanciano sulla VPS, nella cartella di Feedway (di solito `/opt/feed
 | Controllo | Come | Esito atteso |
 |---|---|---|
 | App in Live | developers.facebook.com → l'app | in alto «Live» ([Portare l'app Meta in Live](meta-app-live.md)) |
-| Interruttore in Feedway | Impostazioni → Integrazioni → Meta, gruppo «App Meta» | «L'app è in Live» acceso, nessun «In Sviluppo» in ambra |
-| Nessun promemoria scaduto | Riquadro «Da sistemare su Meta» nella stessa pagina | vuoto, o solo voci con una data lontana |
-| Collegamenti e profili veri | Stessa pagina, **Sincronizza** su ogni collegamento | collegamenti verdi; ogni profilo dei clienti «Attivo» e assegnato al suo cliente ([collegare Meta](meta-collegamento-account.md)) |
+| Interruttore in Feedway | Impostazioni → Integrazioni → Meta, gruppo «App Meta» | «L'app è in Live» acceso |
+| Nessun promemoria scaduto | «Da sistemare» in cima alla stessa pagina | non c'è, o ha solo voci con una data lontana |
+| Collegamenti e profili veri | Stessa pagina, **Sincronizza** su ogni collegamento | nessuno stato accanto a collegamenti e profili (si scrive solo ciò che non va); ogni profilo assegnato al suo cliente ([collegare Meta](meta-collegamento-account.md)) |
 | Post di prova sulle Pagine | Apri le Pagine e i profili usati nelle prove | i post di prova lasciati da Matteo (D-119): **chiedi a Matteo** se toglierli prima di dare il pannello ai clienti; con il Live li vedono tutti |
 | Post vero visibile da fuori | Un post di prova su una Pagina, aperto da un profilo senza ruoli nell'app o da una finestra anonima | si vede; poi cancellalo |
 

@@ -5,6 +5,7 @@ import {
   frameAnswers,
   framing,
   previewTabs,
+  savedDestinations,
   type PreviewItem,
   type PreviewView,
 } from '~/utils/post-preview'
@@ -34,7 +35,27 @@ const { t, locale } = useI18n()
 const e = props.editor
 
 const report = computed(() => e.report.value)
-const tabs = computed(() => previewTabs(report.value?.destinations ?? []))
+/**
+ * Without checks, the post as it is saved, every file in its order: for who may not change it, and
+ * for a draft that has no day yet.
+ */
+const saved = computed(() => (!e.mayCheck.value || e.waitsForDay.value) && !report.value)
+const destinations = computed(() =>
+  saved.value
+    ? savedDestinations(
+        e.type.value,
+        e.destinations.value,
+        (id) => props.accounts.get(id)?.platform ?? null,
+        e.files.value.map((f) => f.kind),
+        e.caption,
+      )
+    : (report.value?.destinations ?? []),
+)
+/** the files the destinations' indices point into */
+const mediaIds = computed(() =>
+  saved.value ? e.files.value.map((f) => f.id) : e.reportMedia.value,
+)
+const tabs = computed(() => previewTabs(destinations.value))
 /** «Griglia» shows the profile's grid of the Instagram feed or reel (screens 08 and 09) */
 type Choice = PreviewView | 'instagram_grid'
 const gridOf = computed(() =>
@@ -81,9 +102,7 @@ watch(
   { immediate: true },
 )
 const account = computed(() => (accountId.value ? props.accounts.get(accountId.value) : undefined))
-const destination = computed(() =>
-  report.value?.destinations.find((d) => d.accountId === accountId.value),
-)
+const destination = computed(() => destinations.value.find((d) => d.accountId === accountId.value))
 const platform = computed(() => (view.value?.startsWith('instagram') ? 'instagram' : 'facebook'))
 const vertical = computed(
   () =>
@@ -150,7 +169,7 @@ const answers = computed(() =>
 )
 const byId = computed(() => new Map(e.files.value.map((f) => [f.id, f])))
 function itemOf(index: number, frameRatio: number, fallback: 'fill' | 'contain'): PreviewItem {
-  const id = e.reportMedia.value[index]
+  const id = mediaIds.value[index]
   const file = id ? byId.value.get(id) : undefined
   const video = file?.kind === 'video'
   const image = file?.variants.includes('ig_feed') ? 'ig_feed' : 'thumbnail'
@@ -183,7 +202,7 @@ function itemOf(index: number, frameRatio: number, fallback: 'fill' | 'contain')
 const indices = computed(() => destination.value?.media ?? [])
 const feedRatio = computed(() => {
   const first = indices.value[0]
-  const id = first === undefined ? undefined : e.reportMedia.value[first]
+  const id = first === undefined ? undefined : mediaIds.value[first]
   const file = id ? byId.value.get(id) : undefined
   return feedFrameRatio(file, first === undefined ? null : (answers.value.get(first) ?? null))
 })
@@ -274,7 +293,7 @@ function over(event: DragEvent) {
         <span class="sr-only">{{ t('posts.preview.account') }}</span>
         <select
           v-model="accountId"
-          class="min-h-11 rounded-lg border border-(--app-border) bg-(--app-surface) px-3 md:min-h-control"
+          class="min-h-control rounded-control border border-(--app-border) bg-(--app-surface) px-3"
           data-preview-account
         >
           <option v-for="id in tab.accountIds" :key="id" :value="id">
@@ -329,7 +348,12 @@ function over(event: DragEvent) {
           :start-ms="view.endsWith('_reel') ? coverMs : undefined"
         />
       </PostPreviewFrame>
-      <USwitch v-if="vertical" v-model="zones" :label="t('posts.preview.zones')" class="min-h-11" />
+      <USwitch
+        v-if="vertical"
+        v-model="zones"
+        :label="t('posts.preview.zones')"
+        class="min-h-control"
+      />
     </template>
     <div
       v-else
@@ -340,7 +364,7 @@ function over(event: DragEvent) {
       <p>{{ e.checking.value ? t('posts.preview.loading') : t('posts.preview.empty') }}</p>
     </div>
     <p v-if="!heading" class="text-detail text-(--app-text-muted)">
-      {{ t('posts.preview.approximate') }}
+      {{ t(saved ? 'posts.preview.approximateSaved' : 'posts.preview.approximate') }}
     </p>
     <div
       v-if="dropping"

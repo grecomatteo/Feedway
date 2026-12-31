@@ -64,7 +64,25 @@ const s = computed(() => props.result.summary)
 const asked = computed(
   () => props.result.rows.filter((o) => o?.status === 'draft' && o.reason === 'asked').length,
 )
+/**
+ * Every row sent without a day (the button said «Salva N bozze»): drafts asked for, not to fix
+ * (control 29/12). With some rows scheduled the ones left without a day stay to fix, as before.
+ */
+const savedDrafts = computed(() => {
+  const done = props.result.rows.filter((o) => o !== null && o !== undefined)
+  return (
+    s.value.scheduled === 0 &&
+    done.length > 0 &&
+    done.every((o) => o.status === 'draft' && o.reason === 'no_date')
+  )
+})
 const line = computed(() => {
+  const untexted = props.untexted ?? 0
+  if (savedDrafts.value) {
+    const saved = [t('bulk.summary.lineSaved', { n: s.value.drafts }, s.value.drafts)]
+    if (untexted > 0) saved.push(t('bulk.summary.lineNoText', { n: untexted }, untexted))
+    return saved.join(', ')
+  }
   const toFix = s.value.drafts - asked.value
   const parts: string[] = []
   if (s.value.scheduled > 0 || asked.value === 0)
@@ -73,7 +91,6 @@ const line = computed(() => {
   parts.push(
     toFix > 0 ? t('bulk.summary.lineToFix', { n: toFix }) : t('bulk.summary.lineNothingToFix'),
   )
-  const untexted = props.untexted ?? 0
   if (untexted > 0) parts.push(t('bulk.summary.lineNoText', { n: untexted }, untexted))
   return parts.join(', ')
 })
@@ -99,6 +116,7 @@ function what(o: Outcome): { text: string; tone: 'success' | 'warning' | 'danger
       tone: 'warning',
     }
   }
+  if (savedDrafts.value) return { text: t('bulk.summary.savedDraft'), tone: 'muted' }
   return { text: t(`bulk.summary.reason.${o.reason}`), tone: 'warning' }
 }
 /** What a screen reader hears: once when the run starts, once at the end, once after «Annulla». */
@@ -121,7 +139,7 @@ const TONE = {
     <p class="sr-only" role="status">{{ status }}</p>
     <div v-if="running" class="rounded-card border border-(--app-border) bg-(--app-surface) p-5">
       <h2 class="text-[15px]/5 font-semibold">{{ $t('bulk.progress.title') }}</h2>
-      <p class="mt-1 text-(--app-text-muted) tabular-nums" data-bulk-progress>
+      <p class="mt-1 text-detail text-(--app-text-muted) tabular-nums" data-bulk-progress>
         {{ $t('bulk.progress.line', { done: result.done, total: result.total }) }}
       </p>
       <div
@@ -148,7 +166,7 @@ const TONE = {
           <h2 class="text-[15px]/5 font-semibold">
             {{ undone ? $t('bulk.summary.titleUndone') : $t('bulk.summary.title') }}
           </h2>
-          <p class="text-(--app-text-muted)" data-bulk-line>
+          <p class="text-detail text-(--app-text-muted)" data-bulk-line>
             <template v-if="undone">
               {{ $t('bulk.summary.undoneLine', { removed: s.removed }, s.removed) }}
               <template v-if="s.kept > 0"> {{ $t('bulk.summary.kept', s.kept) }}</template>
@@ -193,7 +211,7 @@ const TONE = {
           {{ $t('bulk.summary.calendar') }}
         </UButton>
       </div>
-      <p v-if="undoProblem" role="alert" class="text-(--app-danger)">
+      <p v-if="undoProblem" role="alert" class="text-detail text-(--app-danger)">
         {{ $t('bulk.summary.undoFailed', { message: undoProblem }) }}
       </p>
 
@@ -206,7 +224,7 @@ const TONE = {
         >
           <span class="w-6 shrink-0 text-(--app-text-muted) tabular-nums">{{ i + 1 }}</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-medium">{{ names[i] ?? '' }}</span>
+            <span class="block truncate font-semibold">{{ names[i] ?? '' }}</span>
             <span class="flex items-center gap-1.5 text-detail">
               <StatusDot :tone="TONE[what(o).tone]" :label="what(o).text" />
             </span>
@@ -219,7 +237,7 @@ const TONE = {
             :to="postLink(o.postId)"
           >
             {{
-              o.status === 'draft' && o.reason !== 'asked'
+              o.status === 'draft' && o.reason !== 'asked' && !savedDrafts
                 ? $t('bulk.summary.fix')
                 : $t('bulk.summary.open')
             }}

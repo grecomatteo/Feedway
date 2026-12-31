@@ -1,13 +1,16 @@
+import { randomBytes, randomUUID } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey } from 'jose'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { createLocalDiskStorage } from '@app/infrastructure'
+import { seed } from '@app/infrastructure/testing'
 import { PANEL, PASSWORD, startApiEnv } from './identity-env.js'
 import type { ApiEnv } from './identity-env.js'
 
 // The domain (plan 12 Task 8, ADR 029): the panel on `app.<dominio>` through the Cloudflare
 // tunnel, behind Cloudflare Access; the pages for clients and agents on `pub.<dominio>`, also
-// through the tunnel; the files for Meta on Funnel only; the tailnet's panel as a service door.
+// through the tunnel; the files for Meta on Funnel, the pictures on the tunnel too; the tailnet's panel as a service door.
 // Each entry is a port of its own: here every port answers only what its entry may.
 
 const APP = 'https://app.esempio.test'
@@ -151,7 +154,7 @@ describe('the public pages and the files', () => {
     }
   })
 
-  test('on the tunnel the pages answer, the files for Meta and the panel do not', async () => {
+  test('on the tunnel the pages answer, the videos for Meta and the panel do not', async () => {
     // an unknown link gets its page «non più attivo»: the entry serves it
     const share = await fetch(env.web.publicTunnelUrl(`/share/${token}`))
     expect(share.status).toBe(404)
@@ -161,7 +164,51 @@ describe('the public pages and the files', () => {
     const metadata = await fetch(env.web.publicTunnelUrl('/.well-known/oauth-authorization-server'))
     expect(metadata.status).toBe(200)
     expect(((await metadata.json()) as { issuer: string }).issuer).toBe(`${PUB}/api/auth`)
-    for (const path of [`/m/${'b'.repeat(32)}.jpg`, '/accedi', '/api/v1/me', '/_nuxt/x.js'])
+    for (const path of [`/m/${'b'.repeat(32)}.mp4`, '/accedi', '/api/v1/me', '/_nuxt/x.js'])
       expect((await fetch(env.web.publicTunnelUrl(path))).status, path).toBe(404)
+  })
+
+  test('a picture for Meta comes whole from the tunnel and from Funnel; a video from Funnel only', async () => {
+    const org = await env.agency()
+    const person = await env.person(org.id, 'admin')
+    const bytes = Buffer.from('una foto')
+    const names = await seed(env.tdb.runtimeUrl, async (s) => {
+      const workspaceId = await s.workspace(org.id)
+      const copy = async (kind: 'image' | 'video', mime: string, ext: string) => {
+        const publicToken = randomBytes(24).toString('base64url')
+        const storageKey = `org/${org.id}/media/${randomUUID()}/${kind}.${ext}`
+        await createLocalDiskStorage({ root: env.web.mediaRoot }).put(storageKey, bytes, {
+          contentType: mime,
+        })
+        await s.media(org.id, workspaceId, {
+          uploadedBy: person.userId,
+          kind,
+          storageKey: null,
+          variants: [
+            {
+              purpose: kind === 'image' ? 'ig_feed' : 'reel',
+              storageKey,
+              mime,
+              sizeBytes: bytes.length,
+              publicToken,
+            },
+          ],
+        })
+        return `/m/${publicToken}.${ext}`
+      }
+      return {
+        photo: await copy('image', 'image/jpeg', 'jpg'),
+        video: await copy('video', 'video/mp4', 'mp4'),
+      }
+    })
+    const tunnel = await fetch(env.web.publicTunnelUrl(names.photo))
+    expect(tunnel.status).toBe(200)
+    expect(tunnel.headers.get('content-type')).toBe('image/jpeg')
+    expect(tunnel.headers.get('cache-control')).toBe('no-store')
+    expect(tunnel.headers.get('set-cookie')).toBeNull()
+    expect(Buffer.from(await tunnel.arrayBuffer())).toEqual(bytes)
+    expect((await fetch(env.web.publicUrl(names.photo))).status).toBe(200)
+    expect((await fetch(env.web.publicTunnelUrl(names.video))).status).toBe(404)
+    expect((await fetch(env.web.publicUrl(names.video))).status).toBe(200)
   })
 })

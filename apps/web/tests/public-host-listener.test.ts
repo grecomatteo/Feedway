@@ -157,14 +157,19 @@ test('the Funnel entry of a domain answers only /m/* and robots.txt', async () =
   expect(host.lookups()).toBe(1)
 })
 
-test('the tunnel entry never serves the files for Meta', async () => {
+test('the tunnel entry serves the pictures for Meta, never the videos, and nothing stays in the CDN', async () => {
   const host = await hostWithSlowLookups(createAddressLimits(), {
     serves: 'pages',
     address: 'cloudflare',
   })
   host.open()
-  expect((await fetch(`${host.url}/m/${token(1)}`)).status).toBe(404)
-  expect(host.lookups()).toBe(0)
+  const picture = await fetch(`${host.url}/m/${token(1)}`)
+  expect(picture.status).toBe(404)
+  expect(picture.headers.get('cache-control')).toBe('no-store')
+  expect(host.lookups()).toBe(1)
+  for (const name of [token(1).replace('.jpg', '.mp4'), 'x.jpg/altro', `${token(1)}.mp4`])
+    expect((await fetch(`${host.url}/m/${name}`)).status, name).toBe(404)
+  expect(host.lookups()).toBe(1)
   expect((await fetch(`${host.url}/robots.txt`)).status).toBe(200)
 })
 

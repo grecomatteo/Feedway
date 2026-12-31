@@ -43,6 +43,11 @@ onMounted(() => {
         {{ $t('plan.choose.again') }}
       </UButton>
     </EmptyState>
+    <LoadFailed
+      v-else-if="chooser.status.value === 'error'"
+      :text="$t('workspaces.loadError')"
+      @retry="chooser.refresh()"
+    />
     <ListSkeleton v-else :label="$t('posts.choose.loading')" :rows="3" />
   </PageShell>
 </template>

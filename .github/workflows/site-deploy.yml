@@ -78,6 +78,32 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm dlx wrangler@4.20.0 pages deploy .output/public --project-name "$SITE_PROJECT" --branch main --commit-dirty=true
+      # the Worker that sends the demo email (Pages Functions have no send_email binding). It has
+      # a token of its own (Workers Scripts: Edit): CLOUDFLARE_API_TOKEN, which the PR previews
+      # also use, stays limited to Pages (docs/runbooks/sito-pubblico.md §2 and §3)
+      - if: steps.secrets.outputs.ready == 'true'
+        working-directory: apps/site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Manca il segreto CLOUDFLARE_WORKERS_TOKEN: il Worker del modulo della demo non si pubblica (docs/runbooks/sito-pubblico.md §3)."
+            exit 0
+          fi
+          pnpm dlx wrangler@4.20.0 deploy --config workers/demo-mail/wrangler.jsonc
+      # prova 0.21.1, point 14: the form answered error 1101 and nobody knew. The check sends
+      # nothing: it asks the function whether the binding and the Worker's settings are there
+      - if: steps.secrets.outputs.ready == 'true'
+        run: |
+          # a new publication takes a while to reach every location: up to 90 s
+          for _ in 1 2 3 4 5 6 7 8 9; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL/api/richiesta-demo" || true)"
+            [ "$code" = 200 ] && { echo "Modulo della demo: pronto."; exit 0; }
+            sleep 10
+          done
+          echo "::error::Il modulo «Richiedi una demo» non può inviare (risposta $code): manca l'associazione DEMO_MAILER del progetto Pages o un'impostazione del Worker feedway-demo-mail (docs/runbooks/sito-pubblico.md §3)."
+          exit 1
 
   # The preview runs in two jobs so the Cloudflare token never shares a runner with the PR's code:
   # dependencies and build steps of a PR (a Renovate one too) could otherwise reach it through
@@ -110,6 +136,9 @@ jobs:
           path: |
             apps/site/.output/public
             apps/site/functions
+            apps/site/shared/demo-function.ts
+            apps/site/shared/demo-mailer.ts
+            apps/site/shared/demo-copy.ts
             apps/site/shared/demo-request.ts
             apps/site/shared/demo-limit.ts
 

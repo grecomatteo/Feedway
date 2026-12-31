@@ -30,10 +30,32 @@ interface Container {
   collaborators: string[]
   pendingReads: number
   failed: boolean
-  /** why it failed, as Meta writes it in `status`: the download (2207052) or the file (2207026) */
-  failedWith?: '2207052' | '2207026'
+  /** why it failed, as Meta writes it in `status`: the download (2207052), the file (2207026)… */
+  failedWith?: '2207052' | '2207026' | '2207077'
   expired: boolean
   published: boolean
+  /** a video sent as bytes (`upload_type=resumable`): how much of it arrived; null: by address */
+  upload: { size: number | null; arriving?: { size: number; reads: number } } | null
+}
+
+/** The bytes sent to `rupload.facebook.com`, as the server read them. */
+export interface ReceivedBytes {
+  offset: number
+  fileSize: number
+  received: number
+}
+
+/** What `rupload` answers to bytes that do not add up; null: the whole file is there. */
+export function badUpload(bytes: ReceivedBytes): PublishingAnswer | null {
+  const refused = (type: string, message: string): PublishingAnswer => ({
+    status: 400,
+    body: { debug_info: { retriable: true, type, message } },
+  })
+  // nothing of an interrupted upload is kept (30/12/2026), so only 0 is a good offset
+  if (bytes.offset !== 0) return refused('OffsetInvalidError', 'The offset is not valid')
+  if (bytes.fileSize <= 0 || bytes.received !== bytes.fileSize)
+    return refused('PartialRequestError', 'The request is shorter than the file')
+  return null
 }
 
 export interface PublishedMedia {
@@ -65,6 +87,8 @@ export interface Publishing {
     edge: string | undefined
     params: URLSearchParams
   }): Promise<PublishingAnswer | null>
+  /** `POST rupload.facebook.com/ig-api-upload/…/{container}`: the bytes of a video. */
+  upload(containerId: string, bytes: ReceivedBytes): PublishingAnswer
   /** A post out gets its picture at another address (`media_url_changed`). */
   movePicture(id: string, url: string): void
   reset(): void
@@ -165,6 +189,7 @@ export function createPublishing(deps: Deps): Publishing {
     if (c.published) return 'PUBLISHED'
     if (!c.expired && take(deps.scenarios('container_expired'))) c.expired = true
     if (c.expired) return 'EXPIRED'
+    if (c.upload?.size === null) return 'IN_PROGRESS'
     if (c.failed) return 'ERROR'
     return c.pendingReads > 0 ? 'IN_PROGRESS' : 'FINISHED'
   }
@@ -174,6 +199,7 @@ export function createPublishing(deps: Deps): Publishing {
     const carouselItem = params.get('is_carousel_item') === 'true'
     const imageUrl = params.get('image_url')
     const videoUrl = params.get('video_url')
+    const resumable = params.get('upload_type') === 'resumable'
     let kind: ContainerKind
     let mediaType: Container['mediaType']
     let children: string[] = []
@@ -191,13 +217,30 @@ export function createPublishing(deps: Deps): Publishing {
       kind = 'carousel'
       mediaType = 'CAROUSEL'
     } else if (type === 'REELS' || type === 'STORIES' || type === 'VIDEO' || type === null) {
-      if (type === 'REELS' && videoUrl === null)
+      if (resumable && (type === null || videoUrl !== null || imageUrl !== null))
+        return paramError('(#100) upload_type=resumable is for a video without an address')
+      const refused = resumable
+        ? deps.scenarios('resumable_refused').find((s) => s.remaining > 0)
+        : undefined
+      if (refused !== undefined) {
+        refused.remaining -= 1
+        const code = refused.opts.code ?? 10
+        return {
+          status: 400,
+          error: {
+            message: `(#${String(code)}) The app cannot use resumable uploads`,
+            type: 'OAuthException',
+            code,
+          },
+        }
+      }
+      if (type === 'REELS' && videoUrl === null && !resumable)
         return paramError('(#100) The parameter video_url is required')
-      if (videoUrl === null && imageUrl === null)
+      if (videoUrl === null && imageUrl === null && !resumable)
         return paramError('(#100) The parameter image_url is required')
       if (type === 'VIDEO' && !carouselItem)
         return paramError('(#100) VIDEO is only for carousel items: use REELS')
-      kind = videoUrl === null ? 'image' : 'video'
+      kind = videoUrl === null && !resumable ? 'image' : 'video'
       mediaType = type ?? (kind === 'image' ? 'IMAGE' : 'VIDEO')
     } else return igError(100, 2207023, 'The media type is unknown.')
     if (carouselItem && params.has('caption'))
@@ -223,10 +266,11 @@ export function createPublishing(deps: Deps): Publishing {
       }
     }
 
-    const failDownload = kind !== 'carousel' && take(deps.scenarios('media_download_failed'))
+    const failDownload =
+      kind !== 'carousel' && !resumable && take(deps.scenarios('media_download_failed'))
     let failed = false
     let failedWith: Container['failedWith']
-    if (kind !== 'carousel') {
+    if (kind !== 'carousel' && !resumable) {
       const ok = !failDownload && (await downloads(videoUrl ?? imageUrl ?? ''))
       // an image is read at once, a video while the container is processed
       if (!ok && kind === 'image')
@@ -234,9 +278,12 @@ export function createPublishing(deps: Deps): Publishing {
       failed = !ok
       if (failed) failedWith = '2207052'
     }
-    if (kind === 'video' && take(deps.scenarios('container_error'))) {
+    const broken =
+      kind === 'video' ? deps.scenarios('container_error').find((s) => s.remaining > 0) : undefined
+    if (broken !== undefined) {
+      broken.remaining -= 1
       failed = true
-      failedWith = '2207026'
+      failedWith = broken.opts.code ?? '2207026'
     }
     const slow = deps
       .scenarios('container_in_progress')
@@ -257,9 +304,17 @@ export function createPublishing(deps: Deps): Publishing {
       ...(failedWith === undefined ? {} : { failedWith }),
       expired: false,
       published: false,
+      upload: resumable ? { size: null } : null,
     }
     containers.set(container.id, container)
-    return { status: 200, body: { id: container.id } }
+    return {
+      status: 200,
+      body: {
+        id: container.id,
+        // another version than the one called, as real Meta answered (30/12/2026)
+        ...(resumable && { uri: `${SELF}/ig-api-upload/v27.0/${container.id}` }),
+      },
+    }
   }
 
   function publish(igUserId: string, params: URLSearchParams): PublishingAnswer {
@@ -377,8 +432,12 @@ export function createPublishing(deps: Deps): Publishing {
       if (method !== 'GET' || edge !== undefined) return null
       const container = containers.get(id)
       if (container !== undefined) {
+        const arriving = container.upload?.arriving
+        // `upload_processing_failed` with `later`: there from the second read
+        if (container.upload && arriving && ++arriving.reads > 1)
+          container.upload.size = arriving.size
         const status = statusOf(container)
-        if (status === 'IN_PROGRESS') container.pendingReads -= 1
+        if (status === 'IN_PROGRESS' && container.upload?.size !== null) container.pendingReads -= 1
         return {
           status: 200,
           body: {
@@ -391,12 +450,48 @@ export function createPublishing(deps: Deps): Publishing {
             ...(status === 'IN_PROGRESS' && {
               status: 'In Progress: Media is still being processed.',
             }),
+            ...(container.upload !== null &&
+              (params.get('fields') ?? '').split(',').includes('video_status') && {
+                video_status: {
+                  uploading_phase: {
+                    status: container.upload.size === null ? 'in_progress' : 'complete',
+                    bytes_transferred: container.upload.size ?? 0,
+                  },
+                  processing_phase: { status: status === 'FINISHED' ? 'complete' : 'not_started' },
+                },
+              }),
             ...(status === 'ERROR' && { status: `Error: ${container.failedWith ?? '2207026'}` }),
           },
         }
       }
       const item = media.get(id)
       return item === undefined ? null : { status: 200, body: render(item) }
+    },
+    upload(containerId, bytes) {
+      const container = containers.get(containerId)
+      if (container?.upload?.size !== null)
+        return paramError(`(#100) Invalid container for an upload: ${containerId}`)
+      const bad = badUpload(bytes)
+      if (bad !== null) return bad
+      const refused = deps.scenarios('upload_processing_failed').find((s) => s.remaining > 0)
+      if (refused !== undefined) {
+        refused.remaining -= 1
+        const arrives = refused.opts.arrives ?? 'now'
+        if (arrives === 'now') container.upload.size = bytes.fileSize
+        if (arrives === 'later') container.upload.arriving = { size: bytes.fileSize, reads: 0 }
+        return {
+          status: 400,
+          body: {
+            debug_info: {
+              retriable: false,
+              type: 'ProcessingFailedError',
+              message: '{"success":false,"error":{"message":"processing failed"}}',
+            },
+          },
+        }
+      }
+      container.upload.size = bytes.fileSize
+      return { status: 200, body: { success: true, message: 'Upload Successful.' } }
     },
     movePicture(id, url) {
       const item = media.get(id)

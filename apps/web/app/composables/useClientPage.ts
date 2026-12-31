@@ -10,6 +10,8 @@ export function useClientPage() {
     () => data.value?.items.find((w) => w.slug === route.params['slug']) ?? null,
   )
   const missing = computed(() => status.value === 'success' && client.value === null)
+  /** the clients were not read: neither the client nor «not found» can be said */
+  const failed = computed(() => status.value === 'error' && client.value === null)
   const clientId = computed(() => client.value?.id ?? null)
   const profiles = useWorkspaceProfiles(clientId)
   watch(
@@ -20,5 +22,5 @@ export function useClientPage() {
     },
     { immediate: true },
   )
-  return { client, missing, profiles, refreshClients: refresh }
+  return { client, missing, failed, profiles, refreshClients: refresh }
 }

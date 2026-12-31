@@ -88,6 +88,7 @@ const STATUS_WORDS: Record<PublishingPostStatus, string> = {
   failed: 'non-uscito',
   problem: 'problema',
   published: 'pubblicato',
+  removed: 'tolto',
   paused: 'in-pausa',
   cancelled: 'annullato',
 }

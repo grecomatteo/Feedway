@@ -54,7 +54,9 @@ function toggle() {
 <template>
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('verify.title') }}</h1>
-    <p>{{ mode === 'app' ? $t('verify.appExplain') : $t('verify.backupExplain') }}</p>
+    <p class="text-center text-detail text-(--app-text-muted)">
+      {{ mode === 'app' ? $t('verify.appExplain') : $t('verify.backupExplain') }}
+    </p>
     <form method="post" class="space-y-4" novalidate @submit.prevent="submit">
       <fieldset :disabled="!ready" class="min-w-0 space-y-4">
         <UFormField
@@ -68,19 +70,18 @@ function toggle() {
             :inputmode="mode === 'app' ? 'numeric' : 'text'"
             autocomplete="one-time-code"
             class="w-full"
-            size="xl"
           />
         </UFormField>
-        <UButton type="submit" block size="xl" class="min-h-12" :loading="sending">
+        <UButton type="submit" block :loading="sending">
           {{ $t('verify.submit') }}
         </UButton>
       </fieldset>
     </form>
-    <div class="flex flex-wrap gap-2">
-      <UButton class="min-h-control" color="neutral" variant="link" @click="toggle">
+    <div class="flex flex-wrap justify-center gap-2">
+      <UButton color="neutral" variant="link" @click="toggle">
         {{ mode === 'app' ? $t('verify.useBackup') : $t('verify.useApp') }}
       </UButton>
-      <UButton class="min-h-control" color="neutral" variant="link" to="/accedi">
+      <UButton color="neutral" variant="link" to="/accedi">
         {{ $t('verify.back') }}
       </UButton>
     </div>

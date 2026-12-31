@@ -32,7 +32,7 @@ const watchState = computed(() => {
   if (!e) return { tone: 'neutral' as const, label: t('externalWatch.none') }
   if (!e.last) return { tone: 'info' as const, label: t('externalWatch.waiting') }
   return e.last.ok
-    ? { tone: 'success' as const, label: t('externalWatch.active') }
+    ? null // the expected state is not written (DESIGN.md «Stati»)
     : { tone: 'danger' as const, label: t('externalWatch.failing') }
 })
 function outcomeText(o: ExternalWatchOutcome) {
@@ -114,13 +114,17 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
 
 <template>
   <div class="grid gap-8">
-    <SettingsGroup :title="$t('externalWatch.title')">
+    <SettingsGroup
+      :title="$t('externalWatch.title')"
+      :description="data && !external ? $t('externalWatch.explain') : null"
+      :bare="!data"
+    >
       <template #aside>
-        <p v-if="saved" role="status" class="text-detail text-(--app-success)">
+        <p v-if="saved" role="status" class="text-detail text-(--app-text-muted)">
           {{ $t(`externalWatch.${saved}`) }}
         </p>
         <StatusDot
-          v-if="data"
+          v-if="data && watchState"
           :tone="watchState.tone"
           :label="watchState.label"
           class="text-detail"
@@ -145,7 +149,7 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
               </UButton>
               <UButton
                 color="error"
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 data-testid="external-watch-remove"
                 :aria-label="$t('externalWatch.remove')"
@@ -180,7 +184,7 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
           <p
             v-if="test.problem"
             role="alert"
-            class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
+            class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-danger)"
           >
             {{ test.problem }}
           </p>
@@ -193,12 +197,9 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
           novalidate
           @submit.prevent="save"
         >
-          <p v-if="!external" class="text-detail text-(--app-text-muted)">
-            {{ $t('externalWatch.explain') }}
-          </p>
           <UFormField
             :label="$t('externalWatch.urlField')"
-            :help="$t('externalWatch.urlHelp')"
+            :description="$t('externalWatch.urlHelp')"
             name="external-watch-url"
             required
             :error="urlError"
@@ -212,23 +213,9 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
               data-testid="external-watch-url"
             />
           </UFormField>
-          <p v-if="formError" role="alert" class="text-(--app-danger)">{{ formError }}</p>
           <div class="flex flex-wrap items-center gap-3">
-            <UButton
-              type="submit"
-              class="min-h-control"
-              :loading="form.sending"
-              :disabled="form.url.trim() === ''"
-            >
-              {{ $t('externalWatch.save') }}
-            </UButton>
-            <UButton
-              v-if="external"
-              color="neutral"
-              variant="ghost"
-              class="min-h-control"
-              @click="closeForm"
-            >
+            <SaveRow :dirty="form.url.trim() !== ''" :sending="form.sending" :problem="formError" />
+            <UButton v-if="external" color="neutral" variant="ghost" @click="closeForm">
               {{ $t('externalWatch.cancel') }}
             </UButton>
           </div>
@@ -246,25 +233,17 @@ const guideSteps = ['account', 'check', 'copy', 'paste'] as const
       v-model:open="removal.open"
       :title="$t('externalWatch.remove')"
       :description="$t('externalWatch.removeExplain')"
-      :close="false"
-      :ui="DIALOG_UI"
     >
       <template #body>
-        <p v-if="removal.problem" role="alert" class="text-(--app-danger)">
+        <p v-if="removal.problem" role="alert" class="text-detail text-(--app-danger)">
           {{ removal.problem }}
         </p>
       </template>
       <template #footer>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="neutral"
-          variant="outline"
-          @click="removal.open = false"
-        >
+        <UButton color="neutral" variant="ghost" @click="removal.open = false">
           {{ $t('externalWatch.cancel') }}
         </UButton>
         <UButton
-          class="max-md:flex-1 max-md:justify-center"
           color="error"
           :loading="removal.sending"
           data-testid="external-watch-remove-confirm"

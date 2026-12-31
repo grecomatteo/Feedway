@@ -1,4 +1,19 @@
-import { and, asc, desc, eq, gt, gte, inArray, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm'
 import type {
   IdGenerator,
   PublishingRepository,
@@ -31,7 +46,13 @@ const WORKER_STATES: readonly TargetStatus[] = [
 ]
 
 /** The states a destination ends in; one of them keeps its copies for `MEDIA_RETENTION_DAYS`. */
-const ENDED_STATES: readonly TargetStatus[] = ['confirmed', 'cancelled', 'failed', 'problem']
+const ENDED_STATES: readonly TargetStatus[] = [
+  'confirmed',
+  'cancelled',
+  'failed',
+  'problem',
+  'removed',
+]
 
 const targetColumns = {
   id: postTargets.id,
@@ -53,6 +74,8 @@ const targetColumns = {
   verifiedAt: postTargets.verifiedAt,
   verification: postTargets.verification,
   collaborators: postTargets.collaborators,
+  missingAt: postTargets.missingAt,
+  removedAt: postTargets.removedAt,
 }
 
 type TargetRow = Omit<PublishingTargetRecord, 'status' | 'step' | 'metaIds'> & {
@@ -166,6 +189,7 @@ export function drizzlePublishing(db: DbExecutor, ids: IdGenerator): PublishingR
         outcome: attempt.outcome,
         errorCode: attempt.errorCode ?? null,
         metaErrorCode: attempt.metaErrorCode ?? null,
+        imageHost: attempt.imageHost ?? null,
         durationMs: Math.max(0, Math.round(attempt.durationMs)),
       })
     },
@@ -345,6 +369,51 @@ export function drizzlePublishing(db: DbExecutor, ids: IdGenerator): PublishingR
         type: r.type as PostType,
         // the range keeps only the rows that have one
         publishedAt: r.publishedAt as Date,
+      }))
+    },
+    async outOnAccount(organizationId, accountId, since) {
+      const rows = await db
+        .select({
+          targetId: postTargets.id,
+          status: postTargets.status,
+          type: posts.type,
+          // the editor's choice for a reel beyond Facebook's length (`readTargetOf`)
+          asVideo: sql<boolean>`${posts.options} -> 'choices' @> '[{"option":"publish_as_video"}]'::jsonb`,
+          externalPostId: postTargets.externalPostId,
+          missingAt: postTargets.missingAt,
+        })
+        .from(postTargets)
+        .innerJoin(
+          posts,
+          and(
+            eq(posts.organizationId, postTargets.organizationId),
+            eq(posts.id, postTargets.postId),
+          ),
+        )
+        .where(
+          and(
+            eq(postTargets.organizationId, organizationId),
+            eq(postTargets.accountId, accountId),
+            inArray(postTargets.status, ['confirmed', 'problem', 'removed']),
+            isNotNull(postTargets.externalPostId),
+            gte(postTargets.publishedAt, since),
+            ne(posts.type, 'story'),
+            // Meta said it failed: it never came out, so it cannot be taken off
+            sql`coalesce(${postTargets.verification} ->> 'reason', '') <> 'failed'`,
+          ),
+        )
+        .orderBy(
+          sql`(${postTargets.missingAt} is null)`,
+          desc(postTargets.publishedAt),
+          asc(postTargets.id),
+        )
+      return rows.map((r) => ({
+        targetId: r.targetId,
+        status: r.status as TargetStatus,
+        type: r.type as PostType,
+        asVideo: r.type === 'reel' && r.asVideo,
+        externalPostId: r.externalPostId as string,
+        missing: r.missingAt !== null,
       }))
     },
   }

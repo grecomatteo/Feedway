@@ -21,9 +21,9 @@ Il token del bot è un segreto: chi lo ha manda messaggi a nome del bot e legge 
 
 Da amministratore della piattaforma: menu in basso a sinistra → **Integrazioni della piattaforma** (`/piattaforma/integrazioni`) → **Bot Telegram**.
 
-1. Incolla il token in «Token del bot» e premi **Prova e salva**.
+1. Incolla il token in «Token del bot» e premi **Salva**.
 2. Conferma la password se te la chiede (la conferma vale 10 minuti).
-3. Feedway prova il token con Telegram (`getMe`): se Telegram lo accetta, la pagina mostra `@nome_del_bot` e «Attivo». Se no, dice «Telegram non accetta questo token» e non salva niente.
+3. Feedway prova il token con Telegram (`getMe`): se Telegram lo accetta, la pagina mostra `@nome_del_bot`. Se no, dice «Telegram non accetta questo token» e non salva niente.
 
 Per cambiarlo: **Sostituisci token**. Per toglierlo: **Togli il bot** (chi non ha un bot della sua agenzia non riceve più niente su Telegram).
 
@@ -50,7 +50,7 @@ Allo stesso modo `/setname` cambia il nome che si vede in chat e `/setdescriptio
 Ognuno, da **Profilo e preferenze** → **Telegram**: una riga per ogni bot che gli scrive (quello della piattaforma per le agenzie senza un bot proprio, e quello di ogni agenzia che ne ha uno).
 
 1. **Collega Telegram**, poi **Apri Telegram**: si apre la chat del bot.
-2. Premi **Avvia** entro 15 minuti. Il bot risponde «Collegato» e la riga nel pannello diventa verde da sola, entro un minuto.
+2. Premi **Avvia** entro 15 minuti. Il bot risponde «Collegato» e la riga nel pannello dice «Collegato» da sola, entro un minuto.
 3. Da lì: `/oggi` (i post di oggi), `/problemi` (cosa c'è da sistemare), `/stop` (scollega). Si scollega anche da **Scollega** nel pannello.
 
 Un link vale una volta sola. Se un'altra persona preme **Avvia** dalla stessa chat Telegram, il collegamento passa a lei. Se qualcuno blocca il bot su Telegram, Feedway lo scollega alla prima notifica che non arriva.

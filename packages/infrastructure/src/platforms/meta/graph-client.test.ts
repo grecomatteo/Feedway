@@ -1,6 +1,11 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import { META_MOCK, startMetaMock, type MetaMock } from '@app/meta-mock'
 import type { Logger } from '@app/application'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -237,7 +242,7 @@ describe('error classification', () => {
     ['24/2207008', { code: 24, subcode: 2207008 }, 'permanent', 'container_expired'],
     ['-1/2207032', { code: -1, subcode: 2207032 }, 'transient', 'meta_unavailable'],
     ['-1/2207001', { code: -1, subcode: 2207001 }, 'transient', 'meta_unavailable'],
-    ['-2/2207003', { code: -2, subcode: 2207003 }, 'transient', 'meta_unavailable'],
+    ['-2/2207003', { code: -2, subcode: 2207003 }, 'transient', 'media_unreachable'],
     ['9/2207042', { code: 9, subcode: 2207042 }, 'transient', 'quota_exhausted'],
     ['25/2207050', { code: 25, subcode: 2207050 }, 'permanent', 'account_restricted'],
   ]
@@ -504,5 +509,307 @@ describe('the next page (review 0.20.0)', () => {
       __paging_token: 'enc_AdB',
     })
     expect(nextCursorOf({ next: 'https://graph/x?limit=50' })).toBeNull()
+  })
+})
+
+describe('the bytes of a video (ADR 030)', () => {
+  const ig = META_MOCK.instagram.ofPage
+  const reel = { media_type: 'REELS', upload_type: 'resumable' }
+  const signal = () => new AbortController().signal
+
+  /** A stored file of pieces of 1 kB; `state` says whether it was read and closed. */
+  function stored(pieces: number, opts: { waitMs?: number; failAt?: number } = {}) {
+    const state = { read: 0, closed: false }
+    const source = Readable.from(
+      (async function* () {
+        for (let i = 0; i < pieces; i++) {
+          if (i === opts.failAt) throw new Error('disk error')
+          if (opts.waitMs !== undefined) await new Promise((r) => setTimeout(r, opts.waitMs))
+          state.read += 1
+          yield new Uint8Array(1000)
+        }
+      })(),
+    )
+    source.on('close', () => (state.closed = true))
+    return { state, video: { body: source as AsyncIterable<Uint8Array>, size: pieces * 1000 } }
+  }
+
+  async function uploadUri() {
+    const made = await client.createInstagramContainer(systemUser, ig, reel, signal())
+    return made.data.uploadUri ?? ''
+  }
+  const uploads = () => mock.calls().filter((c) => c.path.startsWith('/ig-api-upload/'))
+
+  test('only an address of the upload host is taken: the token goes there', async () => {
+    const answering = async (uri: unknown) => {
+      mock.scenario('malformed', {
+        path: `/${ig}/media`,
+        times: 1,
+        body: JSON.stringify({ id: '17900000000000001', uri }),
+      })
+      return (await client.createInstagramContainer(systemUser, ig, reel, signal())).data.uploadUri
+    }
+    const good = `${mock.url}/ig-api-upload/v27.0/17900000000000001`
+    expect(await answering(good)).toBe(good)
+    for (const bad of [
+      'https://rupload.facebook.com.example.com/ig-api-upload/v27.0/17900000000000001',
+      `${mock.url}/other/v27.0/17900000000000001`,
+      good.replace('http://', 'http://a:b@'),
+      'not an address',
+      undefined,
+    ])
+      expect(await answering(bad)).toBeNull()
+    const { state, video } = stored(2)
+    await expect(
+      client.uploadVideo(
+        systemUser,
+        { uploadUri: 'https://example.com/ig-api-upload/v1.0/1' },
+        video,
+        signal(),
+      ),
+    ).rejects.toThrow('not one of Meta')
+    await expect.poll(() => state.closed).toBe(true)
+  })
+
+  test.each(['Meta', 'the storage'])(
+    '%s hangs: the sending ends early, the file is let go',
+    async (who) => {
+      // a server that never reads, or one that would
+      const deaf = createServer((req) => (who === 'Meta' ? req.pause() : req.resume()))
+      await new Promise<void>((resolve) => deaf.listen(0, '127.0.0.1', resolve))
+      const base = `http://127.0.0.1:${String((deaf.address() as AddressInfo).port)}`
+      const quick = createMetaGraphClient({
+        mode: 'mock',
+        version: 'v25.0',
+        baseUrl: base,
+        clock: fixedClock(new Date('2026-11-09T12:00:00Z')),
+        logger: memoryLogger(),
+        uploadIdleMs: 100,
+      })
+      const body =
+        who === 'Meta'
+          ? Readable.from(
+              (function* () {
+                for (let i = 0; i < 100; i++) yield new Uint8Array(1024 * 1024)
+              })(),
+            )
+          : new Readable({ read: () => undefined })
+      try {
+        const err = await failure(
+          quick.uploadVideo(
+            systemUser,
+            { uploadUri: (await uploadUri()).replace(mock.url, base) },
+            { body, size: 100 * 1024 * 1024 },
+            signal(),
+          ),
+        )
+        expect([err.kind, err.reason]).toEqual(['uncertain', 'timeout'])
+        await expect.poll(() => body.destroyed).toBe(true)
+      } finally {
+        deaf.closeAllConnections()
+        deaf.close()
+      }
+    },
+  )
+
+  test('an answer without end is cut: it never fills the memory', async () => {
+    mock.scenario('malformed', { path: /^\/ig-api-upload\//, body: 'x'.repeat(3 * 1024 * 1024) })
+    const uri = await uploadUri()
+    const err = await failure(
+      client.uploadVideo(systemUser, { uploadUri: uri }, stored(2).video, signal()),
+    )
+    expect([err.kind, err.reason]).toEqual(['uncertain', 'meta_unavailable'])
+  })
+
+  /** What the client throws and logs when `rupload` answers 400 with this `debug_info`. */
+  async function refusedWith(debugInfo: unknown) {
+    const refusing = createServer((req, res) => {
+      req.resume()
+      res.statusCode = 400
+      res.end(JSON.stringify({ debug_info: debugInfo }))
+    })
+    await new Promise<void>((resolve) => refusing.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${String((refusing.address() as AddressInfo).port)}`
+    const other = createMetaGraphClient({
+      mode: 'mock',
+      version: 'v25.0',
+      baseUrl: base,
+      clock: fixedClock(new Date('2026-11-09T12:00:00Z')),
+      logger: memoryLogger(),
+    })
+    try {
+      const err = await failure(
+        other.uploadVideo(
+          systemUser,
+          { uploadUri: (await uploadUri()).replace(mock.url, base) },
+          stored(2).video,
+          signal(),
+        ),
+      )
+      const line = lines.find((l) => l.includes('meta refused the upload')) ?? '{}'
+      return { err, logged: (JSON.parse(line) as { obj: Record<string, unknown> }).obj }
+    } finally {
+      refusing.close()
+    }
+  }
+
+  test('Meta refuses with an error of its own: the log says why, without ids, tokens, addresses', async () => {
+    const { err, logged } = await refusedWith({
+      type: 'ProcessingFailedError',
+      retriable: true,
+      message:
+        'Timed out (2207053) after 45 s for 17900000000000001, file aB3dE5gH7jK9mN1pQ3sT5v, ' +
+        'token EAABsbCS1iHg, forno@example.com, https://rupload.facebook.com/x?access_token=abc',
+    })
+    expect([err.kind, err.reason]).toEqual(['uncertain', 'upload_processing_failed'])
+    expect(logged).toMatchObject({
+      uploadError: 'ProcessingFailedError',
+      retriable: true,
+      uploadReason: 'Timed out (2207053) after 45 s for […], file […], token […], […] […]',
+    })
+  })
+
+  test('the reason of Meta’s own example, a JSON inside the text, stays readable', async () => {
+    const message = '{"success":false,"error":{"message":"unauthorized user request"}}'
+    const { logged } = await refusedWith({
+      type: 'ProcessingFailedError',
+      retriable: false,
+      message,
+    })
+    expect(logged).toMatchObject({ retriable: false, uploadReason: message })
+  })
+
+  test('a reason that is long, missing or not a text never breaks the call', async () => {
+    const long = await refusedWith({
+      type: 'PartialRequestError',
+      message: 'too short '.repeat(99),
+    })
+    expect(long.err.reason).toBe('invalid_response')
+    expect(String(long.logged.uploadReason).length).toBeLessThanOrEqual(200)
+    lines.length = 0
+    const odd = await refusedWith({
+      type: 'ProcessingFailedError',
+      message: { a: 1 },
+      retriable: 'x',
+    })
+    expect(odd.err.reason).toBe('upload_processing_failed')
+    expect(odd.logged).toMatchObject({
+      uploadError: 'ProcessingFailedError',
+      retriable: null,
+      uploadReason: null,
+    })
+  })
+
+  test('an answer that is not Meta’s: uncertain, never sent again', async () => {
+    const uri = await uploadUri()
+    const { video } = stored(2)
+    await client.uploadVideo(systemUser, { uploadUri: uri }, video, signal())
+    mock.scenario('malformed', {
+      path: /^\/ig-api-upload\//,
+      body: '<html></html>',
+    })
+    const err = await failure(
+      client.uploadVideo(systemUser, { uploadUri: uri }, stored(2).video, signal()),
+    )
+    expect([err.kind, err.reason]).toEqual(['uncertain', 'invalid_response'])
+    expect(uploads()).toHaveLength(2)
+    expect(lines.join('\n')).toContain('video sent to meta')
+  })
+
+  test('too slow: it stops at its own time, and the file is closed', async () => {
+    const slow = createMetaGraphClient({
+      mode: 'mock',
+      version: 'v25.0',
+      baseUrl: mock.url,
+      clock: fixedClock(new Date('2026-11-09T12:00:00Z')),
+      logger: memoryLogger(),
+      uploadTimeoutMs: 100,
+    })
+    const { state, video } = stored(1000, { waitMs: 10 })
+    const err = await failure(
+      slow.uploadVideo(systemUser, { uploadUri: await uploadUri() }, video, signal()),
+    )
+    expect([err.kind, err.reason]).toEqual(['uncertain', 'timeout'])
+    await expect.poll(() => state.closed).toBe(true)
+    expect(state.read).toBeLessThan(100)
+  })
+
+  test('a large video never stays in memory: far less than it sends', async () => {
+    const uri = await uploadUri()
+    // the mock keeps what it receives: this server only counts
+    let received = 0
+    const sink = createServer((req, res) => {
+      req.on('data', (part: Buffer) => (received += part.length))
+      req.on('end', () => res.end('{"success":true}'))
+    })
+    await new Promise<void>((resolve) => sink.listen(0, '127.0.0.1', resolve))
+    const base = `http://127.0.0.1:${String((sink.address() as AddressInfo).port)}`
+    const big = createMetaGraphClient({
+      mode: 'mock',
+      version: 'v25.0',
+      baseUrl: base,
+      clock: fixedClock(new Date('2026-11-09T12:00:00Z')),
+      logger: memoryLogger(),
+    })
+    const piece = 1024 * 1024
+    const buffered = () => {
+      // asks the collector without the `--expose-gc` option on the whole run
+      setFlagsFromString('--expose-gc')
+      ;(runInNewContext('gc') as () => void)()
+      return process.memoryUsage().arrayBuffers
+    }
+    const before = buffered()
+    let kept = Infinity
+    const body = Readable.from(
+      (function* () {
+        for (let i = 0; i < 200; i++) {
+          yield new Uint8Array(piece)
+          // the lowest of a few: one reading may meet pieces on their way out
+          if (i >= 100 && i % 20 === 0) kept = Math.min(kept, buffered() - before)
+        }
+      })(),
+    )
+    try {
+      await big.uploadVideo(
+        systemUser,
+        { uploadUri: uri.replace(mock.url, base) },
+        { body, size: 200 * piece },
+        signal(),
+      )
+    } finally {
+      sink.close()
+    }
+    expect(received).toBe(200 * piece)
+    expect(kept).toBeLessThan(50 * piece)
+  })
+
+  test('a file that cannot be read to its end says so in the log', async () => {
+    const { video } = stored(5, { failAt: 2 })
+    const err = await failure(
+      client.uploadVideo(systemUser, { uploadUri: await uploadUri() }, video, signal()),
+    )
+    expect(err.kind).toBe('uncertain')
+    expect(lines.join('\n')).toContain('the video could not be read')
+  })
+
+  test('dry-run: nothing leaves, and the file never read is closed', async () => {
+    const dry = createMetaGraphClient({
+      mode: 'dry-run',
+      version: 'v25.0',
+      baseUrl: mock.url,
+      clock: fixedClock(new Date('2026-11-09T12:00:00Z')),
+      logger: memoryLogger(),
+    })
+    const made = await dry.createInstagramContainer(systemUser, ig, reel, signal())
+    const { state, video } = stored(5)
+    const sent = await dry.uploadVideo(
+      systemUser,
+      { uploadUri: made.data.uploadUri ?? '' },
+      video,
+      signal(),
+    )
+    expect(sent.data.success).toBe(true)
+    expect(mock.calls()).toEqual([])
+    await expect.poll(() => state.closed).toBe(true)
   })
 })

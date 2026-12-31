@@ -1,4 +1,6 @@
 <script setup lang="ts">
+// the class of the caller goes to the field, not to the popover around it
+defineOptions({ inheritAttrs: false })
 import { addDays, addMonths, monthGrid, monthOf } from '~/utils/day-time'
 
 /**
@@ -90,9 +92,10 @@ const dayLabel = (date: string) => formatDay(date)
     }"
   >
     <button
+      v-bind="$attrs"
       type="button"
       :disabled="disabled"
-      class="flex h-control w-[13.75rem] max-w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 text-start disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex h-control w-[16.5rem] max-w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-2.5 text-start disabled:cursor-not-allowed disabled:opacity-60"
       :aria-label="`${label}: ${shown}`"
       data-day-field
     >

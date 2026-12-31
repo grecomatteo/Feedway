@@ -1,6 +1,14 @@
 export { prepareTarget } from './prepare.js'
 export { publishTarget } from './publish.js'
-export { cancelPaused, cancelTarget, markVerified, resumePaused, retryTarget } from './actions.js'
+export {
+  cancelPaused,
+  cancelTarget,
+  markVerified,
+  resumePaused,
+  republishTarget,
+  retryTarget,
+} from './actions.js'
+export { checkPostsStillThere, type StillThereReport } from './still-there.js'
 export { searchTarget } from './search.js'
 export { verifyTarget, type ProblemReason } from './verify.js'
 export { recheckTarget, type RecheckOutcome } from './recheck.js'

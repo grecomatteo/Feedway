@@ -38,7 +38,7 @@ const place =
   <nav
     v-show="!keyboard"
     :aria-label="$t('agency.nav.label')"
-    class="fixed inset-x-0 bottom-0 z-40 border-t border-(--app-border) bg-(--app-surface) pb-[env(safe-area-inset-bottom)] md:hidden"
+    class="fixed inset-x-0 bottom-0 z-40 border-t border-(--app-border) bg-(--app-surface) pb-(--safe-bottom) md:hidden"
   >
     <ul :class="['grid', newPost.allowed.value ? 'grid-cols-5' : 'grid-cols-4']">
       <li class="flex">
@@ -64,7 +64,7 @@ const place =
       <li v-if="newPost.allowed.value" class="flex">
         <NuxtLink :to="newPost.link.value" :aria-label="$t('client.newPost')" :class="place">
           <span
-            class="flex h-9 w-11 items-center justify-center rounded-[10px] bg-(--app-brand) text-(--app-on-brand)"
+            class="flex h-9 w-11 items-center justify-center rounded-card bg-(--app-brand) text-(--app-on-brand)"
             aria-hidden="true"
           >
             <Icon name="i-lucide-plus" class="size-[22px]" :customize="bold" />

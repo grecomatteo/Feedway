@@ -21,6 +21,7 @@ const props = defineProps<{
   start?: NewPostStart | null
   profiles: WorkspaceProfile[]
   profilesLoading: boolean
+  profilesFailed: boolean
   back: string
   /** opened with «Modifica» from the page of the outcome (R13): a post in preparation stays */
   editing?: boolean
@@ -28,6 +29,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   /** a post that is out or on its way: the page of the outcome takes over (Scelta 6) */
   outcome: [post: PostResponse]
+  /** «Riprova» under «Dove», when the accounts were not read */
+  retryProfiles: []
 }>()
 const { t } = useI18n()
 const flash = useFlash()
@@ -361,7 +364,12 @@ const confirmText = computed(() => {
         class="shrink-0"
         :aria-label="$t('posts.editor.backTo', { name: client.name })"
       />
-      <span class="flex min-w-0 shrink items-center gap-2 max-lg:hidden">
+      <!-- the client keeps its place: a long title shortens, not the client's name (prova
+           0.21.0, 7); a long name shortens too, at a quarter of the row at most -->
+      <span
+        class="flex max-w-[min(14rem,25vw)] min-w-0 shrink-0 items-center gap-2 max-lg:hidden"
+        data-editor-client
+      >
         <Avatar :name="client.name" :src="client.photoUrl" :size="22" />
         <span class="truncate text-(--app-text-muted)">{{ client.name }}</span>
       </span>
@@ -389,7 +397,7 @@ const confirmText = computed(() => {
         <UButton
           v-if="!wide"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           icon="i-lucide-eye"
           class="shrink-0"
           @click="previewOpen = true"
@@ -402,7 +410,7 @@ const confirmText = computed(() => {
         <UButton
           v-if="e.loadState.value === 'ready'"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           icon="i-lucide-eye"
           class="shrink-0"
           @click="previewOpen = true"
@@ -422,19 +430,16 @@ const confirmText = computed(() => {
       <div
         v-else-if="e.loadState.value === 'missing'"
         role="alert"
-        class="mx-auto flex max-w-[42.5rem] flex-col gap-3 pt-5"
+        class="mx-auto max-w-[42.5rem] pt-5"
       >
-        <p>{{ $t('posts.editor.missing') }}</p>
-        <NuxtLink :to="back" class="self-start underline">{{
-          $t('posts.editor.backToPosts')
-        }}</NuxtLink>
+        <EmptyState :title="$t('posts.editor.missing')" icon="i-lucide-file-question">
+          <UButton :to="back" color="neutral" variant="outline">{{
+            $t('posts.editor.backToPosts')
+          }}</UButton>
+        </EmptyState>
       </div>
-      <div
-        v-else-if="e.loadState.value === 'error'"
-        role="alert"
-        class="mx-auto flex max-w-[42.5rem] flex-col gap-3 pt-5"
-      >
-        <p>{{ $t('posts.editor.loadFailed') }}</p>
+      <div v-else-if="e.loadState.value === 'error'" class="mx-auto max-w-[42.5rem] pt-5">
+        <LoadFailed :text="$t('posts.editor.loadFailed')" @retry="e.load()" />
       </div>
       <div
         v-else
@@ -453,68 +458,43 @@ const confirmText = computed(() => {
             "
             class="flex flex-col gap-3 pt-5"
           >
-            <p v-if="flash" role="status" class="text-(--app-success)">{{ flash }}</p>
-            <p
-              v-if="readOnly"
-              role="note"
-              class="rounded-card border border-(--app-border) bg-(--app-surface-sunken) px-4 py-3"
-            >
-              {{ readOnly }}
+            <p v-if="flash" role="status" class="text-detail text-(--app-text-muted)">
+              {{ flash }}
             </p>
-            <div
+            <NoteLine v-if="readOnly" role="note" :text="readOnly" />
+            <PageProblem
               v-if="trashedText"
-              :role="e.trashedMeanwhile.value ? 'alert' : 'note'"
-              class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-card border px-4 py-3"
-              :class="
-                e.trashedMeanwhile.value
-                  ? 'border-2 border-(--app-danger)'
-                  : 'border-(--app-border) bg-(--app-surface-sunken)'
-              "
+              :title="trashedText"
+              :tone="e.trashedMeanwhile.value ? 'danger' : 'warning'"
+              :quiet="!e.trashedMeanwhile.value"
               data-editor-trashed
             >
-              <p class="min-w-0 flex-1">{{ trashedText }}</p>
               <UButton
                 v-if="mayRestore"
                 color="neutral"
                 variant="outline"
-                icon="i-lucide-undo-2"
-                class="min-h-control"
+                size="sm"
                 :loading="e.acting.value === 'restore'"
                 data-editor-restore
                 @click="e.restore()"
                 >{{ $t('posts.editor.restore') }}</UButton
               >
-            </div>
-            <p
+            </PageProblem>
+            <PageProblem
               v-if="e.save.value.status === 'conflict' && !e.trashedMeanwhile.value"
-              role="alert"
-              class="rounded-card border-2 border-(--app-danger) px-4 py-3"
-            >
-              {{ $t('posts.save.conflictText') }}
-            </p>
-            <p
-              v-if="e.actionProblem.value"
-              role="alert"
-              class="rounded-card border-2 border-(--app-danger) px-4 py-3"
-            >
-              {{ e.actionProblem.value }}
-            </p>
-            <p
+              :title="$t('posts.save.conflictTitle')"
+              :detail="$t('posts.save.conflictText')"
+            />
+            <PageProblem v-if="e.actionProblem.value" :title="e.actionProblem.value" />
+            <NoteLine
               v-if="!e.may.value.publish && e.editable.value"
-              class="rounded-card bg-(--app-surface-sunken) px-4 py-3"
-            >
-              {{ $t('posts.editor.editorOnly') }}
-            </p>
-            <p
+              :text="$t('posts.editor.editorOnly')"
+            />
+            <LoadFailed
               v-if="settings.failed.value"
-              role="alert"
-              class="flex flex-wrap items-center gap-2 rounded-card bg-(--app-surface-sunken) px-4 py-2"
-            >
-              {{ $t('posts.contentSettingsFailed') }}
-              <UButton color="neutral" variant="link" @click="settings.load()">
-                {{ $t('account.retry') }}
-              </UButton>
-            </p>
+              :text="$t('posts.contentSettingsFailed')"
+              @retry="settings.load()"
+            />
           </div>
           <div>
             <PostPlanNote
@@ -541,7 +521,9 @@ const confirmText = computed(() => {
               :client="client"
               :profiles="profiles"
               :loading="profilesLoading"
+              :failed="profilesFailed"
               :groups="settings.groups.value"
+              @retry="emit('retryProfiles')"
             />
             <PostWhenPicker :editor="editor" :client="client" />
             <PostCollaboratorsField
@@ -659,36 +641,34 @@ const confirmText = computed(() => {
       v-model:open="asking"
       :title="$t('posts.confirm.publishTitle')"
       :description="$t('posts.confirm.publishText')"
-      :ui="{ description: 'sr-only' }"
     >
       <template #body>
         <ul
           class="divide-y divide-(--app-border) rounded-card border border-(--app-border)"
           data-publish-now-list
         >
-          <li v-for="d in going" :key="d.id" class="flex min-h-11 items-center gap-3 px-3 py-2">
+          <li
+            v-for="d in going"
+            :key="d.id"
+            class="flex min-h-control items-center gap-3 px-3 py-2"
+          >
             <PlatformIcons :platforms="[d.platform]" />
-            <span class="min-w-0 flex-1 truncate font-medium">{{ d.name }}</span>
+            <span class="min-w-0 flex-1 truncate font-semibold">{{ d.name }}</span>
             <span class="shrink-0 text-detail text-(--app-text-muted)">{{ d.what }}</span>
           </li>
         </ul>
-        <p class="mt-4 text-(--app-text-muted)">{{ $t('posts.confirm.publishText') }}</p>
       </template>
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton color="neutral" variant="outline" class="min-h-control" @click="asking = false">
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton
-            icon="i-lucide-send"
-            class="min-h-control"
-            :loading="e.acting.value === 'publishNow'"
-            data-publish-now-confirm
-            @click="publishNow"
-          >
-            {{ $t('posts.confirm.publish') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="asking = false">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton
+          :loading="e.acting.value === 'publishNow'"
+          data-publish-now-confirm
+          @click="publishNow"
+        >
+          {{ $t('posts.confirm.publish') }}
+        </UButton>
       </template>
     </UModal>
 
@@ -703,18 +683,12 @@ const confirmText = computed(() => {
       "
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton color="neutral" variant="ghost" class="min-h-control" @click="confirm = null">
-            {{ $t('posts.confirm.stay') }}
-          </UButton>
-          <UButton
-            :color="confirm === 'leave' ? 'primary' : 'error'"
-            class="min-h-control"
-            @click="confirmed"
-          >
-            {{ confirmText?.ok }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="confirm = null">
+          {{ $t('posts.confirm.stay') }}
+        </UButton>
+        <UButton :color="confirm === 'leave' ? 'primary' : 'error'" @click="confirmed">
+          {{ confirmText?.ok }}
+        </UButton>
       </template>
     </UModal>
   </div>

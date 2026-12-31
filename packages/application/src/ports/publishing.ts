@@ -1,5 +1,6 @@
 import type {
   AttemptOutcome,
+  ImageHost,
   OutboxEventType,
   OutboxPayload,
   PostType,
@@ -37,6 +38,10 @@ export interface PublishingTargetRecord {
   verification: unknown
   /** Instagram's collaborators as the worker last read them (`collaboratorsReadingOf`, D-125) */
   collaborators: unknown
+  /** when the platform was first found without the post; null: there, or never looked for */
+  missingAt: Date | null
+  /** when Feedway noticed the post was taken off (`removed`) */
+  removedAt: Date | null
 }
 
 /**
@@ -60,6 +65,8 @@ export type TargetStepPatch = Partial<
     | 'verifiedAt'
     | 'verification'
     | 'collaborators'
+    | 'missingAt'
+    | 'removedAt'
   >
 > & {
   renew?: boolean
@@ -80,6 +87,11 @@ export interface NewTargetAttempt {
   errorCode?: string | null
   /** Meta's `code` or `code/subcode` */
   metaErrorCode?: string | null
+  /**
+   * Which address the step had for the pictures, asked by the platform or not (a step may give
+   * none, or send a cover as bytes); null: the destination has no picture.
+   */
+  imageHost?: ImageHost | null
   durationMs: number
 }
 
@@ -118,6 +130,18 @@ export interface PublishedTarget {
   type: PostType
   externalPostId: string | null
   publishedAt: Date
+}
+
+/** A destination that came out, for the later looks at whether it is still there. */
+export interface OutTarget {
+  targetId: string
+  status: TargetStatus
+  type: PostType
+  /** a reel that went out as a video on Facebook */
+  asVideo: boolean
+  externalPostId: string
+  /** the last look did not find it */
+  missing: boolean
 }
 
 export interface PublishingRepository {
@@ -172,8 +196,8 @@ export interface PublishingRepository {
   dueRechecks(now: Date, limit: number): Promise<DueRecheck[]>
   /**
    * The posts of the agency whose copies to publish are still needed (Scelta 5): a destination
-   * scheduled or on its way, or one that ended (`confirmed`, `cancelled`, `failed`, `problem`)
-   * after `endedAfter`, so that «Riprova» still finds them. Drafts need none.
+   * scheduled or on its way, or one that ended (`confirmed`, `cancelled`, `failed`, `problem`,
+   * `removed`) after `endedAfter`, so that «Riprova» still finds them. Drafts need none.
    */
   postsNeedingCopies(
     organizationId: string,
@@ -198,6 +222,12 @@ export interface PublishingRepository {
     accountId: string,
     range: { from: Date; to: Date },
   ): Promise<PublishedTarget[]>
+  /**
+   * The destinations of the account published since `since` whose verification is over
+   * (`confirmed`, `problem`) or that were taken off (`removed`), without the stories: first the
+   * ones already found missing once, then the latest.
+   */
+  outOnAccount(organizationId: string, accountId: string, since: Date): Promise<OutTarget[]>
 }
 
 /** An event for stage 8's notifications; `organizationId` null: one of the platform. */

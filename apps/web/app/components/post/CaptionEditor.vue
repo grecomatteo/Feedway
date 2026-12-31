@@ -134,6 +134,22 @@ function insert(x: CaptionTemplateDto) {
     el?.setSelectionRange(at, at)
   })
 }
+/**
+ * «Inserisci» pressed while writing on a touch screen: the menu opens without taking the focus,
+ * and gives none back to its button, so the iPhone's keyboard stays open (prova 0.21.0, D.2.3).
+ * From the keyboard or a mouse the menu takes the focus as usual, for its arrows.
+ */
+let keepWriting = false
+function pressInsert(event: PointerEvent) {
+  keepWriting = event.pointerType === 'touch' && document.activeElement === box.value
+}
+function holdFocus(event: Event) {
+  if (keepWriting) event.preventDefault()
+}
+function closeInsert(event: Event) {
+  holdFocus(event)
+  keepWriting = false
+}
 const preview = (body: string) => {
   const line = body.replace(/\s+/g, ' ').trim()
   return line.length > 48 ? `${line.slice(0, 47)}…` : line
@@ -160,13 +176,18 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
 
 <template>
   <PostEditorRow heading="post-caption" :label="$t('posts.caption.title')">
-    <p v-if="e.type.value === 'story'" class="pt-2 text-(--app-text-muted)">
+    <p v-if="e.type.value === 'story'" class="pt-2 text-detail text-(--app-text-muted)">
       {{ $t('posts.caption.story') }}
     </p>
     <template v-else>
-      <!-- the whole box, «Inserisci» and the counters included, stays above an iPhone's keyboard -->
-      <div
+      <!-- the whole box, «Inserisci» and the counters included, stays above an iPhone's keyboard.
+           The name «search» keeps the home address away (prova 0.21.3, C.1); the form of its own
+           is for «Inserisci info», which Safari seems to decide form by form: not verified on an
+           iPhone (docs/decisioni-aperte.md) -->
+      <form
+        novalidate
         data-keyboard-box
+        @submit.prevent
         class="overflow-hidden rounded-control border border-(--app-field-border) bg-(--app-surface) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--app-focus)"
       >
         <div
@@ -202,6 +223,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
         <textarea
           autocomplete="off"
           id="post-caption-text"
+          name="search"
           ref="box"
           v-model="text"
           rows="5"
@@ -211,20 +233,26 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
           data-caption
         />
         <div
-          class="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-(--app-border) p-1.5 text-xs text-(--app-text-muted)"
+          class="flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-(--app-border) p-1.5 text-caption text-(--app-text-muted)"
         >
           <UDropdownMenu
             v-if="e.editable.value"
             :items="insertItems"
-            :content="{ align: 'start' }"
+            :content="{
+              align: 'start',
+              onOpenAutoFocus: holdFocus,
+              onCloseAutoFocus: closeInsert,
+            }"
             :ui="{ content: 'w-80 max-w-[calc(100vw-2rem)]', itemDescription: 'truncate' }"
           >
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               icon="i-lucide-text-cursor-input"
               :loading="templates === null"
+              data-keeps-keyboard
+              @pointerdown="pressInsert"
             >
               {{ $t('posts.caption.insert') }}
             </UButton>
@@ -260,7 +288,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
             </span>
           </span>
         </div>
-      </div>
+      </form>
       <!-- with one platform there is nothing to tell apart (screen 09, B5) -->
       <div
         v-if="e.split.value || platforms.length !== 1"
@@ -275,7 +303,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
         <UButton
           v-if="e.split.value && e.editable.value"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           size="sm"
           icon="i-lucide-undo-2"
           @click="backToCommon"
@@ -285,7 +313,7 @@ const insertItems = computed<DropdownMenuItem[][]>(() => {
       </div>
       <p v-if="undo" role="status" class="mt-2 flex items-center gap-2 text-detail">
         {{ $t('posts.caption.backDone', { platform: $t(`rules.platforms.${undo.tab}`) }) }}
-        <UButton color="neutral" variant="link" size="sm" @click="undoBack">
+        <UButton color="neutral" variant="outline" size="sm" @click="undoBack">
           {{ $t('posts.caption.undo') }}
         </UButton>
       </p>

@@ -222,3 +222,90 @@ test('a sheet from the template: its rows in the table with their files, account
   expect((await axe(page)).violations).toEqual([])
   await shot(page, 'foglio-righe-nella-tabella')
 })
+
+test('the tools stay on one line, the time keeps out of «⋯» and the day reads whole (control 29/12)', async ({
+  page,
+}) => {
+  const { org, client } = await bakery(page)
+  const phone = (page.viewportSize()?.width ?? 1280) < 1024
+  // a computer as Matteo's: the content stops at 1200, however wide the screen
+  if (!phone) await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/${org}/spazi/${client.slug}/post/in-blocco`)
+  await page.locator('[data-bulk-input]').setInputFiles(photos.slice(0, 2))
+  const row = page.locator('[data-bulk-row]').first()
+  await expect(row).toBeVisible()
+  const box = async (selector: string) => {
+    const b = await page.locator(selector).first().boundingBox()
+    if (!b) throw new Error(`${selector} not on the page`)
+    return b
+  }
+  // a wide system font, as on many Linux machines: the tools must not count on a narrow one
+  await page.addStyleTag({ content: "[data-bulk-tools] { font-family: 'DejaVu Sans' }" })
+  if (!phone) {
+    // «Aggiungi file» on the line of «Unisci in un carosello», not alone below it
+    expect((await box('[data-bulk-more]')).y).toBe((await box('[data-bulk-merge]')).y)
+    // also with the longer labels for chosen rows, whatever the machine's font: the row tools
+    // wrap among themselves, «Aggiungi file» stays up
+    await page.locator('[data-bulk-choose-all]').click()
+    await expect(page.locator('[data-bulk-distribute]')).toContainText('le scelte')
+    expect((await box('[data-bulk-more]')).y).toBe((await box('[data-bulk-merge]')).y)
+    await page.locator('[data-bulk-choose-all]').click()
+  }
+  // the time field ends before the row's «⋯» begins
+  const time = await box('[data-bulk-row] [data-time-field]')
+  const menu = await box('[data-bulk-row] [data-bulk-menu]')
+  if (!phone) {
+    expect(time.x + time.width).toBeLessThanOrEqual(menu.x)
+    // the head says «Ora» above the time field, not beside it
+    const head = await page.getByText('Ora', { exact: true }).first().boundingBox()
+    expect(Math.abs((head?.x ?? 0) - time.x)).toBeLessThanOrEqual(2)
+  }
+  // «Scegli il giorno» whole, not «Sceg…»
+  const cut = await row
+    .locator('[data-day-field]')
+    .evaluate((b) =>
+      Array.from(b.querySelectorAll('span')).some((s) => s.scrollWidth > s.clientWidth + 1),
+    )
+  expect(cut).toBe(false)
+})
+
+test('no row with a day: «Salva 2 bozze», and the summary says the drafts were saved (control 29/12)', async ({
+  page,
+}) => {
+  const { org, orgId, client } = await bakery(page)
+  await page.goto(`/${org}/spazi/${client.slug}/post/in-blocco`)
+  await page.locator('[data-bulk-input]').setInputFiles(photos.slice(0, 2))
+  await expect(page.locator('[data-bulk-row]')).toHaveCount(2)
+  await page.locator('[data-bulk-account-all]').click()
+  await page
+    .getByRole('menuitem', { name: /Instagram/ })
+    .first()
+    .click()
+  await expect
+    .poll(
+      async () =>
+        (
+          await adminQuery<{ n: string }>(
+            "select count(*) as n from media where workspace_id = $1 and status in ('processing', 'ready')",
+            [client.id],
+          )
+        )[0]?.n,
+      { timeout: 30_000 },
+    )
+    .toBe('2')
+  await runMediaProcessJobs()
+  const button = page.locator('[data-bulk-schedule]')
+  await expect(button).toHaveText('Salva 2 bozze')
+  await expect(button).not.toHaveAttribute('aria-disabled', 'true', { timeout: 20_000 })
+  await button.click()
+  await runBulkImportJobs(orgId)
+  await expect(page.locator('[data-bulk-summary][data-status="done"]')).toBeVisible({
+    timeout: 15_000,
+  })
+  await expect(page.locator('[data-bulk-line]')).toHaveText(/^2 bozze salvate/)
+  await expect(page.locator('[data-bulk-line]')).not.toContainText('da sistemare')
+  // the drafts asked for open, nothing is to fix
+  await expect(
+    page.locator('[data-bulk-summary]').getByRole('link', { name: 'Sistema' }),
+  ).toHaveCount(0)
+})

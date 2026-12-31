@@ -436,12 +436,17 @@ export interface PostInsightsTargetView {
   numbers: Partial<Record<PostNumber, number>>
 }
 
+/** A destination of a post of Feedway; `removed`: taken off, its numbers stay as last read. */
+export interface PostDestinationInsightsView extends PostInsightsTargetView {
+  removed: boolean
+}
+
 /** The statistics of a post of Feedway, by destination published (`GET …/posts/{id}/insights`). */
 export async function getPostInsights(
   deps: InsightsReadDeps,
   actor: OrgActor,
   input: { workspaceId: string; postId: string },
-): Promise<{ items: PostInsightsTargetView[] }> {
+): Promise<{ items: PostDestinationInsightsView[] }> {
   const now = deps.clock.now()
   return deps.uow.run(
     { organizationId: actor.organizationId, userId: actor.userId },
@@ -460,11 +465,15 @@ export async function getPostInsights(
         scope.organizationId,
         targets.map((t) => t.id),
       )
+      const destinations = new Map(
+        (await tx.publishing.targetsOfPost(scope.organizationId, post.id)).map((d) => [d.id, d]),
+      )
       return {
         items: rows.flatMap((r) => {
           const account = accounts.get(r.socialAccountId)
           if (!account) return []
           const platform = platformOf(account)
+          const destination = r.postTargetId ? destinations.get(r.postTargetId) : undefined
           const after = r.fetchedAt
             ? new Date(r.fetchedAt.getTime() + INSIGHTS_REFRESH_EVERY_MINUTES * MINUTE_MS)
             : null
@@ -476,6 +485,11 @@ export async function getPostInsights(
               kind: r.mediaType,
               readAt: r.fetchedAt?.toISOString() ?? null,
               refreshAfter: after && after > now ? after.toISOString() : null,
+              // also the old post of a destination published again (or about to be)
+              removed:
+                destination !== undefined &&
+                (destination.status === 'removed' ||
+                  destination.externalPostId !== r.externalMediaId),
               numbers: postNumbers(platform, r.metrics),
             },
           ]

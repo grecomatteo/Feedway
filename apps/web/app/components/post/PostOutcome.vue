@@ -5,7 +5,8 @@ import type { PostOutcomeResponse, PostResponse } from '@app/contracts'
  * The page of the outcome (plan 07 Scelta 6, screen 13): a post out or on its way, read only.
  * On the left its files, its text, its labels, its type and who wrote it; on the right «Esito»,
  * a row per destination with its state, «Apri su Instagram» or the reason in words, and what can
- * be done («Riprova», «Segna come verificato», «Annulla su questo account»); under it «Attività».
+ * be done («Riprova», «Segna come verificato», «Annulla su questo account», «Pubblica di nuovo» for
+ * a post taken off the platform); under it «Attività».
  * A post in pause says so at the top, with «Riprendi» and «Annulla» for whoever manages the
  * posts of others (P5). While a destination is on its way, the page reads itself every 10 seconds.
  * A post still in preparation (P2) has «Modifica», which opens the editor (R13). «Modifica per
@@ -15,11 +16,13 @@ const props = defineProps<{
   client: WorkspaceView
   post: PostResponse
   profiles: WorkspaceProfile[]
+  profilesStatus: 'idle' | 'pending' | 'success' | 'error'
   back: string
 }>()
 const emit = defineEmits<{
   /** «Modifica» of a post still in preparation (P2, R13): the editor takes over */
   edit: [post: PostResponse]
+  retryProfiles: []
 }>()
 const { t, te } = useI18n()
 const org = useOrganization()
@@ -107,19 +110,26 @@ const clientPath = computed(() => `/spazi/${encodeURIComponent(props.client.slug
 const accounts = computed(
   () => new Map(props.profiles.flatMap((p) => p.accounts.map((a) => [a.id, a] as const))),
 )
+/** until the profiles are read an account has no name nor platform: never «non più collegato» */
+const accountsRead = computed(() => props.profilesStatus === 'success' || accounts.value.size > 0)
 const accountName = (id: string) => {
   const a = accounts.value.get(id)
+  if (!a && !accountsRead.value) return t('posts.outcome.accountUnread')
   if (!a) return t('posts.outcome.unknownAccount')
   return a.platform === 'instagram' && a.username ? `@${a.username}` : a.name
 }
 const platformName = (id: string) =>
-  accounts.value.get(id)?.platform === 'facebook' ? 'Facebook' : 'Instagram'
+  !accountsRead.value
+    ? 'Meta'
+    : accounts.value.get(id)?.platform === 'facebook'
+      ? 'Facebook'
+      : 'Instagram'
 
 const CANCELLABLE = new Set(['scheduled', 'preparing', 'ready', 'retrying', 'failed'])
 const rows = computed(() =>
   (outcome.value?.destinations ?? []).map((d) => {
     const a = accounts.value.get(d.accountId)
-    const state = targetStateOf(d.status, t)
+    const state = targetStateOf(d.status, t, platformName(d.accountId))
     const reason =
       d.status === 'failed' && d.errorCode
         ? t(
@@ -136,20 +146,37 @@ const rows = computed(() =>
               { platform: platformName(d.accountId) },
             )
           : d.status === 'retrying' && d.nextAttemptAt
-            ? t('posts.outcome.retryAt', { time: formatTime(d.nextAttemptAt) })
+            ? t(
+                d.errorCode === 'media_unreachable'
+                  ? 'posts.outcome.retryFilesAt'
+                  : 'posts.outcome.retryAt',
+                { time: formatTime(d.nextAttemptAt) },
+              )
             : d.status === 'unknown'
               ? t('posts.outcome.searching', { platform: platformName(d.accountId) })
-              : null
+              : d.status === 'removed' && d.removedAt
+                ? t('posts.outcome.removedText', {
+                    platform: platformName(d.accountId),
+                    when: formatRelative(d.removedAt, {
+                      timeZone: current.value.timezone,
+                      sentence: true,
+                    }),
+                  })
+                : null
     return {
       ...d,
-      platform: a?.platform ?? 'instagram',
+      // the link of a post taken off opens nothing
+      permalink: d.status === 'removed' ? null : d.permalink,
+      platform: a?.platform ?? (accountsRead.value ? ('instagram' as const) : null),
       name: accountName(d.accountId),
       state: state.label,
       tone: state.tone,
       reason,
       // the reel is out: its cover on Facebook did not follow (D-120.9)
       coverNote:
-        d.status !== 'cancelled' && (d.cover === 'no_permission' || d.cover === 'failed')
+        d.status !== 'cancelled' &&
+        d.status !== 'removed' &&
+        (d.cover === 'no_permission' || d.cover === 'failed')
           ? t(`posts.outcome.cover.${d.cover}`)
           : null,
       // the invitations went out with a post Meta has: their answers can be read (D-125)
@@ -158,6 +185,7 @@ const rows = computed(() =>
         d.collaborators.notSentCode === null &&
         (d.status === 'published' || d.status === 'verifying' || d.status === 'confirmed'),
       canRetry: mayRetry.value && (d.status === 'failed' || d.status === 'problem'),
+      canRepublish: mayRetry.value && d.status === 'removed',
       canVerify: mayRetry.value && d.status === 'problem',
       canCancel: mayCancel.value && CANCELLABLE.has(d.status) && current.value.status !== 'paused',
       openLabel: t('posts.outcome.open', { platform: platformName(d.accountId) }),
@@ -315,6 +343,13 @@ async function retryAnyway() {
 }
 const verify = (accountId: string) =>
   act(`verified-${accountId}`, destination(accountId, 'verified'))
+/** «Pubblica di nuovo» asks first: it makes a new post, the one taken off does not come back. */
+const republish = ref<string | null>(null)
+async function republishConfirmed() {
+  const id = republish.value
+  republish.value = null
+  if (id) await act(`republish-${id}`, destination(id, 'republish'))
+}
 const cancelOne = ref<string | null>(null)
 async function cancelConfirmed() {
   const id = cancelOne.value
@@ -423,24 +458,25 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
         </div>
       </div>
 
-      <p v-if="problem" role="alert" class="rounded-card border-2 border-(--app-danger) px-4 py-3">
-        {{ problem }}
-      </p>
+      <PageProblem v-if="problem" :title="problem" />
 
       <!-- a post in pause (§10.4, P5): who manages the posts of others resumes or cancels it -->
-      <section
+      <PageProblem
         v-if="paused"
-        class="flex flex-col gap-3 rounded-card border border-(--app-warning-soft) bg-(--app-warning-soft) px-4 py-3"
+        quiet
+        tone="warning"
+        :title="$t('posts.outcome.pausedTitle')"
+        :detail="
+          [$t('posts.outcome.pausedText'), mayManage ? '' : $t('posts.outcome.pausedAskManager')]
+            .filter(Boolean)
+            .join(' ')
+        "
         data-outcome-paused
       >
-        <p>
-          <strong class="font-semibold">{{ $t('posts.outcome.pausedTitle') }}</strong>
-          {{ $t('posts.outcome.pausedText') }}
-        </p>
-        <template v-if="mayManage">
+        <template v-if="mayManage" #below>
           <div
             v-if="resumeWhen"
-            class="flex flex-wrap items-center gap-2.5"
+            class="mb-3 flex flex-wrap items-center gap-2.5"
             data-outcome-resume-when
           >
             <p class="w-full text-detail">{{ $t('posts.outcome.resumeWhen') }}</p>
@@ -452,7 +488,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             <UButton
               color="neutral"
               variant="outline"
-              icon="i-lucide-play"
+              size="sm"
               :loading="busy === 'resume'"
               :aria-disabled="resumeIncomplete || undefined"
               data-outcome-resume
@@ -463,6 +499,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             <UButton
               color="neutral"
               variant="outline"
+              size="sm"
               :loading="busy === 'cancel-paused'"
               @click="cancelPaused = true"
             >
@@ -470,8 +507,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
             </UButton>
           </div>
         </template>
-        <p v-else class="text-detail">{{ $t('posts.outcome.pausedAskManager') }}</p>
-      </section>
+      </PageProblem>
 
       <div
         class="grid grid-cols-[minmax(0,1fr)_25rem] items-start gap-x-16 gap-y-8 max-lg:grid-cols-1"
@@ -553,9 +589,18 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
               :text="$t('posts.outcome.loadFailed')"
               @retry="read()"
             />
-            <ListSkeleton v-else-if="!outcome" />
+            <ListSkeleton
+              v-else-if="!outcome || (!accountsRead && profilesStatus !== 'error')"
+              :label="$t('posts.outcome.loading')"
+            />
+            <LoadFailed
+              v-if="outcome && !accountsRead && profilesStatus === 'error'"
+              :text="$t('client.profilesLoadError')"
+              data-outcome-profiles-failed
+              @retry="emit('retryProfiles')"
+            />
             <ul
-              v-else
+              v-if="outcome && (accountsRead || profilesStatus === 'error')"
               class="divide-y divide-(--app-border) rounded-card border border-(--app-border) bg-(--app-surface)"
               data-outcome-list
             >
@@ -567,9 +612,15 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                 :data-status="row.status"
               >
                 <!-- the icon on the line of the name, as in screen 13 (R18) -->
-                <PlatformIcons :platforms="[row.platform]" />
+                <PlatformIcons v-if="row.platform" :platforms="[row.platform]" />
+                <UIcon
+                  v-else
+                  name="i-lucide-circle-user"
+                  class="size-4 text-(--app-text-muted)"
+                  aria-hidden="true"
+                />
                 <div class="flex min-w-0 items-center justify-between gap-3">
-                  <span class="min-w-0 truncate font-medium">{{ row.name }}</span>
+                  <span class="min-w-0 truncate font-semibold">{{ row.name }}</span>
                   <StatusDot :label="row.state" :tone="row.tone" />
                 </div>
                 <div
@@ -579,6 +630,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                     row.coverNote ||
                     row.collaborators ||
                     row.canRetry ||
+                    row.canRepublish ||
                     row.canVerify ||
                     row.canCancel
                   "
@@ -614,7 +666,7 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                     @refresh="refreshCollaborators"
                   />
                   <div
-                    v-if="row.canRetry || row.canVerify || row.canCancel"
+                    v-if="row.canRetry || row.canRepublish || row.canVerify || row.canCancel"
                     class="flex flex-wrap gap-2 pt-1"
                   >
                     <UButton
@@ -623,7 +675,6 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                       variant="outline"
                       size="sm"
                       icon="i-lucide-rotate-cw"
-                      class="max-md:min-h-control"
                       :loading="busy === `retry-${row.accountId}`"
                       :aria-label="$t('posts.outcome.retryOn', { account: row.name })"
                       data-outcome-retry
@@ -632,12 +683,24 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
                       {{ $t('posts.outcome.retry') }}
                     </UButton>
                     <UButton
+                      v-if="row.canRepublish"
+                      color="neutral"
+                      variant="outline"
+                      size="sm"
+                      icon="i-lucide-send"
+                      :loading="busy === `republish-${row.accountId}`"
+                      :aria-label="$t('posts.outcome.republishOn', { account: row.name })"
+                      data-outcome-republish
+                      @click="republish = row.accountId"
+                    >
+                      {{ $t('posts.outcome.republish') }}
+                    </UButton>
+                    <UButton
                       v-if="row.canVerify"
                       color="neutral"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       icon="i-lucide-check"
-                      class="max-md:min-h-control"
                       :loading="busy === `verified-${row.accountId}`"
                       :aria-label="$t('posts.outcome.markVerifiedOn', { account: row.name })"
                       @click="verify(row.accountId)"
@@ -670,10 +733,11 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
 
           <!-- the post's statistics (plan 12b, Task S3), when the agency uses them -->
           <InsightsPost
-            v-if="org.organization.value?.modules.insights && rows.some((r) => r.permalink)"
+            v-if="org.organization.value?.modules.insights"
             :workspace-id="client.id"
             :post-id="current.id"
             :account-name="accountName"
+            :platform-name="platformName"
           />
 
           <!-- «Attività», from the log and from the calls -->
@@ -710,19 +774,29 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
       @update:open="(v: boolean) => !v && (checkFirst = null)"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton
-            color="neutral"
-            variant="outline"
-            class="min-h-control"
-            @click="checkFirst = null"
-          >
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton class="min-h-control" @click="retryAnyway">
-            {{ $t('posts.outcome.retry') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="checkFirst = null">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton @click="retryAnyway">
+          {{ $t('posts.outcome.retry') }}
+        </UButton>
+      </template>
+    </UModal>
+    <UModal
+      :open="republish !== null"
+      :title="
+        $t('posts.outcome.republishTitle', { account: republish ? accountName(republish) : '' })
+      "
+      :description="$t('posts.outcome.republishText')"
+      @update:open="(v: boolean) => !v && (republish = null)"
+    >
+      <template #footer>
+        <UButton color="neutral" variant="ghost" @click="republish = null">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton data-outcome-republish-confirm @click="republishConfirmed">
+          {{ $t('posts.outcome.republish') }}
+        </UButton>
       </template>
     </UModal>
     <UModal
@@ -734,19 +808,12 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
       @update:open="(v: boolean) => !v && (cancelOne = null)"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton
-            color="neutral"
-            variant="outline"
-            class="min-h-control"
-            @click="cancelOne = null"
-          >
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton color="error" class="min-h-control" @click="cancelConfirmed">
-            {{ $t('posts.outcome.cancelOne') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="cancelOne = null">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton color="error" @click="cancelConfirmed">
+          {{ $t('posts.outcome.cancelOne') }}
+        </UButton>
       </template>
     </UModal>
     <UModal
@@ -755,19 +822,12 @@ useHead({ title: () => `${title.value} · ${props.client.name}` })
       :description="$t('posts.outcome.cancelPausedText')"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton
-            color="neutral"
-            variant="outline"
-            class="min-h-control"
-            @click="cancelPaused = false"
-          >
-            {{ $t('posts.confirm.back') }}
-          </UButton>
-          <UButton color="error" class="min-h-control" @click="cancelPausedConfirmed">
-            {{ $t('posts.outcome.cancelPaused') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="cancelPaused = false">
+          {{ $t('posts.confirm.back') }}
+        </UButton>
+        <UButton color="error" @click="cancelPausedConfirmed">
+          {{ $t('posts.outcome.cancelPaused') }}
+        </UButton>
       </template>
     </UModal>
     <BulkDuplicateDialog

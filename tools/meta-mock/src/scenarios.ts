@@ -33,6 +33,13 @@ export interface ScenarioOptions {
   permissions_added: { permissions?: string[]; token?: string }
   /** The node disappears from every list and its own id answers 100/33. */
   asset_removed: { id: string }
+  /**
+   * A published post taken off by a person (or by Meta): out of every list, and its own id
+   * answers `code`: 33 (100/33, the default), or 10 as a real Page's post did on 29/12/2026.
+   */
+  post_deleted: { id: string; code?: 10 | 33 }
+  /** The post of `post_deleted` is on the account again (an Instagram post archived, then back). */
+  post_restored: { id: string }
   /** `content_publishing_limit` reports the whole quota used, and `media_publish` answers 9/2207042. */
   quota_exhausted: { igUserId?: string }
   /**
@@ -40,8 +47,27 @@ export interface ScenarioOptions {
    * status reads, then `FINISHED`.
    */
   container_in_progress: { reads?: number; all?: boolean; times?: number }
-  /** Containers created from now end in `ERROR` (status 2207026, a video Meta cannot read). */
-  container_error: { times?: number }
+  /**
+   * Containers created from now end in `ERROR`: status 2207026 (a video Meta cannot read), or
+   * `code` 2207077 (seen with the files' host down, 29/12/2026: Meta does not document it).
+   */
+  container_error: { code?: '2207026' | '2207077'; times?: number }
+  /**
+   * Instagram: a container for a video sent as bytes (`upload_type=resumable`) is refused with
+   * `code` (10, no permission): the case Meta documents for apps without Login for Business.
+   */
+  resumable_refused: { code?: 10 | 100; times?: number }
+  /**
+   * The connection of a video sent as bytes drops: `midway` (the default) nothing is kept, as
+   * real Meta did on 30/12/2026; `answer` the video arrived whole and only the answer is lost.
+   */
+  upload_interrupted: { at?: 'midway' | 'answer'; times?: number }
+  /**
+   * Instagram: the bytes all sent are answered with `ProcessingFailedError`, as real Meta did 3
+   * times out of 4 with 114 MB (30/12/2026). The video may be there all the same: `now` (the
+   * default), `later` (from the second read of its container) or `never`.
+   */
+  upload_processing_failed: { arrives?: 'now' | 'later' | 'never'; times?: number }
   /** Every container read or published from now is `EXPIRED`: `media_publish` answers -2/2207020. */
   container_expired: { times?: number }
   /**

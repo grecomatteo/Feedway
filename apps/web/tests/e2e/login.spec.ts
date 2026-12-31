@@ -262,6 +262,13 @@ test('an existing user accepts an invite after signing in, without a password fo
   await expect(page).toHaveURL(new RegExp(`/${organizationSlug}$`))
 })
 
+test('an invite link no longer valid is not a dead end: «Vai all’accesso»', async ({ page }) => {
+  await page.goto('/attiva/non-esiste')
+  await expect(page.getByRole('alert')).toContainText('non è valido o è scaduto')
+  await page.getByRole('link', { name: "Vai all'accesso" }).click()
+  await expect(page).toHaveURL(/\/accedi$/)
+})
+
 // Without the system email the page tells to ask the agency (MAIL_NOT_CONFIGURED, covered by
 // email-change.int.test.ts): the test server always has a mailer.
 test('forgot password answers the same whether or not the address exists', async ({ page }) => {
@@ -374,7 +381,8 @@ test('the system email page is for the platform administrator only', async ({ pa
   await dialog.getByLabel('Password').fill(E2E_PASSWORD)
   await dialog.getByRole('button', { name: 'Conferma' }).click()
   await expect(page.getByRole('status')).toHaveText('Modifiche salvate.')
-  await expect(page.getByText('Configurata', { exact: true })).toBeVisible()
+  // set up, it says nothing: only «Non configurata» is written
+  await expect(page.getByText('Non configurata', { exact: true })).toHaveCount(0)
   await expect(page.getByLabel('Password SMTP')).toHaveValue('')
   await overlaysClosed(page)
   expect((await axe(page)).violations).toEqual([])

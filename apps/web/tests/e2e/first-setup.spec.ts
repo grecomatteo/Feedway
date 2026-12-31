@@ -40,7 +40,7 @@ test('first setup: the five steps, interrupted and taken up again', async ({ pag
   // step 1: the app, checked by Meta
   await page.getByLabel('App ID').fill(META_MOCK.app.id)
   await page.getByLabel('App Secret').fill(META_MOCK.app.secret)
-  await page.getByRole('button', { name: 'Salva e verifica' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   // the sign-in may still count as a recent confirmation
   const dialog = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   const next = current(page).filter({ hasText: "Crea l'utente di sistema" })
@@ -72,7 +72,7 @@ test('first setup: the five steps, interrupted and taken up again', async ({ pag
   await page.getByRole('button', { name: 'Incolla il token', exact: true }).click()
   const token = page.getByRole('dialog', { name: 'Incolla il token' })
   await token.getByLabel("Token dell'utente di sistema").fill(META_MOCK.tokens.systemUser)
-  await token.getByRole('button', { name: 'Verifica e salva' }).click()
+  await token.getByRole('button', { name: 'Salva', exact: true }).click()
   await expect(current(page)).toContainText('Importa gli account')
 
   // step 5: the accounts, one proposed client per profile (the import of Clienti, plan 04 Task 5c)

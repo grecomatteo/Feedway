@@ -38,22 +38,15 @@ const rows = computed<AgentRow[]>(() =>
 
 <template>
   <SettingsShell>
-    <p v-if="!data && !error" role="status">{{ $t('account.loading') }}</p>
-    <div v-else-if="error" role="alert" class="space-y-3">
-      <p class="flex items-center gap-2 text-(--app-danger)">
-        <UIcon name="i-lucide-triangle-alert" aria-hidden="true" />
-        {{ $t('agents.list.loadError') }}
-      </p>
-      <UButton color="neutral" variant="outline" @click="() => refresh()">
-        {{ $t('account.retry') }}
-      </UButton>
-    </div>
+    <ListSkeleton v-if="!data && !error" :label="$t('account.loading')" />
+    <LoadFailed v-else-if="error" :text="$t('agents.list.loadError')" @retry="() => refresh()" />
     <template v-else-if="data">
       <!-- the list first, then the guide, closed (review 1/12, n. 8) -->
       <AgentConnectionList
         :title="$t('agents.list.mine')"
         :items="rows"
-        :empty="$t('agents.list.emptyMine')"
+        :empty="$t('agents.list.empty')"
+        :empty-text="$t('agents.list.emptyMine')"
         @changed="() => refresh()"
       />
       <AgentGuide :mcp-url="data.mcpUrl" />

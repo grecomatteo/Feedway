@@ -13,6 +13,8 @@ const props = defineProps<{
   postId: string
   /** the account's name as the page writes it */
   accountName: (accountId: string) => string
+  /** «Instagram», «Facebook» */
+  platformName: (accountId: string) => string
 }>()
 const { t } = useI18n()
 const org = useOrganization()
@@ -134,7 +136,7 @@ async function refreshItem(item: PostInsightsTarget) {
     >
       <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <PlatformIcons :platforms="[item.platform]" />
-        <span class="min-w-0 flex-1 truncate font-medium">{{ accountName(item.accountId) }}</span>
+        <span class="min-w-0 flex-1 truncate font-semibold">{{ accountName(item.accountId) }}</span>
         <span class="flex items-center gap-1 text-detail text-(--app-text-muted)">
           <span aria-live="polite"
             >{{
@@ -146,11 +148,11 @@ async function refreshItem(item: PostInsightsTarget) {
             ></span
           >
           <UButton
+            v-if="!item.removed"
             color="neutral"
-            variant="ghost"
+            variant="outline"
             size="sm"
             icon="i-lucide-refresh-cw"
-            class="text-detail"
             :class="afterOf(item) ? 'opacity-50' : ''"
             :aria-disabled="afterOf(item) || busy ? 'true' : undefined"
             :loading="busy === item.id"
@@ -159,10 +161,17 @@ async function refreshItem(item: PostInsightsTarget) {
           >
         </span>
       </div>
-      <p v-if="!item.readAt" class="text-detail text-(--app-text-muted)">
+      <p v-if="item.removed" class="mb-3 text-detail text-(--app-text-muted)" data-insights-stopped>
+        {{
+          item.readAt
+            ? t('insights.post.stopped', { platform: platformName(item.accountId) })
+            : t('insights.post.stoppedUnread', { platform: platformName(item.accountId) })
+        }}
+      </p>
+      <p v-if="!item.readAt && !item.removed" class="text-detail text-(--app-text-muted)">
         {{ t('insights.post.arriving') }}
       </p>
-      <dl v-else class="grid grid-cols-3 gap-x-4 gap-y-3">
+      <dl v-else-if="item.readAt" class="grid grid-cols-3 gap-x-4 gap-y-3">
         <div v-for="n in numbersOf(item)" :key="n.key" class="flex min-w-0 flex-col">
           <dt class="truncate text-detail text-(--app-text-muted)">{{ n.label }}</dt>
           <dd class="font-semibold tabular-nums">
@@ -172,6 +181,9 @@ async function refreshItem(item: PostInsightsTarget) {
       </dl>
     </div>
     <p v-if="note" class="text-detail text-(--app-text-muted)" role="status">{{ note }}</p>
-    <p class="text-detail text-(--app-text-muted)">{{ t('insights.post.note') }}</p>
+    <!-- nothing is read again once the post is off every account -->
+    <p v-if="items.some((i) => !i.removed)" class="text-detail text-(--app-text-muted)">
+      {{ t('insights.post.note') }}
+    </p>
   </section>
 </template>

@@ -7,8 +7,8 @@ import { cardLook, type CalendarCardInfo } from '~/utils/calendar'
  * the text, under it the client and the labels, and the state at the end. A content of the plan
  * has a dashed square with its format. The whole row opens the post, or the plan on its day. Used
  * by the day's sheet, by the day under the month on a phone and by the list (plan 09 Scelta 2).
- * A post this person may move has its «⋯» at the end, with «Sposta…» (plan 09 Task 4), and
- * «Elimina» for a draft (Scelta 12).
+ * A post this person may move has its «⋯» at the end, with «Sposta…» (plan 09 Task 4) and, for a
+ * draft, «Elimina» (Scelta 12).
  * In the list's «Bozze» and «Eliminati» the rows can be chosen (`selecting`): a box in front,
  * and the row ticks it instead of opening the post. On a touch screen a long press on a row
  * starts the choice (`holdable`).
@@ -31,14 +31,13 @@ const emit = defineEmits<{ open: []; toggle: []; hold: [] }>()
 const { t } = useI18n()
 const plan = computed(() => cardLook(props.card) === 'plan')
 const expected = computed(
-  () => props.card.status === 'scheduled' && cardLook(props.card) !== 'alert',
+  () =>
+    (props.card.status === 'scheduled' && cardLook(props.card) !== 'alert') ||
+    // «Bozza» under «Bozze senza data» would say its title again on every row
+    (props.untimed && props.card.status === 'draft'),
 )
 const moving = inject(CALENDAR_MOVING, null)
 const actions = computed(() => (props.selecting ? [] : (moving?.actionsOf(props.card) ?? [])))
-/** a draft this person may send to «Eliminati»: the bin in sight, not inside the «⋯» */
-const trash = computed(() =>
-  !props.selecting && props.card.trashable && moving?.trash ? moving.trash : null,
-)
 
 // ---- the long press: half a second still on a touch screen
 const HOLD_MS = 500
@@ -94,7 +93,7 @@ function click(e: MouseEvent) {
     </span>
     <NuxtLink
       :to="card.to"
-      class="grid min-h-row min-w-0 flex-1 items-center gap-x-3 px-5 py-2 select-none hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) max-md:px-4"
+      class="grid min-h-row min-w-0 flex-1 items-center gap-x-3 px-4 py-2 select-none hover:bg-(--app-nav-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--app-focus) max-md:px-3.5"
       :class="[
         untimed ? 'grid-cols-[2.5rem_minmax(0,1fr)]' : 'grid-cols-[3rem_2.5rem_minmax(0,1fr)]',
         selecting ? 'ps-2 max-md:ps-2' : '',
@@ -116,7 +115,7 @@ function click(e: MouseEvent) {
         v-if="!untimed"
         class="tabular-nums"
         data-row-time
-        :class="card.time ? 'font-semibold' : 'text-(--app-text-muted)'"
+        :class="card.time ? '' : 'text-(--app-text-muted)'"
         >{{ card.time ?? '—' }}</span
       >
       <span
@@ -138,7 +137,7 @@ function click(e: MouseEvent) {
             named
             class="text-[14px] text-(--app-text-muted)"
           />
-          <span class="truncate font-medium">{{ card.title }}</span>
+          <span class="truncate font-semibold">{{ card.title }}</span>
         </span>
         <span class="flex items-center gap-2.5 text-detail text-(--app-text-muted)">
           <span v-if="showClient" class="min-w-0 truncate" data-card-client>{{ card.client }}</span>
@@ -163,7 +162,7 @@ function click(e: MouseEvent) {
               aria-hidden="true"
             />{{ card.note }}</span
           >
-          <span class="flex-1" />
+          <span class="flex-1 max-md:hidden" />
           <PlatformIcons
             v-if="card.platforms.length > 0"
             :platforms="card.platforms"
@@ -183,21 +182,11 @@ function click(e: MouseEvent) {
       </span>
     </NuxtLink>
     <div
-      v-if="actions.length > 0 || trash"
+      v-if="actions.length > 0"
       class="flex shrink-0 items-center pe-2 max-md:pe-1"
       data-card-actions
     >
-      <UButton
-        v-if="trash"
-        color="neutral"
-        variant="ghost"
-        icon="i-lucide-trash-2"
-        class="size-11 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
-        :aria-label="t('trash.actionFor', { name: card.title })"
-        data-card-trash
-        @click="trash(card)"
-      />
-      <RowActions v-if="actions.length > 0" :name="card.title" :items="actions" />
+      <RowActions :name="card.title" :items="actions" />
     </div>
   </div>
 </template>

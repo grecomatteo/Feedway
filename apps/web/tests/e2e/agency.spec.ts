@@ -133,11 +133,13 @@ test('context switcher: hidden and unknown client slugs fall back the same way',
     await expect(clientList(p)).toBeVisible()
     // the page drawn by the server, then run by the browser
     await expect(p.locator('[data-ready]')).toHaveCount(1)
+    await expect(p.locator('main .skeleton')).toHaveCount(0)
     const hiddenHtml = await p.getByRole('main').innerHTML()
     const unknown = await p.goto(`/${org}/spazi?spazio=non-esiste`)
     await expect(clientList(p)).toBeVisible()
     // the page drawn by the server, then run by the browser
     await expect(p.locator('[data-ready]')).toHaveCount(1)
+    await expect(p.locator('main .skeleton')).toHaveCount(0)
     const unknownHtml = await p.getByRole('main').innerHTML()
     expect(hidden?.status()).toBe(unknown?.status())
     expect(hiddenHtml).toBe(unknownHtml)
@@ -426,16 +428,16 @@ test('the owner passes ownership to an admin and becomes admin', async ({ page }
   await signInWithTotp(page.request, owner)
   await page.goto(`/${owner.organizationSlug}/utenti`)
   await page.getByRole('button', { name: `Azioni per ${owner.name}` }).click()
-  await page.getByRole('menuitem', { name: 'Passa la proprietà' }).click()
+  await page.getByRole('menuitem', { name: "Cedi l'agenzia" }).click()
   const dialog = page.getByRole('dialog')
   // with nobody chosen the button reads as off but says what is missing (aria-disabled, not a
   // dead button)
-  const pass = dialog.getByRole('button', { name: 'Passa la proprietà' })
+  const pass = dialog.getByRole('button', { name: "Cedi l'agenzia" })
   await expect(pass).toBeDisabled()
   await pass.click({ force: true })
-  await expect(dialog.getByText('Scegli a chi passarla.')).toBeVisible()
+  await expect(dialog.getByText('Scegli a chi cederla.')).toBeVisible()
   await dialog.getByRole('radio', { name: admin.name }).check()
-  await dialog.getByRole('button', { name: 'Passa la proprietà' }).click()
+  await dialog.getByRole('button', { name: "Cedi l'agenzia" }).click()
   await confirmWithPassword(page)
   // the role changed, so both are signed out everywhere: the former owner signs in again
   await expect(page).toHaveURL(/\/accedi\?/)
@@ -477,10 +479,10 @@ test('agency screens have no a11y violations', async ({ page }) => {
   expect((await axe(page)).violations).toEqual([])
   // the log shows what just happened
   await page.goto(`/${org}/impostazioni/registro`)
-  // one table per day, the newest first (review 1/12)
-  await expect(page.getByRole('table', { name: /^Registro attività · Oggi/ })).toContainText(
-    'ha creato un cliente',
-  )
+  // one list with a band per day, the newest first
+  const log = page.getByRole('table', { name: 'Registro attività' })
+  await expect(log.locator('[data-audit-day]').first()).toContainText('Oggi')
+  await expect(log).toContainText('ha creato un cliente')
 })
 
 test('the old addresses of the log and of the privacy page still lead there', async ({ page }) => {

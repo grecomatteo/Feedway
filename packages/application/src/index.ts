@@ -82,6 +82,7 @@ export type {
   RestoreCheckResult,
 } from './ports/backups.js'
 export type { DiskGauge } from './ports/disk-gauge.js'
+export type { MediaHostAddress, MediaHostProbe } from './ports/media-host-probe.js'
 export { MAINTENANCE_RUN_STATUSES } from './ports/maintenance-runs.js'
 export type {
   MaintenanceRemoved,
@@ -480,6 +481,8 @@ export type {
   PlatformLoad,
   PlatformQuota,
   PlatformPublisher,
+  PublishedRef,
+  StillThere,
   PlatformPublishers,
   CoverImage,
   PublishFile,
@@ -491,5 +494,6 @@ export type {
   StepUsage,
   VerifyContext,
   VerifyResult,
+  VideoBytes,
 } from './ports/platform-publisher.js'
 export * from './platforms/meta/index.js'

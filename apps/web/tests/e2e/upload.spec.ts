@@ -362,6 +362,18 @@ test('the same file uploaded again is taken, and its row says it is already ther
     'Uguale a «frame.jpg», già nella libreria. Se non ti serve, eliminalo.',
   )
   await expect(row(page, 'frame.jpg').locator('[data-upload-duplicate]')).toHaveCount(0)
+
+  // the copy goes from its own row, with the window of «Elimina» in the library (control 29/12)
+  await runMediaProcessJobs()
+  await expect(row(page, 'frame copia.jpg')).toHaveAttribute('data-state', 'ready', {
+    timeout: 20_000,
+  })
+  await row(page, 'frame copia.jpg').getByRole('button', { name: 'Elimina questa copia' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Eliminare «frame copia.jpg»?' })
+  await dialog.getByRole('button', { name: 'Elimina', exact: true }).click()
+  await expect(row(page, 'frame copia.jpg')).toHaveCount(0)
+  await expect(page.getByText('«frame copia.jpg» eliminato.')).toBeVisible()
+  await expect(row(page, 'frame.jpg')).toHaveCount(1)
 })
 
 test('an upload goes on while the person moves around the panel, in the corner (D-21)', async ({
@@ -393,6 +405,37 @@ test('an upload goes on while the person moves around the panel, in the corner (
   await dock.getByRole('link', { name: 'Apri la libreria' }).click()
   await expect(page.getByRole('list', { name: 'Libreria' }).getByRole('listitem')).toHaveCount(1)
   await expect(dock).toHaveCount(0)
+})
+
+// controllo generale 29/12: on an iPhone the bar at the bottom grows by the home indicator; the
+// uploads in the corner move up with it and never cover «Oggi» or «Nuovo post»
+test('on a phone with the home indicator, the uploads in the corner stay above the bar', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('mobile'), 'the bar at the bottom of the phone')
+  test.setTimeout(90_000)
+  // env(safe-area-inset-bottom) of an iPhone, which Chromium does not have
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.setProperty('--safe-bottom', '34px')
+    })
+  })
+  const { org } = await editorOnLibrary(page)
+  const gate = await holdPieces(page)
+  await input(page).setInputFiles(fixture('frame.jpg'))
+  await expect.poll(() => gate.held.length).toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'Panoramica' }).click()
+  const dock = page.getByTestId('uploads-dock')
+  await expect(dock).toBeVisible()
+  const bar = page.getByRole('navigation', { name: 'Navigazione principale' })
+  const dockBox = await dock.boundingBox()
+  const barBox = await bar.boundingBox()
+  expect(barBox?.height).toBeGreaterThanOrEqual(59 + 34)
+  expect((dockBox?.y ?? 0) + (dockBox?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0)
+  // the tab «Oggi» takes the tap, not the corner
+  await bar.getByRole('link', { name: /^Oggi/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/${org}(\\?.*)?$`))
+  await gate.release()
 })
 
 // prova 0.19.0, 2.2: all arrived, the corner closes by itself after six seconds; the pointer on

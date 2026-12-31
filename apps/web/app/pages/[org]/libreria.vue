@@ -11,7 +11,7 @@ definePageMeta({ layout: 'agency' })
 
 const org = useOrganization()
 const { t } = useI18n()
-const { data, status } = useWorkspaces()
+const { data, status, refresh } = useWorkspaces()
 const { workspace } = useActiveContext()
 
 useHead({ title: () => t('library.title') })
@@ -29,9 +29,11 @@ const client = computed(() =>
 // a Viewer everywhere, or a client whose library the person may not use: «Pagina non trovata»
 watchEffect(() => {
   if (status.value !== 'success') return
-  // archived clients count: their library is read only, not gone
-  const any = (data.value?.items ?? []).some((w) => usesLibrary(w))
-  const nothing = !any && !org.may.value.manageUsers
+  // archived clients count: their library is read only, not gone; nobody has a client yet: the
+  // page says so, as «Clienti» does
+  const clients = data.value?.items ?? []
+  const nothing =
+    clients.length > 0 && !clients.some((w) => usesLibrary(w)) && !org.may.value.manageUsers
   if (nothing || (workspace.value && !usesLibrary(workspace.value)))
     showError(createError({ statusCode: 404, statusMessage: 'Not Found' }))
 })
@@ -41,7 +43,6 @@ const library = ref<{
   uploadItems: { label: string; onSelect: () => void }[]
   filteredClient: WorkspaceView | null
 } | null>(null)
-const used = ref(0)
 </script>
 
 <template>
@@ -73,12 +74,10 @@ const used = ref(0)
       </PageHeader>
     </template>
 
-    <ListSkeleton v-if="status !== 'success'" :label="$t('library.loading')" :rows="3" />
+    <LoadFailed v-if="status === 'error'" :text="$t('workspaces.loadError')" @retry="refresh()" />
+    <TileSkeleton v-else-if="status !== 'success'" :label="$t('library.loading')" />
     <div v-else-if="client">
-      <p class="mb-3 text-detail text-(--app-text-muted) md:hidden">
-        {{ $t('library.usageOf', { used: formatBytes(used) }) }}
-      </p>
-      <MediaLibrary :key="client.id" :workspace="client" :clients="usable" @usage="used = $event" />
+      <MediaLibrary :key="client.id" :workspace="client" :clients="usable" />
     </div>
     <AgencyLibrary v-else-if="usable.length > 0" ref="library" :clients="usable" />
     <EmptyState v-else :title="$t('library.noClients')" icon="i-lucide-images" />

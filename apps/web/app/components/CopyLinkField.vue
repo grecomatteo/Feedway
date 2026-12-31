@@ -37,37 +37,26 @@ async function copy() {
           autoresize
           @focus="($event.target as HTMLTextAreaElement).select()"
         />
-        <UButton
-          class="min-h-control"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-copy"
-          @click="copy"
-          >{{ $t('copyLink.copy') }}</UButton
-        >
+        <UButton color="neutral" variant="outline" icon="i-lucide-copy" @click="copy">{{
+          $t('copyLink.copy')
+        }}</UButton>
       </div>
       <div v-else class="flex gap-2">
         <UInput
           :model-value="url"
           readonly
           class="w-full"
-          size="xl"
           @focus="($event.target as HTMLInputElement).select()"
         />
-        <UButton
-          class="min-h-control"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-copy"
-          @click="copy"
-          >{{ $t('copyLink.copy') }}</UButton
-        >
+        <UButton color="neutral" variant="outline" icon="i-lucide-copy" @click="copy">{{
+          $t('copyLink.copy')
+        }}</UButton>
       </div>
     </UFormField>
-    <p v-if="done" role="status" class="text-sm text-(--app-success)">
+    <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">
       {{ props.copied ?? $t('copyLink.copied') }}
     </p>
-    <p v-if="failed" role="alert" class="text-sm text-(--app-danger)">
+    <p v-if="failed" role="alert" class="text-detail text-(--app-danger)">
       {{ $t('copyLink.failed') }}
     </p>
   </div>

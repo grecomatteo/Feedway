@@ -3,7 +3,9 @@ import { instantToZoned, zonedToInstant } from '../time/index.js'
 import {
   isPastLatestStart,
   isTooLate,
+  isTooLateUnreachable,
   nextAttemptAt,
+  nextUnreachableAt,
   prepareAt,
   recheckAt,
   searchAt,
@@ -37,6 +39,22 @@ describe('nextAttemptAt (§9.5: 1, 5, 15 minutes after the failed step)', () => 
     expect(next).toEqual(plus(failed, 15))
     expect(rome(failed)).toBe('2026-10-25 02:55 +02:00')
     expect(rome(next as Date)).toBe('2026-10-25 02:10 +01:00')
+  })
+})
+
+describe('files Meta cannot reach (29/12/2026: Funnel down for half an hour)', () => {
+  const failedAt = at('2026-12-29T14:21:00Z')
+  it('rounds 1, 5 and then every 10 minutes, with no last one', () => {
+    expect([1, 2, 3, 4, 9].map((n) => nextUnreachableAt(failedAt, n))).toEqual(
+      [1, 5, 10, 10, 10].map((n) => plus(failedAt, n)),
+    )
+    expect(() => nextUnreachableAt(failedAt, 0)).toThrow()
+  })
+  it('in time for a day', () => {
+    expect(isTooLateUnreachable(failedAt, plus(failedAt, 24 * 60))).toBe(false)
+    expect(isTooLateUnreachable(failedAt, new Date(failedAt.getTime() + 24 * 60 * MIN + 1))).toBe(
+      true,
+    )
   })
 })
 

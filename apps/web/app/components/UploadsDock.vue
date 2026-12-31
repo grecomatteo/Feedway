@@ -120,7 +120,7 @@ watch(
     :aria-label="$t('upload.title')"
     data-testid="uploads-dock"
     :data-outcome="outcome.phase"
-    class="fixed right-2 bottom-20 left-2 z-40 rounded-lg border border-(--app-border) bg-(--app-surface) shadow-lg sm:left-auto sm:w-96 md:right-4 md:bottom-4"
+    class="fixed right-2 bottom-[calc(5rem+var(--safe-bottom))] left-2 z-40 rounded-control border border-(--app-border) bg-(--app-surface) shadow-lg sm:left-auto sm:w-96 md:right-4 md:bottom-4"
     @pointerenter="hovered = $event.pointerType === 'mouse'"
     @pointerleave="hovered = false"
     @pointerdown="pointerDown"
@@ -128,7 +128,7 @@ watch(
     @focusout="focusOut"
   >
     <header class="flex items-center gap-2 py-1 pr-1 pl-4">
-      <p class="min-w-0 flex-1 text-sm font-semibold">
+      <p class="min-w-0 flex-1 text-body font-semibold">
         {{ title }}
         <span v-if="busy.length > 0" class="font-normal text-(--app-text-muted) tabular-nums"
           >· {{ overall }}%</span
@@ -137,7 +137,6 @@ watch(
       <UButton
         color="neutral"
         variant="ghost"
-        class="size-11 justify-center"
         :icon="open ? 'i-lucide-chevron-down' : 'i-lucide-chevron-up'"
         :aria-label="open ? $t('upload.dock.collapse') : $t('upload.dock.expand')"
         :aria-expanded="open"
@@ -146,7 +145,6 @@ watch(
       <UButton
         color="neutral"
         variant="ghost"
-        class="size-11 justify-center"
         icon="i-lucide-x"
         :aria-label="leftover ? $t('upload.dock.hide') : $t('upload.dock.close')"
         @click="close"
@@ -163,7 +161,7 @@ watch(
       <div v-for="s in visible" :key="s.workspaceId" class="py-2">
         <p
           v-if="visible.length > 1 || clientOf(s)"
-          class="flex items-center justify-between gap-2 px-4 pb-1 text-xs text-(--app-text-muted)"
+          class="flex items-center justify-between gap-2 px-4 pb-1 text-caption text-(--app-text-muted)"
         >
           <span class="truncate">{{ clientOf(s)?.name }}</span>
           <NuxtLink v-if="libraryOf(s)" :to="libraryOf(s)!" class="shrink-0 underline">{{
@@ -182,8 +180,8 @@ watch(
               aria-hidden="true"
             />
             <div class="min-w-0 flex-1">
-              <p class="line-clamp-2 text-sm break-all" :title="i.name">{{ i.name }}</p>
-              <p class="text-xs" :class="tone(i)">{{ line(i) }}</p>
+              <p class="line-clamp-2 text-body break-all" :title="i.name">{{ i.name }}</p>
+              <p class="text-caption" :class="tone(i)">{{ line(i) }}</p>
               <div
                 v-if="showsBar(i)"
                 role="progressbar"
@@ -202,7 +200,7 @@ watch(
               v-if="canPause(i)"
               color="neutral"
               variant="ghost"
-              class="size-10 shrink-0 justify-center"
+              class="shrink-0"
               icon="i-lucide-pause"
               :aria-label="$t('upload.pauseFor', { name: i.name })"
               @click="s.pause(i)"
@@ -222,7 +220,7 @@ watch(
               v-else-if="canResume(i)"
               color="neutral"
               variant="ghost"
-              class="size-10 shrink-0 justify-center"
+              class="shrink-0"
               icon="i-lucide-play"
               :aria-label="$t('upload.resumeFor', { name: i.name })"
               @click="s.resume(i)"
@@ -231,7 +229,7 @@ watch(
               v-if="canCancel(i)"
               color="neutral"
               variant="ghost"
-              class="size-10 shrink-0 justify-center"
+              class="shrink-0"
               icon="i-lucide-x"
               :aria-label="$t('upload.cancelFor', { name: i.name })"
               @click="s.cancel(i)"
@@ -240,7 +238,7 @@ watch(
               v-else-if="!showsBar(i)"
               color="neutral"
               variant="ghost"
-              class="size-10 shrink-0 justify-center"
+              class="shrink-0"
               icon="i-lucide-x"
               :aria-label="$t('upload.dismissFor', { name: i.name })"
               @click="s.dismiss(i)"

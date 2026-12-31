@@ -24,7 +24,7 @@ watchEffect(() => {
   <div class="grid gap-5">
     <div class="grid gap-1 text-center">
       <h1>{{ $t('app.share.title') }}</h1>
-      <p v-if="agencies.length > 1" class="text-(--app-text-muted)">
+      <p v-if="agencies.length > 1" class="text-detail text-(--app-text-muted)">
         {{ $t('app.share.chooseAgency') }}
       </p>
     </div>

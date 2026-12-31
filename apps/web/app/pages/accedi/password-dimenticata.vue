@@ -41,10 +41,22 @@ async function submit() {
 <template>
   <div class="space-y-5">
     <h1 class="text-center">{{ $t('forgot.title') }}</h1>
-    <p v-if="outcome === 'sent'" role="status">{{ $t('forgot.sent') }}</p>
-    <p v-else-if="outcome === 'no_mail'" role="status">{{ $t('forgot.noMail') }}</p>
+    <p
+      v-if="outcome === 'sent'"
+      role="status"
+      class="text-center text-detail text-(--app-text-muted)"
+    >
+      {{ $t('forgot.sent') }}
+    </p>
+    <p
+      v-else-if="outcome === 'no_mail'"
+      role="status"
+      class="text-center text-detail text-(--app-text-muted)"
+    >
+      {{ $t('forgot.noMail') }}
+    </p>
     <template v-else>
-      <p>{{ $t('forgot.explain') }}</p>
+      <p class="text-center text-detail text-(--app-text-muted)">{{ $t('forgot.explain') }}</p>
       <form method="post" class="space-y-4" novalidate @submit.prevent="submit">
         <fieldset :disabled="!ready" class="min-w-0 space-y-4">
           <UFormField
@@ -53,15 +65,15 @@ async function submit() {
             required
             :error="problem ?? undefined"
           >
-            <UInput v-model="email" type="email" autocomplete="email" class="w-full" size="xl" />
+            <UInput v-model="email" type="email" autocomplete="email" class="w-full" />
           </UFormField>
-          <UButton type="submit" block size="xl" class="min-h-12" :loading="sending">
+          <UButton type="submit" block :loading="sending">
             {{ $t('forgot.submit') }}
           </UButton>
         </fieldset>
       </form>
     </template>
-    <UButton class="min-h-control" color="neutral" variant="link" to="/accedi">
+    <UButton color="neutral" variant="link" to="/accedi">
       {{ $t('verify.back') }}
     </UButton>
   </div>

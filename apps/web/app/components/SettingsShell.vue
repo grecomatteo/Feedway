@@ -3,10 +3,9 @@
  * One «Impostazioni» for everything (Matteo, 13/11; screens 23–26): the person's own pages and,
  * for who may see them, the agency's, in a menu on the left; below 1024 px (a phone, a tablet, a
  * narrow window beside the side bar) the menu is a drop-down above the page (D-120.8). The
- * addresses stay where they were (`/account/*`, `/<agenzia>/impostazioni/*`), so the links in the emails keep working; only the shell around them is shared. `wide` lets the
- * page use the whole width (a table: Integrazioni, Registro attività), otherwise it stops at 720.
+ * addresses stay where they were (`/account/*`, `/<agenzia>/impostazioni/*`), so the links in the emails keep working; only the shell around them is shared. Every page stops
+ * at the same width, `--container-settings`.
  */
-withDefaults(defineProps<{ wide?: boolean }>(), { wide: false })
 const route = useRoute()
 const org = useOrganization()
 const { t } = useI18n()
@@ -106,8 +105,7 @@ const menu = computed(() =>
     </template>
 
     <div
-      class="grid gap-12 max-lg:block"
-      :class="wide ? 'lg:grid-cols-[208px_minmax(0,1fr)]' : 'lg:grid-cols-[208px_minmax(0,720px)]'"
+      class="grid gap-12 max-xl:gap-8 max-lg:block lg:grid-cols-[208px_minmax(0,var(--container-settings))] lg:max-xl:grid-cols-[192px_minmax(0,1fr)]"
       data-settings
     >
       <nav :aria-label="$t('settings.title')" class="grid content-start gap-0.5 max-lg:hidden">
@@ -142,7 +140,7 @@ const menu = computed(() =>
         >
           <button
             type="button"
-            class="mb-5 flex h-11 w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-3 text-left md:max-w-sm lg:hidden"
+            class="mb-5 flex min-h-control w-full items-center gap-2 rounded-control border border-(--app-field-border) bg-(--app-surface) px-3 text-left md:max-w-sm lg:hidden"
             :aria-label="$t('settings.pick', { page: currentTab?.label ?? '' })"
             data-settings-pick
           >
@@ -160,7 +158,7 @@ const menu = computed(() =>
             />
           </button>
         </UDropdownMenu>
-        <div class="flex flex-col gap-8">
+        <div class="flex max-w-settings flex-col gap-8">
           <slot />
         </div>
       </div>

@@ -67,6 +67,25 @@ watch(
   },
   { immediate: true },
 )
+/** «Salva» is on only when something differs from what is saved */
+const dirty = computed(
+  () =>
+    form.password !== '' ||
+    form.host.trim() !== (settings.value?.host ?? '') ||
+    form.port !== (settings.value?.port ?? 587) ||
+    form.security !== (settings.value?.security ?? 'auto') ||
+    form.username.trim() !== (settings.value?.username ?? '') ||
+    form.from.trim() !== (settings.value?.from ?? ''),
+)
+/** when it was changed and tried: the one line under the title */
+const history = computed(() => {
+  const s = settings.value
+  if (!s) return null
+  const changed = t('systemEmail.updatedAt', { when: formatRelative(s.updatedAt) })
+  return s.verifiedAt
+    ? `${changed} ${t('systemEmail.verifiedAt', { when: formatRelative(s.verifiedAt) })}`
+    : changed
+})
 const portItems = [465, 587, 2525].map((p) => ({ value: p, label: String(p) }))
 const securityItems = computed(() => [
   { value: 'auto', label: t('systemEmail.securityAuto') },
@@ -145,24 +164,14 @@ async function sendTest() {
       :rows="3"
       :action="false"
     />
-    <LoadFailed v-else-if="error" :text="$t('account.loadError')" @retry="() => refresh()" />
+    <LoadFailed v-else-if="error" :text="$t('systemEmail.loadError')" @retry="() => refresh()" />
 
     <template v-else>
-      <SettingsGroup :title="$t('systemEmail.settings')">
-        <template #aside>
-          <StatusDot
-            :tone="settings ? 'success' : 'neutral'"
-            :label="settings ? $t('systemEmail.configured') : $t('systemEmail.notConfigured')"
-            class="text-detail"
-          />
+      <SettingsGroup :title="$t('systemEmail.settings')" :description="history">
+        <template v-if="!settings" #aside>
+          <StatusDot :label="$t('systemEmail.notConfigured')" class="text-detail" />
         </template>
         <form class="grid grid-cols-1 gap-4 p-4 sm:p-5" novalidate @submit.prevent="submit">
-          <p v-if="settings" class="text-detail text-(--app-text-muted)">
-            {{ $t('systemEmail.updatedAt', { when: formatRelative(settings.updatedAt) }) }}
-            <template v-if="settings.verifiedAt">
-              {{ $t('systemEmail.verifiedAt', { when: formatRelative(settings.verifiedAt) }) }}
-            </template>
-          </p>
           <UFormField
             :label="$t('systemEmail.host')"
             name="host"
@@ -193,7 +202,7 @@ async function sendTest() {
           </UFormField>
           <UFormField
             :label="$t('systemEmail.from')"
-            :help="$t('systemEmail.fromHelp')"
+            :description="$t('systemEmail.fromHelp')"
             name="from"
             required
             :error="fieldError('from')"
@@ -202,7 +211,7 @@ async function sendTest() {
           </UFormField>
           <UFormField
             :label="$t('systemEmail.password')"
-            :help="settings ? $t('systemEmail.passwordKeep') : undefined"
+            :description="settings ? $t('systemEmail.passwordKeep') : undefined"
             name="smtp-password"
             :required="!settings"
             :error="fieldError('password')"
@@ -214,26 +223,15 @@ async function sendTest() {
               class="w-full"
             />
           </UFormField>
-          <p v-if="saveError" role="alert" class="text-(--app-danger)">{{ saveError }}</p>
-          <div class="flex flex-wrap items-center gap-3">
-            <UButton type="submit" class="min-h-control" :loading="save.sending">
-              {{ $t('account.save') }}
-            </UButton>
-            <p v-if="save.done" role="status" class="flex items-center gap-1.5 text-detail">
-              <UIcon
-                name="i-lucide-circle-check"
-                class="size-4 text-(--app-success)"
-                aria-hidden="true"
-              />
-              {{ $t('account.saved') }}
-            </p>
-          </div>
+          <SaveRow :dirty="dirty" :sending="save.sending" :done="save.done" :problem="saveError" />
         </form>
       </SettingsGroup>
 
-      <SettingsGroup :title="$t('systemEmail.testTitle')">
+      <SettingsGroup
+        :title="$t('systemEmail.testTitle')"
+        :description="$t('systemEmail.testExplain')"
+      >
         <form class="grid gap-4 p-4 sm:p-5" novalidate @submit.prevent="sendTest">
-          <p class="text-detail text-(--app-text-muted)">{{ $t('systemEmail.testExplain') }}</p>
           <UFormField
             :label="$t('systemEmail.testTo')"
             name="test-to"
@@ -261,7 +259,7 @@ async function sendTest() {
           </div>
           <UButton
             type="submit"
-            class="min-h-control justify-self-start"
+            class="justify-self-start"
             color="neutral"
             variant="outline"
             :loading="test.sending"
@@ -276,10 +274,10 @@ async function sendTest() {
     </template>
     <!-- no bar at the top here: the way back to the panel, the settings and out -->
     <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-      <UButton v-if="home" :to="home" color="neutral" variant="ghost" icon="i-lucide-arrow-left">
+      <UButton v-if="home" :to="home" color="neutral" variant="outline" icon="i-lucide-arrow-left">
         {{ $t('nav.agency') }}
       </UButton>
-      <UButton to="/account" color="neutral" variant="ghost" icon="i-lucide-settings">
+      <UButton to="/account" color="neutral" variant="outline" icon="i-lucide-settings">
         {{ $t('nav.settings') }}
       </UButton>
       <SignOutButton />

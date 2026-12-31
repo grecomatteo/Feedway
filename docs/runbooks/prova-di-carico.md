@@ -45,4 +45,4 @@ In locale serve Docker e l'immagine: `docker build -f docker/Dockerfile -t app:c
 
 - I tempi del finto Graph API sono stimati, non misurati su Meta vera.
 - Il runner di GitHub non è la VPS: i limiti dei container sono gli stessi, il processore no. I numeri si confrontano tra una settimana e l'altra più che in assoluto.
-- Le foto sono tutte uguali e piccole (1080×1350): i video non sono nella prova, perché la loro conversione avviene subito dopo il caricamento e mai all'ora della pubblicazione (§16.6).
+- Le foto sono tutte uguali e piccole (1080×1350): i video non sono nella prova, perché la loro conversione avviene subito dopo il caricamento e mai all'ora della pubblicazione (§16.6). All'ora del post il worker li manda a Meta (ADR 030), a pezzi e al massimo 3 alla volta: contano la banda in uscita della VPS, non memoria e processore.

@@ -73,11 +73,15 @@ const size = computed(() => {
     .filter(Boolean)
     .join(' · ')
 })
-/** «oggi alle 10:14, da Marco Bassi» */
+/** «oggi alle 10:14, da Marco Bassi»; «…, dal cliente, con il link di Marco Bassi» (control 29/12) */
 const uploaded = computed(() => {
   const f = props.file
   if (!f) return ''
   const when = formatRelative(f.createdAt, { sentence: true })
+  if (f.fromClientLink)
+    return f.uploadedByName
+      ? t('library.detail.uploadedByClient', { when, name: f.uploadedByName })
+      : t('library.detail.uploadedByClientNoName', { when })
   return f.uploadedByName ? t('library.detail.uploadedBy', { when, name: f.uploadedByName }) : when
 })
 /** «Post di oggi, 18:00», «Bozza», «Pubblicato il 18 novembre»: the use the server decided (D-80.7), and how many more. */
@@ -85,7 +89,11 @@ const use = computed(() => {
   const u = props.file?.usedIn
   if (!u) return null
   const going = u.status === 'scheduled' || u.status === 'publishing' || u.status === 'paused'
-  const out = u.status === 'published' || u.status === 'partial' || u.status === 'problem'
+  const out =
+    u.status === 'published' ||
+    u.status === 'partial' ||
+    u.status === 'problem' ||
+    u.status === 'removed'
   const label =
     going && u.scheduledAt
       ? t('library.detail.useScheduled', {
@@ -196,7 +204,7 @@ const folderValue = computed({
     <template #body>
       <div v-if="file" class="grid gap-5" data-media-detail>
         <div
-          class="flex aspect-[4/5] max-h-[18.75rem] items-center justify-center justify-self-center overflow-hidden rounded-lg bg-(--app-surface-sunken) outline-1 -outline-offset-1 outline-(--app-img-outline)"
+          class="flex aspect-[4/5] max-h-[18.75rem] items-center justify-center justify-self-center overflow-hidden rounded-control bg-(--app-surface-sunken) outline-1 -outline-offset-1 outline-(--app-img-outline)"
         >
           <!-- the copy for the panel, by byte ranges (206); no download of the original -->
           <video
@@ -210,7 +218,7 @@ const folderValue = computed({
             data-testid="media-player"
           />
           <img v-else-if="image" :src="image" alt="" class="size-full object-cover" />
-          <p v-else class="px-6 text-center text-sm text-(--app-text-muted)">
+          <p v-else class="px-6 text-center text-detail text-(--app-text-muted)">
             {{
               file.status === 'processing'
                 ? $t('library.detail.preparing')
@@ -219,36 +227,34 @@ const folderValue = computed({
           </p>
         </div>
 
-        <div
+        <PageProblem
           v-if="file.status === 'failed' && file.failure"
-          role="alert"
-          class="rounded-[10px] bg-(--app-danger-soft) px-4 py-3 text-sm"
+          :title="$t(`library.failure.${file.failure.code}`)"
+          :detail="$t('library.detail.failureRemoved')"
         >
-          <p class="font-semibold text-(--app-danger)">{{ $t('library.detail.failure') }}</p>
-          <p class="mt-1">{{ $t(`library.failure.${file.failure.code}`) }}</p>
-          <p class="mt-1 text-(--app-text-muted)">{{ $t('library.detail.failureRemoved') }}</p>
           <UButton
             v-if="retryable"
-            class="mt-3"
             color="neutral"
             variant="outline"
-            icon="i-lucide-rotate-ccw"
+            size="sm"
             :label="$t('library.detail.retry')"
             data-testid="media-retry"
             @click="emit('retry', file)"
           />
-        </div>
+        </PageProblem>
 
-        <dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+        <dl class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-body">
           <template v-if="clientName">
-            <dt class="text-(--app-text-muted)">{{ $t('library.detail.client') }}</dt>
+            <dt class="text-detail text-(--app-text-muted)">{{ $t('library.detail.client') }}</dt>
             <dd>{{ clientName }}</dd>
           </template>
-          <dt class="text-(--app-text-muted)">{{ $t(`library.detail.${file.kind}`) }}</dt>
+          <dt class="text-detail text-(--app-text-muted)">
+            {{ $t(`library.detail.${file.kind}`) }}
+          </dt>
           <dd class="tabular-nums">{{ size }}</dd>
-          <dt class="text-(--app-text-muted)">{{ $t('library.detail.uploaded') }}</dt>
+          <dt class="text-detail text-(--app-text-muted)">{{ $t('library.detail.uploaded') }}</dt>
           <dd>{{ uploaded }}</dd>
-          <dt class="text-(--app-text-muted)">{{ $t('library.detail.usedIn') }}</dt>
+          <dt class="text-detail text-(--app-text-muted)">{{ $t('library.detail.usedIn') }}</dt>
           <dd>
             <template v-if="use && file.usedIn">
               <ULink
@@ -262,7 +268,7 @@ const folderValue = computed({
             <span v-else class="text-(--app-text-muted)">{{ $t('library.detail.notUsed') }}</span>
           </dd>
           <template v-if="folders">
-            <dt class="self-center text-(--app-text-muted)">
+            <dt class="self-center text-detail text-(--app-text-muted)">
               <label for="media-folder">{{ $t('library.detail.folder') }}</label>
             </dt>
             <dd>
@@ -275,7 +281,9 @@ const folderValue = computed({
               />
             </dd>
           </template>
-          <dt class="pt-0.5 text-(--app-text-muted)">{{ $t('library.detail.tags') }}</dt>
+          <dt class="pt-0.5 text-detail text-(--app-text-muted)">
+            {{ $t('library.detail.tags') }}
+          </dt>
           <dd>
             <TagChips v-model="tagList" :read-only="readOnly" @update:model-value="saveTags" />
           </dd>
@@ -312,7 +320,7 @@ const folderValue = computed({
 
         <p
           v-if="!readOnly && blocked && file.deleteBlockedBy"
-          class="text-sm text-(--app-text-muted)"
+          class="text-detail text-(--app-text-muted)"
           data-delete-blocked
         >
           {{ blocked }}
@@ -325,7 +333,7 @@ const folderValue = computed({
 
         <details
           v-if="file.status === 'ready'"
-          class="text-sm [&[open]>summary>svg]:rotate-90"
+          class="text-body [&[open]>summary>svg]:rotate-90"
           data-technical
         >
           <summary
@@ -340,7 +348,7 @@ const folderValue = computed({
               class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5"
             >
               <template v-for="row in technical" :key="row.label">
-                <dt class="text-(--app-text-muted)">{{ row.label }}</dt>
+                <dt class="text-detail text-(--app-text-muted)">{{ row.label }}</dt>
                 <dd class="tabular-nums">{{ row.value }}</dd>
               </template>
             </dl>
@@ -350,13 +358,15 @@ const folderValue = computed({
                 <li v-for="fix in fixes" :key="fix" class="flex gap-2">
                   <UIcon
                     name="i-lucide-check"
-                    class="mt-0.5 size-4 shrink-0 text-(--app-success)"
+                    class="mt-0.5 size-4 shrink-0 text-(--app-text-muted)"
                     aria-hidden="true"
                   />
                   {{ fix }}
                 </li>
               </ul>
-              <p v-else class="text-(--app-text-muted)">{{ $t('library.detail.noFixes') }}</p>
+              <p v-else class="text-detail text-(--app-text-muted)">
+                {{ $t('library.detail.noFixes') }}
+              </p>
             </section>
             <section v-if="warnings.length > 0">
               <h3 class="mb-1.5 font-semibold">{{ $t('library.detail.warnings') }}</h3>
@@ -364,7 +374,7 @@ const folderValue = computed({
                 <li v-for="w in warnings" :key="w" class="flex gap-2">
                   <UIcon
                     name="i-lucide-info"
-                    class="mt-0.5 size-4 shrink-0 text-(--app-info)"
+                    class="mt-0.5 size-4 shrink-0 text-(--app-text-muted)"
                     aria-hidden="true"
                   />
                   {{ w }}

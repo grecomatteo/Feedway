@@ -14,7 +14,13 @@ import {
 import { createFacebookPublishing } from './facebook-publishing.ts'
 import { createInsights } from './insights.ts'
 import { addLoadWorld, type Latency, type LoadWorld } from './load.ts'
-import { createPublishing, type PublishedMedia, type PublishingAnswer } from './publishing.ts'
+import {
+  createPublishing,
+  take,
+  type PublishedMedia,
+  type PublishingAnswer,
+  type ReceivedBytes,
+} from './publishing.ts'
 import {
   matches,
   type ActiveScenario,
@@ -64,7 +70,7 @@ const VERSIONED = /^\/(v\d+\.\d+)(\/.*)$/
 // the profile pictures, served by the mock itself as Meta's CDN serves them (no token)
 const PICTURE = /^\/pictures\/([a-z0-9-]+)\.jpg$/
 // rupload.facebook.com, served by the mock on its own address (plan 07, Task 5)
-const UPLOAD = /^\/video-upload\/(v\d+\.\d+)\/([0-9]{1,32})$/
+const UPLOAD = /^\/(video-upload|ig-api-upload)\/(v\d+\.\d+)\/([0-9]{1,32})$/
 const PICTURES_DIR = new URL('../fixtures/pictures/', import.meta.url)
 /** Fixture addresses start with this placeholder: the mock's own address replaces it. */
 const SELF_PLACEHOLDER = '{{mock}}'
@@ -112,6 +118,7 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
   const codes = new Map<string, { redirectUri: string; token: string; used: boolean }>()
   const timers = new Set<NodeJS.Timeout>()
   const removed = new Set<string>()
+  const deletedPosts = new Map<string, 10 | 33>()
   /** The mock's own address as each request reached it, for the picture addresses. */
   const origins = new WeakMap<ServerResponse, string>()
 
@@ -465,7 +472,15 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
     tokenValue: string | undefined,
     res: ServerResponse,
     self: string,
-    extra: { version: string; upload?: { videoId: string; fileUrl: string | null } },
+    extra: {
+      version: string
+      upload?: {
+        instagram: boolean
+        videoId: string
+        fileUrl: string | null
+        bytes: ReceivedBytes | null
+      }
+    },
   ): Promise<void> {
     const { version } = extra
     if (tokenValue === undefined) {
@@ -546,7 +561,13 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       return
     }
     if (extra.upload !== undefined) {
-      answer(res, await facebook.upload({ ...extra.upload, tokenSubject: token.subject }), headers)
+      const { instagram, videoId, bytes } = extra.upload
+      const answered = instagram
+        ? publishing.upload(videoId, bytes ?? { offset: 0, fileSize: 0, received: 0 })
+        : await facebook.upload({ ...extra.upload, tokenSubject: token.subject })
+      // the file is there, its answer never arrives
+      if (interrupted('answer')) res.socket?.destroy()
+      else answer(res, answered, headers)
       return
     }
     const [first = '', edge, ...rest] = path.slice(1).split('/')
@@ -556,6 +577,23 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       (token.visible.includes(nodeId) ||
         (ownerOf(nodeId) !== undefined && token.visible.includes(ownerOf(nodeId) ?? ''))) &&
       !removed.has(nodeId)
+    const deletedCode = deletedPosts.get(id)
+    if (deletedCode !== undefined) {
+      if (deletedCode === 33) sendError(res, unsupportedGet(id), 400, headers)
+      else
+        sendError(
+          res,
+          {
+            message:
+              "(#10) This endpoint requires the 'pages_read_engagement' permission or the 'Page Public Content Access' feature.",
+            type: 'OAuthException',
+            code: 10,
+          },
+          400,
+          headers,
+        )
+      return
+    }
     if (canSee(id) && rest.length === 0 && (owner === undefined || !removed.has(owner))) {
       const statistics = insights.handle({
         method,
@@ -578,7 +616,7 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
           tokenSubject: token.subject,
         })) ?? (await publishing.handle({ method, id, edge, params }))
       if (published !== null) {
-        answer(res, published, headers)
+        answer(res, withoutDeleted(published), headers)
         return
       }
     }
@@ -653,6 +691,18 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       return
     }
     sendEdge(res, headers, { id, edge, items, fields, lookup, params, self })
+  }
+
+  /** A list of the account's posts, without the ones taken off. */
+  function withoutDeleted(a: PublishingAnswer): PublishingAnswer {
+    if (deletedPosts.size === 0 || !('body' in a)) return a
+    const body = a.body as Record<string, unknown>
+    const rows = body.data
+    if (!Array.isArray(rows)) return a
+    const left = (rows as { id?: string; post_id?: string }[]).filter(
+      (r) => !deletedPosts.has(r.id ?? '') && !deletedPosts.has(r.post_id ?? ''),
+    )
+    return { ...a, body: { ...body, data: left } }
   }
 
   function sendEdge(
@@ -802,14 +852,25 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
     return params
   }
 
+  /** Takes one use of `upload_interrupted` at that point. */
+  const interrupted = (at: 'midway' | 'answer') =>
+    take(scenariosNamed('upload_interrupted').filter((s) => (s.opts.at ?? 'midway') === at))
+
   function receive(req: IncomingMessage, res: ServerResponse): void {
     const chunks: Buffer[] = []
+    const bytesSent = req.headers.file_size !== undefined
+    if (bytesSent && interrupted('midway')) {
+      req.once('data', () => req.socket.destroy())
+      return
+    }
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
     req.on('end', () => {
       const body = Buffer.concat(chunks)
       const type = req.headers['content-type']
-      const params =
-        type?.startsWith('multipart/form-data') === true
+      // the bytes of a video are counted, never read as parameters
+      const params = bytesSent
+        ? ([['bytes', String(body.length)]] satisfies [string, string][])
+        : type?.startsWith('multipart/form-data') === true
           ? multipartParams(body, type)
           : bodyParams(body.toString('utf8'), type)
       const pathname = new URL(req.url ?? '/', 'http://meta-mock.invalid').pathname
@@ -841,10 +902,10 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
     const oauth = header?.startsWith('OAuth ') === true ? header.slice('OAuth '.length) : undefined
     const queryToken = self.searchParams.get('access_token') ?? undefined
     const uploadPath = UPLOAD.exec(self.pathname)
-    const version = versioned?.[1] ?? uploadPath?.[1] ?? ''
+    const version = versioned?.[1] ?? uploadPath?.[2] ?? ''
     const path =
       versioned?.[2] ??
-      (uploadPath === null ? self.pathname : `/video-upload/${uploadPath[2] ?? ''}`)
+      (uploadPath === null ? self.pathname : `/${uploadPath[1] ?? ''}/${uploadPath[3] ?? ''}`)
     const fileUrlHeader = req.headers.file_url
     calls.push({
       method: req.method ?? 'GET',
@@ -853,6 +914,8 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       params: {
         ...Object.fromEntries(self.searchParams),
         ...(typeof fileUrlHeader === 'string' && { file_url: fileUrlHeader }),
+        ...(typeof req.headers.offset === 'string' && { offset: req.headers.offset }),
+        ...(typeof req.headers.file_size === 'string' && { file_size: req.headers.file_size }),
       },
       tokenIn:
         bearer !== undefined || oauth !== undefined
@@ -863,29 +926,28 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
     })
     const upload = uploadPath
     if (upload !== null && (req.method ?? 'GET') === 'POST') {
-      // rupload.facebook.com: the token in `Authorization: OAuth`, the file in `file_url`
-      const fileUrl = req.headers.file_url
+      // rupload.facebook.com: the token in `Authorization: OAuth`; the file is the body, with
+      // `offset` and `file_size`, or at the address in `file_url`
+      const { file_url: fileUrl, file_size: fileSize, offset } = req.headers
+      const received = Number(self.searchParams.get('bytes') ?? 0)
       const run = () => {
-        void graph(
-          'POST',
-          `/video-upload/${upload[2] ?? ''}`,
-          self.searchParams,
-          oauth ?? bearer,
-          res,
-          self.toString(),
-          {
-            version: upload[1] ?? '',
-            upload: {
-              videoId: upload[2] ?? '',
-              fileUrl: typeof fileUrl === 'string' ? fileUrl : null,
-            },
+        void graph('POST', path, self.searchParams, oauth ?? bearer, res, self.toString(), {
+          version,
+          upload: {
+            instagram: upload[1] === 'ig-api-upload',
+            videoId: upload[3] ?? '',
+            fileUrl: typeof fileUrl === 'string' ? fileUrl : null,
+            bytes:
+              fileSize === undefined
+                ? null
+                : { offset: Number(offset), fileSize: Number(fileSize), received },
           },
-        ).catch(() => {
+        }).catch(() => {
           sendError(res, { message: 'meta-mock failed', type: 'OAuthException', code: 2 }, 500)
         })
       }
       const uploadToken = data.tokens[oauth ?? bearer ?? '']
-      if (!fault(`/video-upload/${upload[2] ?? ''}`, uploadToken, res, run)) run()
+      if (!fault(path, uploadToken, res, run)) run()
       return
     }
     const pictureName = PICTURE.exec(self.pathname)?.[1]
@@ -938,6 +1000,7 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
         data = fresh()
         active = []
         removed.clear()
+        deletedPosts.clear()
         codes.clear()
         publishing.reset()
         facebook.reset()
@@ -945,6 +1008,15 @@ export async function startMetaMock(opts: MetaMockOptions = {}): Promise<MetaMoc
       }
       const opts = (args[0] ?? {}) as ScenarioOptions[N]
       if (name === 'asset_removed') removed.add((opts as ScenarioOptions['asset_removed']).id)
+      if (name === 'post_deleted') {
+        const { id, code = 33 } = opts as ScenarioOptions['post_deleted']
+        deletedPosts.set(id, code)
+        return
+      }
+      if (name === 'post_restored') {
+        deletedPosts.delete((opts as ScenarioOptions['post_restored']).id)
+        return
+      }
       if (name === 'media_url_changed') {
         const { id, url } = opts as ScenarioOptions['media_url_changed']
         publishing.movePicture(id, url)

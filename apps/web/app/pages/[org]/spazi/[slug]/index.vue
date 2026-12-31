@@ -28,11 +28,14 @@ const { client, profiles, refreshClients } = useClientPage()
 const { data: withoutClient, refresh: refreshWithoutClient } = useProfilesWithoutClient()
 
 const list = computed(() => instagramFirst(profiles.data.value?.items ?? []))
-/** Its accounts Meta no longer gives, from «Da sistemare» (test of 0.20.0, point 11). */
 const issuesRead = useAgendaIssues()
-const inactiveAccounts = computed(() =>
-  (issuesRead.data.value?.items ?? []).flatMap((i) =>
-    i.kind === 'profile' && i.link === 'inactive' && i.workspaceId === client.value?.id ? [i] : [],
+/**
+ * «Da sistemare» of this client, as in «Oggi»: posts, files and the accounts Meta no longer gives
+ * (in no profile, so said nowhere else); a profile of the list says its own state below.
+ */
+const fixes = computed(() =>
+  (issuesRead.data.value?.items ?? []).filter(
+    (i) => i.workspaceId === client.value?.id && (i.kind !== 'profile' || i.link === 'inactive'),
   ),
 )
 const archived = computed(() => (client.value?.archivedAt ?? null) !== null)
@@ -55,7 +58,7 @@ const stateOf = (p: WorkspaceProfile) => {
   return {
     link,
     tone: TONE[link],
-    label: link === 'ok' ? t('client.linked') : t(`workspaces.link.${link}`),
+    label: link === 'ok' ? null : t(`workspaces.link.${link}`),
   }
 }
 
@@ -105,11 +108,13 @@ const sharedSync = computed(() => {
     : only
 })
 const showSync = computed(() => sharedSync.value === null)
+/** The expected state is not written: the column is there when a profile has another one. */
+const showState = computed(() => list.value.some((p) => stateOf(p).label !== null))
 const profileHead = computed(() => [
   t('client.column.profile'),
   ...(showQuota.value ? [t('client.column.quota')] : []),
   ...(showSync.value ? [t('client.column.synced')] : []),
-  t('client.column.state'),
+  ...(showState.value ? [t('client.column.state')] : []),
   { label: t('workspaces.column.actions'), hidden: true as const },
 ])
 const profileColumns = computed(() =>
@@ -117,13 +122,15 @@ const profileColumns = computed(() =>
     'minmax(0, 1fr)',
     ...(showQuota.value ? ['150px'] : []),
     ...(showSync.value ? ['170px'] : []),
-    '110px',
-    '30px',
+    ...(showState.value ? ['124px'] : []),
+    list.value.some(reconnects) ? '122px' : '30px',
   ].join(' '),
 )
 
 // ---- the next posts: the three that go out first, from now
 const now = new Date()
+/** the panel's moment and zone, for the rows of «Da sistemare» */
+const moment = usePanelMoment()
 const clientIdRef = computed(() => client.value?.id ?? null)
 const agenda = useFetch<{ items: AgendaPost[] }>(() => org.api('/agenda'), {
   key: () => `client-next-${org.slug.value}-${clientIdRef.value ?? ''}`,
@@ -200,10 +207,6 @@ function scheduledOff(p: WorkspaceProfile | null | undefined) {
   const n = list.value.find((x) => x.key === p.key)?.scheduledPosts ?? p.scheduledPosts
   return n > 0 ? t('client.scheduledOff', { name: profileName(p), n }, n) : null
 }
-/** The window's description, read when it opens: the warning too, not only the note shown. */
-const described = (text: string, p: WorkspaceProfile | null | undefined) =>
-  [text, scheduledOff(p)].filter(Boolean).join(' ')
-
 async function change(remove: string[], add: string[], message: string) {
   const c = client.value
   if (!c || busy.value) return false
@@ -333,8 +336,8 @@ watch(
 
 <template>
   <div class="flex flex-col gap-section" :data-ready="ready || undefined">
-    <p v-if="done" role="status" class="text-sm text-(--app-success)">{{ done }}</p>
-    <p v-if="problem && !pickOpen" role="alert" class="text-sm text-(--app-danger)">
+    <p v-if="done" role="status" class="text-detail text-(--app-text-muted)">{{ done }}</p>
+    <p v-if="problem && !pickOpen" role="alert" class="text-detail text-(--app-danger)">
       {{ problem }}
     </p>
 
@@ -343,6 +346,16 @@ watch(
       data-overview
     >
       <div class="flex min-w-0 flex-col gap-8 max-md:gap-7">
+        <section v-if="fixes.length > 0" :aria-label="$t('today.issues.title')" data-client-issues>
+          <SectionHead :title="$t('today.issues.title')" :count="fixes.length" />
+          <IssueRows
+            :issues="fixes"
+            :now="moment.now.value"
+            :zone="moment.zone.value"
+            without-client
+            @changed="issuesRead.refresh()"
+          />
+        </section>
         <!-- Prossimi post -->
         <section :aria-label="$t('client.nextPosts')" data-next-posts>
           <SectionHead :title="$t('client.nextPosts')">
@@ -366,16 +379,15 @@ watch(
             :text="$t('client.postsError')"
             @retry="agenda.refresh()"
           />
-          <p
-            v-else-if="nextPosts.length === 0"
-            class="flex min-h-row items-center rounded-card border border-(--app-border) bg-(--app-surface) px-4 text-(--app-text-muted)"
-          >
-            {{ $t('client.noNextPosts') }}
-          </p>
+          <EmptyState v-else-if="nextPosts.length === 0" :title="$t('client.noNextPosts')" />
+          <!-- the date on one line only where the title still has room (from lg) -->
           <ListSurface
             v-else
+            class="[--next-when:150px] lg:[--next-when:11rem]"
             :columns="
-              nextExceptions ? 'minmax(0, 1fr) 150px 56px 124px' : 'minmax(0, 1fr) 150px 56px'
+              nextExceptions
+                ? 'minmax(0, 1fr) var(--next-when) 56px 124px'
+                : 'minmax(0, 1fr) var(--next-when) 56px'
             "
             :label="$t('client.nextPosts')"
           >
@@ -402,7 +414,7 @@ watch(
                 <span class="min-w-0">
                   <NuxtLink
                     :to="postPage(p)"
-                    class="block truncate font-medium underline-offset-3 hover:underline"
+                    class="block truncate font-semibold underline-offset-3 hover:underline"
                     >{{ postTitle(p, $t) }}</NuxtLink
                   >
                   <span class="block truncate text-detail text-(--app-text-muted)">
@@ -411,7 +423,7 @@ watch(
                   </span>
                 </span>
               </span>
-              <span class="max-md:hidden">{{ postWhen(p) }}</span>
+              <span class="max-md:hidden lg:whitespace-nowrap">{{ postWhen(p) }}</span>
               <PlatformIcons :platforms="platformsOf(p)" class="max-md:hidden" />
               <!-- «Programmato» is what «Prossimi post» means: only another state is said -->
               <span v-if="nextExceptions">
@@ -448,24 +460,6 @@ watch(
               {{ $t('client.add') }}
             </UButton>
           </SectionHead>
-          <!-- an account Meta no longer gives is in no profile: said here, not just missing -->
-          <div
-            v-for="a in inactiveAccounts"
-            :key="a.profileKey"
-            class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2"
-            data-inactive-account
-          >
-            <WarningNote class="min-w-0 flex-1" :text="$t('client.inactive', { name: a.name })" />
-            <UButton
-              v-if="org.may.value.manageAccounts"
-              :to="org.to('/impostazioni/integrazioni/meta')"
-              color="neutral"
-              variant="outline"
-              size="sm"
-              :aria-label="$t('today.issues.reactivateOf', { name: a.name })"
-              >{{ $t('today.issues.reactivate') }}</UButton
-            >
-          </div>
           <ListSkeleton
             v-if="!profiles.data.value && !profiles.error.value"
             :label="$t('client.loading')"
@@ -500,7 +494,7 @@ watch(
             <ListRow
               v-for="row in list"
               :key="row.key"
-              class="max-md:grid-cols-[minmax(0,1fr)_auto_auto]"
+              class="max-md:grid-cols-[minmax(0,1fr)_auto] max-md:py-2"
               :data-profile="row.key"
             >
               <span role="cell" class="flex min-w-0 items-center gap-3">
@@ -526,6 +520,13 @@ watch(
                   <span class="block truncate text-detail text-(--app-text-muted)">{{
                     kindOf(row)
                   }}</span>
+                  <!-- on a phone the state goes under the name, never away -->
+                  <StatusDot
+                    v-if="stateOf(row).label"
+                    :tone="stateOf(row).tone"
+                    :label="stateOf(row).label ?? ''"
+                    class="text-detail md:hidden"
+                  />
                 </span>
               </span>
               <span v-if="showQuota" role="cell" class="tabular-nums max-md:hidden">{{
@@ -534,11 +535,18 @@ watch(
               <span
                 v-if="showSync"
                 role="cell"
-                class="text-(--app-text-muted) max-md:hidden"
+                class="max-md:hidden"
                 :title="syncedOf(row) ? formatShort(syncedOf(row)!) : undefined"
                 >{{ syncedText(row) }}</span
               >
-              <span role="cell" class="min-w-0">
+              <span v-if="showState" role="cell" class="min-w-0 max-md:hidden">
+                <StatusDot
+                  v-if="stateOf(row).label"
+                  :tone="stateOf(row).tone"
+                  :label="stateOf(row).label ?? ''"
+                />
+              </span>
+              <span role="cell" class="flex items-center justify-end gap-1 md:-me-2">
                 <UButton
                   v-if="reconnects(row)"
                   size="sm"
@@ -549,16 +557,6 @@ watch(
                 >
                   {{ $t('workspaces.reconnect') }}
                 </UButton>
-                <!-- «Collegato» quiet, only on a computer: an empty column looked broken (D-102.6) -->
-                <StatusDot
-                  v-else
-                  :tone="stateOf(row).tone"
-                  :label="stateOf(row).label"
-                  :class="stateOf(row).link === 'ok' ? 'max-md:hidden' : ''"
-                  :data-linked="stateOf(row).link === 'ok' || undefined"
-                />
-              </span>
-              <span role="cell" class="flex justify-end md:-me-2">
                 <RowActions v-if="canChange" :name="name(row)" :items="actions(row)" />
               </span>
             </ListRow>
@@ -576,7 +574,7 @@ watch(
               v-if="client"
               :to="org.to(`/spazi/${client.slug}/membri`)"
               class="text-detail underline underline-offset-3"
-              >{{ $t('client.tabs.people') }}</NuxtLink
+              >{{ $t('client.allPeople') }}</NuxtLink
             >
           </SectionHead>
           <ListSkeleton
@@ -590,17 +588,17 @@ watch(
             :text="$t('client.peopleLoadError')"
             @retry="refreshMembers()"
           />
-          <p
+          <EmptyState
             v-else-if="members && members.items.length === 0"
-            class="rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-4 text-(--app-text-muted)"
-          >
-            {{ $t('client.noPeople') }}
-          </p>
+            icon="i-lucide-users"
+            :title="$t('client.noPeople')"
+            :text="$t('client.noPeopleText')"
+          />
           <ListSurface v-else-if="members" :label="$t('client.people')">
             <ListRow v-for="m in members.items" :key="m.userId" class="px-3.5">
               <span class="flex min-w-0 items-center gap-3">
                 <Avatar kind="person" :name="m.displayName" :src="m.avatarUrl" />
-                <span class="truncate font-medium">{{ m.displayName }}</span>
+                <span class="truncate font-semibold">{{ m.displayName }}</span>
               </span>
               <span class="text-detail text-(--app-text-muted)">{{
                 m.status === 'disabled'
@@ -621,11 +619,9 @@ watch(
           client: client?.name ?? '',
         })
       "
-      :description="described($t('client.removeText'), removing)"
-      :ui="DIALOG_UI"
     >
-      <template #body>
-        <p class="text-(--app-text-muted)">{{ $t('client.removeText') }}</p>
+      <template #description>
+        {{ $t('client.removeText') }}
         <WarningNote
           v-if="scheduledOff(removing)"
           :text="scheduledOff(removing) ?? ''"
@@ -635,20 +631,10 @@ watch(
       </template>
       <!-- the secondary on the left, the main action on the right (DESIGN.md, windows) -->
       <template #footer>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="neutral"
-          variant="outline"
-          @click="removing = null"
-        >
+        <UButton color="neutral" variant="ghost" @click="removing = null">
           {{ $t('security.cancel') }}
         </UButton>
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          color="error"
-          :loading="busy"
-          @click="remove"
-        >
+        <UButton color="error" :loading="busy" @click="remove">
           {{ $t('client.remove') }}
         </UButton>
       </template>
@@ -662,7 +648,6 @@ watch(
           : $t('client.addTitle', { client: client?.name ?? '' })
       "
       :description="picking?.replace ? $t('client.replaceHelp') : $t('client.addHelp')"
-      :announced="picking?.replace ? described($t('client.replaceHelp'), picking.replace) : null"
       :confirm="picking?.replace ? $t('client.replace') : $t('client.add')"
       :profiles="orphans"
       :busy="busy"

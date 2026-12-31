@@ -62,7 +62,7 @@ const secondLine = (item: NotificationItem) => {
           aria-hidden="true"
         />
         <span class="min-w-0 flex-1">
-          <span class="block leading-snug font-medium text-(--app-text)">
+          <span class="block leading-snug font-semibold text-(--app-text)">
             <!-- the dot stays with the last word, as in screen 05 -->
             {{ head(item.title)
             }}<span class="whitespace-nowrap"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PostEditor } from '~/composables/usePostEditor'
+import { barStepsAside } from '~/utils/apple-keyboard'
 import { quietGaps } from '~/utils/post-editor'
 
 /**
@@ -9,8 +10,8 @@ import { quietGaps } from '~/utils/post-editor'
  * the buttons. At the top a draft has «Salva ed esci» and «Programma su N account» (an Editor
  * only «Salva ed esci»); at the bottom only «Programma» (the draft saves by itself), or «Salva ed
  * esci» for an Editor. A scheduled post has «Annulla programmazione», «Riporta in bozza» and
- * «Salva modifiche»; a cancelled one only «Elimina post». A saved draft has its bin, which sends
- * it to «Eliminati» with no question (plan 09 Scelta 12).
+ * «Salva modifiche»; a cancelled one only «Elimina post». A saved draft has «Elimina» in its
+ * «⋯», which sends it to «Eliminati» with no question (plan 09 Scelta 12).
  */
 const props = withDefaults(
   defineProps<{ editor: PostEditor; accountsCount: number; placement?: 'top' | 'bottom' }>(),
@@ -43,7 +44,7 @@ const saveLine = computed(() => {
   if (s.status === 'saved' && savedAt.value && !s.dirty)
     return {
       text: t('posts.save.saved', { time: savedAt.value }),
-      tone: 'success',
+      tone: 'muted',
       icon: 'i-lucide-cloud-check',
     }
   if (s.postId === null)
@@ -53,7 +54,6 @@ const saveLine = computed(() => {
 const TONE: Record<string, string> = {
   muted: 'text-(--app-text-muted)',
   danger: 'text-(--app-danger)',
-  success: 'text-(--app-success)',
 }
 
 const report = computed(() => e.report.value)
@@ -70,6 +70,19 @@ const missing = computed<{ text: string; warn: boolean; gaps?: boolean } | null>
   if (busyFiles.value > 0)
     return {
       text: t('posts.actions.waitFiles', { n: busyFiles.value }, busyFiles.value),
+      warn: false,
+    }
+  if (e.waitsForDay.value && !report.value)
+    return {
+      text: t('posts.summary.gaps', {
+        what: [
+          ...(e.files.value.length === 0 ? ['no_media'] : []),
+          ...(e.destinations.value.length === 0 ? ['no_destinations'] : []),
+          'no_day',
+        ]
+          .map((g) => t(`posts.summary.gap.${g}`))
+          .join(' · '),
+      }),
       warn: false,
     }
   if (e.checking.value && !report.value) return { text: t('posts.actions.checking'), warn: false }
@@ -112,8 +125,7 @@ function scheduleOrShow() {
   else emit('schedule')
 }
 const draft = computed(() => e.status.value === 'draft')
-/** The bin of a saved draft this person may change: in sight, no question, «Annulla» in the
- *  notice (plan 09 Scelta 12; prova 0.19.0, 2.2.2: inside the «⋯» nobody found it). */
+/** «Elimina» of a saved draft this person may change: no question, «Annulla» in the notice. */
 const mayTrash = computed(() => draft.value && e.editable.value && e.save.value.postId !== null)
 /** «Bozza salvata» over «alle 11:53», at the bottom on a phone */
 const saved = computed(
@@ -150,38 +162,63 @@ const writing = () => {
     (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
   )
 }
-function measure() {
+function measure(settled = false) {
   const v = window.visualViewport
   keyboard.value = v ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0
   if (!v) return
   const top = Math.max(tallest.get(v.width) ?? 0, v.height)
   tallest.set(v.width, top)
-  typing.value = writing() && top - v.height > 120
+  typing.value = barStepsAside({
+    writing: writing(),
+    wasAside: typing.value,
+    tallest: top,
+    height: v.height,
+    settled,
+  })
 }
+const onViewport = () => measure()
 let frame = 0
+/** the keyboard closes in about a third of a second; past this the focus alone counts */
+const KEYBOARD_GONE_MS = 1000
+let settle: ReturnType<typeof setTimeout> | undefined
 function measureLater() {
   cancelAnimationFrame(frame)
-  frame = requestAnimationFrame(measure)
+  frame = requestAnimationFrame(() => measure())
+  clearTimeout(settle)
+  settle = setTimeout(() => measure(true), KEYBOARD_GONE_MS)
 }
 onMounted(() => {
   if (props.placement !== 'bottom') return
   measure()
-  window.visualViewport?.addEventListener('resize', measure)
-  window.visualViewport?.addEventListener('scroll', measure)
+  window.visualViewport?.addEventListener('resize', onViewport)
+  window.visualViewport?.addEventListener('scroll', onViewport)
   // moving from one field to the next: on focusout the focus is on nobody yet
-  document.addEventListener('focusin', measure)
+  document.addEventListener('focusin', onViewport)
   document.addEventListener('focusout', measureLater)
 })
 onBeforeUnmount(() => {
-  window.visualViewport?.removeEventListener('resize', measure)
-  window.visualViewport?.removeEventListener('scroll', measure)
-  document.removeEventListener('focusin', measure)
+  window.visualViewport?.removeEventListener('resize', onViewport)
+  window.visualViewport?.removeEventListener('scroll', onViewport)
+  document.removeEventListener('focusin', onViewport)
   document.removeEventListener('focusout', measureLater)
   cancelAnimationFrame(frame)
+  clearTimeout(settle)
 })
 const scheduled = computed(() => e.status.value === 'scheduled')
 /** «Riporta in bozza» from the «⋯» is running: no save meanwhile, it would meet a new version. */
 const busyElsewhere = computed(() => e.acting.value === 'unschedule' || e.acting.value === 'cancel')
+/** «Elimina» never stands alone in the bar: it is in the «⋯», as in every row. */
+const draftMenu = computed(() => [
+  [
+    {
+      label: t('posts.actions.trashDraft'),
+      icon: 'i-lucide-trash-2',
+      color: 'error' as const,
+      disabled: e.acting.value === 'delete',
+      onSelect: () => emit('remove'),
+    },
+  ],
+])
 /** The two rare actions of a scheduled post go in its «⋯» (review 1/12): the dangerous one last. */
 const scheduledMenu = computed(() => [
   [
@@ -262,16 +299,12 @@ const scheduledMenu = computed(() => [
         <span class="max-lg:sr-only">{{ missing.text }}</span>
       </button>
       <template v-if="draft && e.editable.value">
-        <UButton
+        <RowActions
           v-if="mayTrash"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-trash-2"
-          class="size-11 shrink-0 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
-          :aria-label="$t('posts.actions.trashDraft')"
-          :loading="e.acting.value === 'delete'"
-          data-editor-trash
-          @click="emit('remove')"
+          :name="''"
+          :label="$t('posts.actions.more')"
+          :items="draftMenu"
+          data-editor-more
         />
         <UButton
           :color="e.may.value.publish ? 'neutral' : 'primary'"
@@ -341,7 +374,7 @@ const scheduledMenu = computed(() => [
       <button
         v-if="showMissing && missing"
         type="button"
-        class="inline-flex min-h-11 min-w-0 items-center gap-1.5 text-detail font-medium"
+        class="inline-flex min-h-control min-w-0 items-center gap-1.5 text-detail font-medium"
         :class="missing.warn ? 'text-(--app-warning)' : 'text-(--app-text-muted)'"
         data-missing
         @click="emit('goto', 'post-summary')"
@@ -389,7 +422,7 @@ const scheduledMenu = computed(() => [
         color="neutral"
         variant="outline"
         size="sm"
-        class="shrink-0 max-md:min-h-control"
+        class="shrink-0"
         @click="e.flush()"
       >
         {{ $t('posts.save.retry') }}
@@ -399,7 +432,7 @@ const scheduledMenu = computed(() => [
         color="neutral"
         variant="outline"
         size="sm"
-        class="shrink-0 max-md:min-h-control"
+        class="shrink-0"
         @click="e.reload()"
       >
         {{ $t('posts.save.reload') }}
@@ -407,16 +440,12 @@ const scheduledMenu = computed(() => [
     </div>
     <div class="ms-auto flex min-w-0 flex-wrap justify-end gap-2">
       <template v-if="draft && e.editable.value">
-        <UButton
+        <RowActions
           v-if="mayTrash"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-trash-2"
-          class="size-11 shrink-0 justify-center text-(--app-text-muted) hover:text-(--app-danger)"
-          :aria-label="$t('posts.actions.trashDraft')"
-          :loading="e.acting.value === 'delete'"
-          data-editor-trash
-          @click="emit('remove')"
+          :name="''"
+          :label="$t('posts.actions.more')"
+          :items="draftMenu"
+          data-editor-more
         />
         <UButton
           v-if="e.may.value.publish"

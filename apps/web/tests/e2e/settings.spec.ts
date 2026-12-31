@@ -126,6 +126,24 @@ test('on a wide screen the settings start next to the sidebar, with no gap', asy
   expect(menu.x - (sidebar.x + sidebar.width)).toBeLessThan(64)
 })
 
+test('on a laptop the fields of a group stay in line, with and without a hint', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'computer widths only')
+  const owner = await newPerson('Mara Colonne', 'owner')
+  await signInWithTotp(page.request, owner)
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto(`/${owner.organizationSlug}/impostazioni`)
+  const group = page.locator('[data-settings-group]').filter({ hasText: 'Fuso orario dei post' })
+  await expect(group.locator('[data-settings-hinted]').first()).toBeVisible()
+  const lefts = await group
+    .locator('[data-settings-row] > div:nth-child(2)')
+    .evaluateAll((values) => values.map((v) => Math.round(v.getBoundingClientRect().left)))
+  expect(lefts.length).toBeGreaterThan(1)
+  expect(new Set(lefts).size, `left edges ${lefts.join(', ')}`).toBe(1)
+})
+
 test('a Member sees «Il tuo account», the agency’s privacy notice under «Privacy»', async ({
   page,
 }) => {

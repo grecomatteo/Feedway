@@ -246,6 +246,8 @@ export const PostInsightsTarget = z.object({
   kind: MediaKind,
   readAt: Timestamp.nullable(),
   refreshAfter: Timestamp.nullable(),
+  /** taken off the platform: the numbers stay as they were read the last time */
+  removed: z.boolean(),
   numbers: PostNumbers,
 })
 export type PostInsightsTarget = z.infer<typeof PostInsightsTarget>

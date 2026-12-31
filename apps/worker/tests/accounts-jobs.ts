@@ -99,6 +99,8 @@ export function handlerDeps(
       platformRules: runtime.platformRules,
       publishingHistory: runtime.publishingHistory,
       publicUrl: null,
+      imagesUrl: null,
+      mediaHostProbe: null,
       copiesKeptDays: 7,
     },
     images: createAvatarProcessor(),

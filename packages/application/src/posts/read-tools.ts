@@ -229,7 +229,8 @@ export const getPostOutcomeTool = defineMcpTool({
   description: [
     'Com’è andata la pubblicazione di un post, account per account: uscito (con il link al post',
     'su Instagram o Facebook), non uscito con l’errore spiegato, in verifica o in attesa di un',
-    'nuovo tentativo. Con la cronologia di chi ha fatto cosa. Usalo per «com’è andato il reel di',
+    'nuovo tentativo, o tolto da Instagram o Facebook dopo l’uscita (removed: solo una persona lo',
+    'pubblica di nuovo, dal pannello). Con la cronologia di chi ha fatto cosa. Usalo per «com’è andato il reel di',
     'ieri?» dopo averlo trovato con get_calendar o list_posts.',
   ].join(' '),
   scope: 'read',

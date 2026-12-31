@@ -26,6 +26,6 @@ const colors = ['', 'bg-(--app-danger)', 'bg-(--app-warning)', 'bg-(--app-succes
         :class="i <= level ? colors[level] : 'bg-(--app-surface-sunken)'"
       />
     </div>
-    <p class="text-sm text-(--app-text-muted)">{{ $t(labels[level]) }}</p>
+    <p class="text-detail text-(--app-text-muted)">{{ $t(labels[level]) }}</p>
   </div>
 </template>

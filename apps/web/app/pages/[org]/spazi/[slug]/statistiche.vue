@@ -14,7 +14,6 @@ import {
   type ChangeOf,
   type Series,
 } from '#shared/charts'
-import { DIALOG_UI } from '~/utils/dialog-ui'
 
 /**
  * «Statistiche», a tab of the client's page (plan 12b, Task S3; tavole S0 01–12): the numbers
@@ -107,6 +106,9 @@ const one = computed<InsightsAccount | null>(() =>
 )
 const nameOf = (a: Pick<InsightsAccount, 'platform' | 'name' | 'username'>) =>
   a.platform === 'instagram' && a.username ? `@${a.username}` : a.name
+/** A long username goes on a second line after a «.» or a «_», not in the middle of a word
+ * (the button takes the whole name: a `<wbr>` reads as a space). */
+const nameParts = (a: InsightsAccount) => nameOf(a).split(/(?<=[._])/)
 const iconOf = (p: 'instagram' | 'facebook') =>
   p === 'instagram' ? 'i-lucide-instagram' : 'i-lucide-facebook'
 const profiles = computed(() => [
@@ -583,7 +585,7 @@ const moreItems = computed(() =>
     ? [[{ label: t('insights.link.menu'), icon: 'i-lucide-link', onSelect: openLink }]]
     : [],
 )
-const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
+const SWITCH_UI = { root: 'min-h-control items-center', wrapper: 'ms-3' }
 </script>
 
 <template>
@@ -637,7 +639,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
       </UDropdownMenu>
     </div>
 
-    <p v-if="flash" class="text-detail text-(--app-success)" role="status">{{ flash }}</p>
+    <p v-if="flash" class="text-detail text-(--app-text-muted)" role="status">{{ flash }}</p>
     <LoadFailed v-if="error" :text="t('insights.loadFailed')" @retry="refresh()" />
     <template v-else-if="!data">
       <div class="grid grid-cols-6 gap-3 max-lg:grid-cols-3 max-md:grid-cols-2" aria-hidden="true">
@@ -655,18 +657,14 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
       :title="t('insights.noAccounts')"
       :text="t('insights.noAccountsText')"
     />
-    <div
+    <PageProblem
       v-else-if="permissionMissing"
-      class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3"
+      quiet
+      tone="warning"
+      :title="t('insights.permission')"
+      :detail="isOwner ? t('insights.permissionText') : t('insights.permissionAsk')"
       data-insights-permission
     >
-      <StatusDot tone="warning" label="" />
-      <div class="min-w-0 flex-1">
-        <p class="font-medium">{{ t('insights.permission') }}</p>
-        <p class="text-detail text-(--app-text-muted)">
-          {{ isOwner ? t('insights.permissionText') : t('insights.permissionAsk') }}
-        </p>
-      </div>
       <UButton
         v-if="isOwner"
         color="neutral"
@@ -675,38 +673,31 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         :to="org.to('/impostazioni/integrazioni/meta')"
         >{{ t('insights.reconnect') }}</UButton
       >
-    </div>
+    </PageProblem>
 
     <template v-else>
-      <p
+      <NoteLine
         v-if="allArriving || one?.status === 'arriving'"
-        class="flex min-h-row items-center gap-3 rounded-card border border-(--app-border) bg-(--app-surface) px-4 py-3"
+        :text="`${t('insights.arriving')}. ${t('insights.arrivingText')}`"
         data-insights-arriving
-      >
-        <UIcon name="i-lucide-hourglass" class="size-4 shrink-0 text-(--app-text-muted)" />
-        <span class="min-w-0">
-          <span class="block font-medium">{{ t('insights.arriving') }}</span>
-          <span class="block text-detail text-(--app-text-muted)">{{
-            t('insights.arrivingText')
-          }}</span>
-        </span>
-      </p>
-      <p
-        v-else-if="one && ['rejected', 'waiting', 'unavailable'].includes(one.status)"
-        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
-      >
-        <StatusDot tone="warning" label="" />{{ t(`insights.${one.status}`) }}
-      </p>
+      />
+      <PageProblem
+        v-else-if="one?.status === 'rejected'"
+        quiet
+        tone="warning"
+        :title="t('insights.rejected')"
+        :detail="t('insights.rejectedText')"
+      />
+      <NoteLine
+        v-else-if="one && ['waiting', 'unavailable'].includes(one.status)"
+        :text="t(`insights.${one.status}`)"
+      />
 
-      <p
+      <NoteLine
         v-if="partialFrom && !allArriving && one?.status !== 'arriving'"
-        class="flex items-center gap-2 text-detail text-(--app-text-muted)"
+        :text="t('insights.partial', { day: short(partialFrom) })"
         data-insights-partial
-      >
-        <StatusDot tone="warning" label="" />{{
-          t('insights.partial', { day: short(partialFrom) })
-        }}
-      </p>
+      />
 
       <!-- the numbers -->
       <section :aria-label="t('insights.numbers')">
@@ -769,10 +760,9 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
             >
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               icon="i-lucide-refresh-cw"
-              class="text-detail"
               :class="refreshAfter ? 'opacity-50' : ''"
               :aria-disabled="refreshAfter || refreshing ? 'true' : undefined"
               :loading="refreshing"
@@ -786,11 +776,12 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         </p>
       </section>
 
-      <!-- per profile, only with «Tutti» -->
+      <!-- per profile, only with «Tutti»: beside the side bar of a 1024 px laptop the numbers give
+           up their room first, and the name goes on a second line instead of ending in «…» -->
       <section v-if="!one && accounts.length > 1" :aria-label="t('insights.perProfile')">
         <SectionHead :title="t('insights.perProfile')" />
         <ListSurface
-          columns="minmax(0,1fr) 120px 120px 120px 110px 130px"
+          columns="minmax(156px,1fr) minmax(88px,120px) minmax(88px,120px) minmax(72px,120px) minmax(72px,110px) minmax(88px,130px)"
           :head="[
             t('insights.profileHead'),
             t('insights.tiles.followers'),
@@ -811,12 +802,13 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
               <button
                 type="button"
                 class="flex min-w-0 max-w-full items-center gap-2.5 text-start underline-offset-3 hover:underline"
+                :aria-label="nameOf(a)"
                 @click="whoModel = a.id"
               >
                 <UIcon :name="iconOf(a.platform)" class="size-4 shrink-0" aria-hidden="true" /><b
-                  class="truncate font-medium"
-                  >{{ nameOf(a) }}</b
-                >
+                  class="line-clamp-2 font-semibold wrap-anywhere"
+                  ><template v-for="(part, n) in nameParts(a)" :key="n">{{ part }}<wbr /></template
+                ></b>
               </button>
             </span>
             <template v-if="a.status !== 'permission_missing'">
@@ -892,7 +884,10 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 />{{ s.name }}</span
               >
             </div>
-            <p v-if="!hasSeries(followersSeries)" class="py-16 text-center text-(--app-text-muted)">
+            <p
+              v-if="!hasSeries(followersSeries)"
+              class="py-16 text-center text-detail text-(--app-text-muted)"
+            >
               {{ t('insights.chartFromFirstDay') }}
             </p>
             <InsightsLineChart
@@ -921,7 +916,10 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 }}</span
               >
             </div>
-            <p v-if="!hasSeries(viewsSeries)" class="py-16 text-center text-(--app-text-muted)">
+            <p
+              v-if="!hasSeries(viewsSeries)"
+              class="py-16 text-center text-detail text-(--app-text-muted)"
+            >
               {{ t('insights.chartFromFirstDay') }}
             </p>
             <InsightsLineChart
@@ -1006,10 +1004,9 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
           <UDropdownMenu :items="orderItems" :content="{ align: 'end' }">
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               size="sm"
               trailing-icon="i-lucide-chevron-down"
-              class="text-detail"
               >{{ t(`insights.order.${order}`) }}</UButton
             >
           </UDropdownMenu>
@@ -1055,7 +1052,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                 <NuxtLink
                   v-if="postLink(p)"
                   :to="postLink(p) ?? ''"
-                  class="block truncate font-medium underline-offset-3 hover:underline"
+                  class="block truncate font-semibold underline-offset-3 hover:underline"
                   >{{ postTitle(p) }}</NuxtLink
                 >
                 <a
@@ -1063,10 +1060,10 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
                   :href="p.permalink"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="block truncate font-medium underline-offset-3 hover:underline"
+                  class="block truncate font-semibold underline-offset-3 hover:underline"
                   >{{ postTitle(p) }}</a
                 >
-                <span v-else class="block truncate font-medium">{{ postTitle(p) }}</span>
+                <span v-else class="block truncate font-semibold">{{ postTitle(p) }}</span>
                 <span class="flex items-center gap-1.5 truncate text-detail text-(--app-text-muted)"
                   ><UIcon
                     v-if="!one"
@@ -1098,7 +1095,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
     </template>
 
     <!-- «Da… a…» -->
-    <UModal v-model:open="rangeOpen" :title="t('insights.rangeTitle')" :ui="DIALOG_UI">
+    <UModal v-model:open="rangeOpen" :title="t('insights.rangeTitle')">
       <template #body>
         <div class="flex flex-col gap-4">
           <div class="grid grid-cols-2 gap-3 max-md:grid-cols-1">
@@ -1122,7 +1119,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         </div>
       </template>
       <template #footer>
-        <UButton color="neutral" variant="outline" @click="rangeOpen = false">{{
+        <UButton color="neutral" variant="ghost" @click="rangeOpen = false">{{
           t('insights.cancel')
         }}</UButton>
         <UButton :disabled="!from || !to || !!rangeProblem" @click="showRange">{{
@@ -1132,7 +1129,7 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
     </UModal>
 
     <!-- the client's link: apart from the report, who manages the links -->
-    <UModal v-model:open="linkOpen" :title="t('insights.link.title')" :ui="DIALOG_UI">
+    <UModal v-model:open="linkOpen" :title="t('insights.link.title')">
       <template #body>
         <div class="flex flex-col gap-5" data-insights-link-dialog>
           <USwitch
@@ -1186,25 +1183,17 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
         </div>
       </template>
       <template #footer>
-        <UButton
-          color="neutral"
-          variant="outline"
-          class="max-md:flex-1 max-md:justify-center"
-          @click="linkOpen = false"
-          >{{ t('insights.cancel') }}</UButton
-        >
-        <UButton
-          class="max-md:flex-1 max-md:justify-center"
-          :loading="linkSaving"
-          data-insights-link-save
-          @click="saveLink"
-          >{{ t('insights.save') }}</UButton
-        >
+        <UButton color="neutral" variant="ghost" @click="linkOpen = false">{{
+          t('insights.cancel')
+        }}</UButton>
+        <UButton :loading="linkSaving" data-insights-link-save @click="saveLink">{{
+          t('insights.save')
+        }}</UButton>
       </template>
     </UModal>
 
     <!-- «Esporta» -->
-    <UModal v-model:open="exportOpen" :title="t('insights.exportDialog.title')" :ui="DIALOG_UI">
+    <UModal v-model:open="exportOpen" :title="t('insights.exportDialog.title')">
       <template #body>
         <div class="flex flex-col gap-6" data-insights-export-dialog>
           <div class="flex flex-col gap-2">
@@ -1271,13 +1260,13 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
           </fieldset>
           <UFormField
             v-if="settings?.can.report"
-            :label="t('insights.exportDialog.note')"
-            :hint="t('insights.exportDialog.noteHint')"
-            :help="t('insights.exportDialog.noteHelp')"
+            :label="`${t('insights.exportDialog.note')} ${t('account.optional')}`"
+            :description="t('insights.exportDialog.noteHelp')"
           >
             <UTextarea
               autocomplete="off"
               v-model="note"
+              name="search"
               :rows="3"
               class="w-full"
               :maxlength="1000"
@@ -1306,18 +1295,13 @@ const SWITCH_UI = { root: 'min-h-11 items-center', wrapper: 'ms-3' }
           color="neutral"
           variant="outline"
           icon="i-lucide-sheet"
-          class="max-md:flex-1 max-md:justify-center"
           data-insights-csv
           @click="downloadCsv"
           >{{ t('insights.exportDialog.csv') }}</UButton
         >
-        <UButton
-          icon="i-lucide-file-text"
-          class="max-md:flex-1 max-md:justify-center"
-          data-insights-pdf
-          @click="openPdf"
-          >{{ t('insights.exportDialog.pdf') }}</UButton
-        >
+        <UButton icon="i-lucide-file-text" data-insights-pdf @click="openPdf">{{
+          t('insights.exportDialog.pdf')
+        }}</UButton>
       </template>
     </UModal>
   </div>

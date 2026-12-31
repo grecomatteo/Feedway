@@ -36,7 +36,7 @@ const router = useRouter()
 const { t } = useI18n()
 const { call, failure } = useApi()
 const context = useActiveContext()
-const { data: spaces } = useWorkspaces()
+const { data: spaces, status: spacesStatus, refresh: refreshSpaces } = useWorkspaces()
 
 useHead({ title: () => t('plan.title') })
 
@@ -91,7 +91,14 @@ watch(
   [() => spaces.value, client, enabled],
   ([list, chosen, on]) => {
     // the window opens in the browser: the server draws the page under it
-    if (import.meta.client && list && !chosen && on && !context.profileMissing.value)
+    if (
+      import.meta.client &&
+      list &&
+      choices.value.length > 0 &&
+      !chosen &&
+      on &&
+      !context.profileMissing.value
+    )
       choosing.value = true
   },
   { immediate: true },
@@ -555,8 +562,36 @@ const ready = computed(
 
     <EmptyState v-if="!enabled" icon="i-lucide-notebook-pen" :title="$t('plan.off')" />
 
+    <LoadFailed
+      v-else-if="!client && spacesStatus === 'error'"
+      :text="$t('workspaces.loadError')"
+      @retry="refreshSpaces()"
+    />
+    <ListSkeleton v-else-if="!client && !spaces" :label="$t('workspaces.loading')" />
+
+    <!-- nobody to choose: the window would open on nothing -->
     <EmptyState
-      v-else-if="!client && spaces"
+      v-else-if="!client && choices.length === 0"
+      icon="i-lucide-briefcase"
+      :title="$t('workspaces.empty')"
+      :text="
+        org.may.value.createWorkspace ? $t('plan.choose.noneCreate') : $t('workspaces.emptyAsk')
+      "
+      data-plan-no-clients
+    >
+      <UButton
+        v-if="org.may.value.createWorkspace"
+        :to="{ path: org.to('/spazi'), query: { nuovo: '1' } }"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-plus"
+      >
+        {{ $t('workspaces.new') }}
+      </UButton>
+    </EmptyState>
+
+    <EmptyState
+      v-else-if="!client"
       icon="i-lucide-notebook-pen"
       :title="$t('plan.choose.title')"
       data-plan-choose
@@ -572,7 +607,7 @@ const ready = computed(
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-left"
-          class="size-control justify-center pointer-coarse:size-11"
+          class="size-control pointer-coarse:size-11"
           :to="monthLink(shiftMonth(month, -1))"
           :aria-label="$t('plan.prevMonth')"
           replace
@@ -581,7 +616,7 @@ const ready = computed(
           color="neutral"
           variant="outline"
           icon="i-lucide-chevron-right"
-          class="size-control justify-center pointer-coarse:size-11"
+          class="size-control pointer-coarse:size-11"
           :to="monthLink(shiftMonth(month, 1))"
           :aria-label="$t('plan.nextMonth')"
           replace
@@ -598,28 +633,29 @@ const ready = computed(
         >
           {{ $t('plan.today') }}
         </UButton>
-        <span v-if="loaded" class="text-(--app-text-muted) max-md:w-full" data-plan-counts>
-          {{ countLine }}
-        </span>
-        <!-- the month shown and the next ones, in a new tab with the browser's print (plan 10 Task 7) -->
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-printer"
-          :to="printUrl"
-          target="_blank"
-          external
-          class="ms-auto"
-          data-plan-print
-        >
-          {{ $t('plan.print') }}
-        </UButton>
+        <!-- the counts and the print on one line: under the month on a phone, beside it here -->
+        <div class="flex min-w-0 flex-1 items-center gap-2 max-md:basis-full">
+          <span v-if="loaded" class="min-w-0 text-(--app-text-muted)" data-plan-counts>
+            {{ countLine }}
+          </span>
+          <!-- the month shown and the next ones, in a new tab with the browser's print (plan 10 Task 7) -->
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-printer"
+            :to="printUrl"
+            target="_blank"
+            external
+            class="ms-auto shrink-0"
+            data-plan-print
+          >
+            {{ $t('plan.print') }}
+          </UButton>
+        </div>
       </div>
 
-      <p v-if="!canEdit" class="mb-3 text-(--app-text-muted)" data-plan-read-only>
-        {{ $t('plan.readOnly') }}
-      </p>
-      <p v-if="actionProblem" role="alert" class="mb-3 text-(--app-danger)">
+      <NoteLine v-if="!canEdit" :text="$t('plan.readOnly')" class="mb-3" data-plan-read-only />
+      <p v-if="actionProblem" role="alert" class="mb-3 text-detail text-(--app-danger)">
         {{ actionProblem }}
       </p>
 
@@ -630,6 +666,7 @@ const ready = computed(
           class="mb-3"
           icon="i-lucide-notebook-pen"
           :title="canEdit ? $t('plan.empty') : $t('plan.emptyRead')"
+          :text="canEdit ? $t('plan.emptyText') : undefined"
         />
 
         <!-- the month, from 1024 px -->
@@ -721,7 +758,7 @@ const ready = computed(
             :class="date === picked ? 'bg-(--app-brand-soft)' : ''"
             :data-plan-list-day="date"
           >
-            <div class="flex min-h-11 items-center gap-2">
+            <div class="flex min-h-control items-center gap-2">
               <h3
                 class="text-detail font-semibold first-letter:uppercase"
                 :class="isPast(date) ? 'text-(--app-text-muted)' : ''"
@@ -733,7 +770,7 @@ const ready = computed(
                 color="neutral"
                 variant="ghost"
                 icon="i-lucide-plus"
-                class="ms-auto size-11 justify-center"
+                class="ms-auto"
                 :aria-label="$t('plan.addOn', { day: dayName(date) })"
                 data-plan-add
                 @click="openNew(date)"
@@ -753,12 +790,7 @@ const ready = computed(
       </template>
     </div>
 
-    <ClientChooser
-      v-model:open="choosing"
-      :clients="choices"
-      :none="$t('plan.choose.none')"
-      @choose="choose"
-    />
+    <ClientChooser v-model:open="choosing" :clients="choices" @choose="choose" />
     <PlanItemDialog
       v-if="client"
       v-model:open="form.open"
@@ -786,20 +818,17 @@ const ready = computed(
       :description="$t('plan.removeWithDraftText')"
     >
       <template #footer>
-        <div class="flex w-full flex-wrap justify-end gap-3">
-          <UButton color="neutral" variant="ghost" class="min-h-control" @click="dropping = null">
-            {{ $t('plan.keep') }}
-          </UButton>
-          <UButton
-            color="error"
-            class="min-h-control"
-            :loading="droppingBusy"
-            data-plan-remove-with-draft
-            @click="removeWithDraft()"
-          >
-            {{ $t('plan.actions.removeWithDraft') }}
-          </UButton>
-        </div>
+        <UButton color="neutral" variant="ghost" @click="dropping = null">
+          {{ $t('plan.keep') }}
+        </UButton>
+        <UButton
+          color="error"
+          :loading="droppingBusy"
+          data-plan-remove-with-draft
+          @click="removeWithDraft()"
+        >
+          {{ $t('plan.actions.removeWithDraft') }}
+        </UButton>
       </template>
     </UModal>
     <Toast

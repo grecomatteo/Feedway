@@ -925,7 +925,8 @@ describe('workspace members', () => {
       ),
     ).rejects.toMatchObject({
       code: 'CONFLICT',
-      message: 'Resterebbe senza spazi: solo Owner e Admin possono toglierle l’ultimo spazio',
+      message:
+        'Resterebbe senza clienti: solo Owner e Admin possono togliere a qualcuno il suo ultimo cliente',
     })
     expect(await workspaceRoleOf(w.w1, w.editor.id)).toBe('editor')
     // a role in an archived workspace does not count

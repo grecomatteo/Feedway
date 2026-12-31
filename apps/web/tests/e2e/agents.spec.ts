@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { overlaysClosed } from './support/overlays.ts'
 import {
   adminQuery,
   E2E_PASSWORD,
@@ -130,7 +131,7 @@ test('a member connects a chat, chooses what it may do, and finds it in «Agenti
   await page.getByRole('menuitem', { name: 'Scollega' }).click()
   const dialog = page.getByRole('dialog', { name: 'Scollegare Agente di prova?' })
   await dialog.getByRole('button', { name: 'Scollega' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'è scollegato' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'scollegato.' })).toBeVisible()
   await expect(page.locator('[data-agent-row]')).toHaveCount(0)
 })
 
@@ -238,7 +239,7 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
   await expect(page.getByRole('heading', { name: 'Collega una chat' })).toBeVisible()
   // the list and the rules first, the guide last and closed (review 1/12, n. 7)
   const guide = page.getByRole('region', { name: 'Collega una chat' })
-  const order = await page.locator('[data-settings-group] > div > h2').allTextContents()
+  const order = await page.locator('[data-settings-group] h2').allInnerTexts()
   expect(order.indexOf('Collega una chat')).toBeGreaterThan(order.indexOf('Regole dell’agenzia'))
   await expect(guide.getByText('Aggiungi connettore personalizzato', { exact: false })).toBeHidden()
   await guide.getByText('Come si collega, passo per passo').click()
@@ -267,7 +268,7 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
   await shot(page, 'agents-guide-chatgpt')
   await guide.getByRole('button', { name: 'Claude', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Agenti collegati nell’agenzia' })).toBeVisible()
-  await expect(page.getByText('Nessun agente collegato.')).toBeVisible()
+  await expect(page.getByText('Nessun agente collegato')).toBeVisible()
   const rules = page.getByRole('region', { name: 'Regole dell’agenzia' })
   await expect(rules.getByRole('switch', { name: 'Agenti nell’agenzia' })).toBeChecked()
   await expect(
@@ -288,11 +289,11 @@ test('the Owner sees every agent, the guide and the rules, and turns the agents 
     [owner.userId],
   )
   await rules.getByRole('switch', { name: 'Agenti nell’agenzia' }).click()
-  await page.getByRole('button', { name: 'Salva le regole' }).click()
+  await page.getByRole('button', { name: 'Salva', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Conferma che sei tu' })
   await dialog.getByLabel('Password').fill(E2E_PASSWORD)
   await dialog.getByRole('button', { name: 'Conferma' }).click()
-  await expect(page.getByRole('status').filter({ hasText: 'Regole salvate.' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Modifiche salvate.' })).toBeVisible()
   const [stored] = await adminQuery<{ agents: { enabled: boolean } }>(
     `select settings->'agents' as agents from organizations where id = $1`,
     [owner.organizationSlug],
@@ -341,6 +342,8 @@ test('a personal token: made after a confirmation, shown once, then revoked (pla
   expect((await call()).status).toBe(200)
 
   await created.getByRole('button', { name: 'Fatto, l’ho copiato' }).click()
+  // fading out, the window would read as faint text
+  await overlaysClosed(page)
   const row = page.locator('[data-token-row]')
   await expect(row).toHaveCount(1)
   await expect(row).toContainText('Automazione n8n')

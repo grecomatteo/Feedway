@@ -10,10 +10,12 @@ import { withoutText } from '~/utils/bulk-table'
 const props = defineProps<{
   client: WorkspaceView
   profiles: WorkspaceProfile[]
+  profilesFailed: boolean
   clientPath: string
   back: string
   max: number
 }>()
+const emit = defineEmits<{ retryProfiles: [] }>()
 const { t } = useI18n()
 const org = useOrganization()
 
@@ -103,7 +105,7 @@ const allTargetItems = computed(() => {
   return groups
 })
 
-// ---- «Programma»
+// ---- «Programma»; «Salva N bozze» when no row has a day: nothing would be scheduled (control 29/12)
 const count = computed(() => tb.rows.value.length)
 const blocker = computed(() => {
   const first = tb.firstProblem.value
@@ -208,7 +210,11 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
           @click="schedule"
         >
           {{
-            count === 1 ? $t('bulk.schedule.buttonOne') : $t('bulk.schedule.button', { n: count })
+            tb.undated.value === count
+              ? $t('bulk.schedule.saveDrafts', { n: count }, count)
+              : count === 1
+                ? $t('bulk.schedule.buttonOne')
+                : $t('bulk.schedule.button', { n: count })
           }}
         </UButton>
       </template>
@@ -226,15 +232,22 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
         @undo="tb.undo"
         @again="tb.again"
       />
-      <p v-if="tb.followProblem.value" role="alert" class="text-(--app-danger)">
+      <p v-if="tb.followProblem.value" role="alert" class="text-detail text-(--app-danger)">
         {{ $t('bulk.progress.lost', { message: tb.followProblem.value }) }}
       </p>
+
+      <!-- without the accounts no row can be scheduled, and nothing else would say why -->
+      <LoadFailed
+        v-if="profilesFailed && profiles.length === 0"
+        :text="$t('client.profilesLoadError')"
+        @retry="emit('retryProfiles')"
+      />
 
       <!-- the table, until «Programma»: the summary takes its place, «Riprendi la tabella» brings it back -->
       <template v-if="!tb.result.value">
         <p
           v-if="blocker && blockerPressed"
-          class="text-(--app-text-muted) lg:hidden"
+          class="text-detail text-(--app-text-muted) lg:hidden"
           aria-hidden="true"
           data-bulk-blocker-below
         >
@@ -269,7 +282,7 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
           <UIcon name="i-lucide-images" class="size-7 text-(--app-text-muted)" aria-hidden="true" />
           <h2 class="text-[15px]/5 font-semibold">{{ $t('bulk.drop.title') }}</h2>
           <!-- a finger cannot drag files here: on a touch screen the sentence says to choose them -->
-          <p class="max-w-prose text-(--app-text-muted)">
+          <p class="max-w-prose text-detail text-(--app-text-muted)">
             <span class="pointer-coarse:hidden">{{ $t('bulk.drop.text') }}</span>
             <span class="hidden pointer-coarse:inline">{{ $t('bulk.drop.textTouch') }}</span>
           </p>
@@ -296,116 +309,143 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
 
         <template v-else>
           <!-- the tools, for the rows chosen (or all) -->
-          <div class="flex flex-wrap items-center gap-2" data-bulk-tools>
-            <UCheckbox
-              :model-value="
-                tb.allChosen.value ? true : tb.chosen.value.length > 0 ? 'indeterminate' : false
-              "
-              :aria-label="$t('bulk.head.choose')"
-              class="ms-4 me-1"
-              data-bulk-choose-all
-              @update:model-value="tb.chooseAll($event === true)"
-            />
-            <span class="text-detail text-(--app-text-muted) tabular-nums me-2" aria-live="polite">
-              {{ $t('bulk.tools.chosen', tb.chosen.value.length) }}
-            </span>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-gallery-horizontal"
-              data-bulk-merge
-              @click="tb.merge"
-            >
-              {{ $t('bulk.tools.merge') }}
-            </UButton>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-calendar-clock"
-              :loading="tb.slotState.value === 'asking'"
-              data-bulk-distribute
-              @click="tb.distribute"
-            >
-              {{
-                tb.chosen.value.length > 0
-                  ? $t('bulk.tools.distributeChosen')
-                  : $t('bulk.tools.distribute')
-              }}
-            </UButton>
-            <UDropdownMenu :items="allTargetItems" :content="{ align: 'start' }">
+          <!-- on a computer two groups: the row tools wrap inside theirs, so «Da un foglio» and
+               «Aggiungi file» keep the first line whatever the font (system-ui differs by machine);
+               on a phone both groups melt into one line that wraps -->
+          <div
+            class="flex flex-wrap items-center gap-2 md:flex-nowrap md:items-start"
+            data-bulk-tools
+          >
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-md:contents">
+              <UCheckbox
+                :model-value="
+                  tb.allChosen.value ? true : tb.chosen.value.length > 0 ? 'indeterminate' : false
+                "
+                :aria-label="$t('bulk.head.choose')"
+                class="ms-4 me-1"
+                data-bulk-choose-all
+                @update:model-value="tb.chooseAll($event === true)"
+              />
+              <span
+                class="text-detail text-(--app-text-muted) tabular-nums me-2"
+                aria-live="polite"
+              >
+                {{ $t('bulk.tools.chosen', tb.chosen.value.length) }}
+              </span>
               <UButton
                 color="neutral"
                 variant="outline"
-                icon="i-lucide-at-sign"
-                trailing-icon="i-lucide-chevron-down"
-                data-bulk-account-all
+                icon="i-lucide-gallery-horizontal"
+                data-bulk-merge
+                @click="tb.merge"
               >
-                {{ tb.chosen.value.length > 0 ? $t('bulk.target.chosen') : $t('bulk.target.all') }}
+                {{ $t('bulk.tools.merge') }}
               </UButton>
-            </UDropdownMenu>
-            <span class="flex-1" />
-            <!-- one line on a computer up to 1440 px: the sheet is a picture there, its name for screen
-                 readers; on a phone the buttons wrap anyway, so it keeps its name -->
-            <UTooltip :text="$t('bulk.drop.sheet')" :content="{ side: 'bottom' }">
               <UButton
                 color="neutral"
-                variant="ghost"
-                icon="i-lucide-file-spreadsheet"
-                :disabled="tb.room.value === 0"
-                data-bulk-sheet
-                @click="sheetOpen = true"
+                variant="outline"
+                icon="i-lucide-calendar-clock"
+                :loading="tb.slotState.value === 'asking'"
+                data-bulk-distribute
+                @click="tb.distribute"
               >
-                <span class="md:max-[90rem]:sr-only">{{ $t('bulk.drop.sheet') }}</span>
+                {{
+                  tb.chosen.value.length > 0
+                    ? $t('bulk.tools.distributeChosen')
+                    : $t('bulk.tools.distribute')
+                }}
               </UButton>
-            </UTooltip>
-            <UButton
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-plus"
-              :disabled="tb.room.value === 0"
-              data-bulk-more
-              @click="picker?.click()"
-            >
-              {{ $t('bulk.drop.more') }}
-            </UButton>
+              <UDropdownMenu :items="allTargetItems" :content="{ align: 'start' }">
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  icon="i-lucide-at-sign"
+                  trailing-icon="i-lucide-chevron-down"
+                  data-bulk-account-all
+                >
+                  {{
+                    tb.chosen.value.length > 0 ? $t('bulk.target.chosen') : $t('bulk.target.all')
+                  }}
+                </UButton>
+              </UDropdownMenu>
+            </div>
+            <div class="flex shrink-0 items-center gap-2 max-md:contents">
+              <span class="flex-1 md:hidden" />
+              <!-- on a computer the sheet is a picture, its name for screen readers and the tooltip;
+                 on a phone the buttons wrap anyway, so it keeps its name -->
+              <UTooltip :text="$t('bulk.drop.sheet')" :content="{ side: 'bottom' }">
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  icon="i-lucide-file-spreadsheet"
+                  :disabled="tb.room.value === 0"
+                  data-bulk-sheet
+                  @click="sheetOpen = true"
+                >
+                  <span class="md:sr-only">{{ $t('bulk.drop.sheet') }}</span>
+                </UButton>
+              </UTooltip>
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-plus"
+                :disabled="tb.room.value === 0"
+                data-bulk-more
+                @click="picker?.click()"
+              >
+                {{ $t('bulk.drop.more') }}
+              </UButton>
+            </div>
           </div>
 
           <div class="space-y-1 text-detail" aria-live="polite">
-            <p v-if="tb.mergeRefused.value" class="text-(--app-warning)" data-bulk-merge-refused>
+            <NoteLine v-if="tb.mergeRefused.value" data-bulk-merge-refused>
               {{
                 tb.mergeRefused.value === 'many'
                   ? $t('bulk.tools.mergeMany')
                   : $t('bulk.tools.mergeFew')
               }}
-            </p>
-            <p v-if="tb.slotState.value === 'none'" class="text-(--app-warning)" data-bulk-no-slots>
+            </NoteLine>
+            <NoteLine v-if="tb.slotState.value === 'none'" data-bulk-no-slots>
               {{ $t('bulk.tools.noSlots') }}
               <NuxtLink
                 v-if="['owner', 'admin', 'manager'].includes(client.myRole)"
                 :to="contentSettingsTo"
-                class="underline"
+                class="whitespace-nowrap underline"
                 >{{ $t('bulk.tools.contentSettings') }}</NuxtLink
               >
-            </p>
-            <p v-if="tb.slotState.value === 'short'" class="text-(--app-warning)">
-              {{ $t('bulk.tools.slotsShort', tb.slotsLeft.value) }}
-            </p>
-            <p v-if="tb.slotState.value === 'failed'" role="alert" class="text-(--app-danger)">
+            </NoteLine>
+            <NoteLine v-if="tb.slotState.value === 'short'">{{
+              $t('bulk.tools.slotsShort', tb.slotsLeft.value)
+            }}</NoteLine>
+            <p
+              v-if="tb.slotState.value === 'failed'"
+              role="alert"
+              class="text-detail text-(--app-danger)"
+            >
               {{ $t('bulk.tools.slotsFailed') }}
             </p>
-            <p v-if="uploading" class="text-(--app-text-muted) tabular-nums" data-bulk-uploads>
+            <p
+              v-if="uploading"
+              class="text-detail text-(--app-text-muted) tabular-nums"
+              data-bulk-uploads
+            >
               {{ $t('bulk.upload.overall', { done: readyCount, n: fileCount }) }}
             </p>
-            <p v-if="tb.leftOut.value > 0" class="text-(--app-warning)">
-              {{ $t('bulk.upload.leftOut', tb.leftOut.value) }}
-            </p>
-            <p v-for="item in tb.refused.value" :key="item.key" class="text-(--app-danger)">
+            <NoteLine v-if="tb.leftOut.value > 0">{{
+              $t('bulk.upload.leftOut', tb.leftOut.value)
+            }}</NoteLine>
+            <p
+              v-for="item in tb.refused.value"
+              :key="item.key"
+              class="text-detail text-(--app-danger)"
+            >
               {{ $t('bulk.upload.refused', { name: item.name, reason: item.message ?? '' }) }}
             </p>
-            <p v-if="tb.undated.value > 0" class="text-(--app-text-muted)" data-bulk-undated>
+            <NoteLine v-if="tb.undated.value > 0" data-bulk-undated>
               {{ $t('bulk.schedule.undated', tb.undated.value) }}
-            </p>
-            <p v-if="tb.sendProblem.value" role="alert" class="text-(--app-danger)">
+            </NoteLine>
+            <p v-if="tb.sendProblem.value" role="alert" class="text-detail text-(--app-danger)">
               {{ $t('bulk.schedule.failed', { message: tb.sendProblem.value }) }}
             </p>
           </div>
@@ -417,8 +457,9 @@ const contentSettingsTo = computed(() => org.to(`${props.clientPath}/contenuti`)
             @dragleave="dragOver = false"
             @drop.prevent="dropped"
           >
+            <!-- the columns of BulkRow, the same template (the time field is 10 rem) -->
             <div
-              class="hidden min-h-9 grid-cols-[1.5rem_3.5rem_7.5rem_minmax(0,1fr)_12rem_12.5rem_6.5rem_2.25rem] items-center gap-x-3 border-b border-(--app-border) px-4 text-caption font-medium text-(--app-text-muted) @min-[60rem]:grid"
+              class="hidden min-h-9 grid-cols-[1.5rem_3.5rem_7.5rem_minmax(0,1fr)_10.5rem_11.5rem_10rem_2.25rem] items-center gap-x-3 border-b border-(--app-border) px-4 text-caption font-medium text-(--app-text-muted) @min-[60rem]:grid"
               aria-hidden="true"
             >
               <span />

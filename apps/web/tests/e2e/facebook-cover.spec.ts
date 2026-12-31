@@ -56,12 +56,16 @@ test('Integrazioni → Meta names the two permissions of the cover, until the to
   const row = page.locator(`[data-connection="${connectionId}"]`)
   await expect(row).toBeVisible()
   await shot(page, 'integrazioni-permessi', isMobile)
-  // the row says what happens; the names of the permissions wait in «Dettagli tecnici» (n. 15)
-  await expect(row.locator('[data-cover-permissions]')).toContainText('Dettagli tecnici')
+  // «Da sistemare» says what happens; the names of the permissions wait in «Dettagli tecnici»
+  await expect(page.locator('[data-reminder="cover"]')).toContainText('Dettagli tecnici')
   await page.getByText('Dettagli tecnici', { exact: true }).click()
   const missing = page.locator('[data-cover-missing]')
   await expect(missing).toContainText('pages_manage_engagement')
   await expect(missing).toContainText('pages_read_user_content')
+  // from the top: scrolled, the sticky bar of the phone lies over the rows (axe's target size)
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+  })
   expect((await axe(page)).violations).toEqual([])
   const width = await page.evaluate(() => document.documentElement.scrollWidth)
   expect(width).toBeLessThanOrEqual(isMobile ? 412 : 1440)
@@ -73,7 +77,7 @@ test('Integrazioni → Meta names the two permissions of the cover, until the to
   ])
   await page.reload()
   await expect(row).toBeVisible()
-  await expect(row.locator('[data-cover-permissions]')).toHaveCount(0)
+  await expect(page.locator('[data-reminder="cover"]')).toHaveCount(0)
   await expect(page.locator('[data-cover-missing]')).toHaveCount(0)
 })
 

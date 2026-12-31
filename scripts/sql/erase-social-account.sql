@@ -86,7 +86,7 @@ begin
     where o.organization_id = v_org and o.account_id <> v_account
       and o.post_id in (select m.post_id from post_targets m
                         where m.organization_id = v_org and m.account_id = v_account)
-      and o.status not in ('published', 'confirmed', 'problem', 'failed', 'cancelled');
+      and o.status not in ('published', 'confirmed', 'problem', 'removed', 'failed', 'cancelled');
   if v_others > 0 then
     raise exception 'Fermo, niente cambiato: % post hanno altre destinazioni non ancora finite (da pubblicare, in pubblicazione o in verifica). Chiedi all''agenzia di togliere questo account da quei post (passo 3).',
       v_others;
@@ -103,7 +103,7 @@ create temp table erase_touched on commit drop as
   select post_id, count(*) as targets from gone group by post_id;
 
 -- a post's state comes from its destinations (postStatusFromTargets, packages/domain): the checks
--- above leave only ended ones (published, confirmed, problem, failed, cancelled), so the rule is
+-- above leave only ended ones (published, confirmed, problem, removed, failed, cancelled), so the rule is
 -- short. A post left with none goes back to draft
 create temp table erase_states on commit drop as
   select p.id,
@@ -120,6 +120,9 @@ create temp table erase_states on commit drop as
                        then 'partial' else 'failed' end
            when exists (select 1 from post_targets t where t.organization_id = p.organization_id
                           and t.post_id = p.id and t.status = 'problem') then 'problem'
+           when not exists (select 1 from post_targets t where t.organization_id = p.organization_id
+                              and t.post_id = p.id and t.status not in ('removed', 'cancelled'))
+             then 'removed'
            else 'published'
          end as status
     from posts p join erase_args a on p.organization_id = a.org

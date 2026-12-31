@@ -16,9 +16,12 @@ const props = defineProps<{
   client: WorkspaceView
   profiles: WorkspaceProfile[]
   loading: boolean
+  /** the accounts were not read: «ancora nessun profilo» would be false */
+  failed: boolean
   /** the client's account groups; null while they load */
   groups: AccountGroupDto[] | null
 }>()
+const emit = defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 const e = props.editor
 const q = ref('')
@@ -147,7 +150,13 @@ const offWord = (a: ProfileAccount) =>
   >
     <div class="flex flex-col gap-3">
       <ListSkeleton v-if="loading && profiles.length === 0" />
-      <p v-else-if="profiles.length === 0" class="text-(--app-text-muted)">
+      <LoadFailed
+        v-else-if="failed && profiles.length === 0"
+        :text="$t('client.profilesLoadError')"
+        data-destinations-failed
+        @retry="emit('retry')"
+      />
+      <p v-else-if="profiles.length === 0" class="text-detail text-(--app-text-muted)">
         {{ $t('posts.destinations.none') }}
       </p>
       <template v-else>
@@ -171,7 +180,7 @@ const offWord = (a: ProfileAccount) =>
           <UButton
             v-if="e.editable.value"
             color="neutral"
-            variant="ghost"
+            variant="outline"
             :icon="allPicked ? 'i-lucide-x' : 'i-lucide-check-check'"
             :aria-disabled="all.length === 0 || undefined"
             @click="
@@ -180,6 +189,7 @@ const offWord = (a: ProfileAccount) =>
                 !allPicked,
               )
             "
+            size="sm"
           >
             {{ allPicked ? $t('posts.destinations.none_') : $t('posts.destinations.all') }}
           </UButton>
@@ -229,7 +239,7 @@ const offWord = (a: ProfileAccount) =>
               <span v-if="!pickable(a)" :id="`why-${a.id}`" class="sr-only">{{ whyOff(a) }}</span>
             </label>
           </li>
-          <li v-if="shown.length === 0" class="px-3.5 py-3 text-(--app-text-muted)">
+          <li v-if="shown.length === 0" class="px-3.5 py-3 text-detail text-(--app-text-muted)">
             {{ $t('posts.destinations.noMatch') }}
           </li>
         </ul>

@@ -75,8 +75,9 @@ services:
         PUBLIC_URL: ${PUBLIC_URL:-}
         # the web's public entry, the only port tailscale-public reaches (plan 04 Task 11)
         PUBLIC_PORT: 3001
-        # the domain (ADR 029): the files for Meta stay on Funnel, at MEDIA_URL; the pages and the
-        # panel come through the Cloudflare tunnel, on ports only cloudflared reaches
+        # the domain (ADR 029): the videos for Meta stay on Funnel, at MEDIA_URL (its pictures too,
+        # when PUBLIC_URL does not answer); the pages, the pictures and the panel come through
+        # the Cloudflare tunnel, on ports only cloudflared reaches
         MEDIA_URL: ${MEDIA_URL:-}
         PANEL_SERVICE_URL: ${PANEL_SERVICE_URL:-}
         PANEL_TUNNEL_PORT: 3002

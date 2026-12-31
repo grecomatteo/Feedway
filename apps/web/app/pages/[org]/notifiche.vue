@@ -13,7 +13,7 @@ const org = useOrganization()
 const route = useRoute()
 const { t } = useI18n()
 const { list, markAll, unread, version } = useNotifications()
-const { data: spaces } = useWorkspaces()
+const { data: spaces, status: spacesStatus } = useWorkspaces()
 
 useHead({ title: () => t('notifications.title') })
 
@@ -86,8 +86,12 @@ const filtered = computed(
     (many.value && agency.value !== 'this'),
 )
 
-// the client of `?spazio` is known only once the clients are read: no list without it first
-const waiting = computed(() => typeof route.query['spazio'] === 'string' && !spaces.value)
+// the client of `?spazio` is known only once the clients are read: no list without it first. When
+// they cannot be read the selector says «Tutti i clienti», and so does the list
+const waiting = computed(
+  () =>
+    typeof route.query['spazio'] === 'string' && !spaces.value && spacesStatus.value !== 'error',
+)
 // only the latest request writes the list: a slower one of the filters before is dropped
 let latest = 0
 
@@ -170,7 +174,7 @@ async function readAll() {
           :aria-label="$t('notifications.filters.level')"
           color="neutral"
           variant="outline"
-          class="min-w-40 font-medium max-md:hidden"
+          class="min-w-40 max-md:hidden"
           data-level-filter
         />
         <USelect
@@ -179,7 +183,7 @@ async function readAll() {
           :aria-label="$t('notifications.filters.kind')"
           color="neutral"
           variant="outline"
-          class="min-w-48 font-medium max-md:hidden"
+          class="min-w-48 max-md:hidden"
           data-kind-filter
         />
         <USelect
@@ -189,15 +193,10 @@ async function readAll() {
           :aria-label="$t('notifications.filters.agency')"
           color="neutral"
           variant="outline"
-          class="min-w-44 font-medium max-md:hidden"
+          class="min-w-44 max-md:hidden"
           data-agency-filter
         />
-        <UModal
-          v-model:open="filtersOpen"
-          :title="$t('notifications.filters.title')"
-          :description="$t('notifications.filters.title')"
-          :ui="DIALOG_UI"
-        >
+        <UModal v-model:open="filtersOpen" :title="$t('notifications.filters.title')">
           <UButton
             color="neutral"
             variant="outline"
@@ -225,7 +224,7 @@ async function readAll() {
                   :items="levels"
                   color="neutral"
                   variant="outline"
-                  class="w-full font-medium"
+                  class="w-full"
                 />
               </UFormField>
               <UFormField :label="$t('notifications.filters.kind')">
@@ -234,7 +233,7 @@ async function readAll() {
                   :items="kinds"
                   color="neutral"
                   variant="outline"
-                  class="w-full font-medium"
+                  class="w-full"
                 />
               </UFormField>
               <UFormField v-if="many" :label="$t('notifications.filters.agency')">
@@ -243,7 +242,7 @@ async function readAll() {
                   :items="agencies"
                   color="neutral"
                   variant="outline"
-                  class="w-full font-medium"
+                  class="w-full"
                 />
               </UFormField>
             </div>
@@ -251,19 +250,14 @@ async function readAll() {
           <template #footer>
             <UButton
               v-if="active > 0"
-              class="me-auto flex-1 justify-center"
+              class="me-auto"
               color="neutral"
               variant="ghost"
               @click="clearFilters"
             >
               {{ $t('notifications.filters.clear') }}
             </UButton>
-            <UButton
-              class="flex-1 justify-center"
-              color="neutral"
-              variant="outline"
-              @click="filtersOpen = false"
-            >
+            <UButton color="neutral" variant="outline" @click="filtersOpen = false">
               {{ $t('notifications.filters.done') }}
             </UButton>
           </template>
@@ -303,7 +297,9 @@ async function readAll() {
       </div>
 
       <template v-if="loaded">
-        <p v-if="problem" role="alert" class="mt-3 text-(--app-danger)">{{ problem }}</p>
+        <p v-if="problem" role="alert" class="mt-3 text-detail text-(--app-danger)">
+          {{ problem }}
+        </p>
         <div v-if="cursor" class="mt-3">
           <UButton color="neutral" variant="outline" :loading="loading" @click="load(true)">
             {{ $t('notifications.more') }}

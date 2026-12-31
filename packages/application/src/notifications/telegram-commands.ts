@@ -109,6 +109,7 @@ const STATE_MARK: Readonly<Record<PublishingPostStatus, string>> = {
   failed: '🔴',
   problem: '⚠️',
   published: '✅',
+  removed: '◻️',
   paused: '⏸️',
   draft: '📝',
   cancelled: '🚫',

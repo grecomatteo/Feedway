@@ -110,7 +110,7 @@ function remove(i: number) {
       </ul>
       <form
         v-if="mayAdd"
-        class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-text)"
+        class="flex h-control items-center gap-1 rounded-control border border-(--app-field-border) bg-(--app-surface) ps-2.5 pe-1 focus-within:border-(--app-focus)"
         novalidate
         @submit.prevent="submit"
         data-keyboard-box
@@ -135,7 +135,7 @@ function remove(i: number) {
           v-show="typed.trim() !== ''"
           type="submit"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           size="sm"
         >
           {{ $t('posts.collaborators.add') }}
@@ -143,7 +143,7 @@ function remove(i: number) {
       </form>
       <p
         v-else-if="names.length === 0"
-        class="flex min-h-control items-center text-(--app-text-muted)"
+        class="flex min-h-control items-center text-detail text-(--app-text-muted)"
       >
         {{ $t('posts.collaborators.none') }}
       </p>

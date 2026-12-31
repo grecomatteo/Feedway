@@ -33,6 +33,7 @@ const AGENDA_STATUSES: readonly PublishingPostStatus[] = [
   'failed',
   'problem',
   'published',
+  'removed',
   'paused',
 ]
 

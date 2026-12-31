@@ -19,6 +19,10 @@ import type { NotificationFamily } from '~/utils/notifications'
  */
 const props = withDefaults(defineProps<{ alwaysEmail?: boolean }>(), { alwaysEmail: false })
 const { t } = useI18n()
+/** A box of 16 px, touched on a 44 px square around it: a phone's finger finds it (WCAG 2.5.8). */
+const TOUCH_CHECKBOX = {
+  base: "relative after:absolute after:-inset-3.5 after:content-['']",
+}
 const { call, failure } = useApi()
 
 const prefs = ref<NotificationPreferences | null>(null)
@@ -186,9 +190,15 @@ function toggleDigestChannel(channel: DigestChannelName, on: boolean) {
     return list.length === 0 ? s : { ...s, digest: { ...s.digest, channels: list } }
   })
 }
+/** Telegram once it is linked, as in the boxes above: before, its box would do nothing. */
+const digestChannels = computed(() =>
+  DIGEST_CHANNELS.filter((c) => c !== 'telegram' || telegramLinked.value),
+)
+/** the last one of those on screen stays: a digest goes somewhere, or it is turned off */
 const onlyDigestChannel = (channel: DigestChannelName) => {
   const list = prefs.value?.settings.digest.channels ?? []
-  return list.length === 1 && list[0] === channel
+  const shown = digestChannels.value.filter((c) => list.includes(c))
+  return shown.length === 1 && shown[0] === channel
 }
 /**
  * «Tutto ovunque» left the page (review 1/12): it was for the tests. Whoever still has it on sees
@@ -212,7 +222,13 @@ const description = computed(() =>
 
 <template>
   <LoadFailed v-if="loadFailed" :text="$t('notifications.prefs.loadError')" @retry="load()" />
-  <template v-else-if="prefs">
+  <ListSkeleton
+    v-else-if="!prefs"
+    :label="$t('notifications.prefs.loading')"
+    :rows="5"
+    :action="false"
+  />
+  <template v-else>
     <SettingsGroup
       :title="$t('notifications.prefs.title')"
       :description="description"
@@ -246,7 +262,7 @@ const description = computed(() =>
           :aria-label="familyName(family)"
         >
           <div class="min-w-0">
-            <p class="font-medium">{{ familyName(family) }}</p>
+            <p class="font-semibold">{{ familyName(family) }}</p>
             <p class="text-detail text-(--app-text-muted)">
               {{ $t(`notifications.prefs.families.${family}.text`) }}
             </p>
@@ -275,6 +291,7 @@ const description = computed(() =>
                   what: familyName(family),
                 })
               "
+              :ui="TOUCH_CHECKBOX"
               :data-channel="channel"
               @update:model-value="toggleFamily(family, channel)"
             />
@@ -288,7 +305,7 @@ const description = computed(() =>
           <li
             v-for="row in kinds"
             :key="row.kind"
-            class="grid min-h-11 items-center gap-x-2 border-t border-(--app-border) px-4 py-2 ps-7 first:border-t-0"
+            class="grid min-h-control items-center gap-x-2 border-t border-(--app-border) px-4 py-2 ps-7 first:border-t-0"
             :style="{ gridTemplateColumns: columns }"
             data-kind-row
           >
@@ -300,9 +317,8 @@ const description = computed(() =>
               <UButton
                 v-if="row.changed"
                 color="neutral"
-                variant="link"
-                size="xs"
-                class="px-0"
+                variant="outline"
+                size="sm"
                 :aria-label="$t('notifications.prefs.resetLabel', { kind: kindName(row.kind) })"
                 @click="reset(row.kind)"
                 >{{ $t('notifications.prefs.reset') }}</UButton
@@ -317,6 +333,7 @@ const description = computed(() =>
                     what: kindName(row.kind),
                   })
                 "
+                :ui="TOUCH_CHECKBOX"
                 :data-channel="channel"
                 @update:model-value="(on) => toggle(row.kind, channel, on === true)"
               />
@@ -327,7 +344,7 @@ const description = computed(() =>
       <p
         v-if="problem"
         role="alert"
-        class="border-t border-(--app-border) px-4 py-3 text-(--app-danger)"
+        class="border-t border-(--app-border) px-4 py-3 text-detail text-(--app-danger)"
       >
         {{ problem }}
       </p>
@@ -338,14 +355,12 @@ const description = computed(() =>
         :label="$t('notifications.prefs.minLevel')"
         :hint="$t('notifications.prefs.minLevelHelp')"
         for="notifications-min-level"
-        inline
       >
         <USelect
           id="notifications-min-level"
           v-model="minLevel"
           :items="levels"
-          class="w-full min-w-48 max-w-[360px]"
-          :ui="{ base: 'bg-(--app-surface)' }"
+          class="w-full max-w-[360px]"
         />
       </SettingsRow>
       <SettingsRow
@@ -394,7 +409,7 @@ const description = computed(() =>
           >
             <legend class="sr-only">{{ $t('notifications.prefs.digestChannels') }}</legend>
             <UCheckbox
-              v-for="channel in DIGEST_CHANNELS"
+              v-for="channel in digestChannels"
               :key="channel"
               :model-value="prefs.settings.digest.channels.includes(channel)"
               :disabled="onlyDigestChannel(channel)"

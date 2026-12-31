@@ -51,7 +51,9 @@ const ready = computed(
       :workspace="client"
       :profile-account-ids="profileAccountIds"
       :profiles="profiles.data.value?.items ?? []"
+      :profiles-status="profiles.status.value"
       :ready="ready"
+      @retry-profiles="profiles.refresh()"
       :share="client && managesClient ? () => (sharing = true) : null"
     />
     <!-- the client's links, for who manages the client (plan 10 Task 6, Scelta 2): «Condividi»

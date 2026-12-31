@@ -77,7 +77,7 @@ export interface InviteInput {
 
 const forbidden = (message = 'Non hai i permessi per questo invito') =>
   new DomainError('FORBIDDEN', message)
-const workspaceNotFound = () => new DomainError('NOT_FOUND', 'Spazio non trovato')
+const workspaceNotFound = () => new DomainError('NOT_FOUND', 'Cliente non trovato')
 const inviteNotFound = () => new DomainError('NOT_FOUND', 'Invito non trovato')
 const mailNotConfigured = () =>
   new DomainError('MAIL_NOT_CONFIGURED', 'Configura l’invio delle email per poter invitare')
@@ -263,7 +263,7 @@ export async function inviteUser(
     // a Member who manages a workspace: only into workspaces, only as a member
     if (input.orgRole !== 'member') throw forbidden()
     if (input.memberships.length === 0)
-      throw forbidden('Solo Owner e Admin possono invitare qualcuno senza spazi')
+      throw forbidden('Solo Owner e Admin possono invitare qualcuno senza clienti')
   }
   if (managesUsers && !can(actor, 'users.manage', { organizationId, assignRole: input.orgRole }))
     throw forbidden('Solo l’Owner può nominare un Admin')
@@ -274,7 +274,7 @@ export async function inviteUser(
     throw new DomainError('VALIDATION', 'Scrivi un indirizzo email valido', { field: 'email' })
   const workspaceIds = input.memberships.map((m) => m.workspaceId)
   if (new Set(workspaceIds).size !== workspaceIds.length)
-    throw new DomainError('VALIDATION', 'Ogni spazio va indicato una volta sola', {
+    throw new DomainError('VALIDATION', 'Ogni cliente va indicato una volta sola', {
       field: 'memberships',
     })
   await assertMailConfigured(deps)
@@ -287,7 +287,8 @@ export async function inviteUser(
       if (!isUuid(m.workspaceId)) throw workspaceNotFound()
       const workspace = await tx.workspaces.findVisibleById(actor, m.workspaceId)
       if (!workspace) throw workspaceNotFound()
-      if (workspace.archivedAt !== null) throw new DomainError('CONFLICT', 'Lo spazio è archiviato')
+      if (workspace.archivedAt !== null)
+        throw new DomainError('CONFLICT', 'Il cliente è archiviato')
       if (
         !can(actor, 'workspace.members.manage', {
           organizationId,
@@ -295,7 +296,7 @@ export async function inviteUser(
           assignRole: m.role,
         })
       )
-        throw forbidden('Non puoi assegnare questo ruolo in questo spazio')
+        throw forbidden('Non puoi dare questo ruolo su questo cliente')
     }
 
     const existing = await tx.users.findByEmail(email)
@@ -304,7 +305,10 @@ export async function inviteUser(
       if (membership?.status === 'disabled')
         throw new DomainError('CONFLICT', 'È nell’agenzia ma disattivato: riattivalo')
       if (membership)
-        throw new DomainError('CONFLICT', 'È già nell’agenzia: aggiungilo allo spazio')
+        throw new DomainError(
+          'CONFLICT',
+          'Questa persona è già nell’agenzia: aggiungila dalla scheda Persone del cliente',
+        )
     }
 
     const now = deps.clock.now()

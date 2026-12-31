@@ -15,6 +15,8 @@ import {
   moveTarget,
   readTargetOf,
   recordReadings,
+  removeTarget,
+  storyOver,
   sendSteps,
   skipped,
   type PublishingWorkerDeps,
@@ -28,11 +30,12 @@ import { publishedCover } from './files.js'
 // `target.verify` (§9.6; plan 07 Task 8): an answer of Meta that says «published» is not
 // enough, a reel can still fail while it is processed. 3 minutes after publishing the post is
 // read back, then at 10 and 30 minutes while Meta is still working on it: `confirmed` with its
-// link, or `problem`. Only reads, nothing that could publish twice: the one write is the cover
-// of a Facebook reel, sent once Meta has processed the reel (D-120.9, review R5).
+// link, or `problem`. Taken off in the meantime, it is `removed` (0.21.3, observation 3): found
+// missing twice, or at the last round. Only reads, nothing that could publish twice: the one write is
+// the cover of a Facebook reel, sent once Meta has processed the reel (D-120.9, review R5).
 
 /** Why a destination is `problem` (`post_targets.verification.reason`). */
-export type ProblemReason = 'not_found' | 'failed' | 'wrong_type' | 'still_processing'
+export type ProblemReason = 'not_found' | 'failed' | 'wrong_type' | 'still_processing' | 'no_access'
 
 interface Check {
   record: PublishingTargetRecord
@@ -100,24 +103,46 @@ function verifyFromOf(target: PublishingTargetRecord): Date | null {
   return at && Number.isFinite(at.getTime()) ? at : null
 }
 
+/** The account did not let Feedway read it: trouble of the connection, not of the post. */
+const noAccess = (result: VerifyResult | PublishError | null) =>
+  result === null ||
+  (result instanceof PublishError &&
+    (result.code === 'token_invalid' ||
+      result.code === 'permission_missing' ||
+      // the account itself is out of the connection's reach
+      result.platformCode === '100/33'))
+
 /**
- * The next round, or `problem` after the last: still processing (or never read) 30 minutes after
- * publishing (§9.6).
+ * The next round, or `problem` after the last: 30 minutes after publishing it is still
+ * processing, or the account did not let Feedway read it (§9.6).
  */
 async function lookAgain(
   tx: Tx,
   target: PublishingTargetRecord,
   round: number,
+  result: VerifyResult | PublishError | null,
   now: Date,
 ): Promise<{ log: StepLog; jobs: StepJob[] }> {
   const next = verifyAt(verifyFromOf(target) ?? target.publishedAt ?? now, round + 1)
   if (next === null)
-    return { log: await problemTarget(tx, target, 'still_processing', round), jobs: [] }
+    return {
+      log: await problemTarget(
+        tx,
+        target,
+        noAccess(result) ? 'no_access' : 'still_processing',
+        round,
+      ),
+      jobs: [],
+    }
   const at = latestOf(next, now)
   const saved = await tx.publishing.saveStep(target.organizationId, target.id, {
     attempts: round,
     nextAttemptAt: at,
     verification: { ...fromOf(target), outcome: 'pending', round },
+    // a round without an answer says nothing of the post
+    ...(result === null || result instanceof PublishError
+      ? {}
+      : { missingAt: result.outcome === 'gone' ? now : null }),
     renew: true,
   })
   if (!saved) throw new Error('destination gone while locked')
@@ -137,7 +162,7 @@ async function lookAgain(
 
 async function settle(
   tx: Tx,
-  check: Pick<Check, 'connectionId'> | null,
+  check: Pick<Check, 'connectionId' | 'target'> | null,
   target: PublishingTargetRecord,
   result: VerifyResult | PublishError | null,
   now: Date,
@@ -150,7 +175,8 @@ async function settle(
       metaIds: withRoundIds(target.metaIds, result.metaIds),
     })
   // an error or an account out of reach is a round without an answer: looked at again
-  if (result === null || result instanceof PublishError) return lookAgain(tx, target, round, now)
+  if (result === null || result instanceof PublishError)
+    return lookAgain(tx, target, round, result, now)
   if (check)
     await tx.connections.recordUsage(target.organizationId, check.connectionId, result.usage)
   if (result.outcome === 'confirmed')
@@ -162,7 +188,14 @@ async function settle(
       }),
       jobs: [],
     }
-  if (result.outcome === 'pending') return lookAgain(tx, target, round, now)
+  if (result.outcome === 'gone') {
+    if (check && storyOver(check.target.type, target, now))
+      return { log: await problemTarget(tx, target, 'not_found', round), jobs: [] }
+    const last = verifyAt(verifyFromOf(target) ?? target.publishedAt ?? now, round + 1) === null
+    if (last || target.missingAt !== null)
+      return { log: await removeTarget(tx, target, now), jobs: [] }
+  }
+  if (result.outcome !== 'problem') return lookAgain(tx, target, round, result, now)
   return { log: await problemTarget(tx, target, result.reason, round), jobs: [] }
 }
 
@@ -216,7 +249,7 @@ export async function verifyTarget(deps: PublishingWorkerDeps, job: TargetJob): 
           ? 'transient'
           : result instanceof PublishError
             ? result.kind
-            : result.outcome === 'pending'
+            : result.outcome === 'pending' || result.outcome === 'gone'
               ? 'wait'
               : 'done',
       errorCode:

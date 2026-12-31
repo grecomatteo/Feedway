@@ -14,6 +14,8 @@ export type VideoFixture =
   | 'hevc.mov'
   /** 1000 s at one frame per second, 16×16: over the 900 s of a reel */
   | 'long.mp4'
+  /** H.264 and AAC, 4 s, 540×960, 30 fps: a reel for Instagram and Facebook */
+  | 'reel.mp4'
   /** one frame of 4200×4200: over the 4096×4096 limit */
   | 'huge.mp4'
   /** 2160×3840, as an iPhone films in 4K, 1 s, with sound: over the 1920 of Reels (D-40) */
@@ -145,6 +147,27 @@ const SOURCES: Record<VideoFixture, string[]> = {
     'sine=frequency=440:sample_rate=48000',
     '-t',
     '1',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'ultrafast',
+    '-pix_fmt',
+    'yuv420p',
+    '-c:a',
+    'aac',
+    '-shortest',
+  ],
+  'reel.mp4': [
+    '-f',
+    'lavfi',
+    '-i',
+    'testsrc=size=540x960:rate=30',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=frequency=440:sample_rate=48000',
+    '-t',
+    '4',
     '-c:v',
     'libx264',
     '-preset',

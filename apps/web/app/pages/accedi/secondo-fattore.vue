@@ -78,9 +78,11 @@ async function leave() {
     <h1 class="text-center">{{ $t('secondFactor.title') }}</h1>
 
     <template v-if="useExisting">
-      <p role="alert">{{ $t('secondFactor.useExisting') }}</p>
-      <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
-      <UButton block size="xl" class="min-h-12" :disabled="!ready" @click="leave">
+      <p role="alert" class="text-center text-detail text-(--app-text-muted)">
+        {{ $t('secondFactor.useExisting') }}
+      </p>
+      <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
+      <UButton block :disabled="!ready" @click="leave">
         {{ $t('nav.signOut') }}
       </UButton>
     </template>
@@ -90,14 +92,14 @@ async function leave() {
     <BackupFactorOffer v-else-if="choice === 'backup'" @later="enter" />
 
     <template v-else>
-      <p>{{ noWayIn ? $t('secondFactor.explainNoWayIn') : $t('secondFactor.explain') }}</p>
-      <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+      <p class="text-center text-detail text-(--app-text-muted)">
+        {{ noWayIn ? $t('secondFactor.explainNoWayIn') : $t('secondFactor.explain') }}
+      </p>
+      <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
       <fieldset :disabled="!ready" class="min-w-0 space-y-3">
         <UButton
-          v-if="passkey.supported()"
+          v-if="!ready || passkey.supported()"
           block
-          size="xl"
-          class="min-h-12"
           icon="i-lucide-key-round"
           :loading="sending"
           @click="withPasskey"
@@ -119,18 +121,15 @@ async function leave() {
               type="password"
               autocomplete="new-password"
               class="w-full"
-              size="xl"
             />
           </UFormField>
-          <UButton type="submit" block size="xl" class="min-h-12" :loading="sending">
+          <UButton type="submit" block :loading="sending">
             {{ $t('activate.savePassword') }}
           </UButton>
         </form>
         <UButton
           v-else
           block
-          size="xl"
-          class="min-h-12"
           color="neutral"
           variant="outline"
           :disabled="sending"
@@ -138,7 +137,7 @@ async function leave() {
         >
           {{ $t('secondFactor.useApp') }}
         </UButton>
-        <UButton block class="min-h-control" color="neutral" variant="ghost" @click="leave">
+        <UButton block color="neutral" variant="ghost" @click="leave">
           {{ $t('nav.signOut') }}
         </UButton>
       </fieldset>

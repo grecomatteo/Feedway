@@ -11,6 +11,7 @@ import {
   nextAttemptAt,
   roundIds,
   withRoundIds,
+  type ImageHost,
   type PublishErrorCode,
 } from '@app/domain'
 import { PublishError } from '../../ports/platform-publisher.js'
@@ -26,13 +27,17 @@ import type { Tx } from '../../ports/tx.js'
 import { checkPostInTx } from '../../rules/index.js'
 import { toCheckInput } from '../to-check-input.js'
 import {
+  attemptNumberOf,
   assertTargetJob,
   blocksOf,
   cancelArchived,
   clientArchived,
+  countMaybeFile,
   failTarget,
+  heldByFiles,
   lateCodeOf,
   lateLimitOf,
+  mediaHostNow,
   moveTarget,
   openAccount,
   pauseTarget,
@@ -40,6 +45,7 @@ import {
   latestOf,
   publisherOf,
   recordReadings,
+  retryUnreachable,
   sendSteps,
   skipped,
   slowDownOf,
@@ -51,7 +57,17 @@ import {
   collaboratorsOf,
 } from './context.js'
 import { destinationCopies } from './files.js'
-import { processingOf, retriedAfterNotFound, retriedAtOf, withProcessing } from './retry-mark.js'
+import {
+  filesHeldOf,
+  maybeFileOf,
+  onOtherHost,
+  processingOf,
+  retriedAfterNotFound,
+  retriedAtOf,
+  withMaybeFile,
+  withoutFilesHeld,
+  withProcessing,
+} from './retry-mark.js'
 
 // `target.prepare` (plan 07 Task 7): everything before the post goes out, from 15 minutes
 // before its time: the checks again, the person who scheduled, the copies, a place among the
@@ -71,6 +87,8 @@ function failureOf(blocks: readonly string[]): PublishErrorCode {
 interface Call {
   target: PublishTarget
   files: PublishFiles
+  imageHost: ImageHost | null
+  otherHost: boolean
   publisher: PlatformPublisher
   connectionId: string
   record: PublishingTargetRecord
@@ -117,11 +135,13 @@ async function decide(
   const startAt = latestOf(post.scheduledAt, retriedAtOf(target))
   // R4: never more than 60 minutes late, whatever held the preparation (a worker stopped, the
   // attempts, the quota)
-  if (isPastLatestStart(startAt, now)) return done(await failTarget(tx, target, lateCodeOf(target)))
+  if (isPastLatestStart(startAt, now) && !heldByFiles(target, startAt, now))
+    return done(await failTarget(tx, target, lateCodeOf(target)))
   // D-77 (b) and D-118: past the 15 minutes nothing starts or goes on, whatever held it (an
   // error, a worker stopped, its turn, Meta's load); only a file still being processed since a
-  // preparation that started in time (`processing`), up to the 60 minutes above
-  if (isTooLate(startAt, now) && !processingOf(target))
+  // preparation that started in time (`processing`), up to the 60 minutes above, or a post its
+  // files held (`heldByFiles`)
+  if (isTooLate(startAt, now) && !processingOf(target) && !heldByFiles(target, startAt, now))
     return done(await failTarget(tx, target, lateCodeOf(target)))
   /** A wait for a file being processed: it goes on past the 15 minutes (D-118). */
   const processing = { verification: withProcessing(target, true) }
@@ -146,7 +166,14 @@ async function decide(
   }
   if (blocks.length > 0) return done(await failTarget(tx, target, failureOf(blocks)))
 
-  const copies = await destinationCopies(tx, deps, post, report, target.accountId)
+  const copies = await destinationCopies(
+    tx,
+    deps,
+    post,
+    report,
+    target.accountId,
+    onOtherHost(target),
+  )
   if (copies.status === 'failed') return done(await failTarget(tx, target, 'file_wont_publish'))
   if (copies.status === 'no_public_host')
     return done(await failTarget(tx, target, 'public_host_off'))
@@ -218,6 +245,8 @@ async function decide(
       publisher: opened.publisher,
       discard: idsToDiscard(target.metaIds),
       files: copies.files,
+      imageHost: copies.imageHost,
+      otherHost: copies.otherHost,
       target: {
         targetId: target.id,
         account: opened.account,
@@ -257,7 +286,8 @@ function saverOf(deps: PublishingWorkerDeps, call: Call) {
         return true
       },
     )
-    if (!saved) deps.logger.warn({ targetId: call.record.id }, 'ids of an old round not saved')
+    // expected when the post is changed meanwhile: the new round has its own ids
+    if (!saved) deps.logger.info({ targetId: call.record.id }, 'ids of an old round not saved')
   }
 }
 
@@ -292,6 +322,9 @@ async function settle(
   const { organizationId } = target
   await recordReadings(tx, target, result, now)
   if (!(result instanceof PublishError)) {
+    // the files reached in time: a later delay of another kind follows its own limits
+    const reached =
+      filesHeldOf(target) && !isTooLate(latestOf(call.scheduledAt, retriedAtOf(target)), now)
     await tx.connections.recordUsage(organizationId, call.connectionId, result.usage)
     const metaIds = withRoundIds(target.metaIds, result.metaIds)
     if (result.outcome === 'done') {
@@ -304,6 +337,15 @@ async function settle(
         nextAttemptAt: at,
         claimedUntil: null,
         lastErrorCode: null,
+        // Meta took the file: the errors that could be its fault were not
+        ...(reached || maybeFileOf(target) > 0
+          ? {
+              verification: withMaybeFile(
+                reached ? { verification: withoutFilesHeld(target) } : target,
+                0,
+              ),
+            }
+          : {}),
       })
       return {
         log: { outcome: 'moved', to: 'ready' },
@@ -349,14 +391,20 @@ async function settle(
     const wait = await waitTarget(tx, target, 'target.prepare', at, result.outcome, {
       metaIds: result.outcome === 'expired' ? { [DISCARD_KEY]: roundIds(metaIds) ?? {} } : metaIds,
       // a container Meta is still processing goes on past the 15 minutes (D-118)
-      verification: withProcessing(target, result.outcome === 'wait'),
+      verification: withProcessing(
+        reached ? { verification: withoutFilesHeld(target) } : target,
+        result.outcome === 'wait',
+      ),
     })
     return { log: wait.log, jobs: [wait.job] }
   }
   // an uncertain answer to a preparation published nothing: it counts as a failed attempt
   if (result.kind === 'permanent')
     return { log: await failTarget(tx, target, result.code), jobs: [] }
-  const attempt = target.attempts + 1
+  // Meta could not reach the files, and made nothing: the other address, then further rounds
+  if (result.code === 'media_unreachable')
+    return retryUnreachable(tx, target, call, result, 'prepare', now)
+  const attempt = attemptNumberOf(call.record, result.code)
   const next = nextAttemptAt(now, attempt)
   if (next === null) return { log: await failTarget(tx, target, result.code), jobs: [] }
   // not before Meta serves the account again (§8.6): the answer said how busy it is
@@ -420,9 +468,21 @@ export async function prepareTarget(deps: PublishingWorkerDeps, job: TargetJob):
         : new PublishError({ kind: 'transient', code: 'meta_error' })
   }
   const durationMs = deps.clock.now().getTime() - started
+  const host = await mediaHostNow(deps, result)
   const settled = await deps.uow.run(scope, async (tx) => {
-    const target = await lockSame(tx, call)
+    let target = await lockSame(tx, call)
     if (!target) return { log: skipped('changed during the preparation'), jobs: [] }
+    if (host !== null && result instanceof PublishError) {
+      const { count, refused } = countMaybeFile(target, call, result.unreachable, host)
+      target = { ...target, verification: withMaybeFile(target, count) }
+      if (refused)
+        result = new PublishError({
+          kind: 'permanent',
+          code: 'media_rejected',
+          platformCode: result.platformCode,
+          load: result.load,
+        })
+    }
     await tx.publishing.recordAttempt({
       organizationId: target.organizationId,
       workspaceId: target.workspaceId,
@@ -433,6 +493,7 @@ export async function prepareTarget(deps: PublishingWorkerDeps, job: TargetJob):
       errorCode: result instanceof PublishError ? result.code : null,
       metaErrorCode: result instanceof PublishError ? result.platformCode : null,
       durationMs,
+      imageHost: call.imageHost,
     })
     return settle(tx, deps, call, target, result, deps.clock.now())
   })

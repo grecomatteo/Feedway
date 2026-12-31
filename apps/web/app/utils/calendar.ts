@@ -144,7 +144,7 @@ export function cardLook(card: Pick<CalendarCardInfo, 'kind' | 'status' | 'tone'
   if (card.kind === 'plan') return 'plan'
   if (card.tone === 'danger' || card.tone === 'warning') return 'alert'
   if (card.status === 'draft') return 'draft'
-  if (card.status === 'published') return 'done'
+  if (card.status === 'published' || card.status === 'removed') return 'done'
   return 'normal'
 }
 

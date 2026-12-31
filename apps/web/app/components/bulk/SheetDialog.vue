@@ -109,7 +109,7 @@ function add() {
     v-model:open="open"
     :title="$t('bulk.sheet.title')"
     :description="$t('bulk.sheet.text')"
-    :ui="{ content: 'max-w-[40rem]' }"
+    :ui="{ content: 'md:w-[40rem]' }"
   >
     <template #body>
       <div class="space-y-5" data-sheet-dialog>
@@ -136,7 +136,7 @@ function add() {
         />
 
         <section class="space-y-2">
-          <h3 class="font-medium">{{ $t('bulk.sheet.step1') }}</h3>
+          <h3 class="font-semibold">{{ $t('bulk.sheet.step1') }}</h3>
           <div class="flex flex-wrap items-center gap-2">
             <UButton
               color="neutral"
@@ -149,7 +149,7 @@ function add() {
             </UButton>
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               icon="i-lucide-download"
               data-sheet-template="xlsx"
               @click="template('xlsx')"
@@ -158,7 +158,7 @@ function add() {
             </UButton>
             <UButton
               color="neutral"
-              variant="ghost"
+              variant="outline"
               icon="i-lucide-download"
               data-sheet-template="csv"
               @click="template('csv')"
@@ -167,14 +167,14 @@ function add() {
             </UButton>
           </div>
           <p class="text-detail text-(--app-text-muted)">{{ $t('bulk.sheet.columns') }}</p>
-          <p v-if="problem" role="alert" class="text-(--app-danger)">{{ problem }}</p>
+          <p v-if="problem" role="alert" class="text-detail text-(--app-danger)">{{ problem }}</p>
           <!-- there before the sheet is read, so a screen reader hears what was found in it -->
           <div aria-live="polite" class="space-y-2">
             <template v-if="result">
               <p
                 v-if="result.missing.length > 0"
                 role="alert"
-                class="text-(--app-danger)"
+                class="text-detail text-(--app-danger)"
                 data-sheet-missing
               >
                 {{
@@ -196,15 +196,15 @@ function add() {
                   {{ $t('bulk.sheet.line', { line: p.line }) }}: {{ problemText(p.problem) }}
                 </li>
               </ul>
-              <p v-if="result.leftOut > 0" class="text-detail text-(--app-warning)">
+              <NoteLine v-if="result.leftOut > 0">
                 {{ $t('bulk.sheet.leftOut', result.leftOut) }}
-              </p>
+              </NoteLine>
             </template>
           </div>
         </section>
 
         <section v-if="result && result.rows.length > 0" class="space-y-2">
-          <h3 class="font-medium">{{ $t('bulk.sheet.step2') }}</h3>
+          <h3 class="font-semibold">{{ $t('bulk.sheet.step2') }}</h3>
           <div class="flex flex-wrap items-center gap-2">
             <UButton
               color="neutral"
@@ -245,19 +245,17 @@ function add() {
       </div>
     </template>
     <template #footer>
-      <div class="flex w-full flex-wrap justify-end gap-2">
-        <UButton color="neutral" variant="outline" @click="open = false">
-          {{ $t('bulk.sheet.cancel') }}
-        </UButton>
-        <UButton
-          :aria-disabled="ready.length === 0 ? 'true' : undefined"
-          :class="ready.length === 0 ? 'opacity-50' : ''"
-          data-sheet-add
-          @click="add"
-        >
-          {{ $t('bulk.sheet.add', ready.length) }}
-        </UButton>
-      </div>
+      <UButton color="neutral" variant="ghost" @click="open = false">
+        {{ $t('bulk.sheet.cancel') }}
+      </UButton>
+      <UButton
+        :aria-disabled="ready.length === 0 ? 'true' : undefined"
+        :class="ready.length === 0 ? 'opacity-50' : ''"
+        data-sheet-add
+        @click="add"
+      >
+        {{ $t('bulk.sheet.add', ready.length) }}
+      </UButton>
     </template>
   </UModal>
 </template>

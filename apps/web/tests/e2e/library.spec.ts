@@ -155,7 +155,7 @@ test('a file moves into a folder with «Sposta in…» and by dragging', async (
 
   await folders.getByRole('button', { name: 'Nuova cartella' }).click()
   await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Natale 2026')
-  await page.getByRole('button', { name: 'Crea' }).click()
+  await page.getByRole('button', { name: 'Crea cartella' }).click()
   await expect(page.getByText('Cartella «Natale 2026» creata.')).toBeVisible()
 
   // with the button
@@ -201,7 +201,7 @@ test('every folder has its «⋯»: new folder inside, rename, move and delete (
       .locator('visible=true')
       .click()
     await page.getByRole('textbox', { name: 'Nome della cartella' }).fill(name)
-    await page.getByRole('button', { name: 'Crea' }).click()
+    await page.getByRole('button', { name: 'Crea cartella' }).click()
     await expect(page.getByText(`Cartella «${name}» creata.`)).toBeVisible()
   }
   await create('Novembre')
@@ -775,7 +775,7 @@ test('a zip: read in the browser, the system’s files and a text left out, «Un
     .locator('visible=true')
     .click()
   await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Novembre')
-  await page.getByRole('button', { name: 'Crea' }).click()
+  await page.getByRole('button', { name: 'Crea cartella' }).click()
   await expect(page.getByText('Cartella «Novembre» creata.')).toBeVisible()
 
   await uploadFrom(page, 'Carica uno zip', zipPath)
@@ -868,7 +868,7 @@ test('more files chosen at once are moved into a folder and deleted', async ({ p
   await expect(grid(page).getByRole('listitem')).toHaveCount(3)
   await page.locator('[data-new-folder]:visible').first().click()
   await page.getByRole('textbox', { name: 'Nome della cartella' }).fill('Natale 2026')
-  await page.getByRole('button', { name: 'Crea' }).click()
+  await page.getByRole('button', { name: 'Crea cartella' }).click()
   await expect(page.getByText('Cartella «Natale 2026» creata.')).toBeVisible()
 
   // «Seleziona»: a box on each file, a tap ticks it instead of opening it
@@ -880,6 +880,10 @@ test('more files chosen at once are moved into a folder and deleted', async ({ p
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const chosen = page.getByRole('toolbar', { name: '2 file selezionati' })
   await expect(chosen).toBeVisible()
+  // from the top: scrolled, the sticky bar of the phone lies over the rows (axe's target size)
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+  })
   expect((await axe(page)).violations).toEqual([])
 
   await chosen.getByRole('button', { name: 'Sposta in…' }).click()
@@ -949,4 +953,40 @@ test('in «Libreria» of the agency more files chosen are deleted at once', asyn
     .click()
   await expect(page.getByText('2 file eliminati.')).toBeVisible()
   await expect(today.getByRole('listitem')).toHaveCount(1)
+})
+
+test('the windows of the library are those of the redesign: «Annulla» first, a sheet on a phone (control 29/12)', async ({
+  page,
+}) => {
+  const { org, client } = await editorWithLibrary(page)
+  await page.goto(`/${org}/spazi/${client}/libreria`)
+  await page.locator('[data-new-folder]:visible').first().click()
+  const dialog = page.getByRole('dialog', { name: 'Nuova cartella' })
+  await expect(dialog).toBeVisible()
+  const buttons = dialog.locator('button').filter({ hasText: /^(Annulla|Crea cartella)$/ })
+  await expect(buttons).toHaveText(['Annulla', 'Crea cartella'])
+  if (isPhone(page)) {
+    // from the bottom, as every window of the panel on a phone
+    // measured again until the opening animation (a scale) has finished
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox()
+        const bottom = (box?.y ?? 0) + (box?.height ?? 0)
+        return Math.abs(bottom - (page.viewportSize()?.height ?? 0))
+      })
+      .toBeLessThanOrEqual(2)
+  }
+  await page.keyboard.type('Natale')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Cartella «Natale» creata.')).toBeVisible()
+  // the window to delete it says what it does in its body, and «Elimina» is the last (the «⋯»
+  // of the folders' column, on a computer)
+  if (isPhone(page)) return
+  await page.getByRole('button', { name: 'Azioni per la cartella Natale' }).first().click()
+  await page.getByRole('menuitem', { name: 'Elimina' }).click()
+  const remove = page.getByRole('dialog', { name: 'Eliminare «Natale»?' })
+  await expect(remove.locator('p:not(.sr-only)', { hasText: 'La cartella è vuota.' })).toBeVisible()
+  await expect(
+    remove.locator('button').filter({ hasText: /^(Annulla|Elimina cartella)$/ }),
+  ).toHaveText(['Annulla', 'Elimina cartella'])
 })

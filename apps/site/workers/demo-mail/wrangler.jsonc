@@ -1,0 +1,17 @@
+// The Worker that sends the «Richiedi una demo» email (shared/demo-mailer.ts). Published by the
+// «Sito pubblico» workflow; DEMO_FROM and DEMO_TO are set in Cloudflare, never here
+// (docs/runbooks/sito-pubblico.md §3).
+{
+  "name": "feedway-demo-mail",
+  "main": "index.ts",
+  "compatibility_date": "2025-06-01",
+  // no public address: only the Pages project reaches it, through its service binding
+  "workers_dev": false,
+  "preview_urls": false,
+  // the variables set in the dashboard stay when the workflow publishes
+  "keep_vars": true,
+  // no destination_address here, so the address stays out of the repository: Email Routing
+  // still sends only to verified destination addresses of the account
+  "send_email": [{ "name": "MAIL" }],
+  "observability": { "enabled": true },
+}

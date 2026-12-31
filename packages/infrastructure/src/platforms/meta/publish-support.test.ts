@@ -26,6 +26,13 @@ describe('publishCallError', () => {
     expect(publishCallError(metaError(1, null), now).kind).toBe('uncertain')
   })
 
+  test('a download that timed out (2207003) on the call that publishes stays uncertain', () => {
+    expect(publishCallError(metaError(-2, 2207003), now)).toMatchObject({
+      kind: 'uncertain',
+      code: 'media_unreachable',
+    })
+  })
+
   test('324 without its subcode stays a file refused for good', () => {
     expect(publishCallError(metaError(324, null), now)).toMatchObject({
       kind: 'permanent',
