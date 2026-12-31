@@ -105,7 +105,7 @@ const menu = computed(() =>
     </template>
 
     <div
-      class="grid gap-12 max-lg:block lg:grid-cols-[208px_minmax(0,var(--container-settings))]"
+      class="grid gap-12 max-xl:gap-8 max-lg:block lg:grid-cols-[208px_minmax(0,var(--container-settings))] lg:max-xl:grid-cols-[192px_minmax(0,1fr)]"
       data-settings
     >
       <nav :aria-label="$t('settings.title')" class="grid content-start gap-0.5 max-lg:hidden">

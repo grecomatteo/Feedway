@@ -190,6 +190,10 @@ test('on a laptop the three choices of «Tema» are all in view', async ({ page,
     await expect(page.locator('[data-ready]')).toBeAttached()
     await classicScrollbar(page)
     const theme = page.getByRole('group', { name: 'Tema' })
+    // the system font changes with the machine: a wider one must fit too
+    await theme.evaluate((el) => {
+      el.style.letterSpacing = '0.03em'
+    })
     await expect(theme.getByRole('button', { name: 'Automatico' })).toBeVisible()
     if (width === 1024 && process.env.E2E_SCREENSHOTS)
       await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/impostazioni-1024.png` })
