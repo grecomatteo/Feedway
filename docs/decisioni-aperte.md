@@ -402,7 +402,7 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   2. Un invio ha 240 secondi: 300 MB chiedono almeno 10 Mbit/s in uscita (30 con tre video insieme), altrimenti il video passa da Funnel.
   3. Il video di una Pagina non da reel (`page/videos`) resta su Funnel: lì la chiamata che manda il file è quella che pubblica, e un'interruzione lascerebbe un esito incerto. Alternativa: il caricamento a pezzi di quella chiamata.
   4. Un video è rifiutato solo dopo aver provato tutte e due le strade: i byte e l'indirizzo.
-  5. **Video grande rifiutato** (`ProcessingFailedError`, 114 MB): **chiuso** con la prova della 0.21.6 (1/01/2027). Meta rifiuta sempre il primo invio, 5 volte su 5, e il motivo che scrive («Request processing failed») non spiega la causa. I post escono da soli, una volta sola, con circa un minuto in più: resta così. Alternativa scartata: i video grandi da Funnel fin dall'inizio, che li farebbe di nuovo dipendere da Funnel. Si riapre se un video grande non esce, o esce in ritardo, per questo errore.
+  5. **Video grande rifiutato** (`ProcessingFailedError`, 114 MB): **chiuso** con la prova della 0.21.6 (1/01/2027). Con questo video Meta ha rifiutato tutti e 5 i primi invii arrivati in fondo; il motivo, letto nei 3 della 0.21.6 («Request processing failed»), non spiega la causa. I post escono da soli, una volta sola, con circa un minuto in più: resta così. Alternativa scartata: i video grandi da Funnel fin dall'inizio, che li farebbe di nuovo dipendere da Funnel. Si riapre se un video grande non esce, o esce in ritardo, per questo errore.
 - **Verificato** su Meta vera (prove della 0.21.5 e della 0.21.6): storia e carosello completi, pubblicazione, reel e storia sulle Pagine, invio interrotto dal riavvio, video grande con i rifiuti del punto 5.
 - **Non verificato** su Meta vera: un video davvero sbagliato.
 - **Stato:** scelta provvisoria, confermata dalle prove.
@@ -420,8 +420,8 @@ Ultimo aggiornamento: tappa 12, Task 3, riordino prima della prova reale (3 dice
   6. Dopo un codice 10, se l'account non ha nessun altro post da leggere, Feedway non può distinguere il post tolto dal permesso mancante: non dice «Tolto».
   7. Per account con più di 50 post in 30 giorni si leggono da soli al massimo 10 dei più vecchi a ogni giro, i più recenti per primi: gli altri restano «Pubblicato».
   8. «Pubblica di nuovo» non conta nel limite di post al giorno dell'agenzia, come «Riprova»: il limite segue il giorno programmato.
-- **Verificato** su Meta vera (30–31/12/2026): una foto tolta da Instagram e dalla Pagina diventa «Tolto» da sola. Con la prova della 0.21.6 (2/01/2027): una foto tolta entro 3 minuti è «Tolto» in circa 10, solo sull'account da cui manca e senza email né Telegram; «Pubblica di nuovo» fa un solo post nuovo.
-- **Non verificato** su Meta vera: un post archiviato su Instagram e un reel tolto da Facebook. Sono passi della prossima guida (`handoff/tappa-12/`).
+- **Verificato** su Meta vera (30–31/12/2026): una foto tolta da Instagram e dalla Pagina diventa «Tolto» da sola. Con la prova della 0.21.6 (2/01/2027): una foto tolta entro 3 minuti è «Tolto» in circa 10, solo sull'account da cui manca e senza email né Telegram; «Pubblica di nuovo», provato sulla Pagina, fa un solo post nuovo.
+- **Non verificato** su Meta vera: un reel tolto da Facebook (4.3.1 della guida della 0.21.6, in corso), un post archiviato su Instagram (4.3.2, facoltativa) e «Pubblica di nuovo» su Instagram.
 - **Stato:** scelta provvisoria.
 
 ## Dipendenze (31/12/2026)
