@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.21.7](https://github.com/grecomatteo/Feedway/compare/v0.21.6...v0.21.7) (2027-01-02)
+
+
+### Correzioni
+
+* **infra:** aggiornamenti minor e patch, pg-boss alla 12.41.0 ([#529](https://github.com/grecomatteo/Feedway/issues/529)) ([43fd19f](https://github.com/grecomatteo/Feedway/commit/43fd19f0ecf60199157c78e9d91c54d20cbc6fda))
+* **infra:** update better-auth to v1.7.32 ([#486](https://github.com/grecomatteo/Feedway/issues/486)) ([8ebcddb](https://github.com/grecomatteo/Feedway/commit/8ebcddb014bbec41a82dcbf451f9500fbf21fcfc))
+
+
+### Documentazione
+
+* **publishing:** esiti della prova 0.21.6 su Meta vera ([#532](https://github.com/grecomatteo/Feedway/issues/532)) ([bbaafe2](https://github.com/grecomatteo/Feedway/commit/bbaafe23831639aadd0737033921115e9caa48cd))
+
 ## [0.21.6](https://github.com/grecomatteo/Feedway/compare/v0.21.5...v0.21.6) (2026-12-31)
 
 
