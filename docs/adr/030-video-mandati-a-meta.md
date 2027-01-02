@@ -52,4 +52,12 @@ Nella prova della 0.21.5 un reel di 114 MB è stato rifiutato 3 volte su 4 con `
 - Il log `meta refused the upload` ha anche `retriable` e `uploadReason`, il motivo di Meta senza token, id, email e indirizzi.
 - Dopo un `ProcessingFailedError` su Instagram si legge subito il contenitore. Se il video c'è si va avanti; se non c'è si aspetta un minuto e si rilegge. Solo allora conta come invio non riuscito. L'attesa non è un tentativo del post.
 - Sulle Pagine non cambia nulla: lì non si è mai visto.
-- `retriable` si scrive ma non si usa, finché i log non dicono che cosa vale.
+- `retriable` si scrive ma non si usa: nella prova qui sotto valeva `false` anche quando il video era arrivato.
+
+## Prova della 0.21.6 (1/01/2027)
+Lo stesso video di 114 MB, mandato tre volte più una interrotta dal riavvio del worker. Meta ha rifiutato il primo invio tre volte su tre, sempre con `ProcessingFailedError`, `retriable: false` e «Request processing failed»: **il motivo non spiega la causa, che resta ignota**. Con la 0.21.5 fanno 5 rifiuti su 5 primi invii arrivati in fondo; i video piccoli mai.
+
+- Due volte su tre, e dopo il riavvio, il video era arrivato: nessun secondo invio. Una volta non c'era nemmeno dopo un minuto, e il secondo invio è riuscito.
+- I tre reel sono usciti in 2–3 minuti dalla conferma, una volta sola, senza tentativi `transient`.
+
+**Decisione:** resta così. Un rifiuto costa circa un minuto, e i post programmati si preparano 15 minuti prima. Mandare i video grandi da Funnel fin dall'inizio li farebbe di nuovo dipendere da Funnel. Si riapre se un video grande non esce, o esce in ritardo, per questo errore.
